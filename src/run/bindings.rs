@@ -208,7 +208,7 @@ impl Run {
     /// Inserts the binding of `holding` to the slot `slot` of the procedure
     /// `id`, inheriting the parent binding and procedure `parent` when
     /// given, and plans the runs of the steps repeating over the slot.
-    fn insert_binding(
+    pub(super) fn insert_binding(
         &self,
         id: Uuid,
         slot: Uuid,

@@ -1,6 +1,7 @@
 //! Why the run model refused an action.
 
 use diesel_builders::BuilderError;
+use procedure_like::rows::TypedRowError;
 use validation_errors::ValidationError;
 
 use super::{Action, Situation};
@@ -8,17 +9,10 @@ use super::{Action, Situation};
 /// Why the run model refused an action.
 #[derive(Debug, thiserror::Error)]
 pub enum RunError {
-    /// The template is typed, and its procedures are rows of a typed table
-    /// the model cannot write yet.
-    #[error(
-        "template \"{template}\" records its procedures in `{table}`, which the runner cannot write yet"
-    )]
-    TypedTemplate {
-        /// Name of the template.
-        template: String,
-        /// Typed template table it belongs to.
-        table: String,
-    },
+    /// A typed table does not exist under the name the row gives, or does
+    /// not take a column or a value given for it.
+    #[error(transparent)]
+    Typed(TypedRowError),
     /// The state table refuses the action in the procedure's situation.
     #[error("cannot {action} a procedure that is {situation}")]
     Refused {
@@ -51,6 +45,17 @@ impl From<BuilderError<ValidationError>> for RunError {
         match error {
             BuilderError::Diesel(error) => Self::Diesel(error),
             error => Self::Builder(error),
+        }
+    }
+}
+
+impl From<TypedRowError> for RunError {
+    fn from(error: TypedRowError) -> Self {
+        match error {
+            TypedRowError::Database(error) => Self::Diesel(error),
+            TypedRowError::Validation(error) => Self::Builder(BuilderError::Validation(error)),
+            TypedRowError::Incomplete(error) => Self::Builder(BuilderError::Incomplete(error)),
+            error => Self::Typed(error),
         }
     }
 }

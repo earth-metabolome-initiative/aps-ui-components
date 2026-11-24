@@ -1,13 +1,15 @@
 //! Creating a run whole, the root and a planned procedure for every step.
 
+use aps::{TypedRows, table_name_instances};
 use aps_procedure_templates::{procedure_template_steps, procedure_templates};
 use aps_procedures::{Procedure, procedures};
 use aps_resources::{ownables, resources};
 use aps_traits::validation::{flatten, validated};
-use diesel::{Connection, SqliteConnection};
+use diesel::{Connection, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_builders::{
     BuildableTable, GetColumnExt, Insert, SetColumnExt, TableExt, TrySetColumnExt,
 };
+use procedure_like::rows::ProcedureColumns;
 use procedure_template_visitor::{ProcedureTemplateGraph, TemplateNode};
 use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
@@ -32,9 +34,9 @@ pub struct RunScope {
 ///
 /// # Errors
 ///
-/// Returns [`RunError::TypedTemplate`] when a template of the tree is typed,
-/// and the database's refusal otherwise, a template that is not `published`
-/// among them.
+/// Returns the database's refusal, a template that is not `published` among
+/// them, and [`RunError::Typed`] when the procedure table the schema pairs
+/// with a template's table has no typed rows.
 pub fn plan(
     graph: &ProcedureTemplateGraph,
     scope: RunScope,
@@ -191,57 +193,77 @@ impl<'run> Planner<'run> {
     }
 
     /// Inserts a procedure of `template` at `placement`, the root when none,
-    /// `in_progress` from `started_at` when given and `planned` otherwise.
+    /// `in_progress` from `started_at` when given and `planned` otherwise,
+    /// into the procedure table the schema pairs with the template's table.
     fn insert(
         &mut self,
         template: &TemplateNode,
         placement: Option<&Placement<'_>>,
         started_at: Option<TimestampUTC>,
     ) -> Result<Uuid, RunError> {
-        let table = template.template().get_column::<procedure_templates::table_name_id>();
-        if table != <procedure_templates::table as TableExt>::TABLE_NAME {
-            return Err(RunError::TypedTemplate {
-                template: template.template().get_column::<procedure_templates::name>(),
-                table,
-            });
-        }
         let id = Uuid::new_v4();
         let scope = self.scope;
         let (status, performer) = match started_at {
             Some(_) => ("in_progress", Some(scope.author)),
             None => ("planned", None),
         };
-        let builder = validated(procedures::table::try_builder())?
-            .set_column::<resources::id>(id)
-            .set_column::<resources::organization_id>(scope.organization)
-            .set_column::<procedures::organization_id>(scope.organization)
-            .set_column::<procedures::project_id>(scope.project)
-            .set_column::<ownables::organization_id>(scope.organization)
-            .set_column::<ownables::project_id>(scope.project)
-            .set_column::<ownables::created_by_id>(scope.author)
-            .set_column::<procedures::table_name_id>(
-                <procedures::table as TableExt>::TABLE_NAME.to_owned(),
-            )
-            .set_column::<procedures::procedure_template_id>(
-                template.template().get_column::<procedure_templates::id>(),
-            )
-            .set_column::<procedures::status_id>(status.to_owned())
-            .set_column::<procedures::parent_procedure_id>(
-                placement.map(|placement| placement.parent.0),
-            )
-            .set_column::<procedures::parent_template_id>(placement.map(|placement| {
+        let template_table =
+            template.template().get_column_ref::<procedure_templates::table_name_id>();
+        let table: String = table_name_instances::table
+            .find(template_table)
+            .select(table_name_instances::instance_table_name_id)
+            .first(self.conn)?;
+        let columns = ProcedureColumns {
+            id,
+            organization_id: scope.organization,
+            project_id: scope.project,
+            created_by_id: scope.author,
+            procedure_template_id: template.template().get_column::<procedure_templates::id>(),
+            status_id: status.to_owned(),
+            parent_procedure_id: placement.map(|placement| placement.parent.0),
+            parent_template_id: placement.map(|placement| {
                 placement.parent.1.template().get_column::<procedure_templates::id>()
-            }))
-            .set_column::<procedures::step_id>(placement.map(|placement| placement.step))
-            .set_column::<procedures::root_procedure_id>(
-                placement.map_or(id, |placement| placement.root),
-            )
-            .set_column::<procedures::repeat_procedure_asset_id>(
-                placement.and_then(|placement| placement.repeat),
-            )
-            .set_column::<procedures::performed_by_id>(performer);
-        let builder = validated(builder.try_set_column::<procedures::started_at>(started_at))?;
-        flatten(builder.insert(self.conn))?;
+            }),
+            step_id: placement.map(|placement| placement.step),
+            root_procedure_id: placement.map_or(id, |placement| placement.root),
+            repeat_procedure_asset_id: placement.and_then(|placement| placement.repeat),
+            planned_for: None,
+            started_at,
+            ended_at: None,
+            performed_by_id: performer,
+            note: None,
+        };
+        if table == <procedures::table as TableExt>::TABLE_NAME {
+            insert_plain(&columns, self.conn)?;
+        } else {
+            self.conn.insert_typed_procedure(&table, &columns)?;
+        }
         Ok(id)
     }
+}
+
+/// Inserts the `procedures` row `columns` of a template of no typed table.
+fn insert_plain(columns: &ProcedureColumns, conn: &mut SqliteConnection) -> Result<(), RunError> {
+    let builder = validated(procedures::table::try_builder())?
+        .set_column::<resources::id>(columns.id)
+        .set_column::<resources::organization_id>(columns.organization_id)
+        .set_column::<procedures::organization_id>(columns.organization_id)
+        .set_column::<procedures::project_id>(columns.project_id)
+        .set_column::<ownables::organization_id>(columns.organization_id)
+        .set_column::<ownables::project_id>(columns.project_id)
+        .set_column::<ownables::created_by_id>(columns.created_by_id)
+        .set_column::<procedures::table_name_id>(
+            <procedures::table as TableExt>::TABLE_NAME.to_owned(),
+        )
+        .set_column::<procedures::procedure_template_id>(columns.procedure_template_id)
+        .set_column::<procedures::status_id>(columns.status_id.clone())
+        .set_column::<procedures::parent_procedure_id>(columns.parent_procedure_id)
+        .set_column::<procedures::parent_template_id>(columns.parent_template_id)
+        .set_column::<procedures::step_id>(columns.step_id)
+        .set_column::<procedures::root_procedure_id>(columns.root_procedure_id)
+        .set_column::<procedures::repeat_procedure_asset_id>(columns.repeat_procedure_asset_id)
+        .set_column::<procedures::performed_by_id>(columns.performed_by_id);
+    let builder = validated(builder.try_set_column::<procedures::started_at>(columns.started_at))?;
+    flatten(builder.insert(conn))?;
+    Ok(())
 }

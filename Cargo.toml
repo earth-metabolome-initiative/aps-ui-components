@@ -8,13 +8,14 @@ repository = "https://github.com/LucaCappelletti94/aps-ui-components"
 publish = false
 
 [dependencies]
+aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-asset_model_ancestors = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-procedure_templates = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-procedures = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-resources = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 diesel = { version = "2.4.0", features = ["32-column-tables"] }
-diesel-builders = { version = "0.2.0", features = ["sqlite", "size-64"] }
+diesel-builders = { version = "0.2.1", features = ["sqlite", "size-64"] }
 leptos = "0.8.23"
 procedure-like = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
@@ -28,8 +29,10 @@ aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-p
 leptos = { version = "0.8.23", features = ["ssr"] }
 
 [patch.crates-io]
+diesel = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
 sqlparser = { git = "https://github.com/apache/datafusion-sqlparser-rs", branch = "main" }
 sql-values = { git = "https://github.com/connetto-rs/sql-values", branch = "main" }
+sqlstate = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
 
 [lints.rust]
 missing_docs = "deny"

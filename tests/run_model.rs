@@ -1,20 +1,23 @@
-//! The run model over runs of the pizza template of `aps-test-utils` and of
-//! a template labelling each of its tubes.
+//! The run model over runs of the pizza template of `aps-test-utils`, of a
+//! template labelling each of its tubes, of one storing a vial through a
+//! typed step, and of templates producing an asset.
 
 use std::sync::Arc;
 
+use aps::{asset_models, assets, containers};
 use aps_asset_model_ancestors::procedure_assets;
 use aps_procedure_templates::{
-    procedure_template_slots, procedure_template_steps, procedure_templates,
+    ProcedureTemplate, procedure_template_slots, procedure_template_steps, procedure_templates,
 };
 use aps_procedures::{procedure_template_parameters, procedures};
 use aps_test_utils::{Replica, Tenant};
-use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
+use aps_traits::{CanContain, ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
 use aps_ui_components::run::{
-    Action, Blocker, Holding, ParameterValue, Run, RunError, RunScope, Situation, plan, start,
+    Action, Blocker, ColumnValue, Holding, NewAsset, ParameterValue, Run, RunError, RunScope,
+    Situation, plan, start,
 };
 use diesel::{
-    ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
+    ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SelectableHelper, SqliteConnection,
     connection::SimpleConnection,
 };
 use diesel_builders::{BuilderError, GetColumnExt};
@@ -111,6 +114,102 @@ impl Bench {
             ))?;
             make.publish(conn)?;
             ProcedureTemplateGraph::new(&make, conn)
+        })
+    }
+
+    /// A bench holding "Store samples", whose step `store` runs the typed
+    /// storage template "Store", which stores the vial its parent binds into
+    /// the fridge its parent binds and measures the temperature it keeps.
+    fn storage() -> Self {
+        Self::with(|tenant, conn| {
+            let fridge = tenant.container_model("Fridge", conn);
+            let vial = tenant.physical_asset_model("Vial", conn);
+            fridge.can_contain(&vial, 1, tenant.user(), conn).expect("a fridge holds a vial");
+            let models =
+                [fridge.get_column::<asset_models::id>(), vial.get_column::<asset_models::id>()];
+            let store = [(); 3].map(|()| Uuid::new_v4());
+            let root = [(); 3].map(|()| Uuid::new_v4());
+            let step = Uuid::new_v4();
+            let organization = blob(tenant.organization());
+            conn.batch_execute(&storage_template(
+                tenant,
+                "storage_procedure_templates",
+                "Store",
+                store,
+                models,
+            ))?;
+            conn.batch_execute(&format!(
+                "INSERT INTO storage_procedure_templates
+                    (id, organization_id, stored_into_slot_id, stored_into_model_id, stored_asset_slot_id,
+                    stored_asset_model_id, temperature_k)
+                    VALUES ({}, {organization}, {}, {}, {}, {}, 277.15);
+                UPDATE procedure_templates SET state_id = 'published' WHERE id = {};",
+                blob(store[0]),
+                blob(store[1]),
+                blob(models[0]),
+                blob(store[2]),
+                blob(models[1]),
+                blob(store[0]),
+            ))?;
+            conn.batch_execute(&storage_template(
+                tenant,
+                "procedure_templates",
+                "Store samples",
+                root,
+                models,
+            ))?;
+            conn.batch_execute(&format!(
+                "INSERT INTO procedure_template_steps
+                    (id, organization_id, parent_template_id, child_template_id, name, position)
+                    VALUES ({}, {organization}, {}, {}, 'store', 0);",
+                blob(step),
+                blob(root[0]),
+                blob(store[0]),
+            ))?;
+            for (child_slot, parent_slot, model) in
+                [(store[1], root[1], models[0]), (store[2], root[2], models[1])]
+            {
+                conn.batch_execute(&format!(
+                    "INSERT INTO procedure_template_slot_bindings
+                        (step_id, child_slot_id, parent_template_id, child_template_id, parent_slot_id,
+                        child_asset_model_id, parent_asset_model_id, child_role_id, parent_role_id,
+                        organization_id)
+                        VALUES ({}, {}, {}, {}, {}, {model}, {model}, 'input', 'input', {organization});",
+                    blob(step),
+                    blob(child_slot),
+                    blob(root[0]),
+                    blob(store[0]),
+                    blob(parent_slot),
+                    model = blob(model),
+                ))?;
+            }
+            conn.batch_execute(&format!(
+                "UPDATE procedure_templates SET state_id = 'published' WHERE id = {};",
+                blob(root[0])
+            ))?;
+            let root = procedure_templates::table
+                .find(root[0])
+                .select(ProcedureTemplate::as_select())
+                .first(conn)?;
+            ProcedureTemplateGraph::new(&root, conn)
+        })
+    }
+
+    /// A bench holding "Build a fridge", whose slot `fridge` produces one
+    /// fridge, a container.
+    fn fridge_builder() -> Self {
+        Self::with(|tenant, conn| {
+            let fridge = tenant.container_model("Fridge", conn);
+            producer(tenant, "Build a fridge", "fridge", &fridge, conn)
+        })
+    }
+
+    /// A bench holding "Roll a dough ball", whose slot `dough ball` produces
+    /// one asset of a model of no typed table.
+    fn dough_ball_roller() -> Self {
+        Self::with(|tenant, conn| {
+            let ball = tenant.asset_model("Dough ball", None, conn);
+            producer(tenant, "Roll a dough ball", "dough ball", &ball, conn)
         })
     }
 
@@ -639,4 +738,191 @@ fn a_parameter_takes_only_its_kind_and_only_while_its_step_is_open() {
         bench.act(root, |run, conn| run.record(bake, minutes, ParameterValue::Number(12.0), conn)),
         Err(RunError::Refused { action: Action::Record, situation: Situation::Skipped })
     ));
+}
+
+/// The statements inserting the draft template `id` named `name` of `tenant`
+/// into the template table `table`, with an input slot for one fridge and
+/// one for a vial placed into it, of the models `[fridge, vial]`.
+fn storage_template(
+    tenant: &Tenant,
+    table: &str,
+    name: &str,
+    [id, fridge_slot, vial_slot]: [Uuid; 3],
+    [fridge, vial]: [Uuid; 2],
+) -> String {
+    let (organization, project, user) =
+        (blob(tenant.organization()), blob(tenant.project()), blob(tenant.user()));
+    let (id, fridge_slot, vial_slot) = (blob(id), blob(fridge_slot), blob(vial_slot));
+    let (fridge, vial) = (blob(fridge), blob(vial));
+    format!(
+        "INSERT INTO resources (id, kind, organization_id) VALUES ({id}, 'ownable', {organization});
+        INSERT INTO ownables (id, organization_id, project_id, created_by_id)
+            VALUES ({id}, {organization}, {project}, {user});
+        INSERT INTO procedure_templates (id, organization_id, project_id, table_name_id, name)
+            VALUES ({id}, {organization}, {project}, '{table}', '{name}');
+        INSERT INTO procedure_template_slots
+            (id, organization_id, procedure_template_id, name, asset_model_id, role_id, minimum_count,
+            maximum_count)
+            VALUES ({fridge_slot}, {organization}, {id}, 'fridge', {fridge}, 'input', 1, 1);
+        INSERT INTO procedure_template_slots
+            (id, organization_id, procedure_template_id, name, asset_model_id, role_id, minimum_count,
+            maximum_count, placed_into_slot_id)
+            VALUES ({vial_slot}, {organization}, {id}, 'vial', {vial}, 'input', 1, 1, {fridge_slot});"
+    )
+}
+
+/// The bench of [`Bench::storage`] with a started run whose root binds a
+/// fridge and a vial by model and whose `store` step inherits both, with
+/// the root and the `store` procedure.
+fn storing() -> (Bench, Uuid, Uuid) {
+    let mut bench = Bench::storage();
+    let root = bench.start();
+    let store = bench.procedure(root, "store");
+    let author = bench.scope.author;
+    for name in ["fridge", "vial"] {
+        let (parent_slot, holding) = bench.slot(root, root, name);
+        let parent_binding = bench
+            .act(root, |run, conn| run.bind(root, parent_slot, holding, author, conn))
+            .unwrap();
+        let (slot, _) = bench.slot(root, store, name);
+        bench
+            .act(root, |run, conn| run.inherit(store, slot, parent_binding, author, conn))
+            .unwrap();
+    }
+    (bench, root, store)
+}
+
+#[test]
+fn a_typed_step_is_planned_in_its_typed_table_without_measurements() {
+    let (mut bench, root, store) = storing();
+    let run = bench.run(root);
+    assert!(run.measurement_shape(root).is_none());
+    let shape = run.measurement_shape(store).expect("the store step is typed");
+    assert_eq!(shape.table_name, "storage_procedures");
+    assert_eq!(
+        run.measurements(store, bench.replica.connection()).unwrap(),
+        vec![("temperature_k", None)]
+    );
+}
+
+#[test]
+fn a_typed_step_completes_only_once_its_required_measurement_is_set() {
+    let (mut bench, root, store) = storing();
+    let author = bench.scope.author;
+    bench.act(root, |run, conn| run.start(store, TimestampUTC::now(), author, conn)).unwrap();
+    assert!(matches!(
+        bench.act(root, |run, conn| run.complete(store, TimestampUTC::now(), conn)),
+        Err(RunError::Diesel(_))
+    ));
+    let kept = Some(ColumnValue::DoublePrecision(278.0));
+    bench
+        .act(root, |run, conn| run.measure(store, &[("temperature_k", kept.clone())], conn))
+        .unwrap();
+    bench.act(root, |run, conn| run.complete(store, TimestampUTC::now(), conn)).unwrap();
+    let run = bench.run(root);
+    assert_eq!(run.situation(store), Situation::Completed);
+    assert_eq!(
+        run.measurements(store, bench.replica.connection()).unwrap(),
+        vec![("temperature_k", kept)]
+    );
+}
+
+#[test]
+fn a_skipped_step_takes_no_measurement() {
+    let (mut bench, root, store) = storing();
+    bench
+        .act(root, |run, conn| {
+            run.skip(store, TimestampUTC::now(), Some("the fridge is broken"), conn)
+        })
+        .unwrap();
+    assert!(matches!(
+        bench.act(root, |run, conn| {
+            run.measure(
+                store,
+                &[("temperature_k", Some(ColumnValue::DoublePrecision(278.0)))],
+                conn,
+            )
+        }),
+        Err(RunError::Refused { action: Action::Record, situation: Situation::Skipped })
+    ));
+}
+
+#[test]
+fn producing_an_asset_creates_it_as_a_row_of_its_model_and_binds_it() {
+    let mut bench = Bench::fridge_builder();
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, Holding { model, .. }) = bench.slot(root, root, "fridge");
+    let fridge =
+        NewAsset { model, name: "Fridge 1".to_owned(), description: None, values: Vec::new() };
+    let binding =
+        bench.act(root, |run, conn| run.produce(root, slot, fridge, author, conn)).unwrap();
+    let asset = bench.run(root).bindings()[&binding]
+        .get_column::<procedure_assets::asset_id>()
+        .expect("the binding holds the produced fridge");
+    let container_model: Uuid = containers::table
+        .find(asset)
+        .select(containers::container_model_id)
+        .first(bench.replica.connection())
+        .unwrap();
+    assert_eq!(container_model, model);
+    bench.act(root, |run, conn| run.complete(root, TimestampUTC::now(), conn)).unwrap();
+}
+
+#[test]
+fn a_refused_binding_takes_its_produced_asset_back_with_it() {
+    let mut bench = Bench::fridge_builder();
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, Holding { model, .. }) = bench.slot(root, root, "fridge");
+    let fridge = |name: &str| {
+        NewAsset { model, name: name.to_owned(), description: None, values: Vec::new() }
+    };
+    bench.act(root, |run, conn| run.produce(root, slot, fridge("Fridge 1"), author, conn)).unwrap();
+    let run = bench.run(root);
+    let refused = bench
+        .replica
+        .write(|conn| Ok(run.produce(root, slot, fridge("Fridge 2"), author, conn)))
+        .unwrap();
+    assert!(matches!(refused, Err(RunError::Diesel(_))), "got {refused:?}");
+    let names: Vec<String> = assets::table
+        .filter(assets::model_id.eq(model))
+        .select(assets::name)
+        .load(bench.replica.connection())
+        .unwrap();
+    assert_eq!(names, ["Fridge 1"]);
+}
+
+/// Inserts and publishes the template `name` of `tenant`, whose slot `slot`
+/// produces one asset of `model`.
+fn producer(
+    tenant: &Tenant,
+    name: &str,
+    slot: &str,
+    model: &impl diesel_builders::GetColumn<asset_models::id>,
+    conn: &mut SqliteConnection,
+) -> QueryResult<ProcedureTemplateGraph> {
+    let template = tenant.procedure_template(name, conn);
+    template.slot(slot, model, SlotRole::Produced, 1, Some(1), conn).unwrap();
+    template.publish(conn)?;
+    ProcedureTemplateGraph::new(&template, conn)
+}
+
+#[test]
+fn producing_an_asset_of_an_untyped_model_creates_a_plain_asset() {
+    let mut bench = Bench::dough_ball_roller();
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, Holding { model, .. }) = bench.slot(root, root, "dough ball");
+    let ball = NewAsset { model, name: "Ball 1".to_owned(), description: None, values: Vec::new() };
+    let binding = bench.act(root, |run, conn| run.produce(root, slot, ball, author, conn)).unwrap();
+    let asset = bench.run(root).bindings()[&binding]
+        .get_column::<procedure_assets::asset_id>()
+        .expect("the binding holds the produced dough ball");
+    let (table, asset_model): (String, Uuid) = assets::table
+        .find(asset)
+        .select((assets::table_name_id, assets::model_id))
+        .first(bench.replica.connection())
+        .unwrap();
+    assert_eq!((table.as_str(), asset_model), ("assets", model));
 }

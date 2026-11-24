@@ -31,7 +31,7 @@ pub enum Action {
     Bind,
     /// Removing a binding.
     Unbind,
-    /// Recording or clearing a parameter value.
+    /// Recording or clearing a parameter value or a measurement.
     Record,
 }
 
@@ -46,7 +46,7 @@ impl core::fmt::Display for Action {
             Self::Schedule => "schedule",
             Self::Bind => "bind an asset of",
             Self::Unbind => "unbind an asset of",
-            Self::Record => "record a parameter of",
+            Self::Record => "record a value of",
         })
     }
 }
