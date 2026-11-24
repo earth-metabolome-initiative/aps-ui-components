@@ -1,0 +1,22 @@
+//! The run model without UI. A run is the tree of procedures one root
+//! procedure heads. [`plan`] and [`start`] create it whole, and [`Run`]
+//! derives from its rows the [`Situation`] of each of its procedures, which
+//! chooses the actions a step offers and explains why one is blocked.
+//!
+//! The model holds no copy of the schema's rules. A write breaking one is
+//! refused by the database it runs on, the replica included, and the error
+//! carries the schema's own message.
+
+mod bindings;
+mod error;
+mod events;
+mod parameters;
+mod plan;
+mod situation;
+
+pub use bindings::Holding;
+pub use error::RunError;
+pub use events::Action;
+pub use parameters::ParameterValue;
+pub use plan::{RunScope, plan, start};
+pub use situation::{Blocker, Run, Situation};
