@@ -8,7 +8,7 @@ use aps_procedure_templates::{
     procedure_template_slots, procedure_template_steps, procedure_templates,
 };
 use aps_procedures::{procedure_parameter_values, procedures};
-use aps_resources::{ownables, resources};
+use aps_resources::resources;
 use aps_traits::validation::flatten;
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_builders::{BuildableTable, GetColumnExt, Insert, SetColumnExt};
@@ -156,7 +156,8 @@ impl Run {
     }
 
     /// Removes the binding `binding`, after deleting the runs of the steps
-    /// repeating over it, each with its tree deepest first.
+    /// repeating over it, each with its tree deepest first. The server
+    /// removes the `ownables` row of each deleted resource.
     ///
     /// # Errors
     ///
@@ -196,7 +197,6 @@ impl Run {
                 )
                 .execute(conn)?;
                 diesel::delete(procedures::table.find(procedure)).execute(conn)?;
-                diesel::delete(ownables::table.filter(ownables::id.eq(procedure))).execute(conn)?;
                 diesel::delete(resources::table.filter(resources::id.eq(procedure)))
                     .execute(conn)?;
             }
