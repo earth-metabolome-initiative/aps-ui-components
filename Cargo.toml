@@ -7,6 +7,16 @@ license = "MIT"
 repository = "https://github.com/LucaCappelletti94/aps-ui-components"
 publish = false
 
+[package.metadata.tailwind]
+theme = "style/theme.css"
+sources = ["src"]
+
+[lints]
+workspace = true
+
+[workspace]
+members = ["xtask"]
+
 [dependencies]
 aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
@@ -31,9 +41,9 @@ sqlparser = { git = "https://github.com/apache/datafusion-sqlparser-rs", branch 
 sql-values = { git = "https://github.com/connetto-rs/sql-values", branch = "main" }
 sqlstate = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
 
-[lints.rust]
+[workspace.lints.rust]
 missing_docs = "deny"
 unused_must_use = "forbid"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }

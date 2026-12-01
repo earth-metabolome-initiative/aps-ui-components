@@ -54,11 +54,11 @@ pub fn BindingView(
         })
         .collect_view();
     view! {
-        <table>
+        <table class="text-text">
             <thead>
                 <tr>
-                    <th>"Slot"</th>
-                    <th>"Filled from"</th>
+                    <th class="text-left text-muted">"Slot"</th>
+                    <th class="text-left text-muted">"Filled from"</th>
                 </tr>
             </thead>
             <tbody>{rows}</tbody>

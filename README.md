@@ -6,6 +6,8 @@
 
 Leptos components that show a published APS procedure template and follow a run of it. The `components` module draws a template's steps, slots and bindings. The `run` module creates a run whole and derives, for each of its procedures, the situation that decides which actions it offers, leaving every rule to the schema, which refuses a breaking write on the client's replica as on the server.
 
+The components colour themselves through the semantic tokens of `style/theme.css`, which the crate declares under `[package.metadata.tailwind]`. An application's Trunk `pre_build` hook runs `cargo xtask tailwind <output>`, as in this repository's `xtask/`, to write a stylesheet importing that theme and pointing Tailwind's `@source` at the components, and imports it after `tailwindcss`.
+
 ```rust
 use std::sync::Arc;
 

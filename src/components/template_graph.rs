@@ -58,12 +58,12 @@ pub fn TemplateGraph(
                         .map(GetColumnExt::get_column::<procedure_template_slots::name>);
                     let id = step.step().key().id.to_string();
                     view! {
-                        <li class="rounded border border-gray-300 p-2" data-step=id>
+                        <li class="rounded border border-border bg-surface p-2 text-text" data-step=id>
                             <p class="font-semibold">{name}</p>
-                            <p class="text-sm">{runs}</p>
-                            {(!after.is_empty()).then(|| view! { <p class="text-sm">{format!("after {after}")}</p> })}
-                            {optional.then(|| view! { <p class="text-sm italic">"optional"</p> })}
-                            {repeat.map(|slot| view! { <p class="text-sm">{format!("once per {slot}")}</p> })}
+                            <p class="text-sm text-muted">{runs}</p>
+                            {(!after.is_empty()).then(|| view! { <p class="text-sm text-muted">{format!("after {after}")}</p> })}
+                            {optional.then(|| view! { <p class="text-sm italic text-muted">"optional"</p> })}
+                            {repeat.map(|slot| view! { <p class="text-sm text-accent">{format!("once per {slot}")}</p> })}
                         </li>
                     }
                 })

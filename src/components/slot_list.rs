@@ -10,13 +10,14 @@ use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
 
-/// Slot roles in the order the list shows them, each with its heading.
-const ROLES: [(&str, &str); 5] = [
-    ("input", "Inputs"),
-    ("consumed", "Consumed"),
-    ("produced", "Produced"),
-    ("intermediate", "Intermediate"),
-    ("instrument", "Instruments"),
+/// Slot roles in the order the list shows them, each with its heading and
+/// the class colouring that heading.
+const ROLES: [(&str, &str, &str); 5] = [
+    ("input", "Inputs", "font-semibold text-role-input"),
+    ("consumed", "Consumed", "font-semibold text-role-consumed"),
+    ("produced", "Produced", "font-semibold text-role-produced"),
+    ("intermediate", "Intermediate", "font-semibold text-role-intermediate"),
+    ("instrument", "Instruments", "font-semibold text-role-instrument"),
 ];
 
 /// How many assets a slot takes, as `minimum_count` and `maximum_count`
@@ -47,7 +48,7 @@ pub fn SlotList(
     let slots = graph.template(template).slots();
     ROLES
         .into_iter()
-        .filter_map(|(role, heading)| {
+        .filter_map(|(role, heading, heading_class)| {
             let items = slots
                 .iter()
                 .filter(|slot| slot.get_column_ref::<procedure_template_slots::role_id>() == role)
@@ -65,15 +66,15 @@ pub fn SlotList(
                             <span class="font-semibold">
                                 {slot.get_column::<procedure_template_slots::name>()}
                             </span>
-                            " " <span>{model}</span> " " <span class="text-sm">{count}</span>
+                            " " <span>{model}</span> " " <span class="text-sm text-muted">{count}</span>
                         </li>
                     }
                 })
                 .collect::<Vec<_>>();
             (!items.is_empty()).then(|| {
                 view! {
-                    <section data-role=role>
-                        <h3 class="font-semibold">{heading}</h3>
+                    <section class="text-text" data-role=role>
+                        <h3 class=heading_class>{heading}</h3>
                         <ul>{items}</ul>
                     </section>
                 }
