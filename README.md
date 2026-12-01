@@ -10,7 +10,7 @@ Leptos components that show a published APS procedure template and follow a run 
 use std::sync::Arc;
 
 use aps_test_utils::{Replica, Tenant};
-use aps_ui_components::run::{Run, RunScope, Situation, start};
+use aps_ui_components::run::{Author, Run, RunScope, Situation, start};
 use procedure_template_visitor::ProcedureTemplateGraph;
 use rosetta_utc::TimestampUTC;
 
@@ -28,7 +28,7 @@ let graph = Arc::new(
 let scope = RunScope {
     organization: tenant.organization(),
     project: tenant.project(),
-    author: tenant.user(),
+    author: Author { user: tenant.user(), namespace: tenant.namespace() },
 };
 let root = replica
     .write(|conn| Ok(start(&graph, scope, TimestampUTC::now(), conn)))

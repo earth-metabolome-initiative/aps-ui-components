@@ -5,13 +5,15 @@ use std::{
     sync::Arc,
 };
 
-use aps_procedure_templates::{procedure_template_steps, procedure_templates};
+use aps::{
+    aps_resources::{ProcedureTemplateKey, ProcedureTemplateStepKey},
+    procedure_template_steps,
+};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::components::{BindingView, SlotList, TemplateGraph, count_label, layers};
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
-use rosetta_uuid::Uuid;
 
 /// The graph of a pizza with `toppings`, loaded from a fresh replica.
 fn pizza(toppings: &[&str]) -> Arc<ProcedureTemplateGraph> {
@@ -28,13 +30,13 @@ fn pizza(toppings: &[&str]) -> Arc<ProcedureTemplateGraph> {
     )
 }
 
-/// The identifier of the root template of `graph`.
-fn root(graph: &ProcedureTemplateGraph) -> Uuid {
-    graph.root().template().get_column::<procedure_templates::id>()
+/// The key of the root template of `graph`.
+fn root(graph: &ProcedureTemplateGraph) -> ProcedureTemplateKey {
+    graph.root().template().key()
 }
 
-/// The identifier of the root step of `graph` named `name`.
-fn step(graph: &ProcedureTemplateGraph, name: &str) -> Uuid {
+/// The key of the root step of `graph` named `name`.
+fn step(graph: &ProcedureTemplateGraph, name: &str) -> ProcedureTemplateStepKey {
     graph
         .root()
         .task_graph()
@@ -43,7 +45,7 @@ fn step(graph: &ProcedureTemplateGraph, name: &str) -> Uuid {
         .find(|step| step.step().get_column_ref::<procedure_template_steps::name>() == name)
         .unwrap_or_else(|| panic!("the pizza has a step named {name}"))
         .step()
-        .get_column::<procedure_template_steps::id>()
+        .key()
 }
 
 /// The HTML `view` renders.

@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use aps_procedure_templates::{
-    procedure_template_slots, procedure_template_steps, procedure_templates,
+use aps::{
+    aps_resources::ProcedureTemplateKey, procedure_template_slots, procedure_template_steps,
+    procedure_templates,
 };
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph};
-use rosetta_uuid::Uuid;
 
 /// The steps of `task_graph` grouped by `position`, lowest first. A step's
 /// predecessors sit at strictly lower positions, so each layer only waits on
@@ -30,7 +30,10 @@ fn position(step: &StepNode) -> i32 {
     reason = "Leptos builds its props struct from owned parameters"
 )]
 #[component]
-pub fn TemplateGraph(graph: Arc<ProcedureTemplateGraph>, template: Uuid) -> impl IntoView {
+pub fn TemplateGraph(
+    graph: Arc<ProcedureTemplateGraph>,
+    template: ProcedureTemplateKey,
+) -> impl IntoView {
     let node = graph.template(template);
     let task_graph = node.task_graph();
     let columns = layers(task_graph)
@@ -50,11 +53,10 @@ pub fn TemplateGraph(graph: Arc<ProcedureTemplateGraph>, template: Uuid) -> impl
                         .join(", ");
                     let optional = step.step().get_column::<procedure_template_steps::optional>();
                     let repeat = step
-                        .step()
-                        .get_column::<procedure_template_steps::repeat_slot_id>()
+                        .repeat_slot()
                         .and_then(|slot| node.slot(slot))
                         .map(GetColumnExt::get_column::<procedure_template_slots::name>);
-                    let id = step.step().get_column::<procedure_template_steps::id>().to_string();
+                    let id = step.step().key().id.to_string();
                     view! {
                         <li class="rounded border border-gray-300 p-2" data-step=id>
                             <p class="font-semibold">{name}</p>

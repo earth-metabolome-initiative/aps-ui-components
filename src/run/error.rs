@@ -27,10 +27,10 @@ pub enum RunError {
     /// A run of a step repeating over the binding, or a procedure below
     /// one, is no longer planned, so the binding stays and the run is
     /// skipped instead.
-    #[error("binding {binding} has runs that already left planned, skip them instead")]
+    #[error("binding {} has runs that already left planned, skip them instead", .binding.id)]
     RepeatRunsStarted {
         /// The binding the runs repeat over.
-        binding: rosetta_uuid::Uuid,
+        binding: aps::aps_assets::ProcedureAssetKey,
     },
     /// A builder refused a row before it reached the database.
     #[error(transparent)]

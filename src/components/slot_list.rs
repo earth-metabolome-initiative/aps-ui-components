@@ -2,11 +2,13 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aps_procedure_templates::procedure_template_slots;
+use aps::{
+    aps_resources::{AssetModelKey, ProcedureTemplateKey},
+    procedure_template_slots,
+};
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
-use rosetta_uuid::Uuid;
 
 /// Slot roles in the order the list shows them, each with its heading.
 const ROLES: [(&str, &str); 5] = [
@@ -39,8 +41,8 @@ pub fn count_label(minimum: i32, maximum: Option<i32>) -> String {
 #[component]
 pub fn SlotList(
     graph: Arc<ProcedureTemplateGraph>,
-    template: Uuid,
-    model_names: Arc<BTreeMap<Uuid, String>>,
+    template: ProcedureTemplateKey,
+    model_names: Arc<BTreeMap<AssetModelKey, String>>,
 ) -> impl IntoView {
     let slots = graph.template(template).slots();
     ROLES
@@ -50,14 +52,14 @@ pub fn SlotList(
                 .iter()
                 .filter(|slot| slot.get_column_ref::<procedure_template_slots::role_id>() == role)
                 .map(|slot| {
-                    let model = slot.get_column::<procedure_template_slots::asset_model_id>();
+                    let model = slot.asset_model_key();
                     let model =
-                        model_names.get(&model).cloned().unwrap_or_else(|| model.to_string());
+                        model_names.get(&model).cloned().unwrap_or_else(|| model.id.to_string());
                     let count = count_label(
                         slot.get_column::<procedure_template_slots::minimum_count>(),
                         slot.get_column::<procedure_template_slots::maximum_count>(),
                     );
-                    let id = slot.get_column::<procedure_template_slots::id>().to_string();
+                    let id = slot.key().id.to_string();
                     view! {
                         <li data-slot=id>
                             <span class="font-semibold">

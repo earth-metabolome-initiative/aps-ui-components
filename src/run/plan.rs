@@ -1,36 +1,54 @@
 //! Creating a run whole, the root and a planned procedure for every step.
 
-use aps::{TypedRows, table_name_instances};
-use aps_procedure_templates::{procedure_template_steps, procedure_templates};
-use aps_procedures::{Procedure, procedures};
-use aps_resources::{ownables, resources};
+use aps::{
+    Procedure, ProcedureColumns, TypedRows,
+    aps_assets::ProcedureAssetKey,
+    aps_organizations::OrganizationKey,
+    aps_procedures::ProcedureKey,
+    aps_resources::{ProcedureTemplateSlotKey, ProcedureTemplateStepKey, ResourceKey},
+    procedure_templates, procedures, resources, table_names,
+};
 use aps_traits::validation::{flatten, validated};
 use diesel::{Connection, QueryDsl, RunQueryDsl, SqliteConnection};
-use diesel_builders::{
-    BuildableTable, GetColumnExt, Insert, SetColumnExt, TableExt, TrySetColumnExt,
-};
-use procedure_like::rows::ProcedureColumns;
+use diesel_builders::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, TemplateNode};
 use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
 
-use super::RunError;
+use super::{RunError, keys};
+
+/// Who writes a run's rows: the user recording them, and the namespace the
+/// rows the user creates live in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Author {
+    /// User recording the rows, and by default performing what they start.
+    pub user: Uuid,
+    /// Namespace of the rows the user creates.
+    pub namespace: Uuid,
+}
+
+impl Author {
+    /// A key of a new row in the author's namespace.
+    pub(super) fn new_key(self) -> (Uuid, Uuid) {
+        (self.namespace, Uuid::new_v4())
+    }
+}
 
 /// Where a run lives and who records it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunScope {
     /// Organization holding the run.
-    pub organization: Uuid,
+    pub organization: OrganizationKey,
     /// Project holding the run.
-    pub project: Uuid,
-    /// User recording the run, and by default performing it.
-    pub author: Uuid,
+    pub project: ResourceKey,
+    /// Who records the run.
+    pub author: Author,
 }
 
 /// Plans a run of the root template of `graph` in `scope`: the root and a
 /// procedure for every step of the tree, all `planned`, in one transaction.
 /// A step repeated over a slot gets its runs once the slot is bound, so
-/// planning creates none of them. Returns the identifier of the root.
+/// planning creates none of them. Returns the key of the root.
 ///
 /// # Errors
 ///
@@ -41,14 +59,14 @@ pub fn plan(
     graph: &ProcedureTemplateGraph,
     scope: RunScope,
     conn: &mut SqliteConnection,
-) -> Result<Uuid, RunError> {
+) -> Result<ProcedureKey, RunError> {
     conn.transaction(|conn| Planner { graph, scope, conn }.root(None))
 }
 
 /// Starts a run of the root template of `graph` in `scope` at `started_at`:
 /// the root `in_progress`, performed by the author, and a `planned`
 /// procedure for every step of the tree, in one transaction. Returns the
-/// identifier of the root.
+/// key of the root.
 ///
 /// # Errors
 ///
@@ -58,7 +76,7 @@ pub fn start(
     scope: RunScope,
     started_at: TimestampUTC,
     conn: &mut SqliteConnection,
-) -> Result<Uuid, RunError> {
+) -> Result<ProcedureKey, RunError> {
     conn.transaction(|conn| Planner { graph, scope, conn }.root(Some(started_at)))
 }
 
@@ -75,13 +93,13 @@ pub(super) struct Planner<'run> {
 /// Where a new procedure sits in its run.
 struct Placement<'run> {
     /// Root of the run.
-    root: Uuid,
+    root: ProcedureKey,
     /// Parent procedure and its template.
-    parent: (Uuid, &'run TemplateNode),
+    parent: (ProcedureKey, &'run TemplateNode),
     /// Step of the parent template the procedure runs.
-    step: Uuid,
+    step: ProcedureTemplateStepKey,
     /// Parent binding of the repeat slot the procedure runs for.
-    repeat: Option<Uuid>,
+    repeat: Option<ProcedureAssetKey>,
 }
 
 impl<'run> Planner<'run> {
@@ -92,29 +110,28 @@ impl<'run> Planner<'run> {
     pub(super) fn retry(
         graph: &'run ProcedureTemplateGraph,
         aborted: &Procedure,
-        author: Uuid,
+        author: Author,
         conn: &'run mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureKey, RunError> {
         let scope = RunScope {
-            organization: aborted.get_column::<procedures::organization_id>(),
-            project: aborted.get_column::<procedures::project_id>(),
+            organization: keys::organization(aborted),
+            project: keys::project(aborted),
             author,
         };
         let mut planner = Self { graph, scope, conn };
-        let template = graph.template(aborted.get_column::<procedures::procedure_template_id>());
-        let (Some(parent), Some(parent_template), Some(step)) = (
-            aborted.get_column::<procedures::parent_procedure_id>(),
-            aborted.get_column::<procedures::parent_template_id>(),
-            aborted.get_column::<procedures::step_id>(),
-        ) else {
+        let template = graph.template(aborted.procedure_template_key());
+        let (Some(parent), Some(step)) = (keys::parent(aborted), keys::step(aborted)) else {
             return planner.root(None);
         };
-        let root = aborted.get_column::<procedures::root_procedure_id>();
+        let parent_template = graph.template(
+            keys::parent_template(aborted).expect("a step's procedure names its parent template"),
+        );
+        let root = keys::root(aborted);
         let placement = Placement {
             root,
-            parent: (parent, graph.template(parent_template)),
+            parent: (parent, parent_template),
             step,
-            repeat: aborted.get_column::<procedures::repeat_procedure_asset_id>(),
+            repeat: keys::repeat(aborted),
         };
         let attempt = planner.insert(template, Some(&placement), None)?;
         planner.steps(root, attempt, template)?;
@@ -127,29 +144,29 @@ impl<'run> Planner<'run> {
     pub(super) fn repeat(
         graph: &'run ProcedureTemplateGraph,
         procedure: &Procedure,
-        slot: Uuid,
-        binding: Uuid,
-        author: Uuid,
+        slot: ProcedureTemplateSlotKey,
+        binding: ProcedureAssetKey,
+        author: Author,
         conn: &'run mut SqliteConnection,
     ) -> Result<(), RunError> {
         let scope = RunScope {
-            organization: procedure.get_column::<procedures::organization_id>(),
-            project: procedure.get_column::<procedures::project_id>(),
+            organization: keys::organization(procedure),
+            project: keys::project(procedure),
             author,
         };
         let mut planner = Self { graph, scope, conn };
-        let parent = procedure.get_column::<procedures::id>();
-        let root = procedure.get_column::<procedures::root_procedure_id>();
-        let template = graph.template(procedure.get_column::<procedures::procedure_template_id>());
+        let parent = procedure.key();
+        let root = keys::root(procedure);
+        let template = graph.template(procedure.procedure_template_key());
         for step in template.task_graph().steps() {
-            if step.step().get_column::<procedure_template_steps::repeat_slot_id>() != Some(slot) {
+            if step.repeat_slot() != Some(slot) {
                 continue;
             }
             let child = graph.child_of(step);
             let placement = Placement {
                 root,
                 parent: (parent, template),
-                step: step.step().get_column::<procedure_template_steps::id>(),
+                step: step.step().key(),
                 repeat: Some(binding),
             };
             let run = planner.insert(child, Some(&placement), None)?;
@@ -160,9 +177,11 @@ impl<'run> Planner<'run> {
 
     /// Inserts the root, `in_progress` from `started_at` when given, and the
     /// tree below it.
-    fn root(mut self, started_at: Option<TimestampUTC>) -> Result<Uuid, RunError> {
+    fn root(mut self, started_at: Option<TimestampUTC>) -> Result<ProcedureKey, RunError> {
         let template = self.graph.root();
-        let root = self.insert(template, None, started_at)?;
+        let (namespace_id, id) = self.scope.author.new_key();
+        let root = ProcedureKey { namespace_id, id };
+        self.insert_as(root, template, None, started_at)?;
         self.steps(root, root, template)?;
         Ok(root)
     }
@@ -171,19 +190,19 @@ impl<'run> Planner<'run> {
     /// procedure `parent` runs, and the tree below each.
     fn steps(
         &mut self,
-        root: Uuid,
-        parent: Uuid,
+        root: ProcedureKey,
+        parent: ProcedureKey,
         template: &'run TemplateNode,
     ) -> Result<(), RunError> {
         for step in template.task_graph().steps() {
-            if step.step().get_column::<procedure_template_steps::repeat_slot_id>().is_some() {
+            if step.repeat_slot().is_some() {
                 continue;
             }
             let child = self.graph.child_of(step);
             let placement = Placement {
                 root,
                 parent: (parent, template),
-                step: step.step().get_column::<procedure_template_steps::id>(),
+                step: step.step().key(),
                 repeat: None,
             };
             let procedure = self.insert(child, Some(&placement), None)?;
@@ -192,41 +211,56 @@ impl<'run> Planner<'run> {
         Ok(())
     }
 
-    /// Inserts a procedure of `template` at `placement`, the root when none,
-    /// `in_progress` from `started_at` when given and `planned` otherwise,
-    /// into the procedure table the schema pairs with the template's table.
+    /// Inserts a procedure of `template` at `placement` under a new key in
+    /// the author's namespace.
     fn insert(
         &mut self,
         template: &TemplateNode,
         placement: Option<&Placement<'_>>,
         started_at: Option<TimestampUTC>,
-    ) -> Result<Uuid, RunError> {
-        let id = Uuid::new_v4();
+    ) -> Result<ProcedureKey, RunError> {
+        let (namespace_id, id) = self.scope.author.new_key();
+        let key = ProcedureKey { namespace_id, id };
+        self.insert_as(key, template, placement, started_at)?;
+        Ok(key)
+    }
+
+    /// Inserts the procedure `key` of `template` at `placement`, the root
+    /// when none, `in_progress` from `started_at` when given and `planned`
+    /// otherwise, into the procedure table the schema pairs with the
+    /// template's table.
+    fn insert_as(
+        &mut self,
+        key: ProcedureKey,
+        template: &TemplateNode,
+        placement: Option<&Placement<'_>>,
+        started_at: Option<TimestampUTC>,
+    ) -> Result<(), RunError> {
         let scope = self.scope;
         let (status, performer) = match started_at {
-            Some(_) => ("in_progress", Some(scope.author)),
+            Some(_) => ("in_progress", Some(scope.author.user)),
             None => ("planned", None),
         };
         let template_table =
             template.template().get_column_ref::<procedure_templates::table_name_id>();
-        let table: String = table_name_instances::table
+        let table: Option<String> = table_names::table
             .find(template_table)
-            .select(table_name_instances::instance_table_name_id)
+            .select(table_names::instance_table_name_id)
             .first(self.conn)?;
+        let table = table
+            .expect("the schema pairs every procedure template table with its procedure table");
         let columns = ProcedureColumns {
-            id,
-            organization_id: scope.organization,
-            project_id: scope.project,
-            created_by_id: scope.author,
-            procedure_template_id: template.template().get_column::<procedure_templates::id>(),
+            key,
+            organization: scope.organization,
+            project: scope.project,
+            created_by_id: scope.author.user,
+            procedure_template: template.template().key(),
             status_id: status.to_owned(),
-            parent_procedure_id: placement.map(|placement| placement.parent.0),
-            parent_template_id: placement.map(|placement| {
-                placement.parent.1.template().get_column::<procedure_templates::id>()
-            }),
-            step_id: placement.map(|placement| placement.step),
-            root_procedure_id: placement.map_or(id, |placement| placement.root),
-            repeat_procedure_asset_id: placement.and_then(|placement| placement.repeat),
+            parent_procedure: placement.map(|placement| placement.parent.0),
+            parent_template: placement.map(|placement| placement.parent.1.template().key()),
+            step: placement.map(|placement| placement.step),
+            root_procedure: placement.map_or(key, |placement| placement.root),
+            repeat_procedure_asset: placement.and_then(|placement| placement.repeat),
             planned_for: None,
             started_at,
             ended_at: None,
@@ -238,30 +272,52 @@ impl<'run> Planner<'run> {
         } else {
             self.conn.insert_typed_procedure(&table, &columns)?;
         }
-        Ok(id)
+        Ok(())
     }
 }
 
 /// Inserts the `procedures` row `columns` of a template of no typed table.
 fn insert_plain(columns: &ProcedureColumns, conn: &mut SqliteConnection) -> Result<(), RunError> {
     let builder = validated(procedures::table::try_builder())?
-        .set_column::<resources::id>(columns.id)
-        .set_column::<resources::organization_id>(columns.organization_id)
-        .set_column::<procedures::organization_id>(columns.organization_id)
-        .set_column::<procedures::project_id>(columns.project_id)
-        .set_column::<ownables::organization_id>(columns.organization_id)
-        .set_column::<ownables::project_id>(columns.project_id)
-        .set_column::<ownables::created_by_id>(columns.created_by_id)
+        .set_column::<resources::namespace_id>(columns.key.namespace_id)
+        .set_column::<resources::id>(columns.key.id)
+        .set_column::<resources::organization_namespace_id>(columns.organization.namespace_id)
+        .set_column::<resources::organization_id>(columns.organization.id)
+        .set_column::<resources::parent_namespace_id>(Some(columns.project.namespace_id))
+        .set_column::<resources::parent_id>(Some(columns.project.id))
+        .set_column::<resources::created_by_id>(Some(columns.created_by_id))
+        .set_column::<procedures::organization_namespace_id>(columns.organization.namespace_id)
+        .set_column::<procedures::organization_id>(columns.organization.id)
+        .set_column::<procedures::project_namespace_id>(columns.project.namespace_id)
+        .set_column::<procedures::project_id>(columns.project.id)
         .set_column::<procedures::table_name_id>(
             <procedures::table as TableExt>::TABLE_NAME.to_owned(),
         )
-        .set_column::<procedures::procedure_template_id>(columns.procedure_template_id)
+        .set_column::<procedures::procedure_template_namespace_id>(
+            columns.procedure_template.namespace_id,
+        )
+        .set_column::<procedures::procedure_template_id>(columns.procedure_template.id)
         .set_column::<procedures::status_id>(columns.status_id.clone())
-        .set_column::<procedures::parent_procedure_id>(columns.parent_procedure_id)
-        .set_column::<procedures::parent_template_id>(columns.parent_template_id)
-        .set_column::<procedures::step_id>(columns.step_id)
-        .set_column::<procedures::root_procedure_id>(columns.root_procedure_id)
-        .set_column::<procedures::repeat_procedure_asset_id>(columns.repeat_procedure_asset_id)
+        .set_column::<procedures::parent_procedure_namespace_id>(
+            columns.parent_procedure.map(|key| key.namespace_id),
+        )
+        .set_column::<procedures::parent_procedure_id>(columns.parent_procedure.map(|key| key.id))
+        .set_column::<procedures::parent_template_namespace_id>(
+            columns.parent_template.map(|key| key.namespace_id),
+        )
+        .set_column::<procedures::parent_template_id>(columns.parent_template.map(|key| key.id))
+        .set_column::<procedures::step_namespace_id>(columns.step.map(|key| key.namespace_id))
+        .set_column::<procedures::step_id>(columns.step.map(|key| key.id))
+        .set_column::<procedures::root_procedure_namespace_id>(
+            columns.root_procedure.namespace_id,
+        )
+        .set_column::<procedures::root_procedure_id>(columns.root_procedure.id)
+        .set_column::<procedures::repeat_procedure_asset_namespace_id>(
+            columns.repeat_procedure_asset.map(|key| key.namespace_id),
+        )
+        .set_column::<procedures::repeat_procedure_asset_id>(
+            columns.repeat_procedure_asset.map(|key| key.id),
+        )
         .set_column::<procedures::performed_by_id>(columns.performed_by_id);
     let builder = validated(builder.try_set_column::<procedures::started_at>(columns.started_at))?;
     flatten(builder.insert(conn))?;

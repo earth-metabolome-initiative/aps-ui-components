@@ -10,6 +10,7 @@
 mod bindings;
 mod error;
 mod events;
+pub mod keys;
 mod parameters;
 mod plan;
 mod situation;
@@ -19,7 +20,7 @@ pub use bindings::Holding;
 pub use error::RunError;
 pub use events::Action;
 pub use parameters::ParameterValue;
-pub use plan::{RunScope, plan, start};
+pub use plan::{Author, RunScope, plan, start};
 pub use procedure_like::rows::ColumnValue;
 pub use situation::{Blocker, Run, Situation};
 pub use typed::NewAsset;

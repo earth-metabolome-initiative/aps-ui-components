@@ -9,20 +9,17 @@ publish = false
 
 [dependencies]
 aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-aps-asset_model_ancestors = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-aps-procedure_templates = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-aps-procedures = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-aps-resources = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-diesel = { version = "2.4.0", features = ["32-column-tables"] }
-diesel-builders = { version = "0.2.1", features = ["sqlite", "size-64"] }
+diesel = { version = "2.4.0", features = ["64-column-tables"] }
+diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
 leptos = "0.8.23"
 procedure-like = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 rosetta-utc = { version = "0.3.0", features = ["diesel", "sqlite"] }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
+sqlitegis = { version = "0.3.1", features = ["diesel-sqlite"] }
 thiserror = "2.0"
-validation-errors = "0.2.0"
+validation-errors = "0.3.0"
 
 [dev-dependencies]
 aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }

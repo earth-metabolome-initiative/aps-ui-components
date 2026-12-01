@@ -3,13 +3,13 @@
 //! transaction. What the situation leaves to the schema, a missing skip
 //! reason or a slot below its minimum, is refused by the database.
 
-use aps_procedures::procedures;
+use aps::{aps_procedures::ProcedureKey, procedures};
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_builders::GetColumnExt;
 use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
 
-use super::{Run, RunError, Situation, plan::Planner};
+use super::{Author, Run, RunError, Situation, keys, plan::Planner};
 
 /// An action on one procedure of a run, named in a refusal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,7 +84,7 @@ const fn cell(action: Action, situation: &Situation) -> Cell {
 impl Run {
     /// Whether `action` runs on the procedure `id`, `false` when the
     /// procedure already is where it leads.
-    pub(super) fn judge(&self, action: Action, id: Uuid) -> Result<bool, RunError> {
+    pub(super) fn judge(&self, action: Action, id: ProcedureKey) -> Result<bool, RunError> {
         let situation = self.situation(id);
         match cell(action, &situation) {
             Cell::Allowed => Ok(true),
@@ -105,13 +105,13 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn start(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         at: TimestampUTC,
         performer: Uuid,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
         if self.judge(Action::Start, id)? {
-            diesel::update(procedures::table.find(id))
+            diesel::update(procedures::table.find((id.namespace_id, id.id)))
                 .set((
                     procedures::status_id.eq("in_progress"),
                     procedures::started_at.eq(Some(at)),
@@ -137,7 +137,7 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn skip(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         at: TimestampUTC,
         reason: Option<&str>,
         conn: &mut SqliteConnection,
@@ -150,7 +150,7 @@ impl Run {
         }
         conn.transaction(|conn| {
             for procedure in self.open_descendants(id).into_iter().chain([id]) {
-                diesel::update(procedures::table.find(procedure))
+                diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
                     .set((
                         procedures::status_id.eq("skipped"),
                         procedures::ended_at.eq(Some(at)),
@@ -175,12 +175,12 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn complete(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         at: TimestampUTC,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
         if self.judge(Action::Complete, id)? {
-            diesel::update(procedures::table.find(id))
+            diesel::update(procedures::table.find((id.namespace_id, id.id)))
                 .set((procedures::status_id.eq("completed"), procedures::ended_at.eq(Some(at))))
                 .execute(conn)?;
         }
@@ -200,7 +200,7 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn abort(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         at: TimestampUTC,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
@@ -209,7 +209,7 @@ impl Run {
         }
         conn.transaction(|conn| {
             for procedure in self.open_descendants(id).into_iter().chain([id]) {
-                diesel::update(procedures::table.find(procedure))
+                diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
                     .set((procedures::status_id.eq("aborted"), procedures::ended_at.eq(Some(at))))
                     .execute(conn)?;
             }
@@ -219,7 +219,7 @@ impl Run {
 
     /// Plans a new attempt of the step the aborted procedure `id` runs, for
     /// the same repeat binding, with a planned procedure for every step of
-    /// its template. Returns the identifier of the new attempt.
+    /// its template. Returns the key of the new attempt.
     ///
     /// # Errors
     ///
@@ -231,10 +231,10 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn retry(
         &self,
-        id: Uuid,
-        author: Uuid,
+        id: ProcedureKey,
+        author: Author,
         conn: &mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureKey, RunError> {
         self.judge(Action::Retry, id)?;
         conn.transaction(|conn| Planner::retry(&self.graph, &self.procedures[&id], author, conn))
     }
@@ -244,21 +244,21 @@ impl Run {
     /// # Errors
     ///
     /// Returns [`RunError::Refused`] unless the procedure is planned or in
-    /// progress, and the database's refusal, a performer who is not an
-    /// active member of the organization among them.
+    /// progress, and the database's refusal, a performer other than the
+    /// caller among them.
     ///
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
     pub fn schedule(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         planned_for: Option<TimestampUTC>,
         performer: Option<Uuid>,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
         self.judge(Action::Schedule, id)?;
-        diesel::update(procedures::table.find(id))
+        diesel::update(procedures::table.find((id.namespace_id, id.id)))
             .set((
                 procedures::planned_for.eq(planned_for),
                 procedures::performed_by_id.eq(performer),
@@ -275,17 +275,17 @@ impl Run {
     /// required step among them.
     pub fn edit_note(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         note: Option<&str>,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
-        diesel::update(procedures::table.find(id)).set(procedures::note.eq(note)).execute(conn)?;
+        diesel::update(procedures::table.find((id.namespace_id, id.id))).set(procedures::note.eq(note)).execute(conn)?;
         Ok(())
     }
 
     /// The descendants of the procedure `id` that are planned or in
     /// progress, each after its own descendants.
-    fn open_descendants(&self, id: Uuid) -> Vec<Uuid> {
+    fn open_descendants(&self, id: ProcedureKey) -> Vec<ProcedureKey> {
         let mut order = Vec::new();
         self.after_descendants(id, &mut order);
         order.pop();
@@ -300,9 +300,9 @@ impl Run {
 
     /// Appends to `order` the descendants of the procedure `id`, each after
     /// its own descendants, then `id`.
-    pub(super) fn after_descendants(&self, id: Uuid, order: &mut Vec<Uuid>) {
+    pub(super) fn after_descendants(&self, id: ProcedureKey, order: &mut Vec<ProcedureKey>) {
         for (child, procedure) in &self.procedures {
-            if procedure.get_column::<procedures::parent_procedure_id>() == Some(id) {
+            if keys::parent(procedure) == Some(id) {
                 self.after_descendants(*child, order);
             }
         }

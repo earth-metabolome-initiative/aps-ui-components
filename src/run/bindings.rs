@@ -3,26 +3,28 @@
 //! transaction. Binding a repeat slot plans the runs of the steps repeating
 //! over it, and unbinding it deletes them while they are all planned.
 
-use aps_asset_model_ancestors::{procedure_assets, procedure_template_slot_bindings};
-use aps_procedure_templates::{
-    procedure_template_slots, procedure_template_steps, procedure_templates,
+use aps::{
+    aps_assets::{AssetKey, ProcedureAssetKey},
+    aps_procedures::ProcedureKey,
+    aps_resources::{AssetModelKey, ProcedureTemplateSlotKey},
+    procedure_assets, procedure_parameter_values, procedure_template_slots, procedures,
+    resources,
 };
-use aps_procedures::{procedure_parameter_values, procedures};
-use aps_resources::resources;
 use aps_traits::validation::flatten;
-use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
-use diesel_builders::{BuildableTable, GetColumnExt, Insert, SetColumnExt};
-use rosetta_uuid::Uuid;
+use diesel::{
+    BoolExpressionMethods, Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection,
+};
+use diesel_builders::prelude::*;
 
-use super::{Action, Run, RunError, plan::Planner};
+use super::{Action, Author, Run, RunError, keys, plan::Planner};
 
 /// What a binding holds: an asset model, and the asset when it is tracked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Holding {
     /// Model of the asset, equal to or below the slot's.
-    pub model: Uuid,
+    pub model: AssetModelKey,
     /// The tracked asset, none when only its model is known.
-    pub asset: Option<Uuid>,
+    pub asset: Option<AssetKey>,
 }
 
 impl Run {
@@ -36,35 +38,32 @@ impl Run {
     ///
     /// Panics when `id` is not a procedure of the run.
     #[must_use]
-    pub fn inheritable(&self, id: Uuid, slot: Uuid) -> Option<Vec<Uuid>> {
+    pub fn inheritable(
+        &self,
+        id: ProcedureKey,
+        slot: ProcedureTemplateSlotKey,
+    ) -> Option<Vec<ProcedureAssetKey>> {
         let procedure = &self.procedures[&id];
         let (parent, _, step) = self.step_of(procedure)?;
-        let parent_slot =
-            step.binding_of(slot)?.get_column::<procedure_template_slot_bindings::parent_slot_id>();
-        if step.step().get_column::<procedure_template_steps::repeat_slot_id>() == Some(parent_slot)
-        {
-            return Some(
-                procedure
-                    .get_column::<procedures::repeat_procedure_asset_id>()
-                    .into_iter()
-                    .collect(),
-            );
+        let parent_slot = keys::parent_slot(step.binding_of(slot)?);
+        if step.repeat_slot() == Some(parent_slot) {
+            return Some(keys::repeat(procedure).into_iter().collect());
         }
         Some(
             self.bindings
                 .iter()
                 .filter(|(_, binding)| {
-                    binding.get_column::<procedure_assets::procedure_id>() == parent
-                        && binding.get_column::<procedure_assets::slot_id>() == parent_slot
+                    keys::bound_procedure(binding) == parent
+                        && keys::bound_slot(binding) == parent_slot
                 })
-                .map(|(id, _)| *id)
+                .map(|(key, _)| *key)
                 .collect(),
         )
     }
 
     /// Binds `holding` to the slot `slot` of the procedure `id`, planning
     /// the runs, recorded by `author`, of every step repeating over the
-    /// slot. Returns the identifier of the binding.
+    /// slot. Returns the key of the binding.
     ///
     /// # Errors
     ///
@@ -78,12 +77,12 @@ impl Run {
     /// of its template.
     pub fn bind(
         &self,
-        id: Uuid,
-        slot: Uuid,
+        id: ProcedureKey,
+        slot: ProcedureTemplateSlotKey,
         holding: Holding,
-        author: Uuid,
+        author: Author,
         conn: &mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureAssetKey, RunError> {
         self.judge(Action::Bind, id)?;
         conn.transaction(|conn| self.insert_binding(id, slot, holding, None, author, conn))
     }
@@ -91,7 +90,7 @@ impl Run {
     /// Binds to the slot `slot` of the procedure `id` what the parent's
     /// binding `parent_binding` holds, one of [`Run::inheritable`], planning
     /// the runs, recorded by `author`, of every step repeating over the
-    /// slot. Returns the identifier of the binding.
+    /// slot. Returns the key of the binding.
     ///
     /// # Errors
     ///
@@ -105,21 +104,16 @@ impl Run {
     /// of the run.
     pub fn inherit(
         &self,
-        id: Uuid,
-        slot: Uuid,
-        parent_binding: Uuid,
-        author: Uuid,
+        id: ProcedureKey,
+        slot: ProcedureTemplateSlotKey,
+        parent_binding: ProcedureAssetKey,
+        author: Author,
         conn: &mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureAssetKey, RunError> {
         self.judge(Action::Bind, id)?;
         let row = &self.bindings[&parent_binding];
-        let holding = Holding {
-            model: row.get_column::<procedure_assets::asset_model_id>(),
-            asset: row.get_column::<procedure_assets::asset_id>(),
-        };
-        let parent = self.procedures[&id]
-            .get_column::<procedures::parent_procedure_id>()
-            .expect("only a step inherits a binding");
+        let holding = Holding { model: keys::bound_model(row), asset: keys::bound_asset(row) };
+        let parent = keys::parent(&self.procedures[&id]).expect("only a step inherits a binding");
         conn.transaction(|conn| {
             self.insert_binding(id, slot, holding, Some((parent_binding, parent)), author, conn)
         })
@@ -138,18 +132,17 @@ impl Run {
     /// Panics when `binding` is not a binding of the run.
     pub fn rebind(
         &self,
-        binding: Uuid,
+        binding: ProcedureAssetKey,
         holding: Holding,
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
-        self.judge(
-            Action::Bind,
-            self.bindings[&binding].get_column::<procedure_assets::procedure_id>(),
-        )?;
-        diesel::update(procedure_assets::table.find(binding))
+        self.judge(Action::Bind, keys::bound_procedure(&self.bindings[&binding]))?;
+        diesel::update(procedure_assets::table.find((binding.namespace_id, binding.id)))
             .set((
-                procedure_assets::asset_model_id.eq(holding.model),
-                procedure_assets::asset_id.eq(holding.asset),
+                procedure_assets::asset_model_namespace_id.eq(holding.model.namespace_id),
+                procedure_assets::asset_model_id.eq(holding.model.id),
+                procedure_assets::asset_namespace_id.eq(holding.asset.map(|key| key.namespace_id)),
+                procedure_assets::asset_id.eq(holding.asset.map(|key| key.id)),
             ))
             .execute(conn)?;
         Ok(())
@@ -157,7 +150,7 @@ impl Run {
 
     /// Removes the binding `binding`, after deleting the runs of the steps
     /// repeating over it, each with its tree deepest first. The server
-    /// removes the `ownables` row of each deleted resource.
+    /// removes what the deleted resources own.
     ///
     /// # Errors
     ///
@@ -169,14 +162,15 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `binding` is not a binding of the run.
-    pub fn unbind(&self, binding: Uuid, conn: &mut SqliteConnection) -> Result<(), RunError> {
-        self.judge(
-            Action::Unbind,
-            self.bindings[&binding].get_column::<procedure_assets::procedure_id>(),
-        )?;
+    pub fn unbind(
+        &self,
+        binding: ProcedureAssetKey,
+        conn: &mut SqliteConnection,
+    ) -> Result<(), RunError> {
+        self.judge(Action::Unbind, keys::bound_procedure(&self.bindings[&binding]))?;
         let mut doomed = Vec::new();
         for (run, procedure) in &self.procedures {
-            if procedure.get_column::<procedures::repeat_procedure_asset_id>() == Some(binding) {
+            if keys::repeat(procedure) == Some(binding) {
                 self.after_descendants(*run, &mut doomed);
             }
         }
@@ -188,19 +182,28 @@ impl Run {
         conn.transaction(|conn| {
             for procedure in doomed {
                 diesel::delete(
-                    procedure_parameter_values::table
-                        .filter(procedure_parameter_values::procedure_id.eq(procedure)),
+                    procedure_parameter_values::table.filter(
+                        procedure_parameter_values::procedure_namespace_id
+                            .eq(procedure.namespace_id)
+                            .and(procedure_parameter_values::procedure_id.eq(procedure.id)),
+                    ),
                 )
                 .execute(conn)?;
                 diesel::delete(
-                    procedure_assets::table.filter(procedure_assets::procedure_id.eq(procedure)),
+                    procedure_assets::table.filter(
+                        procedure_assets::procedure_namespace_id
+                            .eq(procedure.namespace_id)
+                            .and(procedure_assets::procedure_id.eq(procedure.id)),
+                    ),
                 )
                 .execute(conn)?;
-                diesel::delete(procedures::table.find(procedure)).execute(conn)?;
-                diesel::delete(resources::table.filter(resources::id.eq(procedure)))
+                diesel::delete(procedures::table.find((procedure.namespace_id, procedure.id)))
+                    .execute(conn)?;
+                diesel::delete(resources::table.find((procedure.namespace_id, procedure.id)))
                     .execute(conn)?;
             }
-            diesel::delete(procedure_assets::table.find(binding)).execute(conn)?;
+            diesel::delete(procedure_assets::table.find((binding.namespace_id, binding.id)))
+                .execute(conn)?;
             Ok(())
         })
     }
@@ -210,45 +213,63 @@ impl Run {
     /// given, and plans the runs of the steps repeating over the slot.
     pub(super) fn insert_binding(
         &self,
-        id: Uuid,
-        slot: Uuid,
+        id: ProcedureKey,
+        slot: ProcedureTemplateSlotKey,
         holding: Holding,
-        parent: Option<(Uuid, Uuid)>,
-        author: Uuid,
+        parent: Option<(ProcedureAssetKey, ProcedureKey)>,
+        author: Author,
         conn: &mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureAssetKey, RunError> {
         let procedure = &self.procedures[&id];
-        let template =
-            self.graph.template(procedure.get_column::<procedures::procedure_template_id>());
+        let template_key = procedure.procedure_template_key();
+        let template = self.graph.template(template_key);
         let slot_row = template.slot(slot).expect("the slot belongs to the procedure's template");
-        let binding = Uuid::new_v4();
+        let slot_model = slot_row.asset_model_key();
+        let organization = keys::organization(procedure);
+        let (namespace_id, binding_id) = author.new_key();
+        let binding = ProcedureAssetKey { namespace_id, id: binding_id };
         flatten(
             procedure_assets::table::builder()
-                .set_column::<procedure_assets::id>(binding)
-                .set_column::<procedure_assets::organization_id>(
-                    procedure.get_column::<procedures::organization_id>(),
+                .set_column::<procedure_assets::namespace_id>(binding.namespace_id)
+                .set_column::<procedure_assets::id>(binding.id)
+                .set_column::<procedure_assets::organization_namespace_id>(
+                    organization.namespace_id,
                 )
-                .set_column::<procedure_assets::procedure_id>(id)
-                .set_column::<procedure_assets::procedure_template_id>(
-                    template.template().get_column::<procedure_templates::id>(),
+                .set_column::<procedure_assets::organization_id>(organization.id)
+                .set_column::<procedure_assets::procedure_namespace_id>(id.namespace_id)
+                .set_column::<procedure_assets::procedure_id>(id.id)
+                .set_column::<procedure_assets::procedure_template_namespace_id>(
+                    template_key.namespace_id,
                 )
-                .set_column::<procedure_assets::status_id>(
-                    procedure.get_column::<procedures::status_id>(),
+                .set_column::<procedure_assets::procedure_template_id>(template_key.id)
+                .set_column::<procedure_assets::slot_namespace_id>(slot.namespace_id)
+                .set_column::<procedure_assets::slot_id>(slot.id)
+                .set_column::<procedure_assets::slot_asset_model_namespace_id>(
+                    slot_model.namespace_id,
                 )
-                .set_column::<procedure_assets::slot_id>(slot)
-                .set_column::<procedure_assets::slot_asset_model_id>(
-                    slot_row.get_column::<procedure_template_slots::asset_model_id>(),
-                )
+                .set_column::<procedure_assets::slot_asset_model_id>(slot_model.id)
                 .set_column::<procedure_assets::slot_role_id>(
                     slot_row.get_column::<procedure_template_slots::role_id>(),
                 )
-                .set_column::<procedure_assets::asset_model_id>(holding.model)
-                .set_column::<procedure_assets::asset_id>(holding.asset)
+                .set_column::<procedure_assets::asset_model_namespace_id>(
+                    holding.model.namespace_id,
+                )
+                .set_column::<procedure_assets::asset_model_id>(holding.model.id)
+                .set_column::<procedure_assets::asset_namespace_id>(
+                    holding.asset.map(|key| key.namespace_id),
+                )
+                .set_column::<procedure_assets::asset_id>(holding.asset.map(|key| key.id))
+                .set_column::<procedure_assets::parent_procedure_asset_namespace_id>(
+                    parent.map(|(row, _)| row.namespace_id),
+                )
                 .set_column::<procedure_assets::parent_procedure_asset_id>(
-                    parent.map(|(row, _)| row),
+                    parent.map(|(row, _)| row.id),
+                )
+                .set_column::<procedure_assets::parent_procedure_namespace_id>(
+                    parent.map(|(_, procedure)| procedure.namespace_id),
                 )
                 .set_column::<procedure_assets::parent_procedure_id>(
-                    parent.map(|(_, procedure)| procedure),
+                    parent.map(|(_, procedure)| procedure.id),
                 )
                 .insert(conn),
         )?;

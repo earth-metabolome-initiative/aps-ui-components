@@ -1,17 +1,24 @@
 //! The situation of each procedure of a run, derived from its rows.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
-use aps_asset_model_ancestors::{ProcedureAsset, procedure_assets};
-use aps_procedure_templates::procedure_template_steps;
-use aps_procedures::{Procedure, ProcedureParameterValue, procedure_parameter_values, procedures};
+use aps::{
+    Procedure, ProcedureAsset, ProcedureParameterValue,
+    aps_assets::ProcedureAssetKey,
+    aps_procedure_template_parameters::ProcedureTemplateParameterKey,
+    aps_procedures::ProcedureKey,
+    aps_resources::ProcedureTemplateStepKey,
+    procedure_assets, procedure_template_steps, procedures,
+};
 use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, SelectableHelper, SqliteConnection};
 use diesel_builders::{GetColumnExt, LoadMany};
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 use rosetta_utc::TimestampUTC;
-use rosetta_uuid::Uuid;
 
-use super::parameters::load_values;
+use super::{keys, parameters::load_values};
 
 /// Where a procedure of a run stands, which decides the actions it offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,9 +42,9 @@ pub enum Situation {
 pub enum Blocker {
     /// Its parent procedure is not `in_progress`.
     Parent,
-    /// The step with this identifier, which precedes its own step, has a run
-    /// that is neither `completed` nor `skipped`.
-    Predecessor(Uuid),
+    /// The step with this key, which precedes its own step, has a run that
+    /// is neither `completed` nor `skipped`.
+    Predecessor(ProcedureTemplateStepKey),
 }
 
 impl core::fmt::Display for Situation {
@@ -49,7 +56,7 @@ impl core::fmt::Display for Situation {
                     formatter.write_str(if index == 0 { " by " } else { " and " })?;
                     match blocker {
                         Blocker::Parent => formatter.write_str("its parent")?,
-                        Blocker::Predecessor(step) => write!(formatter, "step {step}")?,
+                        Blocker::Predecessor(step) => write!(formatter, "step {}", step.id)?,
                     }
                 }
                 Ok(())
@@ -69,18 +76,18 @@ impl core::fmt::Display for Situation {
 pub struct Run {
     /// The templates the run follows.
     pub(super) graph: Arc<ProcedureTemplateGraph>,
-    /// The procedures of the run, by identifier.
-    pub(super) procedures: BTreeMap<Uuid, Procedure>,
-    /// The asset bindings of the procedures, by identifier.
-    pub(super) bindings: BTreeMap<Uuid, ProcedureAsset>,
+    /// The procedures of the run, by key.
+    pub(super) procedures: BTreeMap<ProcedureKey, Procedure>,
+    /// The asset bindings of the procedures, by key.
+    pub(super) bindings: BTreeMap<ProcedureAssetKey, ProcedureAsset>,
     /// The parameter values of the procedures, by procedure and parameter.
-    pub(super) values: BTreeMap<(Uuid, Uuid), ProcedureParameterValue>,
+    pub(super) values:
+        BTreeMap<(ProcedureKey, ProcedureTemplateParameterKey), ProcedureParameterValue>,
 }
 
 impl Run {
-    /// The run made of `procedures`, all sharing one `root_procedure_id`,
-    /// their `bindings` and their parameter `values`, over the templates of
-    /// `graph`.
+    /// The run made of `procedures`, all sharing one root, their `bindings`
+    /// and their parameter `values`, over the templates of `graph`.
     #[must_use]
     pub fn new(
         graph: Arc<ProcedureTemplateGraph>,
@@ -88,21 +95,23 @@ impl Run {
         bindings: Vec<ProcedureAsset>,
         values: Vec<ProcedureParameterValue>,
     ) -> Self {
-        let procedures = procedures
-            .into_iter()
-            .map(|procedure| (procedure.get_column::<procedures::id>(), procedure))
-            .collect();
-        let bindings = bindings
-            .into_iter()
-            .map(|binding| (binding.get_column::<procedure_assets::id>(), binding))
-            .collect();
+        let procedures =
+            procedures.into_iter().map(|procedure| (procedure.key(), procedure)).collect();
+        let bindings = bindings.into_iter().map(|binding| (binding.key(), binding)).collect();
         let values = values
             .into_iter()
             .map(|value| {
+                let key = value.key();
                 (
                     (
-                        value.get_column::<procedure_parameter_values::procedure_id>(),
-                        value.get_column::<procedure_parameter_values::parameter_id>(),
+                        ProcedureKey {
+                            namespace_id: key.procedure_namespace_id,
+                            id: key.procedure_id,
+                        },
+                        ProcedureTemplateParameterKey {
+                            namespace_id: key.parameter_namespace_id,
+                            id: key.parameter_id,
+                        },
                     ),
                     value,
                 )
@@ -118,31 +127,33 @@ impl Run {
     /// Returns the error of the connection.
     pub fn load(
         graph: Arc<ProcedureTemplateGraph>,
-        root: Uuid,
+        root: ProcedureKey,
         conn: &mut SqliteConnection,
     ) -> diesel::QueryResult<Self> {
-        let procedures = <(procedures::root_procedure_id,)>::load_many((root,), conn)?;
-        let bindings = procedure_assets::table
-            .filter(
-                procedure_assets::procedure_id
-                    .eq_any(procedures.iter().map(GetColumnExt::get_column::<procedures::id>)),
-            )
+        let procedures =
+            <(procedures::root_procedure_namespace_id, (procedures::root_procedure_id,))>::load_many(
+                (root.namespace_id, (root.id,)),
+                conn,
+            )?;
+        let loaded: BTreeSet<ProcedureKey> = procedures.iter().map(Procedure::key).collect();
+        let mut bindings = procedure_assets::table
+            .filter(procedure_assets::procedure_id.eq_any(loaded.iter().map(|key| key.id)))
             .select(ProcedureAsset::as_select())
             .load(conn)?;
-        let values =
-            load_values(procedures.iter().map(GetColumnExt::get_column::<procedures::id>), conn)?;
+        bindings.retain(|binding| loaded.contains(&keys::bound_procedure(binding)));
+        let values = load_values(&loaded, conn)?;
         Ok(Self::new(graph, procedures, bindings, values))
     }
 
-    /// The procedures of the run, by identifier.
+    /// The procedures of the run, by key.
     #[must_use]
-    pub const fn procedures(&self) -> &BTreeMap<Uuid, Procedure> {
+    pub const fn procedures(&self) -> &BTreeMap<ProcedureKey, Procedure> {
         &self.procedures
     }
 
-    /// The asset bindings of the procedures of the run, by identifier.
+    /// The asset bindings of the procedures of the run, by key.
     #[must_use]
-    pub const fn bindings(&self) -> &BTreeMap<Uuid, ProcedureAsset> {
+    pub const fn bindings(&self) -> &BTreeMap<ProcedureAssetKey, ProcedureAsset> {
         &self.bindings
     }
 
@@ -152,7 +163,7 @@ impl Run {
     ///
     /// Panics when `id` is not a procedure of the run.
     #[must_use]
-    pub fn situation(&self, id: Uuid) -> Situation {
+    pub fn situation(&self, id: ProcedureKey) -> Situation {
         let procedure = &self.procedures[&id];
         match procedure.get_column_ref::<procedures::status_id>().as_str() {
             "in_progress" => Situation::InProgress,
@@ -171,17 +182,15 @@ impl Run {
     pub(super) fn step_of(
         &self,
         procedure: &Procedure,
-    ) -> Option<(Uuid, &TemplateNode, &StepNode)> {
-        let parent = procedure.get_column::<procedures::parent_procedure_id>()?;
-        let step = procedure.get_column::<procedures::step_id>()?;
-        let template = self
-            .graph
-            .template(self.procedures[&parent].get_column::<procedures::procedure_template_id>());
+    ) -> Option<(ProcedureKey, &TemplateNode, &StepNode)> {
+        let parent = keys::parent(procedure)?;
+        let step = keys::step(procedure)?;
+        let template = self.graph.template(self.procedures[&parent].procedure_template_key());
         let node = template
             .task_graph()
             .steps()
             .iter()
-            .find(|node| node.step().get_column::<procedure_template_steps::id>() == step)
+            .find(|node| node.step().key() == step)
             .expect("a procedure's step belongs to its parent's template");
         Some((parent, template, node))
     }
@@ -200,11 +209,7 @@ impl Run {
                 .task_graph()
                 .predecessors(step)
                 .filter(|predecessor| self.holds_back(parent, predecessor))
-                .map(|predecessor| {
-                    Blocker::Predecessor(
-                        predecessor.step().get_column::<procedure_template_steps::id>(),
-                    )
-                }),
+                .map(|predecessor| Blocker::Predecessor(predecessor.step().key())),
         );
         blockers
     }
@@ -213,9 +218,8 @@ impl Run {
     /// A step is closed when the latest attempt of each of its runs is
     /// `completed` or `skipped`, and an optional step with no run in
     /// progress never holds back.
-    fn holds_back(&self, parent: Uuid, step: &StepNode) -> bool {
-        let attempts =
-            self.latest_attempts(parent, step.step().get_column::<procedure_template_steps::id>());
+    fn holds_back(&self, parent: ProcedureKey, step: &StepNode) -> bool {
+        let attempts = self.latest_attempts(parent, step.step().key());
         if step.step().get_column::<procedure_template_steps::optional>() {
             return attempts
                 .iter()
@@ -233,15 +237,17 @@ impl Run {
     /// repeat binding for a repeated step. An attempt that is not `aborted`
     /// is the latest, since the schema admits one per run, and otherwise the
     /// aborted attempt that ended last.
-    fn latest_attempts(&self, parent: Uuid, step: Uuid) -> Vec<&Procedure> {
-        let mut latest: BTreeMap<Option<Uuid>, &Procedure> = BTreeMap::new();
+    fn latest_attempts(
+        &self,
+        parent: ProcedureKey,
+        step: ProcedureTemplateStepKey,
+    ) -> Vec<&Procedure> {
+        let mut latest: BTreeMap<Option<ProcedureAssetKey>, &Procedure> = BTreeMap::new();
         for attempt in self.procedures.values().filter(|procedure| {
-            procedure.get_column::<procedures::parent_procedure_id>() == Some(parent)
-                && procedure.get_column::<procedures::step_id>() == Some(step)
+            keys::parent(procedure) == Some(parent) && keys::step(procedure) == Some(step)
         }) {
-            let run = attempt.get_column::<procedures::repeat_procedure_asset_id>();
             latest
-                .entry(run)
+                .entry(keys::repeat(attempt))
                 .and_modify(|current| {
                     if rank(attempt) > rank(current) {
                         *current = attempt;

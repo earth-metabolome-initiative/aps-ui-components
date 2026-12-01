@@ -4,26 +4,26 @@
 //! `table_name_id` and reaches them through [`aps::TypedRows`].
 
 use aps::{
-    TypedRows, asset_model_shape, asset_models, assets, ownables, procedure_shape, resources,
+    AssetColumns, TypedRows,
+    aps_assets::{AssetKey, ProcedureAssetKey},
+    aps_procedures::ProcedureKey,
+    aps_resources::{AssetModelKey, ProcedureTemplateSlotKey},
+    asset_model_shape, asset_models, assets, procedure_shape, procedures, resources,
 };
-use aps_procedures::procedures;
 use diesel::{Connection, QueryDsl, RunQueryDsl, SqliteConnection};
-use diesel_builders::{
-    BuildableTable, GetColumnExt, Insert, SetColumnExt, TableExt, TrySetColumnExt,
-};
+use diesel_builders::prelude::*;
 use procedure_like::{
-    rows::{AssetColumns, ColumnValue, TypedRowError},
+    rows::{ColumnValue, TypedRowError},
     shape::ProcedureShape,
 };
-use rosetta_uuid::Uuid;
 
-use super::{Action, Holding, Run, RunError};
+use super::{Action, Author, Holding, Run, RunError, keys};
 
 /// An asset a `produced` slot creates.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewAsset {
     /// Model of the asset, equal to or below the slot's.
-    pub model: Uuid,
+    pub model: AssetModelKey,
     /// Name of the asset, unique in its project.
     pub name: String,
     /// Description of the asset.
@@ -42,7 +42,7 @@ impl Run {
     ///
     /// Panics when `id` is not a procedure of the run.
     #[must_use]
-    pub fn measurement_shape(&self, id: Uuid) -> Option<&'static ProcedureShape> {
+    pub fn measurement_shape(&self, id: ProcedureKey) -> Option<&'static ProcedureShape> {
         procedure_shape(self.procedures[&id].get_column_ref::<procedures::table_name_id>())
     }
 
@@ -59,11 +59,11 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn measurements(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         conn: &mut SqliteConnection,
     ) -> Result<Vec<(&'static str, Option<ColumnValue>)>, RunError> {
         let table = self.procedures[&id].get_column_ref::<procedures::table_name_id>();
-        Ok(conn.typed_values(table, id)?)
+        Ok(conn.typed_values(table, id.into())?)
     }
 
     /// Sets or clears the measurements `values` of the procedure `id`,
@@ -81,7 +81,7 @@ impl Run {
     /// Panics when `id` is not a procedure of the run.
     pub fn measure(
         &self,
-        id: Uuid,
+        id: ProcedureKey,
         values: &[(&str, Option<ColumnValue>)],
         conn: &mut SqliteConnection,
     ) -> Result<(), RunError> {
@@ -93,7 +93,7 @@ impl Run {
 
     /// Creates `asset`, recorded by `author` in the project of the procedure
     /// `id`, and binds it to the `produced` slot `slot` of the procedure, in
-    /// one transaction. Returns the identifier of the binding.
+    /// one transaction. Returns the key of the binding.
     ///
     /// # Errors
     ///
@@ -108,26 +108,27 @@ impl Run {
     /// of its template.
     pub fn produce(
         &self,
-        id: Uuid,
-        slot: Uuid,
+        id: ProcedureKey,
+        slot: ProcedureTemplateSlotKey,
         asset: NewAsset,
-        author: Uuid,
+        author: Author,
         conn: &mut SqliteConnection,
-    ) -> Result<Uuid, RunError> {
+    ) -> Result<ProcedureAssetKey, RunError> {
         self.judge(Action::Bind, id)?;
         let procedure = &self.procedures[&id];
+        let (namespace_id, asset_id) = author.new_key();
         let columns = AssetColumns {
-            id: Uuid::new_v4(),
-            organization_id: procedure.get_column::<procedures::organization_id>(),
-            project_id: procedure.get_column::<procedures::project_id>(),
-            created_by_id: author,
-            model_id: asset.model,
+            key: AssetKey { namespace_id, id: asset_id },
+            organization: keys::organization(procedure),
+            project: keys::project(procedure),
+            created_by_id: author.user,
+            model: asset.model,
             name: asset.name,
             description: asset.description,
         };
         conn.transaction(|conn| {
             let model_table: String = asset_models::table
-                .find(asset.model)
+                .find((asset.model.namespace_id, asset.model.id))
                 .select(asset_models::table_name_id)
                 .first(conn)?;
             match asset_model_shape(&model_table) {
@@ -139,7 +140,7 @@ impl Run {
                 }
                 None => return Err(TypedRowError::UnknownTable(model_table).into()),
             }
-            let holding = Holding { model: asset.model, asset: Some(columns.id) };
+            let holding = Holding { model: asset.model, asset: Some(columns.key) };
             self.insert_binding(id, slot, holding, None, author, conn)
         })
     }
@@ -159,15 +160,20 @@ fn insert_plain_asset(
         });
     }
     let builder = assets::table::try_builder()?
-        .set_column::<resources::id>(columns.id)
-        .set_column::<resources::organization_id>(columns.organization_id)
-        .set_column::<ownables::organization_id>(columns.organization_id)
-        .set_column::<ownables::project_id>(columns.project_id)
-        .set_column::<ownables::created_by_id>(columns.created_by_id)
-        .set_column::<assets::organization_id>(columns.organization_id)
-        .set_column::<assets::project_id>(columns.project_id)
+        .set_column::<resources::namespace_id>(columns.key.namespace_id)
+        .set_column::<resources::id>(columns.key.id)
+        .set_column::<resources::organization_namespace_id>(columns.organization.namespace_id)
+        .set_column::<resources::organization_id>(columns.organization.id)
+        .set_column::<resources::parent_namespace_id>(Some(columns.project.namespace_id))
+        .set_column::<resources::parent_id>(Some(columns.project.id))
+        .set_column::<resources::created_by_id>(Some(columns.created_by_id))
+        .set_column::<assets::organization_namespace_id>(columns.organization.namespace_id)
+        .set_column::<assets::organization_id>(columns.organization.id)
+        .set_column::<assets::project_namespace_id>(columns.project.namespace_id)
+        .set_column::<assets::project_id>(columns.project.id)
         .set_column::<assets::table_name_id>(<assets::table as TableExt>::TABLE_NAME.to_owned())
-        .set_column::<assets::model_id>(columns.model_id)
+        .set_column::<assets::model_namespace_id>(columns.model.namespace_id)
+        .set_column::<assets::model_id>(columns.model.id)
         .try_set_column::<assets::name>(columns.name.clone())?
         .try_set_column::<assets::description>(columns.description.clone())?;
     builder.insert(conn)?;
