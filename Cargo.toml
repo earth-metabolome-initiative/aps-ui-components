@@ -1,0 +1,58 @@
+[package]
+name = "aps-ui-components"
+version = "0.1.0"
+edition = "2024"
+description = "Leptos components that show APS procedure templates and run them"
+license = "MIT"
+repository = "https://github.com/LucaCappelletti94/aps-ui-components"
+publish = false
+
+[package.metadata.tailwind]
+theme = "style/theme.css"
+sources = ["src"]
+
+[lints]
+workspace = true
+
+[workspace]
+members = ["xtask"]
+
+[dependencies]
+aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+diesel = { version = "2.4.0", features = ["64-column-tables"] }
+diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
+leptos = "0.8.23"
+procedure-like = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+rosetta-utc = { version = "0.3.0", features = ["diesel", "sqlite"] }
+rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
+sqlitegis = { version = "0.4.0", features = ["diesel-sqlite"] }
+thiserror = "2.0"
+validation-errors = "0.3.0"
+
+[dev-dependencies]
+aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+leptos = { version = "0.8.23", features = ["ssr"] }
+
+[features]
+# The PostgreSQL connection of `tests/run_model_postgres.rs`, which runs the
+# cells the server judges against the server `cargo xtask postgres` starts.
+postgres = ["diesel/postgres"]
+
+[[test]]
+name = "run_model_postgres"
+required-features = ["postgres"]
+
+[patch.crates-io]
+diesel = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
+sqlparser = { git = "https://github.com/apache/datafusion-sqlparser-rs", branch = "main" }
+sql-values = { git = "https://github.com/connetto-rs/sql-values", branch = "main" }
+sqlstate = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unused_must_use = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }

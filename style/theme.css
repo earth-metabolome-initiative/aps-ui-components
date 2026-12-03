@@ -1,0 +1,49 @@
+/* The theme aps-ui-components and the applications using it share. Each
+   colour is a shade of Tailwind's default palette, swapped for a dark one
+   when the system prefers a dark scheme. */
+
+@theme {
+  --color-surface: oklch(100% 0 0);
+  --color-border: oklch(86.9% 0.022 252.894);
+  --color-text: oklch(20.8% 0.042 265.755);
+  --color-muted: oklch(55.4% 0.046 257.417);
+  --color-accent: oklch(58.8% 0.158 241.966);
+
+  --color-situation-blocked: oklch(70.4% 0.04 256.788);
+  --color-situation-ready: oklch(58.8% 0.158 241.966);
+  --color-situation-in-progress: oklch(76.9% 0.188 70.08);
+  --color-situation-completed: oklch(59.6% 0.145 163.225);
+  --color-situation-aborted: oklch(58.6% 0.253 17.585);
+  --color-situation-skipped: oklch(60.6% 0.25 292.717);
+
+  --color-role-input: oklch(58.8% 0.158 241.966);
+  --color-role-consumed: oklch(64.6% 0.222 41.116);
+  --color-role-produced: oklch(59.6% 0.145 163.225);
+  --color-role-intermediate: oklch(60.6% 0.25 292.717);
+  --color-role-instrument: oklch(44.6% 0.043 257.281);
+}
+
+@layer theme {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-surface: oklch(12.9% 0.042 264.695);
+      --color-border: oklch(37.2% 0.044 257.287);
+      --color-text: oklch(96.8% 0.007 247.896);
+      --color-muted: oklch(70.4% 0.04 256.788);
+      --color-accent: oklch(74.6% 0.16 232.661);
+
+      --color-situation-blocked: oklch(55.4% 0.046 257.417);
+      --color-situation-ready: oklch(74.6% 0.16 232.661);
+      --color-situation-in-progress: oklch(82.8% 0.189 84.429);
+      --color-situation-completed: oklch(76.5% 0.177 163.223);
+      --color-situation-aborted: oklch(71.2% 0.194 13.428);
+      --color-situation-skipped: oklch(70.2% 0.183 293.541);
+
+      --color-role-input: oklch(74.6% 0.16 232.661);
+      --color-role-consumed: oklch(75% 0.183 55.934);
+      --color-role-produced: oklch(76.5% 0.177 163.223);
+      --color-role-intermediate: oklch(70.2% 0.183 293.541);
+      --color-role-instrument: oklch(70.4% 0.04 256.788);
+    }
+  }
+}
