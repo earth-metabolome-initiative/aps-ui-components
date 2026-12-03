@@ -2,7 +2,7 @@
 //! dispatched to the registered UI whose pattern takes it or drawn as a card
 //! of its situation, under a breadcrumb from the root to that procedure.
 
-use std::{collections::BTreeMap, ops::Range, sync::Arc};
+use std::{cmp::Ordering, collections::BTreeMap, ops::Range, sync::Arc};
 
 use aps::{
     aps_assets::AssetKey,
@@ -69,7 +69,8 @@ pub fn layer_rows(units: Vec<Placed>) -> AnyView {
 /// The steps of the template the procedure `procedure` of `run` runs, one
 /// level at a time. Each step a pattern of `registry` takes is drawn by that
 /// pattern's UI, and every other step as one card per run, named by the
-/// asset of `asset_names` its run repeats over. A card shows its
+/// asset of `asset_names` its run repeats over, in the order of those names
+/// with their numbers compared by value. A card shows its
 /// procedure's situation, the steps or parent a blocked one waits on, a
 /// required step skipped as a deviation with its reason, and the attempt a
 /// retried one is at. Selecting a card calls `on_select`, and draws the
@@ -201,22 +202,48 @@ impl Cards {
                 .find(|node| node.step().key() == key)
                 .expect("the step belongs to the level's template");
             self.run.with(|run| {
-                run.runs(self.parent, key)
+                let mut runs: Vec<(Option<String>, StepRun)> = run
+                    .runs(self.parent, key)
                     .into_iter()
-                    .map(|step_run| self.card(run, template, step, step_run))
+                    .map(|step_run| (self.repeated_asset_name(run, step_run), step_run))
+                    .collect();
+                runs.sort_by(|(left, _), (right, _)| {
+                    match (left, right) {
+                        (Some(left), Some(right)) => {
+                            natural_order(left, right).then_with(|| left.cmp(right))
+                        }
+                        (Some(_), None) => Ordering::Less,
+                        (None, Some(_)) => Ordering::Greater,
+                        (None, None) => Ordering::Equal,
+                    }
+                });
+                runs.into_iter()
+                    .map(|(asset, step_run)| self.card(run, template, step, step_run, asset))
                     .collect_view()
             })
         };
         view! { <ul class="flex flex-col gap-2">{cards}</ul> }.into_any()
     }
 
-    /// The card of `step_run`, a run of `step` of `template`.
+    /// The name of the asset `step_run` repeats over, none for a step that
+    /// does not repeat or an asset `asset_names` does not name.
+    fn repeated_asset_name(&self, run: &Run, step_run: StepRun) -> Option<String> {
+        step_run
+            .repeat
+            .and_then(|repeat| run.bindings().get(&repeat))
+            .and_then(keys::bound_asset)
+            .and_then(|asset| self.asset_names.with(|names| names.get(&asset).cloned()))
+    }
+
+    /// The card of `step_run`, a run of `step` of `template` over the asset
+    /// named `asset`.
     fn card(
         &self,
         run: &Run,
         template: &TemplateNode,
         step: &StepNode,
         step_run: StepRun,
+        asset: Option<String>,
     ) -> impl IntoView + use<> {
         let id = step_run.procedure;
         let situation = run.situation(id);
@@ -229,11 +256,6 @@ impl Cards {
             format!("deviation: {reason}")
         });
         let attempt = (step_run.aborted > 0).then(|| format!("attempt {}", step_run.aborted + 1));
-        let asset = step_run
-            .repeat
-            .and_then(|repeat| run.bindings().get(&repeat))
-            .and_then(keys::bound_asset)
-            .and_then(|asset| self.asset_names.with(|names| names.get(&asset).cloned()));
         let drills = !self.graph.child_of(step).task_graph().is_empty();
         let (level, on_select) = (self.level, self.on_select);
         let select = move |_| {
@@ -253,6 +275,38 @@ impl Cards {
                     {attempt.map(|attempt| view! { <p class="text-sm text-muted">{attempt}</p> })}
                 </button>
             </li>
+        }
+    }
+}
+
+/// `left` against `right` character by character, each run of ASCII digits
+/// compared as the number it spells, so "tube 2" comes before "tube 10".
+fn natural_order(left: &str, right: &str) -> Ordering {
+    let (mut left, mut right) = (left, right);
+    loop {
+        let (Some(left_char), Some(right_char)) = (left.chars().next(), right.chars().next())
+        else {
+            return left.is_empty().cmp(&right.is_empty()).reverse();
+        };
+        if left_char.is_ascii_digit() && right_char.is_ascii_digit() {
+            let left_end =
+                left.find(|character: char| !character.is_ascii_digit()).unwrap_or(left.len());
+            let right_end =
+                right.find(|character: char| !character.is_ascii_digit()).unwrap_or(right.len());
+            let left_number = left[..left_end].trim_start_matches('0');
+            let right_number = right[..right_end].trim_start_matches('0');
+            let order = left_number
+                .len()
+                .cmp(&right_number.len())
+                .then_with(|| left_number.cmp(right_number));
+            if order != Ordering::Equal {
+                return order;
+            }
+            (left, right) = (&left[left_end..], &right[right_end..]);
+        } else if left_char == right_char {
+            (left, right) = (&left[left_char.len_utf8()..], &right[right_char.len_utf8()..]);
+        } else {
+            return left_char.cmp(&right_char);
         }
     }
 }

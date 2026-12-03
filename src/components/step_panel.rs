@@ -315,6 +315,7 @@ pub fn StepPanel(
         .iter()
         .map(|slot| slot_form(panel, slot, candidates, asset_names, model_tables))
         .collect_view();
+    let has_parameters = run.with_untracked(|run| !run.parameters(procedure).is_empty());
     let parameters = run.with_untracked(|run| {
         run.parameters(procedure)
             .iter()
@@ -349,12 +350,12 @@ pub fn StepPanel(
                 {instruction.map(|instruction| view! { <p class="whitespace-pre-wrap">{instruction}</p> })}
                 <p>{state}</p>
                 {move || panel.claims.with(|claims| claims.iter().filter(|claim| claim.ownable == procedure && claim.column.is_none()).map(claim_marker).collect_view())}
-                {move || panel.mine().then(|| view! { <button type="button" on:click=move |_| on_release.run(procedure)>"Release editing"</button> })}
+                {move || panel.mine().then(|| view! { <button type="button" class="button" on:click=move |_| on_release.run(procedure)>"Release editing"</button> })}
             </header>
-            {move || (!panel.offers(Action::Record)).then(|| view! { <p role="status">"This procedure is read-only. Notes remain editable."</p> })}
-            {move || panel.error.get().map(|error| view! { <p role="alert">{error}</p> })}
+            {move || (!panel.offers(Action::Record)).then(|| view! { <p role="status" class="text-sm text-muted">"This procedure is read-only. Notes remain editable."</p> })}
+            {move || panel.error.get().map(|error| view! { <p role="alert" class="text-sm text-situation-aborted">{error}</p> })}
             <div class="flex flex-col gap-4">{slots}</div>
-            <section><h3 class="font-semibold">"Parameters"</h3>{parameters}</section>
+            {has_parameters.then(|| view! { <section class="flex flex-col gap-2"><h3 class="font-semibold">"Parameters"</h3>{parameters}</section> })}
             {measurement_form}
             {actions(panel, optional)}
             {note_form(panel)}
@@ -405,17 +406,17 @@ fn slot_form(
         panel.run.with(|run| run.bindings().values().filter(|binding| keys::bound_procedure(binding) == panel.procedure && keys::bound_slot(binding) == key).map(|binding| {
         let binding_key = binding.key();
         let name = binding_name(binding, names);
-        view! { <li>
-            <span>{name}</span>
-            <button type="button" disabled=move || panel.locked(Action::Unbind) on:click=move |_| panel.send(StepIntent::Unbind { binding: binding_key })>"Unbind"</button>
-            <button type="button" disabled=move || panel.locked(Action::Bind) || selected().is_none() on:click=move |_| { if let Some(holding) = selected() { panel.send(StepIntent::Rebind { binding: binding_key, holding }); } }>"Rebind to selection"</button>
+        view! { <li class="flex flex-wrap items-center gap-2">
+            <span class="grow">{name}</span>
+            <button type="button" class="button" disabled=move || panel.locked(Action::Unbind) on:click=move |_| panel.send(StepIntent::Unbind { binding: binding_key })>"Unbind"</button>
+            <button type="button" class="button" disabled=move || panel.locked(Action::Bind) || selected().is_none() on:click=move |_| { if let Some(holding) = selected() { panel.send(StepIntent::Rebind { binding: binding_key, holding }); } }>"Rebind to selection"</button>
         </li> }
     }).collect_view())
     };
     let inherited = move || {
         panel.run.with(|run| run.inheritable(panel.procedure, key).unwrap_or_default().into_iter().map(|binding| {
         let name = binding_name(&run.bindings()[&binding], names);
-        view! { <li><span>{name}</span><button type="button" disabled=move || panel.locked(Action::Bind) on:click=move |_| panel.send(StepIntent::Inherit { slot: key, binding })>"Inherit"</button></li> }
+        view! { <li class="flex flex-wrap items-center gap-2"><span class="grow">{name}</span><button type="button" class="button" disabled=move || panel.locked(Action::Bind) on:click=move |_| panel.send(StepIntent::Inherit { slot: key, binding })>"Inherit"</button></li> }
     }).collect_view())
     };
     let options = move || {
@@ -424,17 +425,19 @@ fn slot_form(
     let production = (role == "produced").then(|| produce_form(panel, key, model, model_tables));
     let role_label = role.clone();
     view! {
-        <section data-slot=key.id.to_string() data-role=role class="rounded border border-border p-2">
-            <h3 class="font-semibold">{name}</h3><p class="text-sm text-muted">{role_label}" · "{count}</p>
-            <ul>{bindings}</ul>
-            <label>"Asset"
-                <select disabled=move || panel.locked(Action::Bind) on:change=move |event| selection.set(event_target_value(&event))>
-                    <option value="">"Choose an asset"</option>{options}
-                </select>
-            </label>
-            <button type="button" disabled=move || panel.locked(Action::Bind) || selected().is_none() on:click=move |_| { if let Some(holding) = selected() { panel.send(StepIntent::Bind { slot: key, holding }); } }>"Bind"</button>
-            <button type="button" disabled=move || panel.locked(Action::Bind) on:click=move |_| panel.send(StepIntent::Bind { slot: key, holding: Holding { model, asset: None } })>"Bind untracked model"</button>
-            <ul>{inherited}</ul>
+        <section data-slot=key.id.to_string() data-role=role class="flex flex-col gap-2 rounded border border-border p-2">
+            <header><h3 class="font-semibold">{name}</h3><p class="text-sm text-muted">{role_label}" · "{count}</p></header>
+            <ul class="flex flex-col gap-1">{bindings}</ul>
+            <div class="flex flex-wrap items-end gap-2">
+                <label class="field-label grow">"Asset"
+                    <select class="field" disabled=move || panel.locked(Action::Bind) on:change=move |event| selection.set(event_target_value(&event))>
+                        <option value="">"Choose an asset"</option>{options}
+                    </select>
+                </label>
+                <button type="button" class="button-primary" disabled=move || panel.locked(Action::Bind) || selected().is_none() on:click=move |_| { if let Some(holding) = selected() { panel.send(StepIntent::Bind { slot: key, holding }); } }>"Bind"</button>
+                <button type="button" class="button" disabled=move || panel.locked(Action::Bind) on:click=move |_| panel.send(StepIntent::Bind { slot: key, holding: Holding { model, asset: None } })>"Bind untracked model"</button>
+            </div>
+            <ul class="flex flex-col gap-1">{inherited}</ul>
             {production}
         </section>
     }
@@ -482,11 +485,11 @@ fn produce_form(
             .collect_view()
     };
     view! {
-        <form on:submit=move |event| { event.prevent_default(); panel.submit(drafts.with_untracked(|drafts| produced_values(columns(), drafts)).map(|values| StepIntent::Produce { slot, asset: NewAsset { model, name: name.text(), description: nonempty(description.text()), values } })); }>
-            <label>"Asset name"<input name="asset-name" required readonly=move || panel.locked(Action::Bind) value=move || name.text() prop:value=move || name.text() on:input=move |event| name.set(event_target_value(&event))/></label>
-            <label>"Description"<textarea name="asset-description" readonly=move || panel.locked(Action::Bind) prop:value=move || description.text() on:input=move |event| description.set(event_target_value(&event))>{move || description.text()}</textarea></label>
+        <form class="flex flex-col gap-2 border-t border-border pt-2" on:submit=move |event| { event.prevent_default(); panel.submit(drafts.with_untracked(|drafts| produced_values(columns(), drafts)).map(|values| StepIntent::Produce { slot, asset: NewAsset { model, name: name.text(), description: nonempty(description.text()), values } })); }>
+            <label class="field-label">"Asset name"<input name="asset-name" class="field" required readonly=move || panel.locked(Action::Bind) value=move || name.text() prop:value=move || name.text() on:input=move |event| name.set(event_target_value(&event))/></label>
+            <label class="field-label">"Description"<textarea name="asset-description" class="field" readonly=move || panel.locked(Action::Bind) prop:value=move || description.text() on:input=move |event| description.set(event_target_value(&event))>{move || description.text()}</textarea></label>
             {fields}
-            <button type="submit" disabled=move || panel.locked(Action::Bind)>"Produce"</button>
+            <button type="submit" class="button-primary self-start" disabled=move || panel.locked(Action::Bind)>"Produce"</button>
         </form>
     }
 }
@@ -509,22 +512,22 @@ fn parameter_form(panel: Panel, parameter: &ProcedureTemplateParameter) -> impl 
         })
     }));
     let input = if kind == "boolean" {
-        view! { <select name=name.clone() required=required disabled=move || panel.locked(Action::Record) prop:value=move || text.text() on:change=move |event| text.set(event_target_value(&event))>
+        view! { <select name=name.clone() class="field" required=required disabled=move || panel.locked(Action::Record) prop:value=move || text.text() on:change=move |event| text.set(event_target_value(&event))>
             <option value="" selected=move || text.text().is_empty()>"Choose a value"</option>
             <option value="true" selected=move || text.text() == "true">"True"</option>
             <option value="false" selected=move || text.text() == "false">"False"</option>
         </select> }.into_any()
     } else {
         let input_type = if kind == "number" { "number" } else { "text" };
-        view! { <input name=name.clone() type=input_type step="any" required=required readonly=move || panel.locked(Action::Record) value=move || text.text() prop:value=move || text.text() on:input=move |event| text.set(event_target_value(&event))/> }.into_any()
+        view! { <input name=name.clone() class="field" type=input_type step="any" required=required readonly=move || panel.locked(Action::Record) value=move || text.text() prop:value=move || text.text() on:input=move |event| text.set(event_target_value(&event))/> }.into_any()
     };
     let field_name = name.clone();
     let presence = panel.presence(name.clone());
     view! {
-        <form data-parameter=key.id.to_string() on:submit=move |event| { event.prevent_default(); panel.submit(parameter_value(&kind, &text.text()).map(|value| StepIntent::Record { parameter: key, value }).ok_or("Enter a value of the parameter's type")); }>
-            <label data-field=field_name>{name}{input}{presence}</label>
-            <button type="submit" disabled=move || panel.locked(Action::Record)>"Record"</button>
-            <button type="button" disabled=move || panel.locked(Action::Record) || panel.run.with(|run| run.recorded(panel.procedure, key).is_none()) on:click=move |_| panel.send(StepIntent::Clear { parameter: key })>"Clear"</button>
+        <form data-parameter=key.id.to_string() class="flex flex-wrap items-end gap-2" on:submit=move |event| { event.prevent_default(); panel.submit(parameter_value(&kind, &text.text()).map(|value| StepIntent::Record { parameter: key, value }).ok_or("Enter a value of the parameter's type")); }>
+            <label data-field=field_name class="field-label grow">{name}{input}{presence}</label>
+            <button type="submit" class="button-primary" disabled=move || panel.locked(Action::Record)>"Record"</button>
+            <button type="button" class="button" disabled=move || panel.locked(Action::Record) || panel.run.with(|run| run.recorded(panel.procedure, key).is_none()) on:click=move |_| panel.send(StepIntent::Clear { parameter: key })>"Clear"</button>
         </form>
     }
 }
@@ -566,9 +569,9 @@ fn measurement_form(
         })
         .collect_view();
     view! {
-        <form data-section="measurements" on:submit=move |event| { event.prevent_default(); panel.submit(measurement_values(fields.iter().map(|(column, draft)| (column, draft.text()))).map(|values| StepIntent::Measure { values })); }>
+        <form data-section="measurements" class="flex flex-col gap-2" on:submit=move |event| { event.prevent_default(); panel.submit(measurement_values(fields.iter().map(|(column, draft)| (column, draft.text()))).map(|values| StepIntent::Measure { values })); }>
             <h3 class="font-semibold">"Measurements"</h3>{inputs}
-            <button type="submit" disabled=move || panel.locked(Action::Record)>"Save measurements"</button>
+            <button type="submit" class="button-primary self-start" disabled=move || panel.locked(Action::Record)>"Save measurements"</button>
         </form>
     }
 }
@@ -590,9 +593,9 @@ fn typed_input(
     let step = if column.sql_type == SqlType::SmallInt { "1" } else { "any" };
     let hint = (column.sql_type == SqlType::GeographyPoint).then_some("longitude, latitude");
     view! {
-        <label data-field=column.name>
-            {column.label}<span class="text-sm text-muted">{column.unit.map(unit_label)}</span>
-            <input name=column.name type=input_type step=step placeholder=hint required=required aria-required=if column.required { "true" } else { "false" } readonly=move || panel.locked(action) value=move || text.get() prop:value=move || text.get() on:input=move |event| on_input.run(event_target_value(&event))/>
+        <label data-field=column.name class="field-label">
+            <span>{column.label}{column.unit.map(unit_label)}</span>
+            <input name=column.name class="field" type=input_type step=step placeholder=hint required=required aria-required=if column.required { "true" } else { "false" } readonly=move || panel.locked(action) value=move || text.get() prop:value=move || text.get() on:input=move |event| on_input.run(event_target_value(&event))/>
             {panel.presence(column.name.to_owned())}
         </label>
     }
@@ -684,40 +687,41 @@ fn actions(panel: Panel, optional: bool) -> impl IntoView {
         move || performing.get().unwrap_or_else(|| user.is_some() && current_performer() == user);
     let lifecycle = move || {
         [
-            ("start", "Start", StepIntent::Start),
-            ("complete", "Complete", StepIntent::Complete),
-            ("abort", "Abort", StepIntent::Abort),
-            ("retry", "Retry", StepIntent::Retry),
-        ].into_iter().filter(|(_, _, intent)| panel.offers(intent.action()))
-            .map(|(action, label, intent)| {
+            ("start", "Start", "button-primary", StepIntent::Start),
+            ("complete", "Complete", "button-primary", StepIntent::Complete),
+            ("abort", "Abort", "button", StepIntent::Abort),
+            ("retry", "Retry", "button-primary", StepIntent::Retry),
+        ].into_iter().filter(|(_, _, _, intent)| panel.offers(intent.action()))
+            .map(|(action, label, class, intent)| {
                 let permission = intent.action();
-                view! { <button type="button" data-action=action disabled=move || panel.locked(permission) on:click=move |_| panel.send(intent.clone())>{label}</button> }
+                view! { <button type="button" class=class data-action=action disabled=move || panel.locked(permission) on:click=move |_| panel.send(intent.clone())>{label}</button> }
             }).collect_view()
     };
     view! {
-        <div class="flex flex-col gap-2">{lifecycle}
+        <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap gap-2">{lifecycle}</div>
             {move || panel.offers(Action::Skip).then(|| view! {
-                <form on:submit=move |event| { event.prevent_default(); panel.send(StepIntent::Skip { reason: nonempty(reason.text()) }); }>
-                    <label>{if optional { "Skip reason" } else { "Reason required to skip this step" }}
-                        <input name="skip-reason" required=!optional readonly=move || panel.locked(Action::Skip) value=move || reason.text() prop:value=move || reason.text() on:input=move |event| reason.set(event_target_value(&event))/>
+                <form class="flex flex-wrap items-end gap-2" on:submit=move |event| { event.prevent_default(); panel.send(StepIntent::Skip { reason: nonempty(reason.text()) }); }>
+                    <label class="field-label grow">{if optional { "Skip reason" } else { "Reason required to skip this step" }}
+                        <input name="skip-reason" class="field" required=!optional readonly=move || panel.locked(Action::Skip) value=move || reason.text() prop:value=move || reason.text() on:input=move |event| reason.set(event_target_value(&event))/>
                     </label>
-                    <button type="submit" data-action="skip" disabled=move || panel.locked(Action::Skip)>"Skip"</button>
+                    <button type="submit" class="button" data-action="skip" disabled=move || panel.locked(Action::Skip)>"Skip"</button>
                 </form>
             })}
             {move || panel.offers(Action::Schedule).then(|| view! {
-                <form on:submit=move |event| { event.prevent_default(); panel.submit(schedule_intent(schedule.text(), checked(), user, current_performer())); }>
-                    <label data-field="planned_for">"Planned for (UTC)"
-                        <input name="planned_for" readonly=move || panel.locked(Action::Schedule) value=move || schedule.text() prop:value=move || schedule.text() on:input=move |event| schedule.set(event_target_value(&event))/>
+                <form class="flex flex-wrap items-end gap-2" on:submit=move |event| { event.prevent_default(); panel.submit(schedule_intent(schedule.text(), checked(), user, current_performer())); }>
+                    <label data-field="planned_for" class="field-label grow">"Planned for (UTC)"
+                        <input name="planned_for" class="field" readonly=move || panel.locked(Action::Schedule) value=move || schedule.text() prop:value=move || schedule.text() on:input=move |event| schedule.set(event_target_value(&event))/>
                         {panel.presence("planned_for".to_owned())}
                     </label>
                     {user.map(|_| view! {
-                        <label data-field="performed_by_id">
-                            <input name="performer" type="checkbox" checked=checked prop:checked=checked disabled=move || panel.locked(Action::Schedule) on:change=move |event| performing.set(Some(event_target_checked(&event)))/>
+                        <label data-field="performed_by_id" class="flex items-center gap-2 py-1 text-sm">
+                            <input name="performer" type="checkbox" class="accent-accent" checked=checked prop:checked=checked disabled=move || panel.locked(Action::Schedule) on:change=move |event| performing.set(Some(event_target_checked(&event)))/>
                             "I perform it"
                             {panel.presence("performed_by_id".to_owned())}
                         </label>
                     })}
-                    <button type="submit" data-action="schedule" disabled=move || panel.locked(Action::Schedule)>"Schedule"</button>
+                    <button type="submit" class="button" data-action="schedule" disabled=move || panel.locked(Action::Schedule)>"Schedule"</button>
                 </form>
             })}
         </div>
@@ -732,12 +736,12 @@ fn note_form(panel: Panel) -> impl IntoView {
         })
     }));
     view! {
-        <form on:submit=move |event| { event.prevent_default(); panel.send(StepIntent::EditNote { note: nonempty(note.text()) }); }>
-            <label data-field="note">"Note"
-                <textarea name="note" readonly=move || panel.locked(Action::EditNote) prop:value=move || note.text() on:input=move |event| note.set(event_target_value(&event))>{move || note.text()}</textarea>
+        <form class="flex flex-col gap-2" on:submit=move |event| { event.prevent_default(); panel.send(StepIntent::EditNote { note: nonempty(note.text()) }); }>
+            <label data-field="note" class="field-label">"Note"
+                <textarea name="note" class="field" readonly=move || panel.locked(Action::EditNote) prop:value=move || note.text() on:input=move |event| note.set(event_target_value(&event))>{move || note.text()}</textarea>
                 {panel.presence("note".to_owned())}
             </label>
-            <button type="submit" data-action="edit-note" disabled=move || panel.locked(Action::EditNote)>"Save note"</button>
+            <button type="submit" class="button self-start" data-action="edit-note" disabled=move || panel.locked(Action::EditNote)>"Save note"</button>
         </form>
     }
 }

@@ -75,3 +75,47 @@
     }
   }
 }
+
+/* The controls of the components, which an application's own forms may
+   share. */
+
+@utility button {
+  @apply rounded border border-border bg-surface px-3 py-1 text-text;
+
+  &:hover:not(:disabled) {
+    @apply border-accent;
+  }
+
+  &:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+}
+
+@utility button-primary {
+  @apply rounded border border-accent bg-accent px-3 py-1 text-surface;
+
+  &:hover:not(:disabled) {
+    @apply opacity-90;
+  }
+
+  &:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+}
+
+@utility field {
+  @apply w-full rounded border border-border bg-surface px-2 py-1 text-text;
+
+  &:focus {
+    @apply border-accent outline-none;
+  }
+
+  &:read-only,
+  &:disabled {
+    @apply text-muted;
+  }
+}
+
+@utility field-label {
+  @apply flex flex-col gap-1 text-sm text-muted;
+}
