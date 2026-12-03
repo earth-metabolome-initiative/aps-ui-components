@@ -21,6 +21,21 @@
   --color-role-produced: oklch(59.6% 0.145 163.225);
   --color-role-intermediate: oklch(60.6% 0.25 292.717);
   --color-role-instrument: oklch(44.6% 0.043 257.281);
+
+  /* The editor palette, a default an application recolours by redefining
+     these tokens, light and dark, after importing this theme. */
+  --color-editor-1: oklch(57.7% 0.245 27.325);
+  --color-editor-2: oklch(64.6% 0.222 41.116);
+  --color-editor-3: oklch(66.6% 0.179 58.318);
+  --color-editor-4: oklch(64.8% 0.2 131.684);
+  --color-editor-5: oklch(62.7% 0.194 149.214);
+  --color-editor-6: oklch(60% 0.118 184.704);
+  --color-editor-7: oklch(60.9% 0.126 221.723);
+  --color-editor-8: oklch(58.8% 0.158 241.966);
+  --color-editor-9: oklch(54.6% 0.245 262.881);
+  --color-editor-10: oklch(51.1% 0.262 276.966);
+  --color-editor-11: oklch(54.1% 0.281 293.009);
+  --color-editor-12: oklch(59.2% 0.249 0.584);
 }
 
 @layer theme {
@@ -44,6 +59,19 @@
       --color-role-produced: oklch(76.5% 0.177 163.223);
       --color-role-intermediate: oklch(70.2% 0.183 293.541);
       --color-role-instrument: oklch(70.4% 0.04 256.788);
+
+      --color-editor-1: oklch(70.4% 0.191 22.216);
+      --color-editor-2: oklch(75% 0.183 55.934);
+      --color-editor-3: oklch(82.8% 0.189 84.429);
+      --color-editor-4: oklch(84.1% 0.238 128.85);
+      --color-editor-5: oklch(79.2% 0.209 151.711);
+      --color-editor-6: oklch(77.7% 0.152 181.912);
+      --color-editor-7: oklch(78.9% 0.154 211.53);
+      --color-editor-8: oklch(74.6% 0.16 232.661);
+      --color-editor-9: oklch(70.7% 0.165 254.624);
+      --color-editor-10: oklch(67.3% 0.182 276.935);
+      --color-editor-11: oklch(70.2% 0.183 293.541);
+      --color-editor-12: oklch(71.8% 0.202 349.761);
     }
   }
 }
