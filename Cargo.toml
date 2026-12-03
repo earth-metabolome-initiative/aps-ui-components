@@ -22,6 +22,7 @@ aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-sc
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 diesel = { version = "2.4.0", features = ["64-column-tables"] }
 diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
+geometric-traits = { version = "0.2.5", default-features = false, features = ["alloc"] }
 leptos = "0.8.23"
 procedure-like = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
