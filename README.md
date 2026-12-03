@@ -8,6 +8,8 @@
 
 Leptos components that show a published APS procedure template and follow a run of it. The `components` module draws a template's steps, slots and bindings. The `run` module creates a run whole and derives, for each of its procedures, the situation that decides which actions it offers, leaving every rule to the schema, which refuses a breaking write on the client's replica as on the server.
 
+`RunView` draws one level of a run, each step as a card of its situation. The `dispatch` module gives the steps forming a whole match of a registered pattern, a small DAG of step kinds, to the UI registered with it, which then stands in place of their cards.
+
 The components colour themselves through the semantic tokens of `style/theme.css`, which the crate declares under `[package.metadata.tailwind]`. An application's Trunk `pre_build` hook runs `cargo xtask tailwind <output>`, as in this repository's `xtask/`, to write a stylesheet importing that theme and pointing Tailwind's `@source` at the components, and imports it after `tailwindcss`.
 
 `EditorMarker` shows who is editing a field as a badge hashed from the editor's uuid, an animal for a user and a tool for an app, on one of the twelve colours `--color-editor-1` to `--color-editor-12`. Those are a default palette, and an application recolours them by redefining the tokens, light and dark, after importing the theme. The icons are [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., under [CC BY 4.0](https://fontawesome.com/license/free).

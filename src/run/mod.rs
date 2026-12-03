@@ -25,5 +25,5 @@ pub use events::Action;
 pub use parameters::ParameterValue;
 pub use plan::{Author, RunScope, plan, start};
 pub use procedure_like::rows::ColumnValue;
-pub use situation::{Blocker, Run, Situation};
+pub use situation::{Blocker, Run, Situation, StepRun};
 pub use typed::NewAsset;

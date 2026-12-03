@@ -8,7 +8,7 @@ use aps::{
 };
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
-use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph};
+use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, TemplateNode};
 
 /// The steps of `task_graph` grouped by `position`, lowest first. A step's
 /// predecessors sit at strictly lower positions, so each layer only waits on
@@ -23,8 +23,7 @@ fn position(step: &StepNode) -> i32 {
 }
 
 /// The steps of the template `template` of `graph`, one column per layer of
-/// [`layers`]. Each step shows its name, the template it runs, the steps it
-/// waits on, whether it is optional and the slot it repeats over.
+/// [`layers`], each a card of [`step_details`].
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Leptos builds its props struct from owned parameters"
@@ -35,35 +34,16 @@ pub fn TemplateGraph(
     template: ProcedureTemplateKey,
 ) -> impl IntoView {
     let node = graph.template(template);
-    let task_graph = node.task_graph();
-    let columns = layers(task_graph)
+    let columns = layers(node.task_graph())
         .enumerate()
         .map(|(index, layer)| {
             let steps = layer
                 .iter()
                 .map(|step| {
-                    let name = step.step().get_column::<procedure_template_steps::name>();
-                    let runs = graph.child_of(step).template().get_column::<procedure_templates::name>();
-                    let after = task_graph
-                        .predecessors(step)
-                        .map(|predecessor| {
-                            predecessor.step().get_column::<procedure_template_steps::name>()
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", ");
-                    let optional = step.step().get_column::<procedure_template_steps::optional>();
-                    let repeat = step
-                        .repeat_slot()
-                        .and_then(|slot| node.slot(slot))
-                        .map(GetColumnExt::get_column::<procedure_template_slots::name>);
                     let id = step.step().key().id.to_string();
                     view! {
                         <li class="rounded border border-border bg-surface p-2 text-text" data-step=id>
-                            <p class="font-semibold">{name}</p>
-                            <p class="text-sm text-muted">{runs}</p>
-                            {(!after.is_empty()).then(|| view! { <p class="text-sm text-muted">{format!("after {after}")}</p> })}
-                            {optional.then(|| view! { <p class="text-sm italic text-muted">"optional"</p> })}
-                            {repeat.map(|slot| view! { <p class="text-sm text-accent">{format!("once per {slot}")}</p> })}
+                            {step_details(&graph, node, step)}
                         </li>
                     }
                 })
@@ -76,4 +56,34 @@ pub fn TemplateGraph(
         })
         .collect_view();
     view! { <ol class="flex gap-4">{columns}</ol> }
+}
+
+/// What a step card of `step`, a step of `template` in `graph`, shows: its
+/// name, the template it runs, the steps it waits on, whether it is optional
+/// and the slot it repeats over.
+pub(super) fn step_details(
+    graph: &ProcedureTemplateGraph,
+    template: &TemplateNode,
+    step: &StepNode,
+) -> impl IntoView + use<> {
+    let name = step.step().get_column::<procedure_template_steps::name>();
+    let runs = graph.child_of(step).template().get_column::<procedure_templates::name>();
+    let after = template
+        .task_graph()
+        .predecessors(step)
+        .map(|predecessor| predecessor.step().get_column::<procedure_template_steps::name>())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let optional = step.step().get_column::<procedure_template_steps::optional>();
+    let repeat = step
+        .repeat_slot()
+        .and_then(|slot| template.slot(slot))
+        .map(GetColumnExt::get_column::<procedure_template_slots::name>);
+    view! {
+        <p class="font-semibold">{name}</p>
+        <p class="text-sm text-muted">{runs}</p>
+        {(!after.is_empty()).then(|| view! { <p class="text-sm text-muted">{format!("after {after}")}</p> })}
+        {optional.then(|| view! { <p class="text-sm italic text-muted">"optional"</p> })}
+        {repeat.map(|slot| view! { <p class="text-sm text-accent">{format!("once per {slot}")}</p> })}
+    }
 }

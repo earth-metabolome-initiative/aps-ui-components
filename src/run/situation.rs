@@ -221,52 +221,70 @@ impl Run {
     /// `completed` or `skipped`, and an optional step with no run in
     /// progress never holds back.
     fn holds_back(&self, parent: ProcedureKey, step: &StepNode) -> bool {
-        let attempts = self.latest_attempts(parent, step.step().key());
+        let runs = self.runs(parent, step.step().key());
+        let mut statuses = runs.iter().map(|run| {
+            self.procedures[&run.procedure].get_column_ref::<procedures::status_id>().as_str()
+        });
         if step.step().get_column::<procedure_template_steps::optional>() {
-            return attempts
-                .iter()
-                .any(|attempt| attempt.get_column_ref::<procedures::status_id>() == "in_progress");
+            return statuses.any(|status| status == "in_progress");
         }
-        attempts.iter().any(|attempt| {
-            !matches!(
-                attempt.get_column_ref::<procedures::status_id>().as_str(),
-                "completed" | "skipped"
-            )
-        })
+        statuses.any(|status| !matches!(status, "completed" | "skipped"))
     }
 
-    /// The latest attempt of each run of `step` under `parent`, one per
-    /// repeat binding for a repeated step. An attempt that is not `aborted`
-    /// is the latest, since the schema admits one per run, and otherwise the
-    /// aborted attempt that ended last.
-    fn latest_attempts(
-        &self,
-        parent: ProcedureKey,
-        step: ProcedureTemplateStepKey,
-    ) -> Vec<&Procedure> {
-        let mut latest: BTreeMap<Option<ProcedureAssetKey>, &Procedure> = BTreeMap::new();
+    /// The runs of `step` under the procedure `parent`, one per repeat
+    /// binding for a repeated step, each by its latest attempt. An attempt
+    /// that is not `aborted` is the latest, since the schema admits one per
+    /// run, and otherwise the aborted attempt that ended last.
+    #[must_use]
+    pub fn runs(&self, parent: ProcedureKey, step: ProcedureTemplateStepKey) -> Vec<StepRun> {
+        let mut latest: BTreeMap<Option<ProcedureAssetKey>, (&Procedure, usize)> = BTreeMap::new();
         for attempt in self.procedures.values().filter(|procedure| {
             keys::parent(procedure) == Some(parent) && keys::step(procedure) == Some(step)
         }) {
+            let aborted = usize::from(is_aborted(attempt));
             latest
                 .entry(keys::repeat(attempt))
-                .and_modify(|current| {
+                .and_modify(|(current, count)| {
+                    *count += aborted;
                     if rank(attempt) > rank(current) {
                         *current = attempt;
                     }
                 })
-                .or_insert(attempt);
+                .or_insert((attempt, aborted));
         }
-        latest.into_values().collect()
+        latest
+            .into_iter()
+            .map(|(repeat, (attempt, aborted))| {
+                StepRun {
+                    procedure: attempt.key(),
+                    repeat,
+                    aborted: aborted - usize::from(is_aborted(attempt)),
+                }
+            })
+            .collect()
     }
+}
+
+/// One run of a step, by its latest attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StepRun {
+    /// The latest attempt.
+    pub procedure: ProcedureKey,
+    /// The binding of the parent's repeat slot the run repeats over, none
+    /// for a step that does not repeat.
+    pub repeat: Option<ProcedureAssetKey>,
+    /// How many attempts were aborted before the latest.
+    pub aborted: usize,
+}
+
+/// Whether `attempt` is `aborted`.
+fn is_aborted(attempt: &Procedure) -> bool {
+    attempt.get_column_ref::<procedures::status_id>() == "aborted"
 }
 
 /// The order in which attempts of one run supersede each other: any attempt
 /// that is not `aborted` above every aborted one, and aborted ones by when
 /// they ended.
 fn rank(attempt: &Procedure) -> (bool, Option<TimestampUTC>) {
-    (
-        attempt.get_column_ref::<procedures::status_id>() != "aborted",
-        attempt.get_column::<procedures::ended_at>(),
-    )
+    (!is_aborted(attempt), attempt.get_column::<procedures::ended_at>())
 }

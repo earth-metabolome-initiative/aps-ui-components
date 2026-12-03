@@ -423,6 +423,7 @@ dependencies = [
  "aps-traits",
  "diesel",
  "diesel-builders",
+ "geometric-traits",
  "leptos",
  "procedure-like",
  "procedure-template-visitor",
@@ -1269,9 +1270,9 @@ dependencies = [
 
 [[package]]
 name = "geometric-traits"
-version = "0.2.4"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f03f88beed0b99cac4fa916335285dcdf03011f18dedcf9c0e4f9bd69f560e0f"
+checksum = "9ac936b09fc97aebe98929d021c6518ab296021352143a2d4a1f4a185ddb97fd"
 dependencies = [
  "barnes-hut-tree",
  "hashbrown 0.17.1",
