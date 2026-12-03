@@ -14,10 +14,13 @@ use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 
-use super::template_graph::{layers, step_details};
+use super::{
+    situation::{situation_label, situation_style},
+    template_graph::{layers, step_details},
+};
 use crate::{
     dispatch::{KindHierarchy, Registry, Unit, dispatch},
-    run::{Blocker, Run, Situation, StepRun, keys},
+    run::{Run, Situation, StepRun, keys},
 };
 
 /// What a registered UI receives for the steps it matched.
@@ -218,31 +221,7 @@ impl Cards {
         let id = step_run.procedure;
         let situation = run.situation(id);
         let (slug, border) = situation_style(&situation);
-        let state = match &situation {
-            Situation::Blocked(blockers) => {
-                let names = blockers
-                    .iter()
-                    .map(|blocker| {
-                        match blocker {
-                            Blocker::Parent => "its parent".to_owned(),
-                            Blocker::Predecessor(predecessor) => {
-                                template
-                                    .task_graph()
-                                    .steps()
-                                    .iter()
-                                    .find(|node| node.step().key() == *predecessor)
-                                    .expect("a predecessor belongs to the same template")
-                                    .step()
-                                    .get_column::<procedure_template_steps::name>()
-                            }
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" and ");
-                format!("waiting on {names}")
-            }
-            situation => situation.to_string(),
-        };
+        let state = situation_label(&situation, Some(template));
         let deviation = (situation == Situation::Skipped
             && !step.step().get_column::<procedure_template_steps::optional>())
         .then(|| {
@@ -275,17 +254,5 @@ impl Cards {
                 </button>
             </li>
         }
-    }
-}
-
-/// The `data-situation` value and the border class of `situation`.
-const fn situation_style(situation: &Situation) -> (&'static str, &'static str) {
-    match situation {
-        Situation::Blocked(_) => ("blocked", "border-situation-blocked"),
-        Situation::Ready => ("ready", "border-situation-ready"),
-        Situation::InProgress => ("in-progress", "border-situation-in-progress"),
-        Situation::Completed => ("completed", "border-situation-completed"),
-        Situation::Aborted => ("aborted", "border-situation-aborted"),
-        Situation::Skipped => ("skipped", "border-situation-skipped"),
     }
 }

@@ -33,6 +33,8 @@ pub enum Action {
     Unbind,
     /// Recording or clearing a parameter value or a measurement.
     Record,
+    /// Editing the procedure's note.
+    EditNote,
 }
 
 impl core::fmt::Display for Action {
@@ -47,6 +49,7 @@ impl core::fmt::Display for Action {
             Self::Bind => "bind an asset of",
             Self::Unbind => "unbind an asset of",
             Self::Record => "record a value of",
+            Self::EditNote => "edit the note",
         })
     }
 }
@@ -65,7 +68,8 @@ enum Cell {
 const fn cell(action: Action, situation: &Situation) -> Cell {
     use Situation::{Aborted, Blocked, Completed, InProgress, Ready, Skipped};
     match (action, situation) {
-        (Action::Start, Ready)
+        (Action::EditNote, _)
+        | (Action::Start, Ready)
         | (Action::Skip, Blocked(_) | Ready)
         | (
             Action::Abort | Action::Schedule | Action::Bind | Action::Unbind | Action::Record,
@@ -82,6 +86,20 @@ const fn cell(action: Action, situation: &Situation) -> Cell {
 }
 
 impl Run {
+    /// Whether the situation permits `action`, excluding no-ops and skipping
+    /// the root.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `id` is not a procedure of the run.
+    #[must_use]
+    pub fn offers(&self, action: Action, id: ProcedureKey) -> bool {
+        if action == Action::Skip && keys::step(&self.procedures[&id]).is_none() {
+            return false;
+        }
+        matches!(cell(action, &self.situation(id)), Cell::Allowed)
+    }
+
     /// Whether `action` runs on the procedure `id`, `false` when the
     /// procedure already is where it leads.
     pub(super) fn judge(&self, action: Action, id: ProcedureKey) -> Result<bool, RunError> {
@@ -281,12 +299,17 @@ impl Run {
     ///
     /// Returns the database's refusal, clearing the reason of a skipped
     /// required step among them.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `id` is not a procedure of the run.
     pub fn edit_note<C: RunConnection>(
         &self,
         id: ProcedureKey,
         note: Option<&str>,
         conn: &mut C,
     ) -> Result<(), RunError> {
+        self.judge(Action::EditNote, id)?;
         conn.execute_statement(
             diesel::update(procedures::table.find((id.namespace_id, id.id)))
                 .set(procedures::note.eq(note.map(str::to_owned))),

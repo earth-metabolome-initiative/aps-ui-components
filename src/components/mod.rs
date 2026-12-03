@@ -3,7 +3,9 @@
 mod binding_view;
 mod marker;
 mod run_view;
+mod situation;
 mod slot_list;
+mod step_panel;
 mod template_graph;
 
 pub use binding_view::BindingView;
@@ -12,4 +14,5 @@ pub use marker::{
 };
 pub use run_view::{Layout, Matched, MatchedUi, Placed, RunView, layer_rows};
 pub use slot_list::{SlotList, count_label};
+pub use step_panel::{AssetChoice, EditClaim, StepIntent, StepPanel};
 pub use template_graph::{TemplateGraph, layers};

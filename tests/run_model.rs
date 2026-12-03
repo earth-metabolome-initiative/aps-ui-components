@@ -722,3 +722,78 @@ fn producing_an_asset_of_an_untyped_model_creates_a_plain_asset() {
         .unwrap();
     assert_eq!((table.as_str(), AssetModelKey { namespace_id, id }), ("assets", model));
 }
+
+/// Offered actions exclude no-ops and the root's forbidden skip.
+#[test]
+fn offered_actions_exclude_no_ops_and_root_skip() {
+    let mut bench = Bench::new(&[]);
+    let (graph, scope) = (Arc::clone(&bench.graph), bench.scope);
+    let root = bench.write(|conn| plan(&graph, scope, conn)).unwrap();
+    let prepare = bench.procedure(root, PREPARE);
+    let run = bench.run(root);
+    assert!(run.offers(Action::Start, root));
+    assert!(!run.offers(Action::Skip, root));
+    assert!(!run.offers(Action::Start, prepare));
+    assert!(run.offers(Action::Skip, prepare));
+    let performer = bench.scope.author.user;
+    bench.act(root, |run, conn| run.start(root, TimestampUTC::now(), performer, conn)).unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Start, root));
+    assert!(run.offers(Action::Complete, root));
+    assert!(run.offers(Action::Start, prepare));
+    bench
+        .act(root, |run, conn| {
+            run.skip(prepare, TimestampUTC::now(), Some("Already prepared"), conn)
+        })
+        .unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Skip, prepare));
+    assert!(!run.offers(Action::Record, prepare));
+    assert!(run.offers(Action::EditNote, prepare));
+    bench.act(root, |run, conn| run.abort(root, TimestampUTC::now(), conn)).unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Abort, root));
+    assert!(run.offers(Action::Retry, root));
+    assert!(run.offers(Action::EditNote, root));
+}
+
+/// Completing a procedure leaves its note editable.
+#[test]
+fn a_completed_procedure_accepts_a_note_edit() {
+    let mut bench = Bench::dough_ball_roller();
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, Holding { model, .. }) = bench.slot(root, root, "dough ball");
+    let asset = NewAsset { model, name: "Ball".to_owned(), description: None, values: Vec::new() };
+    bench.act(root, |run, conn| run.produce(root, slot, asset, author, conn)).unwrap();
+    bench.act(root, |run, conn| run.complete(root, TimestampUTC::now(), conn)).unwrap();
+    bench
+        .act(root, |run, conn| run.edit_note(root, Some("Checked after completion"), conn))
+        .unwrap();
+    let run = bench.run(root);
+    assert_eq!(run.situation(root), Situation::Completed);
+    assert_eq!(
+        run.procedures()[&root].get_column::<procedures::note>().as_deref(),
+        Some("Checked after completion")
+    );
+}
+
+/// Refusal diagnostics identify every action with its user-facing verb phrase.
+#[test]
+fn refusal_messages_name_the_action_and_situation() {
+    for (action, phrase) in [
+        (Action::Start, "start"),
+        (Action::Skip, "skip"),
+        (Action::Complete, "complete"),
+        (Action::Abort, "abort"),
+        (Action::Retry, "retry"),
+        (Action::Schedule, "schedule"),
+        (Action::Bind, "bind an asset of"),
+        (Action::Unbind, "unbind an asset of"),
+        (Action::Record, "record a value of"),
+        (Action::EditNote, "edit the note"),
+    ] {
+        let error = RunError::Refused { action, situation: Situation::Completed };
+        assert_eq!(error.to_string(), format!("cannot {phrase} a procedure that is completed"));
+    }
+}
