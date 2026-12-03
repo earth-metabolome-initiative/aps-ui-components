@@ -8,10 +8,10 @@ use aps::{
     aps_resources::{AssetModelKey, ProcedureTemplateSlotKey},
     procedure_template_slots,
 };
-use aps_traits::{ProcedureTemplateNode, SlotRole};
+use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
 use aps_ui_components::{
     components::{AssetChoice, EditClaim, Editor, StepIntent, StepPanel},
-    run::{ColumnValue, Run, plan},
+    run::{ColumnValue, NewAsset, ParameterValue, Run, keys, plan},
 };
 use diesel::{SqliteConnection, connection::SimpleConnection};
 use diesel_builders::{GetModel, prelude::*};
@@ -44,12 +44,14 @@ struct Rows {
     measurements: Vec<(&'static str, Option<ColumnValue>)>,
     /// Holding and presence claims.
     claims: Vec<EditClaim>,
+    /// The caller rendering the form.
+    editor: Option<Editor>,
 }
 
 /// Renders one procedure with host rows.
 fn render(bench: &Bench, run: Run, procedure: ProcedureKey, rows: Rows) -> String {
     let graph = Arc::clone(&bench.graph);
-    let me = Editor::User(bench.scope.author.user);
+    let me = rows.editor.unwrap_or(Editor::User(bench.scope.author.user));
     Owner::new().with(move || {
         let run = Signal::stored(run);
         let candidates = Signal::stored(rows.candidates);
@@ -440,4 +442,176 @@ fn schedule_checkbox_reflects_the_current_performer() {
     let html = render(&bench, run, root, Rows::default());
     let checkbox = html.split("name=\"performer\"").nth(1).unwrap().split('>').next().unwrap();
     assert!(!checkbox.contains("checked"), "{html}");
+}
+
+/// Bound assets retain their identity and replacement controls.
+#[test]
+fn bindings_show_tracked_names_and_untracked_models_with_edit_controls() {
+    let mut bench = Bench::with(|tenant, conn| {
+        let model = tenant.asset_model("Sample", None, conn);
+        let template = tenant.procedure_template("Make samples", conn);
+        template
+            .slot(tenant.namespace(), "samples", &model, SlotRole::Produced, 0, None, conn)
+            .unwrap();
+        template.publish(conn)?;
+        ProcedureTemplateGraph::new(&template, conn)
+    });
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, holding) = bench.slot(root, root, "samples");
+    let asset = NewAsset {
+        model: holding.model,
+        name: "Sample A".to_owned(),
+        description: None,
+        values: Vec::new(),
+    };
+    let tracked =
+        bench.act(root, |run, conn| run.produce(root, slot, asset, author, conn)).unwrap();
+    bench.act(root, |run, conn| run.bind(root, slot, holding, author, conn)).unwrap();
+    let run = bench.run(root);
+    let asset = keys::bound_asset(&run.bindings()[&tracked]).unwrap();
+    let names = BTreeMap::from([(asset, "Sample A".to_owned())]);
+    let html = render(&bench, run, root, Rows { names, ..Rows::default() });
+    assert!(html.contains("Sample A"), "{html}");
+    assert!(html.contains(&format!("Untracked model {}", holding.model.id)), "{html}");
+    assert_eq!(html.matches(">Unbind</button>").count(), 2, "{html}");
+    assert_eq!(html.matches(">Rebind to selection</button>").count(), 2, "{html}");
+}
+
+/// A child offers inheritance of its parent's eligible binding.
+#[test]
+fn inherited_slot_shows_the_parent_holding_and_inherit_action() {
+    let mut bench = Bench::with(|tenant, conn| {
+        let namespace = tenant.namespace();
+        let model = tenant.asset_model("Tube", None, conn);
+        let child = tenant.procedure_template("Label tube", conn);
+        let child_slot =
+            child.slot(namespace, "tube", &model, SlotRole::Input, 0, None, conn).unwrap();
+        child.publish(conn)?;
+        let parent = tenant.procedure_template("Label batch", conn);
+        let parent_slot =
+            parent.slot(namespace, "tubes", &model, SlotRole::Input, 0, None, conn).unwrap();
+        parent
+            .step(namespace, &child, "label", 0, conn)
+            .unwrap()
+            .bind(&child_slot, &parent_slot, conn)
+            .unwrap();
+        parent.publish(conn)?;
+        ProcedureTemplateGraph::new(&parent, conn)
+    });
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (slot, holding) = bench.slot(root, root, "tubes");
+    bench.act(root, |run, conn| run.bind(root, slot, holding, author, conn)).unwrap();
+    let child = bench.procedure(root, "label");
+    let run = bench.run(root);
+    let html = render(&bench, run, child, Rows::default());
+    assert!(html.contains(&format!("Untracked model {}", holding.model.id)), "{html}");
+    assert!(html.contains(">Inherit</button>"), "{html}");
+}
+
+/// Recorded text and boolean parameters remain editable in their own input
+/// types.
+#[test]
+fn text_and_boolean_parameters_show_their_recorded_values() {
+    let mut bench = Bench::with(|tenant, conn| {
+        let model = tenant.asset_model("Sample", None, conn);
+        let template = tenant.procedure_template("Inspect sample", conn);
+        template
+            .slot(tenant.namespace(), "sample", &model, SlotRole::Input, 0, None, conn)
+            .unwrap();
+        let template_key =
+            GetModel::<aps::procedure_templates::table>::get_model_ref(&template).key();
+        let organization = tenant.organization();
+        for (name, kind) in [("observation", "text"), ("accepted", "boolean")] {
+            conn.batch_execute(&format!(
+                "INSERT INTO procedure_template_parameters
+                 (namespace_id, id, organization_namespace_id, organization_id,
+                  procedure_template_namespace_id, procedure_template_id, name, value_kind_id)
+                 VALUES ({}, {}, {}, '{name}', '{kind}');",
+                pair(tenant.namespace(), Uuid::new_v4()),
+                pair(organization.namespace_id, organization.id),
+                pair(template_key.namespace_id, template_key.id),
+            ))?;
+        }
+        template.publish(conn)?;
+        ProcedureTemplateGraph::new(&template, conn)
+    });
+    let root = bench.start();
+    let run = bench.run(root);
+    let parameters = run.parameters(root);
+    let text = parameters
+        .iter()
+        .find(|parameter| {
+            parameter.get_column::<aps::procedure_template_parameters::name>() == "observation"
+        })
+        .unwrap()
+        .key();
+    let boolean = parameters
+        .iter()
+        .find(|parameter| {
+            parameter.get_column::<aps::procedure_template_parameters::name>() == "accepted"
+        })
+        .unwrap()
+        .key();
+    bench
+        .act(root, |run, conn| {
+            run.record(root, text, ParameterValue::Text("Clear solution".to_owned()), conn)
+        })
+        .unwrap();
+    bench
+        .act(root, |run, conn| run.record(root, boolean, ParameterValue::Boolean(true), conn))
+        .unwrap();
+    let run = bench.run(root);
+    let html = render(&bench, run, root, Rows::default());
+    let input = html.split("name=\"observation\"").nth(1).unwrap().split('>').next().unwrap();
+    assert!(input.contains("type=\"text\""), "{html}");
+    assert!(input.contains("value=\"Clear solution\""), "{html}");
+    let select = html.split("name=\"accepted\"").nth(1).unwrap().split("</select>").next().unwrap();
+    assert!(select.contains("value=\"true\" selected"), "{html}");
+    bench
+        .act(root, |run, conn| run.record(root, boolean, ParameterValue::Boolean(false), conn))
+        .unwrap();
+    let run = bench.run(root);
+    let html = render(&bench, run, root, Rows::default());
+    let select = html.split("name=\"accepted\"").nth(1).unwrap().split("</select>").next().unwrap();
+    assert!(select.contains("value=\"false\" selected"), "{html}");
+}
+
+/// Apps can schedule without offering a user performer assignment.
+#[test]
+fn an_app_has_no_performer_checkbox() {
+    let mut bench = completable();
+    let root = bench.start();
+    let run = bench.run(root);
+    let html = render(
+        &bench,
+        run,
+        root,
+        Rows { editor: Some(Editor::App(Uuid::new_v4())), ..Rows::default() },
+    );
+    assert!(html.contains("data-action=\"schedule\""), "{html}");
+    assert!(!html.contains("I perform it"), "{html}");
+    assert!(!html.contains("name=\"performer\""), "{html}");
+}
+
+/// A holding claim owned by this editor offers release without locking the
+/// note.
+#[test]
+fn my_holding_claim_offers_release() {
+    let mut bench = completable();
+    let root = bench.start();
+    let claim = EditClaim {
+        ownable: root,
+        column: None,
+        editor: Editor::User(bench.scope.author.user),
+        name: "Me".to_owned(),
+        started_at: TimestampUTC::now(),
+    };
+    let run = bench.run(root);
+    let html = render(&bench, run, root, Rows { claims: vec![claim], ..Rows::default() });
+    assert!(html.contains("data-claim=\"mine\""), "{html}");
+    assert!(html.contains(">Release editing</button>"), "{html}");
+    let note = html.split("name=\"note\"").nth(1).unwrap().split('>').next().unwrap();
+    assert!(!note.contains("readonly"), "{html}");
 }

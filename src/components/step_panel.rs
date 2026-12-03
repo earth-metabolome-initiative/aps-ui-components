@@ -214,6 +214,14 @@ impl Panel {
         }
     }
 
+    /// Delivers valid form input or exposes its conversion error.
+    fn submit(self, intent: Result<StepIntent, &'static str>) {
+        match intent {
+            Ok(intent) => self.send(intent),
+            Err(error) => self.error.set(Some(error)),
+        }
+    }
+
     /// Shows presence claims beside the column they name.
     fn presence(self, column: String) -> impl IntoView {
         move || {
@@ -388,14 +396,8 @@ fn slot_form(
     let selection = RwSignal::new(String::new());
     let selected = move || {
         selection.with(|selection| {
-            let (namespace, identifier) = selection.split_once('/')?;
-            let selected =
-                AssetKey { namespace_id: namespace.parse().ok()?, id: identifier.parse().ok()? };
             candidates.with(|candidates| {
-                candidates
-                    .get(&key)
-                    .and_then(|choices| choices.iter().find(|choice| choice.key == selected))
-                    .map(|choice| Holding { model: choice.model, asset: Some(choice.key) })
+                selected_holding(selection, candidates.get(&key).map_or(&[], Vec::as_slice))
             })
         })
     };
@@ -480,17 +482,7 @@ fn produce_form(
             .collect_view()
     };
     view! {
-        <form on:submit=move |event| {
-            event.prevent_default();
-            let values = columns().iter().map(|column| {
-                let text = drafts.with_untracked(|drafts| drafts.get(column.name).cloned().unwrap_or_default());
-                parse_column(column, &text).and_then(|value| value.map(|value| (column.name, value)).ok_or("Fill every required asset field"))
-            }).collect::<Result<Vec<_>, _>>();
-            match values {
-                Ok(values) => panel.send(StepIntent::Produce { slot, asset: NewAsset { model, name: name.text(), description: nonempty(description.text()), values } }),
-                Err(error) => panel.error.set(Some(error)),
-            }
-        }>
+        <form on:submit=move |event| { event.prevent_default(); panel.submit(drafts.with_untracked(|drafts| produced_values(columns(), drafts)).map(|values| StepIntent::Produce { slot, asset: NewAsset { model, name: name.text(), description: nonempty(description.text()), values } })); }>
             <label>"Asset name"<input name="asset-name" required readonly=move || panel.locked(Action::Bind) value=move || name.text() prop:value=move || name.text() on:input=move |event| name.set(event_target_value(&event))/></label>
             <label>"Description"<textarea name="asset-description" readonly=move || panel.locked(Action::Bind) prop:value=move || description.text() on:input=move |event| description.set(event_target_value(&event))>{move || description.text()}</textarea></label>
             {fields}
@@ -529,17 +521,7 @@ fn parameter_form(panel: Panel, parameter: &ProcedureTemplateParameter) -> impl 
     let field_name = name.clone();
     let presence = panel.presence(name.clone());
     view! {
-        <form data-parameter=key.id.to_string() on:submit=move |event| {
-            event.prevent_default();
-            let text = text.text();
-            let value = match kind.as_str() {
-                "number" => text.parse::<f64>().ok().filter(|number| number.is_finite()).map(ParameterValue::Number),
-                "boolean" => text.parse().ok().map(ParameterValue::Boolean),
-                _ => Some(ParameterValue::Text(text)),
-            };
-            if let Some(value) = value { panel.send(StepIntent::Record { parameter: key, value }); }
-            else { panel.error.set(Some("Enter a value of the parameter's type")); }
-        }>
+        <form data-parameter=key.id.to_string() on:submit=move |event| { event.prevent_default(); panel.submit(parameter_value(&kind, &text.text()).map(|value| StepIntent::Record { parameter: key, value }).ok_or("Enter a value of the parameter's type")); }>
             <label data-field=field_name>{name}{input}{presence}</label>
             <button type="submit" disabled=move || panel.locked(Action::Record)>"Record"</button>
             <button type="button" disabled=move || panel.locked(Action::Record) || panel.run.with(|run| run.recorded(panel.procedure, key).is_none()) on:click=move |_| panel.send(StepIntent::Clear { parameter: key })>"Clear"</button>
@@ -584,11 +566,7 @@ fn measurement_form(
         })
         .collect_view();
     view! {
-        <form data-section="measurements" on:submit=move |event| {
-            event.prevent_default();
-            let values = fields.iter().map(|(column, draft)| parse_column(column, &draft.text()).map(|value| (column.name, value))).collect::<Result<Vec<_>, _>>();
-            match values { Ok(values) => panel.send(StepIntent::Measure { values }), Err(error) => panel.error.set(Some(error)) }
-        }>
+        <form data-section="measurements" on:submit=move |event| { event.prevent_default(); panel.submit(measurement_values(fields.iter().map(|(column, draft)| (column, draft.text()))).map(|values| StepIntent::Measure { values })); }>
             <h3 class="font-semibold">"Measurements"</h3>{inputs}
             <button type="submit" disabled=move || panel.locked(Action::Record)>"Save measurements"</button>
         </form>
@@ -727,13 +705,7 @@ fn actions(panel: Panel, optional: bool) -> impl IntoView {
                 </form>
             })}
             {move || panel.offers(Action::Schedule).then(|| view! {
-                <form on:submit=move |event| {
-                    event.prevent_default();
-                    let text = schedule.text();
-                    let time = if text.trim().is_empty() { Ok(None) } else { text.parse::<TimestampUTC>().map(Some) };
-                    let performer = user.map_or_else(current_performer, |user| checked().then_some(user));
-                    match time { Ok(planned_for) => panel.send(StepIntent::Schedule { planned_for, performer }), Err(_) => panel.error.set(Some("Enter a UTC timestamp")) }
-                }>
+                <form on:submit=move |event| { event.prevent_default(); panel.submit(schedule_intent(schedule.text(), checked(), user, current_performer())); }>
                     <label data-field="planned_for">"Planned for (UTC)"
                         <input name="planned_for" readonly=move || panel.locked(Action::Schedule) value=move || schedule.text() prop:value=move || schedule.text() on:input=move |event| schedule.set(event_target_value(&event))/>
                         {panel.presence("planned_for".to_owned())}
@@ -778,4 +750,436 @@ fn nonempty(text: String) -> Option<String> {
 /// Keeps candidate identifiers distinct across namespaces.
 fn asset_option(asset: AssetKey) -> String {
     format!("{}/{}", asset.namespace_id, asset.id)
+}
+
+/// Converts a parameter draft according to its declared kind.
+fn parameter_value(kind: &str, text: &str) -> Option<ParameterValue> {
+    match kind {
+        "number" => {
+            text.parse::<f64>().ok().filter(|number| number.is_finite()).map(ParameterValue::Number)
+        }
+        "boolean" => text.parse().ok().map(ParameterValue::Boolean),
+        _ => Some(ParameterValue::Text(text.to_owned())),
+    }
+}
+
+/// Requires a valid value for every column needed to create an asset.
+fn produced_values(
+    columns: &[ColumnShape],
+    drafts: &BTreeMap<&'static str, String>,
+) -> Result<Vec<(&'static str, ColumnValue)>, &'static str> {
+    columns
+        .iter()
+        .map(|column| {
+            let text = drafts.get(column.name).map_or("", String::as_str);
+            parse_column(column, text)?
+                .map(|value| (column.name, value))
+                .ok_or("Fill every required asset field")
+        })
+        .collect()
+}
+
+/// Converts measurement drafts while retaining explicit clears.
+fn measurement_values<'column>(
+    fields: impl IntoIterator<Item = (&'column ColumnShape, String)>,
+) -> Result<Vec<(&'static str, Option<ColumnValue>)>, &'static str> {
+    fields
+        .into_iter()
+        .map(|(column, text)| parse_column(column, &text).map(|value| (column.name, value)))
+        .collect()
+}
+
+/// Converts a planned time and caller-specific performer choice into an intent.
+fn schedule_intent(
+    text: String,
+    checked: bool,
+    user: Option<Uuid>,
+    current_performer: Option<Uuid>,
+) -> Result<StepIntent, &'static str> {
+    let planned_for = nonempty(text)
+        .map(|text| text.parse::<TimestampUTC>().map_err(|_| "Enter a UTC timestamp"))
+        .transpose()?;
+    let performer = user.map_or(current_performer, |user| checked.then_some(user));
+    Ok(StepIntent::Schedule { planned_for, performer })
+}
+
+/// Resolves a namespaced selection only among the slot's current candidates.
+fn selected_holding(selection: &str, candidates: &[AssetChoice]) -> Option<Holding> {
+    let (namespace, identifier) = selection.split_once('/')?;
+    let selected = AssetKey { namespace_id: namespace.parse().ok()?, id: identifier.parse().ok()? };
+    candidates
+        .iter()
+        .find(|choice| choice.key == selected)
+        .map(|choice| Holding { model: choice.model, asset: Some(choice.key) })
+}
+
+#[cfg(test)]
+mod tests {
+    use aps_test_utils::{Replica, Tenant};
+
+    use super::*;
+    use crate::run::{Author, RunScope, start};
+
+    /// Loads a run whose first child is ready and whose root is in progress.
+    fn run_fixture()
+    -> (Replica, Arc<ProcedureTemplateGraph>, Run, ProcedureKey, ProcedureKey, Author) {
+        let mut store = Replica::new();
+        let tenant = store.deliver(|conn| Ok(Tenant::insert(conn))).unwrap();
+        store.act_as(Some(tenant.user()));
+        let graph = store
+            .write(|conn| {
+                let pizza = tenant.pizza(&[], conn);
+                ProcedureTemplateGraph::new(pizza.template(), conn)
+            })
+            .unwrap();
+        let graph = Arc::new(graph);
+        let author = Author { user: tenant.user(), namespace: tenant.namespace() };
+        let scope =
+            RunScope { organization: tenant.organization(), project: tenant.project(), author };
+        let root = store
+            .write(|conn| Ok(start(&graph, scope, TimestampUTC::now(), conn).unwrap()))
+            .unwrap();
+        let run = Run::load(Arc::clone(&graph), root, store.connection()).unwrap();
+        let child = run
+            .procedures()
+            .keys()
+            .copied()
+            .find(|key| *key != root && run.offers(Action::Start, *key))
+            .unwrap();
+        (store, graph, run, root, child, author)
+    }
+
+    /// Holding claims and live situations gate every intent before host
+    /// delivery.
+    #[test]
+    fn sends_only_offered_intents_while_the_procedure_is_not_held() {
+        let (mut store, graph, ready, root, child, author) = run_fixture();
+        let slot = &graph.template(ready.procedures()[&child].procedure_template_key()).slots()[0];
+        let holding = Holding { model: slot.asset_model_key(), asset: None };
+        let parent_slot = &graph.root().slots()[0];
+        let parent_holding = Holding { model: parent_slot.asset_model_key(), asset: None };
+        let binding = store
+            .write(|conn| {
+                Ok(ready.bind(root, parent_slot.key(), parent_holding, author, conn).unwrap())
+            })
+            .unwrap();
+        store
+            .write(|conn| {
+                ready.abort(child, TimestampUTC::now(), conn).unwrap();
+                Ok(())
+            })
+            .unwrap();
+        let aborted = Run::load(Arc::clone(&graph), root, store.connection()).unwrap();
+        let parameter =
+            ProcedureTemplateParameterKey { namespace_id: author.namespace, id: Uuid::new_v4() };
+        let intents = vec![
+            StepIntent::Start,
+            StepIntent::Skip { reason: Some("Already prepared".to_owned()) },
+            StepIntent::Schedule {
+                planned_for: Some(TimestampUTC::now()),
+                performer: Some(author.user),
+            },
+            StepIntent::Bind { slot: slot.key(), holding },
+            StepIntent::Inherit { slot: slot.key(), binding },
+            StepIntent::Rebind { binding, holding },
+            StepIntent::Unbind { binding },
+            StepIntent::Produce {
+                slot: slot.key(),
+                asset: NewAsset {
+                    model: holding.model,
+                    name: "Sample".to_owned(),
+                    description: Some("Fresh".to_owned()),
+                    values: Vec::new(),
+                },
+            },
+            StepIntent::Record { parameter, value: ParameterValue::Text("Observed".to_owned()) },
+            StepIntent::Clear { parameter },
+            StepIntent::Measure {
+                values: vec![("mass_kg", Some(ColumnValue::DoublePrecision(0.5)))],
+            },
+            StepIntent::EditNote { note: Some("Ready".to_owned()) },
+        ];
+        Owner::new().with(|| {
+            let current = RwSignal::new(ready);
+            let claims = RwSignal::new(Vec::new());
+            let delivered = RwSignal::new(Vec::new());
+            let panel = Panel {
+                run: current.into(),
+                procedure: child,
+                claims: claims.into(),
+                me: Editor::User(author.user),
+                on_intent: Callback::new(move |intent| {
+                    delivered.update(|delivered| delivered.push(intent));
+                }),
+                error: RwSignal::new(Some("Previous refusal")),
+            };
+            panel.submit(Err("Invalid form input"));
+            assert_eq!(panel.error.get(), Some("Invalid form input"));
+            assert!(delivered.with(Vec::is_empty));
+            for intent in &intents {
+                assert_claim_gates(panel, claims, delivered, intent);
+            }
+            assert_claim_gates(
+                Panel { procedure: root, ..panel },
+                claims,
+                delivered,
+                &StepIntent::Complete,
+            );
+            current.set(aborted);
+            for intent in &intents {
+                if matches!(intent, StepIntent::EditNote { .. }) {
+                    continue;
+                }
+                panel.send(intent.clone());
+                assert!(delivered.with(Vec::is_empty), "{intent:?}");
+            }
+            assert_claim_gates(panel, claims, delivered, &StepIntent::Retry);
+            panel.send(StepIntent::Complete);
+            assert!(delivered.with(Vec::is_empty));
+        });
+    }
+
+    /// A foreign claim prevents an otherwise offered action without losing the
+    /// error.
+    fn assert_claim_gates(
+        panel: Panel,
+        claims: RwSignal<Vec<EditClaim>>,
+        delivered: RwSignal<Vec<(ProcedureKey, StepIntent)>>,
+        intent: &StepIntent,
+    ) {
+        claims.set(vec![EditClaim {
+            ownable: panel.procedure,
+            column: None,
+            editor: Editor::App(Uuid::new_v4()),
+            name: "Another editor".to_owned(),
+            started_at: TimestampUTC::now(),
+        }]);
+        panel.error.set(Some("Previous refusal"));
+        panel.send(intent.clone());
+        assert!(delivered.with(Vec::is_empty), "{intent:?}");
+        assert_eq!(panel.error.get(), Some("Previous refusal"));
+        claims.set(Vec::new());
+        panel.submit(Ok(intent.clone()));
+        assert_eq!(delivered.get(), vec![(panel.procedure, intent.clone())]);
+        assert_eq!(panel.error.get(), None);
+        delivered.set(Vec::new());
+    }
+
+    /// Local input survives host updates while untouched drafts follow them.
+    #[test]
+    fn draft_follows_the_host_until_edited() {
+        Owner::new().with(|| {
+            let host = RwSignal::new("Initial".to_owned());
+            let draft = Draft::new(host.into());
+            assert_eq!(draft.text(), "Initial");
+            host.set("Remote edit".to_owned());
+            assert_eq!(draft.text(), "Remote edit");
+            draft.set("Unsent input".to_owned());
+            host.set("Later remote edit".to_owned());
+            assert_eq!(draft.text(), "Unsent input");
+            draft.set(String::new());
+            assert_eq!(draft.text(), "");
+        });
+    }
+
+    /// Typed fields reject invalid input and preserve values across display and
+    /// parsing.
+    #[test]
+    fn typed_values_parse_and_round_trip_without_accepting_invalid_input() {
+        let identifier = Uuid::new_v4();
+        let cases = [
+            (
+                SqlType::DoublePrecision,
+                "1.25".to_owned(),
+                ColumnValue::DoublePrecision(1.25),
+                vec!["NaN", "inf", "not a number"],
+            ),
+            (
+                SqlType::SmallInt,
+                "-32768".to_owned(),
+                ColumnValue::SmallInt(i16::MIN),
+                vec!["32768", "1.5"],
+            ),
+            (
+                SqlType::Uuid,
+                identifier.to_string(),
+                ColumnValue::Uuid(identifier),
+                vec!["malformed"],
+            ),
+            (
+                SqlType::GeographyPoint,
+                "13.4, 52.5".to_owned(),
+                ColumnValue::GeographyPoint(GeographyValue(Geometry::Point(Point::new(
+                    13.4, 52.5,
+                )))),
+                vec!["181, 0", "0, -91", "NaN, 0", "west, 0", "0, north", "13.4"],
+            ),
+        ];
+        for (sql_type, text, value, invalid) in cases {
+            let column = ColumnShape {
+                name: "value",
+                label: "Value",
+                sql_type,
+                unit: None,
+                required: false,
+            };
+            assert_eq!(parse_column(&column, "  "), Ok(None));
+            assert_eq!(parse_column(&column, &text), Ok(Some(value.clone())));
+            assert_eq!(parse_column(&column, &column_text(&value)), Ok(Some(value)));
+            for text in invalid {
+                assert!(parse_column(&column, text).is_err(), "{sql_type:?} accepted {text}");
+            }
+        }
+    }
+
+    /// Every generated unit has a readable suffix.
+    #[test]
+    fn unit_suffixes_name_the_measurement_units() {
+        for (unit, suffix) in [
+            (Unit::Kilogram, " kg"),
+            (Unit::Liter, " L"),
+            (Unit::Kelvin, " K"),
+            (Unit::Second, " s"),
+            (Unit::Pascal, " Pa"),
+            (Unit::Hertz, " Hz"),
+            (Unit::RevolutionsPerMinute, " rpm"),
+            (Unit::Percentage, " %"),
+            (Unit::Count, " count"),
+        ] {
+            assert_eq!(unit_label(unit), suffix);
+        }
+    }
+
+    /// Parameter conversion preserves text and rejects invalid numeric and
+    /// boolean input.
+    #[test]
+    fn parameter_inputs_keep_their_declared_types() {
+        assert_eq!(parameter_value("number", "1.25"), Some(ParameterValue::Number(1.25)));
+        for invalid in ["NaN", "inf", "garbage"] {
+            assert_eq!(parameter_value("number", invalid), None);
+        }
+        assert_eq!(parameter_value("boolean", "true"), Some(ParameterValue::Boolean(true)));
+        assert_eq!(parameter_value("boolean", "false"), Some(ParameterValue::Boolean(false)));
+        assert_eq!(parameter_value("boolean", "yes"), None);
+        assert_eq!(
+            parameter_value("text", "  observed  "),
+            Some(ParameterValue::Text("  observed  ".to_owned()))
+        );
+    }
+
+    /// Produced assets require every shaped value before an intent can be sent.
+    #[test]
+    fn produced_values_require_complete_valid_drafts() {
+        let columns = [
+            ColumnShape {
+                name: "mass_kg",
+                label: "Mass",
+                sql_type: SqlType::DoublePrecision,
+                unit: Some(Unit::Kilogram),
+                required: true,
+            },
+            ColumnShape {
+                name: "count",
+                label: "Count",
+                sql_type: SqlType::SmallInt,
+                unit: Some(Unit::Count),
+                required: true,
+            },
+        ];
+        let mut drafts = BTreeMap::from([("mass_kg", "0.5".to_owned()), ("count", "2".to_owned())]);
+        assert_eq!(
+            produced_values(&columns, &drafts),
+            Ok(vec![
+                ("mass_kg", ColumnValue::DoublePrecision(0.5)),
+                ("count", ColumnValue::SmallInt(2))
+            ])
+        );
+        drafts.remove("count");
+        assert_eq!(produced_values(&columns, &drafts), Err("Fill every required asset field"));
+        drafts.insert("count", "many".to_owned());
+        assert_eq!(
+            produced_values(&columns, &drafts),
+            Err("Enter a value matching the field's type")
+        );
+    }
+
+    /// Measurements can clear a value but cannot submit malformed text.
+    #[test]
+    fn measurement_values_preserve_clears_and_reject_invalid_values() {
+        let mass = ColumnShape {
+            name: "mass_kg",
+            label: "Mass",
+            sql_type: SqlType::DoublePrecision,
+            unit: Some(Unit::Kilogram),
+            required: true,
+        };
+        let count = ColumnShape {
+            name: "count",
+            label: "Count",
+            sql_type: SqlType::SmallInt,
+            unit: Some(Unit::Count),
+            required: false,
+        };
+        assert_eq!(
+            measurement_values([(&mass, "0.5".to_owned()), (&count, String::new())]),
+            Ok(vec![("mass_kg", Some(ColumnValue::DoublePrecision(0.5))), ("count", None)])
+        );
+        assert_eq!(
+            measurement_values([(&count, "32768".to_owned())]),
+            Err("Enter a value matching the field's type")
+        );
+    }
+
+    /// Scheduling preserves app assignments and applies the user's checkbox
+    /// choice.
+    #[test]
+    fn schedule_conversion_handles_time_and_performer_choices() {
+        let user = Uuid::new_v4();
+        let current = Uuid::new_v4();
+        assert_eq!(
+            schedule_intent("  ".to_owned(), true, Some(user), Some(current)),
+            Ok(StepIntent::Schedule { planned_for: None, performer: Some(user) })
+        );
+        let text = "2026-12-03T12:30:00Z";
+        let timestamp = text.parse::<TimestampUTC>().unwrap();
+        assert_eq!(
+            schedule_intent(text.to_owned(), false, Some(user), Some(current)),
+            Ok(StepIntent::Schedule { planned_for: Some(timestamp), performer: None })
+        );
+        assert_eq!(
+            schedule_intent(String::new(), false, None, Some(current)),
+            Ok(StepIntent::Schedule { planned_for: None, performer: Some(current) })
+        );
+        assert_eq!(
+            schedule_intent(String::new(), true, None, None),
+            Ok(StepIntent::Schedule { planned_for: None, performer: None })
+        );
+        assert_eq!(
+            schedule_intent("not a time".to_owned(), true, Some(user), None),
+            Err("Enter a UTC timestamp")
+        );
+    }
+
+    /// A selection must identify a listed asset in its exact namespace.
+    #[test]
+    fn asset_selection_rejects_unlisted_and_malformed_keys() {
+        let namespace = Uuid::new_v4();
+        let choice = AssetChoice {
+            key: AssetKey { namespace_id: namespace, id: Uuid::new_v4() },
+            model: AssetModelKey { namespace_id: namespace, id: Uuid::new_v4() },
+            name: "Sample".to_owned(),
+        };
+        let expected = Holding { model: choice.model, asset: Some(choice.key) };
+        let selection = asset_option(choice.key);
+        let other_namespace =
+            asset_option(AssetKey { namespace_id: Uuid::new_v4(), id: choice.key.id });
+        let choices = [choice];
+        assert_eq!(selected_holding(&selection, &choices), Some(expected));
+        assert_eq!(selected_holding(&selection, &[]), None);
+        assert_eq!(selected_holding(&other_namespace, &choices), None);
+        for invalid in ["", "not-a-key", "bad/bad"] {
+            assert_eq!(selected_holding(invalid, &choices), None);
+        }
+        assert_eq!(selected_holding(&format!("{namespace}/bad"), &choices), None);
+    }
 }
