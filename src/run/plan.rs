@@ -1,7 +1,7 @@
 //! Creating a run whole, the root and a planned procedure for every step.
 
 use aps::{
-    Procedure, ProcedureColumns, TypedRows,
+    Procedure, ProcedureColumns,
     aps_assets::ProcedureAssetKey,
     aps_organizations::OrganizationKey,
     aps_procedures::ProcedureKey,
@@ -9,13 +9,13 @@ use aps::{
     procedure_templates, procedures, resources, table_names,
 };
 use aps_traits::validation::{flatten, validated};
-use diesel::{Connection, QueryDsl, RunQueryDsl, SqliteConnection};
+use diesel::{ExpressionMethods, QueryDsl};
 use diesel_builders::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, TemplateNode};
 use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
 
-use super::{RunError, keys};
+use super::{RunConnection, RunError, keys};
 
 /// Who writes a run's rows: the user recording them, and the namespace the
 /// rows the user creates live in.
@@ -55,10 +55,10 @@ pub struct RunScope {
 /// Returns the database's refusal, a template that is not `published` among
 /// them, and [`RunError::Typed`] when the procedure table the schema pairs
 /// with a template's table has no typed rows.
-pub fn plan(
+pub fn plan<C: RunConnection>(
     graph: &ProcedureTemplateGraph,
     scope: RunScope,
-    conn: &mut SqliteConnection,
+    conn: &mut C,
 ) -> Result<ProcedureKey, RunError> {
     conn.transaction(|conn| Planner { graph, scope, conn }.root(None))
 }
@@ -71,23 +71,23 @@ pub fn plan(
 /// # Errors
 ///
 /// As [`plan`].
-pub fn start(
+pub fn start<C: RunConnection>(
     graph: &ProcedureTemplateGraph,
     scope: RunScope,
     started_at: TimestampUTC,
-    conn: &mut SqliteConnection,
+    conn: &mut C,
 ) -> Result<ProcedureKey, RunError> {
     conn.transaction(|conn| Planner { graph, scope, conn }.root(Some(started_at)))
 }
 
 /// Inserts the procedures of a new run or of a new attempt in one.
-pub(super) struct Planner<'run> {
+pub(super) struct Planner<'run, C> {
     /// The templates the run follows.
     graph: &'run ProcedureTemplateGraph,
     /// Where the run lives.
     scope: RunScope,
     /// The connection inside the run's transaction.
-    conn: &'run mut SqliteConnection,
+    conn: &'run mut C,
 }
 
 /// Where a new procedure sits in its run.
@@ -102,7 +102,7 @@ struct Placement<'run> {
     repeat: Option<ProcedureAssetKey>,
 }
 
-impl<'run> Planner<'run> {
+impl<'run, C: RunConnection> Planner<'run, C> {
     /// Inserts a planned attempt of the procedure `aborted` runs, at its
     /// place and for its repeat binding, recorded by `author`, and the tree
     /// below it. An aborted root gets a planned root of its own, which heads
@@ -111,7 +111,7 @@ impl<'run> Planner<'run> {
         graph: &'run ProcedureTemplateGraph,
         aborted: &Procedure,
         author: Author,
-        conn: &'run mut SqliteConnection,
+        conn: &'run mut C,
     ) -> Result<ProcedureKey, RunError> {
         let scope = RunScope {
             organization: keys::organization(aborted),
@@ -147,7 +147,7 @@ impl<'run> Planner<'run> {
         slot: ProcedureTemplateSlotKey,
         binding: ProcedureAssetKey,
         author: Author,
-        conn: &'run mut SqliteConnection,
+        conn: &'run mut C,
     ) -> Result<(), RunError> {
         let scope = RunScope {
             organization: keys::organization(procedure),
@@ -241,12 +241,19 @@ impl<'run> Planner<'run> {
             Some(_) => ("in_progress", Some(scope.author.user)),
             None => ("planned", None),
         };
-        let template_table =
-            template.template().get_column_ref::<procedure_templates::table_name_id>();
-        let table: Option<String> = table_names::table
-            .find(template_table)
-            .select(table_names::instance_table_name_id)
-            .first(self.conn)?;
+        let template_key = template.template().key();
+        let table: Option<String> = self.conn.first_row(
+            table_names::table
+                .filter(
+                    table_names::id.eq_any(
+                        procedure_templates::table
+                            .find((template_key.namespace_id, template_key.id))
+                            .select(procedure_templates::table_name_id),
+                    ),
+                )
+                .select(table_names::instance_table_name_id)
+                .limit(1),
+        )?;
         let table = table
             .expect("the schema pairs every procedure template table with its procedure table");
         let columns = ProcedureColumns {
@@ -254,7 +261,7 @@ impl<'run> Planner<'run> {
             organization: scope.organization,
             project: scope.project,
             created_by_id: scope.author.user,
-            procedure_template: template.template().key(),
+            procedure_template: template_key,
             status_id: status.to_owned(),
             parent_procedure: placement.map(|placement| placement.parent.0),
             parent_template: placement.map(|placement| placement.parent.1.template().key()),
@@ -277,7 +284,10 @@ impl<'run> Planner<'run> {
 }
 
 /// Inserts the `procedures` row `columns` of a template of no typed table.
-fn insert_plain(columns: &ProcedureColumns, conn: &mut SqliteConnection) -> Result<(), RunError> {
+fn insert_plain<C: RunConnection>(
+    columns: &ProcedureColumns,
+    conn: &mut C,
+) -> Result<(), RunError> {
     let builder = validated(procedures::table::try_builder())?
         .set_column::<resources::namespace_id>(columns.key.namespace_id)
         .set_column::<resources::id>(columns.key.id)
@@ -308,9 +318,7 @@ fn insert_plain(columns: &ProcedureColumns, conn: &mut SqliteConnection) -> Resu
         .set_column::<procedures::parent_template_id>(columns.parent_template.map(|key| key.id))
         .set_column::<procedures::step_namespace_id>(columns.step.map(|key| key.namespace_id))
         .set_column::<procedures::step_id>(columns.step.map(|key| key.id))
-        .set_column::<procedures::root_procedure_namespace_id>(
-            columns.root_procedure.namespace_id,
-        )
+        .set_column::<procedures::root_procedure_namespace_id>(columns.root_procedure.namespace_id)
         .set_column::<procedures::root_procedure_id>(columns.root_procedure.id)
         .set_column::<procedures::repeat_procedure_asset_namespace_id>(
             columns.repeat_procedure_asset.map(|key| key.namespace_id),
@@ -320,6 +328,6 @@ fn insert_plain(columns: &ProcedureColumns, conn: &mut SqliteConnection) -> Resu
         )
         .set_column::<procedures::performed_by_id>(columns.performed_by_id);
     let builder = validated(builder.try_set_column::<procedures::started_at>(columns.started_at))?;
-    flatten(builder.insert(conn))?;
+    flatten(conn.insert_rows(builder))?;
     Ok(())
 }

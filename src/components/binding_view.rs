@@ -26,12 +26,10 @@ pub fn BindingView(
     step: ProcedureTemplateStepKey,
 ) -> impl IntoView {
     let parent = graph.template(template);
-    let step = parent
-        .task_graph()
-        .steps()
-        .iter()
-        .find(|node| node.step().key() == step)
-        .unwrap_or_else(|| panic!("step {} is not a step of template {}", step.id, template.id));
+    let step =
+        parent.task_graph().steps().iter().find(|node| node.step().key() == step).unwrap_or_else(
+            || panic!("step {} is not a step of template {}", step.id, template.id),
+        );
     let child = graph.child_of(step);
     let rows = step
         .bindings()

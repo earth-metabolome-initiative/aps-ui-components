@@ -27,13 +27,22 @@ procedure-like = { git = "https://github.com/earth-metabolome-initiative/asset-p
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 rosetta-utc = { version = "0.3.0", features = ["diesel", "sqlite"] }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
-sqlitegis = { version = "0.3.1", features = ["diesel-sqlite"] }
+sqlitegis = { version = "0.4.0", features = ["diesel-sqlite"] }
 thiserror = "2.0"
 validation-errors = "0.3.0"
 
 [dev-dependencies]
 aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 leptos = { version = "0.8.23", features = ["ssr"] }
+
+[features]
+# The PostgreSQL connection of `tests/run_model_postgres.rs`, which runs the
+# cells the server judges against the server `cargo xtask postgres` starts.
+postgres = ["diesel/postgres"]
+
+[[test]]
+name = "run_model_postgres"
+required-features = ["postgres"]
 
 [patch.crates-io]
 diesel = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }

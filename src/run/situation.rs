@@ -6,19 +6,17 @@ use std::{
 };
 
 use aps::{
-    Procedure, ProcedureAsset, ProcedureParameterValue,
-    aps_assets::ProcedureAssetKey,
-    aps_procedure_template_parameters::ProcedureTemplateParameterKey,
-    aps_procedures::ProcedureKey,
-    aps_resources::ProcedureTemplateStepKey,
-    procedure_assets, procedure_template_steps, procedures,
+    Procedure, ProcedureAsset, ProcedureParameterValue, aps_assets::ProcedureAssetKey,
+    aps_procedure_template_parameters::ProcedureTemplateParameterKey, aps_procedures::ProcedureKey,
+    aps_resources::ProcedureTemplateStepKey, procedure_assets, procedure_template_steps,
+    procedures,
 };
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, SelectableHelper, SqliteConnection};
-use diesel_builders::{GetColumnExt, LoadMany};
+use diesel::{BoolExpressionMethods, ExpressionMethods, QueryDsl};
+use diesel_builders::GetColumnExt;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 use rosetta_utc::TimestampUTC;
 
-use super::{keys, parameters::load_values};
+use super::{RunConnection, keys, parameters::load_values};
 
 /// Where a procedure of a run stands, which decides the actions it offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -125,21 +123,25 @@ impl Run {
     /// # Errors
     ///
     /// Returns the error of the connection.
-    pub fn load(
+    pub fn load<C: RunConnection>(
         graph: Arc<ProcedureTemplateGraph>,
         root: ProcedureKey,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> diesel::QueryResult<Self> {
-        let procedures =
-            <(procedures::root_procedure_namespace_id, (procedures::root_procedure_id,))>::load_many(
-                (root.namespace_id, (root.id,)),
-                conn,
-            )?;
+        let procedures: Vec<Procedure> = conn.load_rows(
+            procedures::table.filter(
+                procedures::root_procedure_namespace_id
+                    .eq(root.namespace_id)
+                    .and(procedures::root_procedure_id.eq(root.id)),
+            ),
+        )?;
         let loaded: BTreeSet<ProcedureKey> = procedures.iter().map(Procedure::key).collect();
-        let mut bindings = procedure_assets::table
-            .filter(procedure_assets::procedure_id.eq_any(loaded.iter().map(|key| key.id)))
-            .select(ProcedureAsset::as_select())
-            .load(conn)?;
+        let mut bindings: Vec<ProcedureAsset> = conn.load_rows(
+            procedure_assets::table.filter(
+                procedure_assets::procedure_id
+                    .eq_any(loaded.iter().map(|key| key.id).collect::<Vec<_>>()),
+            ),
+        )?;
         bindings.retain(|binding| loaded.contains(&keys::bound_procedure(binding)));
         let values = load_values(&loaded, conn)?;
         Ok(Self::new(graph, procedures, bindings, values))

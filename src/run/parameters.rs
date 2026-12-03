@@ -6,15 +6,14 @@ use std::collections::BTreeSet;
 
 use aps::{
     ProcedureParameterValue, ProcedureTemplateParameter, ProcedureTemplateStepParameter,
-    aps_procedure_template_parameters::ProcedureTemplateParameterKey,
-    aps_procedures::ProcedureKey, procedure_parameter_values, procedure_template_parameters,
-    procedure_template_step_parameters,
+    aps_procedure_template_parameters::ProcedureTemplateParameterKey, aps_procedures::ProcedureKey,
+    procedure_parameter_values, procedure_template_parameters, procedure_template_step_parameters,
 };
 use aps_traits::validation::{flatten, validated};
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, SelectableHelper, SqliteConnection};
+use diesel::{ExpressionMethods, QueryDsl};
 use diesel_builders::prelude::*;
 
-use super::{Action, Run, RunError, keys};
+use super::{Action, Run, RunConnection, RunError, keys};
 
 /// The value of a parameter, of one of the kinds a parameter declares.
 #[derive(Debug, Clone, PartialEq)]
@@ -125,12 +124,12 @@ impl Run {
     ///
     /// Panics when `id` is not a procedure of the run or `parameter` not a
     /// parameter of its template.
-    pub fn record(
+    pub fn record<C: RunConnection>(
         &self,
         id: ProcedureKey,
         parameter: ProcedureTemplateParameterKey,
         value: ParameterValue,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         self.judge(Action::Record, id)?;
         let kind = self
@@ -138,18 +137,19 @@ impl Run {
             .get_column::<procedure_template_parameters::value_kind_id>();
         let (number, text, boolean) = value.into_columns();
         if self.values.contains_key(&(id, parameter)) {
-            diesel::update(procedure_parameter_values::table.find((
-                id.namespace_id,
-                id.id,
-                parameter.namespace_id,
-                parameter.id,
-            )))
-            .set((
-                procedure_parameter_values::number_value.eq(number),
-                procedure_parameter_values::text_value.eq(text),
-                procedure_parameter_values::boolean_value.eq(boolean),
-            ))
-            .execute(conn)?;
+            conn.execute_statement(
+                diesel::update(procedure_parameter_values::table.find((
+                    id.namespace_id,
+                    id.id,
+                    parameter.namespace_id,
+                    parameter.id,
+                )))
+                .set((
+                    procedure_parameter_values::number_value.eq(number),
+                    procedure_parameter_values::text_value.eq(text),
+                    procedure_parameter_values::boolean_value.eq(boolean),
+                )),
+            )?;
             return Ok(());
         }
         let procedure = &self.procedures[&id];
@@ -176,7 +176,7 @@ impl Run {
             validated(builder.try_set_column::<procedure_parameter_values::number_value>(number))?;
         let builder =
             validated(builder.try_set_column::<procedure_parameter_values::text_value>(text))?;
-        flatten(builder.insert(conn))?;
+        flatten(conn.insert_rows(builder))?;
         Ok(())
     }
 
@@ -186,20 +186,19 @@ impl Run {
     ///
     /// Returns [`RunError::Refused`] for a closed procedure, and the
     /// database's refusal.
-    pub fn clear(
+    pub fn clear<C: RunConnection>(
         &self,
         id: ProcedureKey,
         parameter: ProcedureTemplateParameterKey,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         self.judge(Action::Record, id)?;
-        diesel::delete(procedure_parameter_values::table.find((
+        conn.execute_statement(diesel::delete(procedure_parameter_values::table.find((
             id.namespace_id,
             id.id,
             parameter.namespace_id,
             parameter.id,
-        )))
-        .execute(conn)?;
+        ))))?;
         Ok(())
     }
 
@@ -226,17 +225,16 @@ fn fixed_value(fixed: &ProcedureTemplateStepParameter) -> Option<ParameterValue>
 }
 
 /// The parameter value rows of `procedures`.
-pub(super) fn load_values(
+pub(super) fn load_values<C: RunConnection>(
     procedures: &BTreeSet<ProcedureKey>,
-    conn: &mut SqliteConnection,
+    conn: &mut C,
 ) -> diesel::QueryResult<Vec<ProcedureParameterValue>> {
-    let mut values = procedure_parameter_values::table
-        .filter(
+    let mut values: Vec<ProcedureParameterValue> = conn.load_rows(
+        procedure_parameter_values::table.filter(
             procedure_parameter_values::procedure_id
                 .eq_any(procedures.iter().map(|key| key.id).collect::<Vec<_>>()),
-        )
-        .select(ProcedureParameterValue::as_select())
-        .load(conn)?;
+        ),
+    )?;
     values.retain(|value| {
         procedures.contains(&ProcedureKey {
             namespace_id: value.get_column::<procedure_parameter_values::procedure_namespace_id>(),

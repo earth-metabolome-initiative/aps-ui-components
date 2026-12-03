@@ -4,12 +4,12 @@
 //! reason or a slot below its minimum, is refused by the database.
 
 use aps::{aps_procedures::ProcedureKey, procedures};
-use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
+use diesel::{ExpressionMethods, QueryDsl};
 use diesel_builders::GetColumnExt;
 use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
 
-use super::{Author, Run, RunError, Situation, keys, plan::Planner};
+use super::{Author, Run, RunConnection, RunError, Situation, keys, plan::Planner};
 
 /// An action on one procedure of a run, named in a refusal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,21 +103,21 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn start(
+    pub fn start<C: RunConnection>(
         &self,
         id: ProcedureKey,
         at: TimestampUTC,
         performer: Uuid,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         if self.judge(Action::Start, id)? {
-            diesel::update(procedures::table.find((id.namespace_id, id.id)))
-                .set((
+            conn.execute_statement(
+                diesel::update(procedures::table.find((id.namespace_id, id.id))).set((
                     procedures::status_id.eq("in_progress"),
                     procedures::started_at.eq(Some(at)),
                     procedures::performed_by_id.eq(Some(performer)),
-                ))
-                .execute(conn)?;
+                )),
+            )?;
         }
         Ok(())
     }
@@ -135,12 +135,12 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn skip(
+    pub fn skip<C: RunConnection>(
         &self,
         id: ProcedureKey,
         at: TimestampUTC,
         reason: Option<&str>,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         if self.procedures[&id].get_column::<procedures::step_id>().is_none() {
             return Err(RunError::RootSkipped);
@@ -150,13 +150,14 @@ impl Run {
         }
         conn.transaction(|conn| {
             for procedure in self.open_descendants(id).into_iter().chain([id]) {
-                diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
-                    .set((
-                        procedures::status_id.eq("skipped"),
-                        procedures::ended_at.eq(Some(at)),
-                        reason.map(|reason| procedures::note.eq(reason)),
-                    ))
-                    .execute(conn)?;
+                conn.execute_statement(
+                    diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
+                        .set((
+                            procedures::status_id.eq("skipped"),
+                            procedures::ended_at.eq(Some(at)),
+                            reason.map(|reason| procedures::note.eq(reason.to_owned())),
+                        )),
+                )?;
             }
             Ok(())
         })
@@ -173,16 +174,19 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn complete(
+    pub fn complete<C: RunConnection>(
         &self,
         id: ProcedureKey,
         at: TimestampUTC,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         if self.judge(Action::Complete, id)? {
-            diesel::update(procedures::table.find((id.namespace_id, id.id)))
-                .set((procedures::status_id.eq("completed"), procedures::ended_at.eq(Some(at))))
-                .execute(conn)?;
+            conn.execute_statement(
+                diesel::update(procedures::table.find((id.namespace_id, id.id))).set((
+                    procedures::status_id.eq("completed"),
+                    procedures::ended_at.eq(Some(at)),
+                )),
+            )?;
         }
         Ok(())
     }
@@ -198,20 +202,24 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn abort(
+    pub fn abort<C: RunConnection>(
         &self,
         id: ProcedureKey,
         at: TimestampUTC,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         if !self.judge(Action::Abort, id)? {
             return Ok(());
         }
         conn.transaction(|conn| {
             for procedure in self.open_descendants(id).into_iter().chain([id]) {
-                diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
-                    .set((procedures::status_id.eq("aborted"), procedures::ended_at.eq(Some(at))))
-                    .execute(conn)?;
+                conn.execute_statement(
+                    diesel::update(procedures::table.find((procedure.namespace_id, procedure.id)))
+                        .set((
+                            procedures::status_id.eq("aborted"),
+                            procedures::ended_at.eq(Some(at)),
+                        )),
+                )?;
             }
             Ok(())
         })
@@ -229,11 +237,11 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn retry(
+    pub fn retry<C: RunConnection>(
         &self,
         id: ProcedureKey,
         author: Author,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<ProcedureKey, RunError> {
         self.judge(Action::Retry, id)?;
         conn.transaction(|conn| Planner::retry(&self.graph, &self.procedures[&id], author, conn))
@@ -250,20 +258,20 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn schedule(
+    pub fn schedule<C: RunConnection>(
         &self,
         id: ProcedureKey,
         planned_for: Option<TimestampUTC>,
         performer: Option<Uuid>,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         self.judge(Action::Schedule, id)?;
-        diesel::update(procedures::table.find((id.namespace_id, id.id)))
-            .set((
+        conn.execute_statement(
+            diesel::update(procedures::table.find((id.namespace_id, id.id))).set((
                 procedures::planned_for.eq(planned_for),
                 procedures::performed_by_id.eq(performer),
-            ))
-            .execute(conn)?;
+            )),
+        )?;
         Ok(())
     }
 
@@ -273,13 +281,16 @@ impl Run {
     ///
     /// Returns the database's refusal, clearing the reason of a skipped
     /// required step among them.
-    pub fn edit_note(
+    pub fn edit_note<C: RunConnection>(
         &self,
         id: ProcedureKey,
         note: Option<&str>,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
-        diesel::update(procedures::table.find((id.namespace_id, id.id))).set(procedures::note.eq(note)).execute(conn)?;
+        conn.execute_statement(
+            diesel::update(procedures::table.find((id.namespace_id, id.id)))
+                .set(procedures::note.eq(note.map(str::to_owned))),
+        )?;
         Ok(())
     }
 

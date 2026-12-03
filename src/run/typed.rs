@@ -4,20 +4,21 @@
 //! `table_name_id` and reaches them through [`aps::TypedRows`].
 
 use aps::{
-    AssetColumns, TypedRows,
+    AssetColumns,
     aps_assets::{AssetKey, ProcedureAssetKey},
     aps_procedures::ProcedureKey,
     aps_resources::{AssetModelKey, ProcedureTemplateSlotKey},
     asset_model_shape, asset_models, assets, procedure_shape, procedures, resources,
 };
-use diesel::{Connection, QueryDsl, RunQueryDsl, SqliteConnection};
+use aps_traits::validation::flatten;
+use diesel::QueryDsl;
 use diesel_builders::prelude::*;
 use procedure_like::{
     rows::{ColumnValue, TypedRowError},
     shape::ProcedureShape,
 };
 
-use super::{Action, Author, Holding, Run, RunError, keys};
+use super::{Action, Author, Holding, Run, RunConnection, RunError, keys};
 
 /// An asset a `produced` slot creates.
 #[derive(Debug, Clone, PartialEq)]
@@ -57,10 +58,10 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn measurements(
+    pub fn measurements<C: RunConnection>(
         &self,
         id: ProcedureKey,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<Vec<(&'static str, Option<ColumnValue>)>, RunError> {
         let table = self.procedures[&id].get_column_ref::<procedures::table_name_id>();
         Ok(conn.typed_values(table, id.into())?)
@@ -79,11 +80,11 @@ impl Run {
     /// # Panics
     ///
     /// Panics when `id` is not a procedure of the run.
-    pub fn measure(
+    pub fn measure<C: RunConnection>(
         &self,
         id: ProcedureKey,
         values: &[(&str, Option<ColumnValue>)],
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<(), RunError> {
         self.judge(Action::Record, id)?;
         let table = self.procedures[&id].get_column_ref::<procedures::table_name_id>();
@@ -106,13 +107,13 @@ impl Run {
     ///
     /// Panics when `id` is not a procedure of the run or `slot` not a slot
     /// of its template.
-    pub fn produce(
+    pub fn produce<C: RunConnection>(
         &self,
         id: ProcedureKey,
         slot: ProcedureTemplateSlotKey,
         asset: NewAsset,
         author: Author,
-        conn: &mut SqliteConnection,
+        conn: &mut C,
     ) -> Result<ProcedureAssetKey, RunError> {
         self.judge(Action::Bind, id)?;
         let procedure = &self.procedures[&id];
@@ -127,10 +128,12 @@ impl Run {
             description: asset.description,
         };
         conn.transaction(|conn| {
-            let model_table: String = asset_models::table
-                .find((asset.model.namespace_id, asset.model.id))
-                .select(asset_models::table_name_id)
-                .first(conn)?;
+            let model_table: String = conn.first_row(
+                asset_models::table
+                    .find((asset.model.namespace_id, asset.model.id))
+                    .select(asset_models::table_name_id)
+                    .limit(1),
+            )?;
             match asset_model_shape(&model_table) {
                 Some(shape) => {
                     conn.insert_produced_asset(shape.asset_table_name, &columns, &asset.values)?;
@@ -148,10 +151,10 @@ impl Run {
 
 /// Inserts the `assets` row of an asset of a model of no typed table, which
 /// takes no column beyond those of `columns`.
-fn insert_plain_asset(
+fn insert_plain_asset<C: RunConnection>(
     columns: &AssetColumns,
     values: &[(&'static str, ColumnValue)],
-    conn: &mut SqliteConnection,
+    conn: &mut C,
 ) -> Result<(), TypedRowError> {
     if let Some((column, _)) = values.first() {
         return Err(TypedRowError::UnknownColumn {
@@ -176,6 +179,6 @@ fn insert_plain_asset(
         .set_column::<assets::model_id>(columns.model.id)
         .try_set_column::<assets::name>(columns.name.clone())?
         .try_set_column::<assets::description>(columns.description.clone())?;
-    builder.insert(conn)?;
+    flatten(conn.insert_rows(builder))?;
     Ok(())
 }

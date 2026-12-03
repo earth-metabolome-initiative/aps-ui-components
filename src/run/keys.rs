@@ -119,7 +119,8 @@ pub fn bound_asset(binding: &ProcedureAsset) -> Option<AssetKey> {
 #[must_use]
 pub fn parent_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSlotKey {
     ProcedureTemplateSlotKey {
-        namespace_id: binding.get_column::<procedure_template_slot_bindings::parent_slot_namespace_id>(),
+        namespace_id: binding
+            .get_column::<procedure_template_slot_bindings::parent_slot_namespace_id>(),
         id: binding.get_column::<procedure_template_slot_bindings::parent_slot_id>(),
     }
 }
@@ -128,7 +129,8 @@ pub fn parent_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateS
 #[must_use]
 pub fn child_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSlotKey {
     ProcedureTemplateSlotKey {
-        namespace_id: binding.get_column::<procedure_template_slot_bindings::child_slot_namespace_id>(),
+        namespace_id: binding
+            .get_column::<procedure_template_slot_bindings::child_slot_namespace_id>(),
         id: binding.get_column::<procedure_template_slot_bindings::child_slot_id>(),
     }
 }
@@ -137,7 +139,8 @@ pub fn child_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSl
 #[must_use]
 pub fn fixed_parameter(fixed: &ProcedureTemplateStepParameter) -> ProcedureTemplateParameterKey {
     ProcedureTemplateParameterKey {
-        namespace_id: fixed.get_column::<procedure_template_step_parameters::parameter_namespace_id>(),
+        namespace_id: fixed
+            .get_column::<procedure_template_step_parameters::parameter_namespace_id>(),
         id: fixed.get_column::<procedure_template_step_parameters::parameter_id>(),
     }
 }

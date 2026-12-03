@@ -52,7 +52,7 @@ dependencies = [
 [[package]]
 name = "aps"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-audit_events",
@@ -75,13 +75,13 @@ dependencies = [
  "procedure-like",
  "rosetta-utc",
  "rosetta-uuid",
- "sqlitegis",
+ "sqlitegis 0.4.0",
 ]
 
 [[package]]
 name = "aps-assets"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-physical_asset_models",
@@ -99,7 +99,7 @@ dependencies = [
 [[package]]
 name = "aps-audit_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-audit_operation",
  "diesel",
@@ -114,7 +114,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-audit_operation"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -123,7 +123,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-grantee_kind"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -132,7 +132,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-membership_state"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -141,7 +141,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-resource_kind"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -150,7 +150,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-role"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -159,7 +159,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-team_role"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "serde",
@@ -168,7 +168,7 @@ dependencies = [
 [[package]]
 name = "aps-ball_mill_machine_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -187,7 +187,7 @@ dependencies = [
 [[package]]
 name = "aps-camera_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -206,7 +206,7 @@ dependencies = [
 [[package]]
 name = "aps-centrifuge_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -225,7 +225,7 @@ dependencies = [
 [[package]]
 name = "aps-commercial_freeze_dryer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -244,7 +244,7 @@ dependencies = [
 [[package]]
 name = "aps-commercial_products"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -264,7 +264,7 @@ dependencies = [
 [[package]]
 name = "aps-organizations"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-grantee_kind",
  "aps-authz-membership_state",
@@ -282,7 +282,7 @@ dependencies = [
 [[package]]
 name = "aps-physical_asset_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-resources",
@@ -297,7 +297,7 @@ dependencies = [
 [[package]]
 name = "aps-platform_audit_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-audit_operation",
  "diesel",
@@ -312,7 +312,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_parameters"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-procedures",
  "aps-resources",
@@ -326,7 +326,7 @@ dependencies = [
 [[package]]
 name = "aps-procedures"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-organizations",
@@ -338,14 +338,14 @@ dependencies = [
  "rosetta-utc",
  "rosetta-uuid",
  "serde",
- "sqlitegis",
+ "sqlitegis 0.4.0",
  "validation-errors",
 ]
 
 [[package]]
 name = "aps-resources"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-grantee_kind",
  "aps-authz-resource_kind",
@@ -363,7 +363,7 @@ dependencies = [
 [[package]]
 name = "aps-sample_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -381,7 +381,7 @@ dependencies = [
 [[package]]
 name = "aps-test-utils"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-authz-membership_state",
  "aps-authz-resource_kind",
@@ -397,13 +397,13 @@ dependencies = [
  "rosetta-uuid",
  "serde",
  "serde_json",
- "sqlitegis",
+ "sqlitegis 0.4.0",
 ]
 
 [[package]]
 name = "aps-traits"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-organizations",
  "aps-physical_asset_models",
@@ -428,7 +428,7 @@ dependencies = [
  "procedure-template-visitor",
  "rosetta-utc",
  "rosetta-uuid",
- "sqlitegis",
+ "sqlitegis 0.4.0",
  "thiserror 2.0.21",
  "validation-errors",
 ]
@@ -436,7 +436,7 @@ dependencies = [
 [[package]]
 name = "aps-weighing_device_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -875,13 +875,14 @@ checksum = "abd57806937c9cc163efc8ea3910e00a62e2aeb0b8119f1793a978088f8f6b04"
 [[package]]
 name = "diesel"
 version = "2.4.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "bitflags",
  "byteorder",
  "diesel_derives",
  "downcast-rs",
  "itoa",
+ "jiff 1.0.1",
  "libsqlite3-sys",
  "pq-sys",
  "serde_json",
@@ -919,7 +920,7 @@ dependencies = [
 [[package]]
 name = "diesel-dynamic-schema"
 version = "0.3.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "diesel",
 ]
@@ -927,7 +928,7 @@ dependencies = [
 [[package]]
 name = "diesel_attribute_parser"
 version = "0.1.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -937,7 +938,7 @@ dependencies = [
 [[package]]
 name = "diesel_derives"
 version = "2.4.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "diesel_attribute_parser",
  "diesel_table_macro_syntax",
@@ -950,7 +951,7 @@ dependencies = [
 [[package]]
 name = "diesel_table_macro_syntax"
 version = "0.4.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "syn 3.0.10",
 ]
@@ -991,7 +992,7 @@ checksum = "669a445ee724c5c69b1b06fe0b63e70a1c84bc9bb7d9696cd4f4e3ec45050408"
 [[package]]
 name = "dsl_auto_type"
 version = "0.3.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 dependencies = [
  "darling",
  "either",
@@ -2102,7 +2103,7 @@ dependencies = [
  "recursive",
  "sql-traits",
  "sql-values",
- "sqlitegis",
+ "sqlitegis 0.3.2",
  "sqlparser",
  "sqlparser-plpgsql",
  "sqlstate",
@@ -2184,9 +2185,9 @@ checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
 
 [[package]]
 name = "pq-sys"
-version = "0.7.8"
+version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "297a95d6f2378891f949d9556723e15140e50d29eac07458dabcee8688995b1d"
+checksum = "f334fec535bd34b8d39b7881dbcff395ccc2c287765a6a99b94354f75cf18751"
 dependencies = [
  "libc",
  "pkg-config",
@@ -2238,12 +2239,12 @@ dependencies = [
 [[package]]
 name = "procedure-like"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "diesel",
  "diesel-builders",
  "rosetta-uuid",
- "sqlitegis",
+ "sqlitegis 0.4.0",
  "thiserror 2.0.21",
  "validation-errors",
 ]
@@ -2251,7 +2252,7 @@ dependencies = [
 [[package]]
 name = "procedure-template-visitor"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#632f6f8039824e0723f787726a01eba304b0890d"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=procedure-slot-model#0a872230ea3c9d97ab83bd7684f8cfd1268df91e"
 dependencies = [
  "aps-assets",
  "aps-organizations",
@@ -2470,7 +2471,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 [[package]]
 name = "rls2fga"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/rls2fga?branch=main#ac2a36b9153fc3f18165f6a27d75e7687ef1766e"
+source = "git+https://github.com/connetto-rs/rls2fga?branch=main#fda11e2fb49a1ac4f95be73e0c6a9d97764345a5"
 dependencies = [
  "rls2fga-types",
  "serde",
@@ -2485,7 +2486,7 @@ dependencies = [
 [[package]]
 name = "rls2fga-types"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/rls2fga?branch=main#ac2a36b9153fc3f18165f6a27d75e7687ef1766e"
+source = "git+https://github.com/connetto-rs/rls2fga?branch=main#fda11e2fb49a1ac4f95be73e0c6a9d97764345a5"
 dependencies = [
  "serde",
  "sql-values",
@@ -2879,7 +2880,7 @@ dependencies = [
 [[package]]
 name = "sql-traits"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/sql-traits?branch=main#86459d0f153eff91423ae5538ffc64907590c1da"
+source = "git+https://github.com/connetto-rs/sql-traits?branch=main#3c21e1263a03a7859900ba6abd5990d655caec34"
 dependencies = [
  "geometric-traits",
  "once_cell",
@@ -2901,7 +2902,7 @@ dependencies = [
 [[package]]
 name = "sql-values"
 version = "0.7.0"
-source = "git+https://github.com/connetto-rs/sql-values?branch=main#bae94959a18b93a01e8deea3a78737a625730d0a"
+source = "git+https://github.com/connetto-rs/sql-values?branch=main#0549244ebc89f91fac52c8ea3479bb7963be05c3"
 dependencies = [
  "jiff 0.2.46",
  "thiserror 2.0.21",
@@ -2945,6 +2946,22 @@ dependencies = [
  "geographiclib-rs",
  "geozero",
  "libsqlite3-sys",
+ "serde_json",
+ "sqlite-wasm-rs",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sqlitegis"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94d5f8e3283b60471ffc56346e06371e8f17533abd19740af0f596e911e383e3"
+dependencies = [
+ "diesel",
+ "geo",
+ "geographiclib-rs",
+ "geozero",
+ "libsqlite3-sys",
  "serde",
  "serde_json",
  "sqlite-wasm-rs",
@@ -2965,7 +2982,7 @@ dependencies = [
 [[package]]
 name = "sqlparser-canonicalize"
 version = "0.2.1"
-source = "git+https://github.com/connetto-rs/sqlparser-canonicalize?branch=main#ecd553e1155ad5a8d2c4e5a245e51fb902ed9434"
+source = "git+https://github.com/connetto-rs/sqlparser-canonicalize?branch=main#fb675cfdf1a5c2074f395e90243ec3995c1302e6"
 dependencies = [
  "recursive",
  "seahash",
@@ -3019,7 +3036,7 @@ dependencies = [
 [[package]]
 name = "sqlstate"
 version = "0.2.0"
-source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#e598203dd02a6cc96b1d7521014fda9e588b532d"
+source = "git+https://github.com/diesel-rs/diesel?branch=upstream%2Fsqlite-table-valued-functions-dynamic#7f4e056b3714eae01ae52d306ffd5435086fcb7a"
 
 [[package]]
 name = "stable_deref_trait"
