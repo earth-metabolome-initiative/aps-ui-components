@@ -29,6 +29,16 @@ use rosetta_utc::TimestampUTC;
 use rosetta_uuid::Uuid;
 use validation_errors::ValidationErrorKind;
 
+/// Skips a cell of `server_judged` on the replica, which leaves the APS
+/// guards refusing its writes to the server, where `run_model_postgres` runs
+/// it.
+macro_rules! server_judged_cell {
+    ($test:item) => {
+        #[ignore = "the replica leaves the APS guard refusing this write to the server"]
+        $test
+    };
+}
+
 #[path = "run_model/bench.rs"]
 mod bench;
 #[path = "run_model/server_judged.rs"]

@@ -1,5 +1,7 @@
 # aps-ui-components
 
+[![CI](https://github.com/earth-metabolome-initiative/aps-ui-components/actions/workflows/ci.yml/badge.svg)](https://github.com/earth-metabolome-initiative/aps-ui-components/actions/workflows/ci.yml)
+[![Codecov](https://codecov.io/gh/earth-metabolome-initiative/aps-ui-components/branch/main/graph/badge.svg)](https://codecov.io/gh/earth-metabolome-initiative/aps-ui-components)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](Cargo.toml)
 [![Leptos 0.8](https://img.shields.io/badge/leptos-0.8-orange.svg)](https://leptos.dev)
 [![APS](https://img.shields.io/badge/APS-procedure--slot--model-green.svg)](https://github.com/earth-metabolome-initiative/asset-procedure-schema/pull/8)

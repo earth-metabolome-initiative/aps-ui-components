@@ -4,6 +4,14 @@
 
 use diesel::PgConnection;
 
+/// Runs a cell of `server_judged` as written, since the server runs every APS
+/// guard.
+macro_rules! server_judged_cell {
+    ($test:item) => {
+        $test
+    };
+}
+
 #[path = "run_model/bench.rs"]
 mod bench;
 #[path = "run_model/server.rs"]

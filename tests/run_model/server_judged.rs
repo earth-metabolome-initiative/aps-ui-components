@@ -1,4 +1,5 @@
-//! The cells whose refusal the server judges, which run on both stores.
+//! The cells whose refusal the server judges, each a test the
+//! `server_judged_cell!` of the including target marks for its store.
 
 use aps::{assets, procedure_assets, procedures};
 use aps_ui_components::run::{Action, Holding, NewAsset, RunError, Situation};
@@ -8,7 +9,31 @@ use rosetta_utc::TimestampUTC;
 
 use crate::bench::{Bench, PREPARE, refused_by_schema};
 
-#[test]
+/// Declares a test running each named cell, through the including target's
+/// `server_judged_cell!`.
+macro_rules! tests {
+    ($($cell:ident),+ $(,)?) => {
+        mod tests {
+            $(
+                server_judged_cell! {
+                    #[test]
+                    fn $cell() {
+                        super::$cell();
+                    }
+                }
+            )+
+        }
+    };
+}
+
+tests! {
+    skipping_a_required_step_needs_a_reason_and_closes_it_for_its_successors,
+    completing_a_step_with_an_empty_slot_is_refused_by_the_schema,
+    a_closed_step_keeps_its_schedule_and_its_note_stays_editable,
+    a_step_inherits_what_its_parent_binds_and_cannot_pick_its_own,
+    a_refused_binding_takes_its_produced_asset_back_with_it,
+}
+
 fn skipping_a_required_step_needs_a_reason_and_closes_it_for_its_successors() {
     let mut bench = Bench::new(&[]);
     let root = bench.start();
@@ -29,7 +54,6 @@ fn skipping_a_required_step_needs_a_reason_and_closes_it_for_its_successors() {
     assert_eq!(run.situation(bake), Situation::Ready);
 }
 
-#[test]
 fn completing_a_step_with_an_empty_slot_is_refused_by_the_schema() {
     let mut bench = Bench::new(&[]);
     let root = bench.start();
@@ -48,7 +72,6 @@ fn completing_a_step_with_an_empty_slot_is_refused_by_the_schema() {
     );
 }
 
-#[test]
 fn a_closed_step_keeps_its_schedule_and_its_note_stays_editable() {
     let mut bench = Bench::new(&[]);
     let root = bench.start();
@@ -73,7 +96,6 @@ fn a_closed_step_keeps_its_schedule_and_its_note_stays_editable() {
     );
 }
 
-#[test]
 fn a_step_inherits_what_its_parent_binds_and_cannot_pick_its_own() {
     let mut bench = Bench::new(&[]);
     let root = bench.start();
@@ -106,7 +128,6 @@ fn a_step_inherits_what_its_parent_binds_and_cannot_pick_its_own() {
     ));
 }
 
-#[test]
 fn a_refused_binding_takes_its_produced_asset_back_with_it() {
     let mut bench = Bench::fridge_builder();
     let root = bench.start();
