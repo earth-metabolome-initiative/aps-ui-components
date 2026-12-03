@@ -10,7 +10,7 @@ Leptos components that show a published APS procedure template and follow a run 
 
 The components colour themselves through the semantic tokens of `style/theme.css`, which the crate declares under `[package.metadata.tailwind]`. An application's Trunk `pre_build` hook runs `cargo xtask tailwind <output>`, as in this repository's `xtask/`, to write a stylesheet importing that theme and pointing Tailwind's `@source` at the components, and imports it after `tailwindcss`.
 
-`EditorMarker` shows who is editing a field as a badge hashed from the editor's uuid, an animal for a user and a tool for an app. Its icons are [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., under [CC BY 4.0](https://fontawesome.com/license/free).
+`EditorMarker` shows who is editing a field as a badge hashed from the editor's uuid, an animal for a user and a tool for an app, on one of the twelve colours `--color-editor-1` to `--color-editor-12`. Those are a default palette, and an application recolours them by redefining the tokens, light and dark, after importing the theme. The icons are [Font Awesome Free](https://fontawesome.com) by Fonticons, Inc., under [CC BY 4.0](https://fontawesome.com/license/free).
 
 ```rust
 use std::sync::Arc;

@@ -22,30 +22,31 @@ pub struct Icon {
     pub path: &'static str,
 }
 
-/// A colour of the editor palette of `style/theme.css`.
+/// A colour of the editor palette, the token `--color-editor-<name>` of
+/// `style/theme.css`, which an application recolours by redefining it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EditorColour {
-    /// The colour's name in its theme token `--color-editor-<name>`.
+    /// The colour's position in the palette, naming its theme token.
     pub name: &'static str,
     /// The Tailwind class filling a shape with the colour.
     pub fill: &'static str,
 }
 
-/// The editor palette, each a Tailwind hue the theme shades for light and
-/// dark schemes.
+/// The editor palette, twelve tokens the theme fills by default with
+/// Tailwind hues far enough apart to tell, shaded for light and dark schemes.
 pub const EDITOR_COLOURS: [EditorColour; 12] = [
-    EditorColour { name: "red", fill: "fill-editor-red" },
-    EditorColour { name: "orange", fill: "fill-editor-orange" },
-    EditorColour { name: "amber", fill: "fill-editor-amber" },
-    EditorColour { name: "lime", fill: "fill-editor-lime" },
-    EditorColour { name: "green", fill: "fill-editor-green" },
-    EditorColour { name: "teal", fill: "fill-editor-teal" },
-    EditorColour { name: "cyan", fill: "fill-editor-cyan" },
-    EditorColour { name: "sky", fill: "fill-editor-sky" },
-    EditorColour { name: "blue", fill: "fill-editor-blue" },
-    EditorColour { name: "indigo", fill: "fill-editor-indigo" },
-    EditorColour { name: "violet", fill: "fill-editor-violet" },
-    EditorColour { name: "pink", fill: "fill-editor-pink" },
+    EditorColour { name: "1", fill: "fill-editor-1" },
+    EditorColour { name: "2", fill: "fill-editor-2" },
+    EditorColour { name: "3", fill: "fill-editor-3" },
+    EditorColour { name: "4", fill: "fill-editor-4" },
+    EditorColour { name: "5", fill: "fill-editor-5" },
+    EditorColour { name: "6", fill: "fill-editor-6" },
+    EditorColour { name: "7", fill: "fill-editor-7" },
+    EditorColour { name: "8", fill: "fill-editor-8" },
+    EditorColour { name: "9", fill: "fill-editor-9" },
+    EditorColour { name: "10", fill: "fill-editor-10" },
+    EditorColour { name: "11", fill: "fill-editor-11" },
+    EditorColour { name: "12", fill: "fill-editor-12" },
 ];
 
 /// The colour and icon an editor shows as.
