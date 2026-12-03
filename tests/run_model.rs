@@ -722,3 +722,37 @@ fn producing_an_asset_of_an_untyped_model_creates_a_plain_asset() {
         .unwrap();
     assert_eq!((table.as_str(), AssetModelKey { namespace_id, id }), ("assets", model));
 }
+
+/// Offered actions exclude no-ops and the root's forbidden skip.
+#[test]
+fn offered_actions_exclude_no_ops_and_root_skip() {
+    let mut bench = Bench::new(&[]);
+    let (graph, scope) = (Arc::clone(&bench.graph), bench.scope);
+    let root = bench.write(|conn| plan(&graph, scope, conn)).unwrap();
+    let prepare = bench.procedure(root, PREPARE);
+    let run = bench.run(root);
+    assert!(run.offers(Action::Start, root));
+    assert!(!run.offers(Action::Skip, root));
+    assert!(!run.offers(Action::Start, prepare));
+    assert!(run.offers(Action::Skip, prepare));
+    let performer = bench.scope.author.user;
+    bench.act(root, |run, conn| run.start(root, TimestampUTC::now(), performer, conn)).unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Start, root));
+    assert!(run.offers(Action::Complete, root));
+    assert!(run.offers(Action::Start, prepare));
+    bench
+        .act(root, |run, conn| {
+            run.skip(prepare, TimestampUTC::now(), Some("Already prepared"), conn)
+        })
+        .unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Skip, prepare));
+    assert!(!run.offers(Action::Record, prepare));
+    assert!(run.offers(Action::EditNote, prepare));
+    bench.act(root, |run, conn| run.abort(root, TimestampUTC::now(), conn)).unwrap();
+    let run = bench.run(root);
+    assert!(!run.offers(Action::Abort, root));
+    assert!(run.offers(Action::Retry, root));
+    assert!(run.offers(Action::EditNote, root));
+}
