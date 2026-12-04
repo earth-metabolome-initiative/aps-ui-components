@@ -1,0 +1,26 @@
+[build]
+target = "index.html"
+release = true
+
+[serve]
+addresses = ["0.0.0.0"]
+port = 8736
+
+[watch]
+watch = ["src", "index.html", "style/main.css", "../../src", "../../style"]
+
+[tools]
+tailwindcss = "4.3.5"
+
+# The stylesheet importing the theme and scanning the sources of every
+# package declaring them (D8 and D11 of plans/procedure-runner.md).
+[[hooks]]
+stage = "pre_build"
+command = "cargo"
+command_arguments = ["xtask", "tailwind", "style/components.css"]
+
+# The templates the page shows (D18 of plans/template-graph.md).
+[[hooks]]
+stage = "pre_build"
+command = "cargo"
+command_arguments = ["run", "--release", "--quiet", "--package", "xtask", "--", "demo-snapshot", "snapshot.sqlite"]

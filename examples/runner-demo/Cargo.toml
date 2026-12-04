@@ -1,0 +1,24 @@
+[package]
+name = "runner-demo"
+version = "0.1.0"
+edition = "2024"
+description = "The demo of aps-ui-components, a Leptos app in the browser built by Trunk"
+license = "MIT"
+publish = false
+
+[dependencies]
+aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-ui-components = { path = "../.." }
+console_error_panic_hook = "0.1.7"
+diesel = { version = "2.4.0", features = ["64-column-tables", "sqlite"] }
+diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
+js-sys = "0.3.107"
+leptos = { version = "0.8.23", features = ["csr"] }
+procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.107", features = ["AbortSignal", "RequestInit", "Response", "Window"] }
+
+[lints]
+workspace = true

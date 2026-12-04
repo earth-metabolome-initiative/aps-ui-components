@@ -2,7 +2,10 @@
 //!
 //! A template is one frame node whose ports are its slots, holding a node per
 //! step. A step node is a card of fixed size, with a port at the row of each
-//! child slot a binding joins to a slot of the template. ELK computes every
+//! child slot a binding joins to a slot of the template. An expanded step is
+//! a frame of its own, whose ports are its child template's slots and which
+//! holds the child's steps the same way. Every element is told apart by the
+//! [`StepPath`] of its step from the drawn template. ELK computes every
 //! position and Leptos draws the result, so geometry lives in [`GraphLayout`]
 //! alone.
 
@@ -13,9 +16,10 @@ use aps::{
     procedure_template_slots,
 };
 use diesel_builders::GetColumnExt;
-use procedure_template_visitor::{ProcedureTemplateGraph, StepNode};
+use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 use serde_json::{Value, json};
 
+use super::path::StepPath;
 use crate::run::keys;
 
 /// The width of a step card.
@@ -35,6 +39,9 @@ const PORT_SIZE: f64 = 12.0;
 const LABEL_HEIGHT: f64 = 16.0;
 /// The widest a frame port's label is laid out, its text cut beyond.
 const LABEL_MAX_WIDTH: f64 = 160.0;
+/// The height of the strip under an expanded frame's top border holding the
+/// labels of its top ports, when its slots enter along the top.
+const TOP_LABELS: f64 = LABEL_HEIGHT + 8.0;
 
 /// Which way a graph's layers follow each other.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,102 +105,30 @@ pub enum LayoutError {
 pub struct GraphRequest {
     /// The id of the root node, which ELK's answer quotes.
     id: String,
+    /// The direction the graph is laid out in.
+    direction: Direction,
     /// The ELK JSON graph.
     graph: Value,
 }
 
 impl GraphRequest {
     /// The ELK graph of the template `template` of `graph`, laid out in
-    /// `direction`, under the request id `id` its answer must quote.
+    /// `direction`, under the request id `id` its answer must quote. Each
+    /// step at a path of `expanded` whose child template has steps is drawn
+    /// as its child's frame, the others as cards.
     #[must_use]
     pub fn new(
         graph: &ProcedureTemplateGraph,
         template: ProcedureTemplateKey,
         direction: Direction,
         id: String,
+        expanded: &BTreeSet<StepPath>,
     ) -> Self {
-        let node = graph.template(template);
-        let ports = node
-            .slots()
-            .iter()
-            .map(|slot| {
-                let name = slot.get_column::<procedure_template_slots::name>();
-                let width = label_width(&name);
-                json!({
-                    "id": slot_id(slot.key()),
-                    "width": PORT_SIZE,
-                    "height": PORT_SIZE,
-                    "layoutOptions": {
-                        "elk.port.side": direction.frame_side(slot.get_column_ref::<procedure_template_slots::role_id>()),
-                        "elk.port.borderOffset": -PORT_SIZE / 2.0,
-                    },
-                    "labels": [{ "text": name, "width": width, "height": LABEL_HEIGHT }],
-                })
-            })
-            .collect::<Vec<_>>();
-        let steps = node.task_graph().steps();
-        let children = steps.iter().map(|step| step_node(graph, step)).collect::<Vec<_>>();
-        let mut edges = Vec::new();
-        for step in steps {
-            let child = graph.child_of(step);
-            for binding in step.bindings() {
-                let child_slot = keys::child_slot(binding);
-                let parent_slot = keys::parent_slot(binding);
-                let port = port_id(step, child_slot);
-                let produced = child.slot(child_slot).is_some_and(|slot| {
-                    slot.get_column_ref::<procedure_template_slots::role_id>() == "produced"
-                });
-                let (source, target) = if produced {
-                    (port, slot_id(parent_slot))
-                } else {
-                    (slot_id(parent_slot), port)
-                };
-                edges.push(json!({
-                    "id": binding_id(step, child_slot),
-                    "sources": [source],
-                    "targets": [target],
-                }));
-            }
-            for successor in node.task_graph().successors(step) {
-                edges.push(json!({
-                    "id": order_id(step, successor),
-                    "sources": [step_id(step)],
-                    "targets": [step_id(successor)],
-                }));
-            }
-        }
-        if direction == Direction::Down {
-            for pair in steps.windows(2) {
-                edges.push(json!({
-                    "id": format!("chain:{}:{}", pair[0].step().key().id, pair[1].step().key().id),
-                    "sources": [step_id(&pair[0])],
-                    "targets": [step_id(&pair[1])],
-                }));
-            }
-        }
-        let placement = match direction {
-            Direction::Right => "BRANDES_KOEPF",
-            Direction::Down => "SIMPLE",
-        };
-        let frame = json!({
-            "id": FRAME,
-            "layoutOptions": {
-                "elk.portConstraints": "FIXED_SIDE",
-                "elk.portLabels.placement": "INSIDE",
-                "elk.padding": format!("[top={FRAME_PADDING},left={FRAME_PADDING},bottom={FRAME_PADDING},right={FRAME_PADDING}]"),
-                "elk.spacing.portPort": 24,
-                "elk.spacing.nodeNode": 24,
-                "elk.spacing.edgeEdge": 6,
-                "elk.spacing.edgeNode": 10,
-                "elk.layered.spacing.nodeNodeBetweenLayers": 48,
-                "elk.layered.spacing.edgeEdgeBetweenLayers": 6,
-                "elk.layered.spacing.edgeNodeBetweenLayers": 10,
-                "elk.layered.nodePlacement.strategy": placement,
-            },
-            "ports": ports,
-            "children": children,
-            "edges": edges,
-        });
+        let frame = Frame { graph, direction, expanded }.node(
+            graph.template(template),
+            &StepPath::default(),
+            FRAME_PADDING,
+        );
         let graph = json!({
             "id": id,
             "layoutOptions": {
@@ -208,9 +143,137 @@ impl GraphRequest {
             },
             "children": [frame],
         });
-        Self { id, graph }
+        Self { id, direction, graph }
     }
+}
 
+/// Whether the step at `path`, which runs `child`, is drawn as the frame of
+/// `child`, which it is when `expanded` holds `path` and `child` has steps.
+pub(super) fn expands(
+    expanded: &BTreeSet<StepPath>,
+    path: &StepPath,
+    child: &TemplateNode,
+) -> bool {
+    !child.task_graph().steps().is_empty() && expanded.contains(path)
+}
+
+/// The distance from the top of an expanded frame laid out in `direction` to
+/// its header, below the labels of the slots entering along its top.
+pub(super) fn header_offset(direction: Direction) -> f64 {
+    match direction {
+        Direction::Right => 0.0,
+        Direction::Down => TOP_LABELS,
+    }
+}
+
+/// What every frame of one request shares.
+struct Frame<'request> {
+    /// The graph of the drawn template.
+    graph: &'request ProcedureTemplateGraph,
+    /// The direction of the layout.
+    direction: Direction,
+    /// The paths of the expanded steps.
+    expanded: &'request BTreeSet<StepPath>,
+}
+
+impl Frame<'_> {
+    /// The ELK node of `template` drawn as a frame at `level`, the drawn
+    /// template's frame at the empty path and an expanded step's frame
+    /// otherwise, with `top` px between its top border and its steps.
+    fn node(&self, template: &TemplateNode, level: &StepPath, top: f64) -> Value {
+        let direction = self.direction;
+        let ports = template
+            .slots()
+            .iter()
+            .map(|slot| {
+                let name = slot.get_column::<procedure_template_slots::name>();
+                let width = label_width(&name);
+                json!({
+                    "id": port_id(level, slot.key()),
+                    "width": PORT_SIZE,
+                    "height": PORT_SIZE,
+                    "layoutOptions": {
+                        "elk.port.side": direction.frame_side(slot.get_column_ref::<procedure_template_slots::role_id>()),
+                        "elk.port.borderOffset": -PORT_SIZE / 2.0,
+                    },
+                    "labels": [{ "text": name, "width": width, "height": LABEL_HEIGHT }],
+                })
+            })
+            .collect::<Vec<_>>();
+        let steps = template.task_graph().steps();
+        let mut children = Vec::with_capacity(steps.len());
+        let mut edges = Vec::new();
+        for step in steps {
+            let path = level.child(step.step().key());
+            let child = self.graph.child_of(step);
+            children.push(if expands(self.expanded, &path, child) {
+                let fixes = super::setpoints(child, step).next().is_some();
+                let header = header_offset(direction) + header_height(fixes);
+                self.node(child, &path, header + FRAME_PADDING / 2.0)
+            } else {
+                step_node(self.graph, step, &path)
+            });
+            for binding in step.bindings() {
+                let child_slot = keys::child_slot(binding);
+                let port = port_id(&path, child_slot);
+                let parent = port_id(level, keys::parent_slot(binding));
+                let produced = child.slot(child_slot).is_some_and(|slot| {
+                    slot.get_column_ref::<procedure_template_slots::role_id>() == "produced"
+                });
+                let (source, target) = if produced { (port, parent) } else { (parent, port) };
+                edges.push(json!({
+                    "id": binding_id(&path, child_slot),
+                    "sources": [source],
+                    "targets": [target],
+                }));
+            }
+            for successor in template.task_graph().successors(step) {
+                edges.push(json!({
+                    "id": order_id(&path, successor),
+                    "sources": [step_id(&path)],
+                    "targets": [step_id(&level.child(successor.step().key()))],
+                }));
+            }
+        }
+        if direction == Direction::Down {
+            for pair in steps.windows(2) {
+                let (first, second) = (level.child(pair[0].step().key()), pair[1].step().key());
+                edges.push(json!({
+                    "id": format!("chain:{first}:{}", second.id),
+                    "sources": [step_id(&first)],
+                    "targets": [step_id(&level.child(second))],
+                }));
+            }
+        }
+        let placement = match direction {
+            Direction::Right => "BRANDES_KOEPF",
+            Direction::Down => "SIMPLE",
+        };
+        let header = top - FRAME_PADDING / 2.0;
+        json!({
+            "id": frame_id(level),
+            "layoutOptions": {
+                "elk.portConstraints": "FIXED_SIDE",
+                "elk.portLabels.placement": "INSIDE",
+                "elk.padding": format!("[top={top},left={FRAME_PADDING},bottom={FRAME_PADDING},right={FRAME_PADDING}]"),
+                "elk.spacing.portsSurrounding": if level.is_empty() { "[top=0,left=0,bottom=0,right=0]".to_owned() } else { format!("[top={header},left=0,bottom=0,right=0]") },
+                "elk.spacing.portPort": 24,
+                "elk.spacing.nodeNode": 24,
+                "elk.spacing.edgeEdge": 6,
+                "elk.spacing.edgeNode": 10,
+                "elk.layered.spacing.nodeNodeBetweenLayers": 48,
+                "elk.layered.spacing.edgeEdgeBetweenLayers": 6,
+                "elk.layered.spacing.edgeNodeBetweenLayers": 10,
+                "elk.layered.nodePlacement.strategy": placement,
+            },
+            "ports": ports,
+            "children": children,
+            "edges": edges,
+        })
+    }
+}
+
+impl GraphRequest {
     /// The graph as the JSON text ELK's `layout` reads.
     #[must_use]
     pub fn json(&self) -> String {
@@ -238,7 +301,11 @@ impl GraphRequest {
         let mut layout = GraphLayout {
             width: number(&answer, "width")?,
             height: number(&answer, "height")?,
-            ..GraphLayout::default()
+            direction: self.direction,
+            nodes: BTreeMap::new(),
+            ports: BTreeMap::new(),
+            labels: BTreeMap::new(),
+            edges: BTreeMap::new(),
         };
         layout.collect(&answer)?;
         let mut requested = BTreeSet::new();
@@ -293,62 +360,64 @@ impl Rect {
 
 /// Where ELK placed the elements of a [`GraphRequest`], keyed by their ELK
 /// ids.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct GraphLayout {
     /// The width of the whole graph.
     pub width: f64,
     /// The height of the whole graph.
     pub height: f64,
-    /// The frame and the step nodes.
+    /// The direction the graph was laid out in.
+    pub direction: Direction,
+    /// The frames and the step nodes.
     nodes: BTreeMap<String, Rect>,
-    /// The frame's and the steps' ports.
+    /// The frames' and the steps' ports.
     ports: BTreeMap<String, Point>,
-    /// The labels of the frame's ports, by port id.
+    /// The labels of the frames' ports, by port id.
     labels: BTreeMap<String, Rect>,
     /// The points of every edge, from its source to its target.
     edges: BTreeMap<String, Vec<Point>>,
 }
 
 impl GraphLayout {
-    /// The rectangle of the template's frame.
+    /// The rectangle of the drawn template's frame.
     #[must_use]
     pub fn frame(&self) -> Option<Rect> {
         self.nodes.get(FRAME).copied()
     }
 
-    /// The rectangle of the card of `step`.
+    /// The rectangle of the step at `path`, its card or, when expanded, its
+    /// frame.
     #[must_use]
-    pub fn step(&self, step: &StepNode) -> Option<Rect> {
-        self.nodes.get(&step_id(step)).copied()
+    pub fn step(&self, path: &StepPath) -> Option<Rect> {
+        self.nodes.get(&step_id(path)).copied()
     }
 
-    /// The point where the template slot `slot` sits on the frame.
+    /// The point of the port of the slot `slot` of the template at `level`,
+    /// on the drawn template's frame at the empty path, else on the card or
+    /// frame of the step at `level`, whose child template holds `slot`.
     #[must_use]
-    pub fn slot(&self, slot: ProcedureTemplateSlotKey) -> Option<Point> {
-        self.ports.get(&slot_id(slot)).copied()
+    pub fn port(&self, level: &StepPath, slot: ProcedureTemplateSlotKey) -> Option<Point> {
+        self.ports.get(&port_id(level, slot)).copied()
     }
 
-    /// The rectangle of the name of the template slot `slot`.
+    /// The rectangle of the name of the slot `slot` on the frame of the
+    /// template at `level`, as [`GraphLayout::port`] finds the frame.
     #[must_use]
-    pub fn slot_label(&self, slot: ProcedureTemplateSlotKey) -> Option<Rect> {
-        self.labels.get(&slot_id(slot)).copied()
+    pub fn slot_label(&self, level: &StepPath, slot: ProcedureTemplateSlotKey) -> Option<Rect> {
+        self.labels.get(&port_id(level, slot)).copied()
     }
 
-    /// The point where the child slot `slot` of `step` sits on its card.
+    /// The points of the edge binding the child slot `slot` of the step at
+    /// `path`.
     #[must_use]
-    pub fn port(&self, step: &StepNode, slot: ProcedureTemplateSlotKey) -> Option<Point> {
-        self.ports.get(&port_id(step, slot)).copied()
+    pub fn binding(&self, path: &StepPath, slot: ProcedureTemplateSlotKey) -> Option<&[Point]> {
+        self.edges.get(&binding_id(path, slot)).map(Vec::as_slice)
     }
 
-    /// The points of the edge binding the child slot `slot` of `step`.
+    /// The points of the edge ordering `successor` after the step at
+    /// `predecessor`, two steps of one template.
     #[must_use]
-    pub fn binding(&self, step: &StepNode, slot: ProcedureTemplateSlotKey) -> Option<&[Point]> {
-        self.edges.get(&binding_id(step, slot)).map(Vec::as_slice)
-    }
-
-    /// The points of the edge ordering `successor` after `predecessor`.
-    #[must_use]
-    pub fn order(&self, predecessor: &StepNode, successor: &StepNode) -> Option<&[Point]> {
+    pub fn order(&self, predecessor: &StepPath, successor: &StepNode) -> Option<&[Point]> {
         self.edges.get(&order_id(predecessor, successor)).map(Vec::as_slice)
     }
 
@@ -395,12 +464,12 @@ impl GraphLayout {
     }
 }
 
-/// The ELK id of the template's frame.
+/// The ELK id of the drawn template's frame.
 const FRAME: &str = "frame";
 
-/// The ELK node of `step`, a card with a row per slot of its child template
-/// and a port at the row of each bound one.
-fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
+/// The ELK node of the step `step` at `path`, a card with a row per slot of
+/// its child template and a port at the row of each bound one.
+fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode, path: &StepPath) -> Value {
     let child = graph.child_of(step);
     let fixes = super::setpoints(child, step).next().is_some();
     let slots = child.slots();
@@ -412,7 +481,7 @@ fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
         .map(|(row, slot)| {
             let produced = slot.get_column_ref::<procedure_template_slots::role_id>() == "produced";
             json!({
-                "id": port_id(step, slot.key()),
+                "id": port_id(path, slot.key()),
                 "x": if produced { CARD_WIDTH } else { 0.0 },
                 "y": row_middle(fixes, row),
                 "width": 0,
@@ -422,7 +491,7 @@ fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
         })
         .collect::<Vec<_>>();
     json!({
-        "id": step_id(step),
+        "id": step_id(path),
         "width": CARD_WIDTH,
         "height": card_height(fixes, slots.len()),
         "layoutOptions": { "elk.portConstraints": "FIXED_POS" },
@@ -457,29 +526,32 @@ fn label_width(name: &str) -> f64 {
     (characters * 7.0 + 8.0).min(LABEL_MAX_WIDTH)
 }
 
-/// The ELK id of the template slot `slot`.
-fn slot_id(slot: ProcedureTemplateSlotKey) -> String {
-    format!("slot:{}", slot.id)
+/// The ELK id of the frame of the template at `level`.
+fn frame_id(level: &StepPath) -> String {
+    if level.is_empty() { FRAME.to_owned() } else { step_id(level) }
 }
 
-/// The ELK id of `step`'s node.
-fn step_id(step: &StepNode) -> String {
-    format!("step:{}", step.step().key().id)
+/// The ELK id of the node of the step at `path`.
+fn step_id(path: &StepPath) -> String {
+    format!("step:{path}")
 }
 
-/// The ELK id of the port of the child slot `slot` on `step`'s node.
-fn port_id(step: &StepNode, slot: ProcedureTemplateSlotKey) -> String {
-    format!("port:{}:{}", step.step().key().id, slot.id)
+/// The ELK id of the port of the slot `slot` of the template at `level`,
+/// which an expanded step's frame and its card share.
+fn port_id(level: &StepPath, slot: ProcedureTemplateSlotKey) -> String {
+    if level.is_empty() { format!("slot:{}", slot.id) } else { format!("port:{level}:{}", slot.id) }
 }
 
-/// The ELK id of the edge binding the child slot `slot` of `step`.
-fn binding_id(step: &StepNode, slot: ProcedureTemplateSlotKey) -> String {
-    format!("binding:{}:{}", step.step().key().id, slot.id)
+/// The ELK id of the edge binding the child slot `slot` of the step at
+/// `path`.
+fn binding_id(path: &StepPath, slot: ProcedureTemplateSlotKey) -> String {
+    format!("binding:{path}:{}", slot.id)
 }
 
-/// The ELK id of the edge ordering `successor` after `predecessor`.
-fn order_id(predecessor: &StepNode, successor: &StepNode) -> String {
-    format!("order:{}:{}", predecessor.step().key().id, successor.step().key().id)
+/// The ELK id of the edge ordering `successor` after the step at
+/// `predecessor`.
+fn order_id(predecessor: &StepPath, successor: &StepNode) -> String {
+    format!("order:{predecessor}:{}", successor.step().key().id)
 }
 
 /// The ids of `node`, of its ports and edges, and of every node inside it.

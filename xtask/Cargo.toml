@@ -7,7 +7,16 @@ license = "MIT"
 publish = false
 
 [dependencies]
+aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-ui-components = { path = ".." }
 cargo_metadata = "0.23.1"
+diesel = { version = "2.4.0", features = ["64-column-tables", "sqlite"] }
+diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
+procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+rosetta-utc = { version = "0.3.0", features = ["diesel", "sqlite"] }
+rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0"

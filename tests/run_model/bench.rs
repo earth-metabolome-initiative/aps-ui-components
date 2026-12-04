@@ -209,6 +209,36 @@ pub(crate) fn label_tubes(
     Ok(LabelTubes { label, template, step })
 }
 
+/// Inserts and publishes "Pizza night" of `tenant`, whose steps "first pizza"
+/// and "second pizza" both run Make a pizza with olives, and whose step
+/// "clean the oven" runs "Clean the oven", which has no steps, after both
+/// with the night's brush.
+pub(crate) fn pizza_night(
+    tenant: &Tenant,
+    conn: &mut StoreConnection,
+) -> QueryResult<ProcedureTemplateGraph> {
+    let namespace = tenant.namespace();
+    let pizza = tenant.pizza(&["Add olives"], conn);
+    let brush = tenant.asset_model("Cleaning brush", None, conn);
+    let clean = tenant.procedure_template("Clean the oven", conn);
+    let clean_brush = clean
+        .slot(namespace, "brush", &brush, SlotRole::Instrument, 1, Some(1), conn)
+        .expect("brush slot");
+    clean.publish(conn)?;
+    let night = tenant.procedure_template("Pizza night", conn);
+    let night_brush = night
+        .slot(namespace, "brush", &brush, SlotRole::Instrument, 1, Some(1), conn)
+        .expect("night brush slot");
+    let first = night.step(namespace, pizza.template(), "first pizza", 0, conn).expect("first");
+    let second = night.step(namespace, pizza.template(), "second pizza", 0, conn).expect("second");
+    let cleaning = night.step(namespace, &clean, "clean the oven", 1, conn).expect("clean");
+    cleaning.bind(&clean_brush, &night_brush, conn).expect("bind the brush");
+    first.precedes(&cleaning, conn).expect("first before cleaning");
+    second.precedes(&cleaning, conn).expect("second before cleaning");
+    night.publish(conn)?;
+    ProcedureTemplateGraph::new(&night, conn)
+}
+
 /// Encodes a namespaced key for replica fixture statements.
 pub(crate) fn pair(namespace: Uuid, identifier: Uuid) -> String {
     format!("x'{}', x'{}'", namespace.simple(), identifier.simple())

@@ -718,6 +718,16 @@ version = "0.0.0"
 source = "git+https://github.com/connetto-rs/connetto-schema?rev=131882baa0ed02e2d8e6cda69ff52086545fd5c2#131882baa0ed02e2d8e6cda69ff52086545fd5c2"
 
 [[package]]
+name = "console_error_panic_hook"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
+dependencies = [
+ "cfg-if",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "const-str"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1858,6 +1868,7 @@ dependencies = [
  "cfg-if",
  "either_of",
  "futures",
+ "getrandom",
  "hydration_context",
  "leptos_config",
  "leptos_dom",
@@ -2689,6 +2700,24 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "runner-demo"
+version = "0.1.0"
+dependencies = [
+ "aps",
+ "aps-ui-components",
+ "console_error_panic_hook",
+ "diesel",
+ "diesel-builders",
+ "js-sys",
+ "leptos",
+ "procedure-template-visitor",
+ "rosetta-uuid",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -3679,7 +3708,16 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "aps",
+ "aps-test-utils",
+ "aps-traits",
+ "aps-ui-components",
  "cargo_metadata",
+ "diesel",
+ "diesel-builders",
+ "procedure-template-visitor",
+ "rosetta-utc",
+ "rosetta-uuid",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

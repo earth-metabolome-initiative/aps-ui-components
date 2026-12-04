@@ -16,8 +16,8 @@ use aps::{
 use aps_traits::ProcedureTemplateNode;
 use aps_ui_components::{
     components::{
-        BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList,
-        TemplateGraph, TemplateGraphView, count_label, layers,
+        BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList, StepPath,
+        Tap, TemplateGraph, TemplateGraphView, card_height, count_label, header_height, layers,
     },
     run::keys,
 };
@@ -36,7 +36,7 @@ mod bench;
 
 /// The replica every bench of this target loads.
 use aps_test_utils::Replica as Store;
-use bench::{Bench, LabelTubes, label_tubes, pair};
+use bench::{Bench, LabelTubes, label_tubes, pair, pizza_night};
 
 /// The connection of [`Store`].
 type StoreConnection = SqliteConnection;
@@ -140,9 +140,15 @@ fn elk(request: &GraphRequest) -> String {
     reader.join().unwrap().unwrap()
 }
 
-/// The layout ELK answers for the root template of `graph` in `direction`.
-fn laid_out(graph: &ProcedureTemplateGraph, direction: Direction) -> GraphLayout {
-    let request = GraphRequest::new(graph, root(graph), direction, format!("{direction:?}"));
+/// The layout ELK answers for the root template of `graph` in `direction`,
+/// with the steps at `expanded` drawn as their child templates' frames.
+fn laid_out(
+    graph: &ProcedureTemplateGraph,
+    direction: Direction,
+    expanded: &BTreeSet<StepPath>,
+) -> GraphLayout {
+    let request =
+        GraphRequest::new(graph, root(graph), direction, format!("{direction:?}"), expanded);
     request.layout(&elk(&request)).unwrap()
 }
 
@@ -151,16 +157,18 @@ fn each_step_lies_beyond_the_steps_it_waits_on() {
     let graph = pizza(&["Add olives", "Add basil"]);
     let task_graph = graph.root().task_graph();
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction);
+        let layout = laid_out(&graph, direction, &BTreeSet::new());
         for step in task_graph.steps() {
-            let after = layout.step(step).unwrap();
+            let after = layout.step(&step.into()).unwrap();
             for predecessor in task_graph.predecessors(step) {
-                let before = layout.step(predecessor).unwrap();
+                let before = layout.step(&predecessor.into()).unwrap();
                 match direction {
                     Direction::Right => assert!(before.corner.x + before.width <= after.corner.x),
                     Direction::Down => assert!(before.corner.y + before.height <= after.corner.y),
                 }
-                assert!(layout.order(predecessor, step).is_some_and(|points| points.len() >= 2));
+                assert!(
+                    layout.order(&predecessor.into(), step).is_some_and(|points| points.len() >= 2)
+                );
             }
         }
     }
@@ -171,13 +179,13 @@ fn every_card_sits_apart_inside_the_frame() {
     let graph = pizza(&["Add olives", "Add basil"]);
     let steps = graph.root().task_graph().steps();
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction);
+        let layout = laid_out(&graph, direction, &BTreeSet::new());
         let frame = layout.frame().unwrap();
         for (index, step) in steps.iter().enumerate() {
-            let card = layout.step(step).unwrap();
+            let card = layout.step(&step.into()).unwrap();
             assert!(frame.contains(&card), "{direction:?}");
             for other in &steps[index + 1..] {
-                assert!(!card.overlaps(&layout.step(other).unwrap()), "{direction:?}");
+                assert!(!card.overlaps(&layout.step(&other.into()).unwrap()), "{direction:?}");
             }
         }
     }
@@ -187,15 +195,15 @@ fn every_card_sits_apart_inside_the_frame() {
 fn every_binding_runs_between_the_template_slot_and_the_step_port() {
     let graph = pizza(&["Add olives"]);
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction);
+        let layout = laid_out(&graph, direction, &BTreeSet::new());
         let mut bindings = 0;
         for step in graph.root().task_graph().steps() {
             let child = graph.child_of(step);
             for binding in step.bindings() {
                 let child_slot = keys::child_slot(binding);
-                let points = layout.binding(step, child_slot).unwrap();
-                let slot = layout.slot(keys::parent_slot(binding)).unwrap();
-                let port = layout.port(step, child_slot).unwrap();
+                let points = layout.binding(&step.into(), child_slot).unwrap();
+                let slot = layout.port(&StepPath::default(), keys::parent_slot(binding)).unwrap();
+                let port = layout.port(&step.into(), child_slot).unwrap();
                 let produced = child
                     .slot(child_slot)
                     .unwrap()
@@ -222,7 +230,7 @@ fn every_binding_runs_between_the_template_slot_and_the_step_port() {
 #[test]
 fn the_phone_layout_fits_a_414_px_column() {
     let graph = pizza(&["Add olives", "Add basil"]);
-    let width = laid_out(&graph, Direction::Down).width;
+    let width = laid_out(&graph, Direction::Down, &BTreeSet::new()).width;
     assert!(width <= 414.0, "the phone layout is {width} px wide");
     assert_eq!(Direction::for_width(414.0), Direction::Down);
     assert_eq!(Direction::for_width(1024.0), Direction::Right);
@@ -231,15 +239,24 @@ fn the_phone_layout_fits_a_414_px_column() {
 #[test]
 fn an_answer_to_another_request_is_refused() {
     let graph = pizza(&[]);
-    let asked = GraphRequest::new(&graph, root(&graph), Direction::Right, "asked".to_owned());
-    let other = GraphRequest::new(&graph, root(&graph), Direction::Right, "other".to_owned());
+    let expanded = BTreeSet::new();
+    let asked =
+        GraphRequest::new(&graph, root(&graph), Direction::Right, "asked".to_owned(), &expanded);
+    let other =
+        GraphRequest::new(&graph, root(&graph), Direction::Right, "other".to_owned(), &expanded);
     assert!(matches!(asked.layout(&elk(&other)), Err(LayoutError::Answer(_))));
 }
 
 #[test]
 fn an_answer_lacking_a_step_a_coordinate_or_a_route_is_refused() {
     let graph = pizza(&[]);
-    let request = GraphRequest::new(&graph, root(&graph), Direction::Right, "asked".to_owned());
+    let request = GraphRequest::new(
+        &graph,
+        root(&graph),
+        Direction::Right,
+        "asked".to_owned(),
+        &BTreeSet::new(),
+    );
     let answer: Value = serde_json::from_str(&elk(&request)).unwrap();
     assert!(request.layout(&answer.to_string()).is_ok());
     let breakages: [fn(&mut Value); 3] = [
@@ -330,7 +347,7 @@ fn card<'html>(html: &'html str, step: &str) -> &'html str {
 fn a_card_says_its_step_is_optional_repeated_fixed_and_deprecated() {
     let graph = labels();
     let template = root(&graph);
-    let layout = Arc::new(laid_out(&graph, Direction::Right));
+    let layout = Arc::new(laid_out(&graph, Direction::Right, &BTreeSet::new()));
     let label = step(&graph, "label").id.to_string();
     let view_graph = Arc::clone(&graph);
     let model_names = Arc::new(BTreeMap::new());
@@ -353,7 +370,7 @@ fn a_card_says_its_step_is_optional_repeated_fixed_and_deprecated() {
 fn a_card_names_its_step_its_slots_and_their_models() {
     let graph = pizza(&["Add olives"]);
     let template = root(&graph);
-    let layout = Arc::new(laid_out(&graph, Direction::Right));
+    let layout = Arc::new(laid_out(&graph, Direction::Right, &BTreeSet::new()));
     let bake = graph
         .root()
         .task_graph()
@@ -398,6 +415,103 @@ fn a_server_render_shows_the_graph_is_being_laid_out() {
     let model_names = Arc::new(BTreeMap::new());
     let html = render(move || view! { <TemplateGraph graph template model_names /> }.into_any());
     assert!(html.contains(r#"role="status""#) && html.contains("Laying out the steps"), "{html}");
+}
+
+/// "Pizza night" of the bench.
+fn night() -> Arc<ProcedureTemplateGraph> {
+    Bench::with(pizza_night).graph
+}
+
+/// The path of the root step of `graph` named `name`.
+fn path_of(graph: &ProcedureTemplateGraph, name: &str) -> StepPath {
+    StepPath::default().child(step(graph, name))
+}
+
+#[test]
+fn two_steps_running_one_template_expand_into_frames_of_their_own() {
+    let graph = night();
+    let pizzas = [path_of(&graph, "first pizza"), path_of(&graph, "second pizza")];
+    let expanded = BTreeSet::from(pizzas.clone());
+    let first = &graph.root().task_graph().steps()[0];
+    let pizza = graph.child_of(first);
+    for direction in [Direction::Right, Direction::Down] {
+        let layout = laid_out(&graph, direction, &expanded);
+        let frames = pizzas.clone().map(|path| layout.step(&path).unwrap());
+        assert!(!frames[0].overlaps(&frames[1]), "{direction:?}");
+        for (path, frame) in pizzas.iter().zip(frames) {
+            for slot in pizza.slots() {
+                assert!(layout.slot_label(path, slot.key()).is_some(), "{direction:?}");
+            }
+            for inner in pizza.task_graph().steps() {
+                let inner_path = path.child(inner.step().key());
+                let card = layout.step(&inner_path).unwrap();
+                assert!(frame.contains(&card), "{direction:?}");
+                assert!(card.corner.y >= frame.corner.y + header_height(false), "{direction:?}");
+                for binding in inner.bindings() {
+                    let points = layout.binding(&inner_path, keys::child_slot(binding)).unwrap();
+                    let ends = [points[0], points[points.len() - 1]];
+                    let frame_port = layout.port(path, keys::parent_slot(binding)).unwrap();
+                    let card_port = layout.port(&inner_path, keys::child_slot(binding)).unwrap();
+                    for port in [frame_port, card_port] {
+                        assert!(
+                            ends.iter().any(|end| (end.x - port.x).hypot(end.y - port.y) <= 6.0),
+                            "{direction:?} {points:?} misses {port:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_step_whose_template_has_no_steps_stays_a_card() {
+    let graph = night();
+    let clean = path_of(&graph, "clean the oven");
+    let layout = laid_out(&graph, Direction::Right, &BTreeSet::from([clean.clone()]));
+    let brush = graph.child_of(&graph.root().task_graph().steps()[2]).slots()[0].key();
+    assert!(layout.slot_label(&clean, brush).is_none());
+    assert_eq!(layout.step(&clean).unwrap().height, card_height(false, 1));
+}
+
+#[test]
+fn an_expanded_step_shows_its_header_and_child_cards_and_only_expandable_cards_take_a_tap() {
+    let graph = night();
+    let first = path_of(&graph, "first pizza");
+    let expanded = Arc::new(BTreeSet::from([first.clone()]));
+    let layout = Arc::new(laid_out(&graph, Direction::Right, &expanded));
+    let template = root(&graph);
+    let prepare = graph
+        .child_of(&graph.root().task_graph().steps()[0])
+        .task_graph()
+        .steps()
+        .iter()
+        .find(|step| {
+            step.step().get_column_ref::<procedure_template_steps::name>() == "prepare the dough"
+        })
+        .unwrap()
+        .step()
+        .key();
+    let view_graph = Arc::clone(&graph);
+    let html = render(move || {
+        let on_tap = Callback::new(|_: Tap| {});
+        let model_names = Arc::new(BTreeMap::new());
+        view! { <TemplateGraphView graph=view_graph template model_names layout expanded on_tap /> }
+            .into_any()
+    });
+    let header = &html[at(&html, &format!(r#"data-expanded="{first}""#))..];
+    assert!(header.contains(r#"aria-label="Open first pizza full screen""#), "{header}");
+    assert!(header.contains(r#"aria-label="Fold first pizza""#), "{header}");
+    assert!(
+        !html.contains(&format!(r#"data-step="{first}""#)),
+        "the expanded step still has its card"
+    );
+    let inner = card(&html, &first.child(prepare).to_string());
+    assert!(inner.contains(">prepare the dough<"), "{inner}");
+    let second = card(&html, &path_of(&graph, "second pizza").to_string());
+    assert!(second.contains(r#"role="button""#) && second.contains(r#"aria-expanded="false""#));
+    let clean = card(&html, &path_of(&graph, "clean the oven").to_string());
+    assert!(!clean.contains(r#"role="button""#), "{clean}");
 }
 
 #[test]
