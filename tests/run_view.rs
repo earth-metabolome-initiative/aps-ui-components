@@ -362,27 +362,29 @@ fn each_run_of_a_repeated_step_is_named_by_the_asset_it_repeats_over() {
 }
 
 #[test]
-fn the_runs_of_a_repeated_step_follow_their_asset_names_numbers_by_value() {
+fn the_runs_of_a_repeated_step_follow_their_asset_names_numbers_by_value_unnamed_last() {
     let mut bench = Bench::labels();
     let root = bench.start();
     let author = bench.scope.author;
     let (tubes, holding) = bench.slot(root, root, "tube");
     let scope = bench.scope;
-    let names = ["tube 10", "tube B", "tube 2", "tube A", "tube 1"];
-    let assets = names
+    let names = ["tube 10", "tube B", "tube 2", "tube", "tube 02", "tube A", "tube 1"];
+    let named = names
         .map(|name| bench.store.write(|conn| Ok(asset(scope, holding.model, name, conn))).unwrap());
-    for asset in assets {
+    let unnamed = ["first unnamed", "second unnamed"]
+        .map(|name| bench.store.write(|conn| Ok(asset(scope, holding.model, name, conn))).unwrap());
+    for asset in named.into_iter().chain(unnamed) {
         let holding = Holding { asset: Some(asset), ..holding };
         bench.act(root, |run, conn| run.bind(root, tubes, holding, author, conn)).unwrap();
     }
     let run = bench.run(root);
-    let asset_names = assets.into_iter().zip(names.map(str::to_owned)).collect();
+    let asset_names = named.into_iter().zip(names.map(str::to_owned)).collect();
     let html = render(&mut bench, run, root, Registry::default(), asset_names);
-    let offsets: Vec<usize> = ["tube 1", "tube 2", "tube 10", "tube A", "tube B"]
-        .iter()
-        .map(|name| at(&html, &format!(">{name}<")))
-        .collect();
+    let order = ["tube", "tube 1", "tube 02", "tube 2", "tube 10", "tube A", "tube B"];
+    let offsets: Vec<usize> = order.iter().map(|name| at(&html, &format!(">{name}<"))).collect();
     assert!(offsets.is_sorted(), "{html}");
+    let after_named = &html[at(&html, ">tube B<")..];
+    assert_eq!(after_named.matches("data-procedure=").count(), unnamed.len(), "{html}");
 }
 
 #[test]

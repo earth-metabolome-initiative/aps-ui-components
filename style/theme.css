@@ -81,40 +81,15 @@
    Apple's 44pt. */
 
 @utility button {
-  @apply inline-flex min-h-12 items-center justify-center rounded border border-border bg-surface px-4 text-text;
-
-  &:hover:not(:disabled) {
-    @apply border-accent;
-  }
-
-  &:disabled {
-    @apply cursor-not-allowed opacity-50;
-  }
+  @apply inline-flex min-h-12 items-center justify-center rounded border border-border bg-surface px-4 text-text enabled:hover:border-accent disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility button-primary {
-  @apply inline-flex min-h-12 items-center justify-center rounded border border-accent bg-accent px-4 text-surface;
-
-  &:hover:not(:disabled) {
-    @apply opacity-90;
-  }
-
-  &:disabled {
-    @apply cursor-not-allowed opacity-50;
-  }
+  @apply inline-flex min-h-12 items-center justify-center rounded border border-accent bg-accent px-4 text-surface enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility field {
-  @apply min-h-12 w-full rounded border border-border bg-surface px-3 py-2 text-text;
-
-  &:focus {
-    @apply border-accent outline-none;
-  }
-
-  &:read-only,
-  &:disabled {
-    @apply text-muted;
-  }
+  @apply min-h-12 w-full rounded border border-border bg-surface px-3 py-2 text-text focus:border-accent focus:outline-none read-only:text-muted disabled:text-muted;
 }
 
 @utility field-label {

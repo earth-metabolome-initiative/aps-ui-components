@@ -49,7 +49,8 @@ jobs:
 
   mobile:
     name: Mobile checks
-    runs-on: ubuntu-latest
+    # The WebDriver package is named per Ubuntu release, so the image is pinned.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,7 +60,7 @@ jobs:
           toolchain: stable
       # The GTK 4 MiniBrowser of WebKitGTK stands in for iOS, on a display and
       # a session bus of its own.
-      - run: sudo apt-get update && sudo apt-get install -y webkit2gtk-driver libwebkitgtk-6.0-4 xvfb dbus
+      - run: sudo apt-get update && sudo apt-get install -y webkitgtk-webdriver libwebkitgtk-6.0-4 xvfb dbus
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Point the checks at the runner's ChromeDriver
         run: echo "CHROMEDRIVER=${CHROMEWEBDRIVER}/chromedriver" >> "${GITHUB_ENV}"
