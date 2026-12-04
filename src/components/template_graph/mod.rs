@@ -19,8 +19,8 @@ use aps::{
 };
 use diesel_builders::GetColumnExt;
 pub use elk::{
-    CARD_HEADER, CARD_ROW, CARD_WIDTH, Direction, GraphLayout, GraphRequest, LayoutError, Point,
-    Rect, card_height,
+    CARD_ROW, CARD_WIDTH, Direction, GraphLayout, GraphRequest, LayoutError, Point, Rect,
+    card_height, header_height,
 };
 use leptos::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, TemplateNode};
@@ -204,7 +204,7 @@ fn step_card(
     let child = graph.child_of(step);
     let child_row = child.template();
     let deprecated = child_row.get_column_ref::<procedure_templates::state_id>() == "deprecated";
-    let kind = kind_label(child_row.get_column_ref::<procedure_templates::table_name_id>());
+    let (kind, icon) = kind(child_row.get_column_ref::<procedure_templates::table_name_id>());
     let name = step.step().get_column::<procedure_template_steps::name>();
     let mut runs = format!(
         "{} v{}",
@@ -218,7 +218,8 @@ fn step_card(
         let _ =
             write!(runs, ", once per {}", slot.get_column_ref::<procedure_template_slots::name>());
     }
-    let setpoints = setpoints(child, step);
+    let setpoints = setpoints(child, step).collect::<Vec<_>>().join(", ");
+    let header = header_height(!setpoints.is_empty());
     let rows = child
         .slots()
         .iter()
@@ -246,12 +247,17 @@ fn step_card(
     };
     view! {
         <article class=class style=placed(card) data-step=step.step().key().id.to_string()>
-            <header class="flex flex-col px-3 py-2" style=format!("height:{CARD_HEADER}px")>
+            <header class="flex flex-col px-3 py-2" style=format!("height:{header}px")>
                 <div class="flex items-center gap-2">
-                    <p class="grow truncate text-xs text-muted">{kind}</p>
-                    {deprecated.then(|| view! { <span class="rounded-full border border-situation-aborted px-2 text-xs font-semibold text-situation-aborted">"deprecated"</span> })}
+                    <span class="grid size-[30px] shrink-0 place-items-center rounded-md bg-border/40" inner_html=icon></span>
+                    <div class="flex min-w-0 grow flex-col">
+                        <div class="flex items-center gap-2">
+                            <p class="grow truncate text-xs text-muted">{kind}</p>
+                            {deprecated.then(|| view! { <span class="rounded-full border border-situation-aborted px-2 text-xs leading-[14px] font-semibold text-situation-aborted">"deprecated"</span> })}
+                        </div>
+                        <p class="truncate font-semibold" title=name.clone()>{name.clone()}</p>
+                    </div>
                 </div>
-                <p class="truncate font-semibold" title=name.clone()>{name.clone()}</p>
                 <p class="truncate text-sm text-muted" title=runs.clone()>{runs.clone()}</p>
                 {(!setpoints.is_empty()).then(|| view! { <p class="truncate text-sm text-muted" title=setpoints.clone()>{setpoints.clone()}</p> })}
             </header>
@@ -260,62 +266,68 @@ fn step_card(
     }
 }
 
-/// The parameters `step` fixes on its child template `child`, as "name value"
-/// pairs.
-fn setpoints(child: &TemplateNode, step: &StepNode) -> String {
-    step.parameters()
-        .iter()
-        .filter_map(|fixed| {
-            let key = keys::fixed_parameter(fixed);
-            let parameter = child.parameters().iter().find(|parameter| parameter.key() == key)?;
-            let value = fixed
-                .get_column::<procedure_template_step_parameters::number_value>()
-                .map(|number| number.to_string())
-                .or_else(|| fixed.get_column::<procedure_template_step_parameters::text_value>())
-                .or_else(|| {
-                    fixed
-                        .get_column::<procedure_template_step_parameters::boolean_value>()
-                        .map(|boolean| if boolean { "yes" } else { "no" }.to_owned())
-                })?;
-            Some(format!(
-                "{} {value}",
-                parameter.get_column_ref::<procedure_template_parameters::name>()
-            ))
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+/// The parameters `step` fixes on its child template `child`, each as "name
+/// value".
+fn setpoints<'graph>(
+    child: &'graph TemplateNode,
+    step: &'graph StepNode,
+) -> impl Iterator<Item = String> + 'graph {
+    step.parameters().iter().filter_map(|fixed| {
+        let key = keys::fixed_parameter(fixed);
+        let parameter = child.parameters().iter().find(|parameter| parameter.key() == key)?;
+        let value = fixed
+            .get_column::<procedure_template_step_parameters::number_value>()
+            .map(|number| number.to_string())
+            .or_else(|| fixed.get_column::<procedure_template_step_parameters::text_value>())
+            .or_else(|| {
+                fixed
+                    .get_column::<procedure_template_step_parameters::boolean_value>()
+                    .map(|boolean| if boolean { "yes" } else { "no" }.to_owned())
+            })?;
+        Some(format!(
+            "{} {value}",
+            parameter.get_column_ref::<procedure_template_parameters::name>()
+        ))
+    })
 }
 
-/// The kinds of step, each its typed template table and the name a card
-/// shows for it.
-const KINDS: [(&str, &str); 18] = [
-    ("procedure_templates", "Procedure"),
-    ("aliquoting_procedure_templates", "Aliquoting"),
-    ("ball_mill_procedure_templates", "Ball milling"),
-    ("centrifuge_procedure_templates", "Centrifuging"),
-    ("container_sealing_procedure_templates", "Container sealing"),
-    ("disposal_procedure_templates", "Disposal"),
-    ("fractioning_procedure_templates", "Fractioning"),
-    ("freeze_drying_procedure_templates", "Freeze-drying"),
-    ("freezing_procedure_templates", "Freezing"),
-    ("geopositioning_procedure_templates", "Geopositioning"),
-    ("harvesting_procedure_templates", "Harvesting"),
-    ("packaging_procedure_templates", "Packaging"),
-    ("photograph_procedure_templates", "Photographing"),
-    ("pouring_procedure_templates", "Pouring"),
-    ("retrieval_procedure_templates", "Retrieval"),
-    ("storage_procedure_templates", "Storage"),
-    ("supernatant_procedure_templates", "Supernatant collection"),
-    ("weighing_procedure_templates", "Weighing"),
+/// The kinds `$table => $label`, each with the icon `icons/kinds/$table.svg`.
+macro_rules! kinds {
+    ($($table:literal => $label:literal),* $(,)?) => {
+        [$(($table, $label, include_str!(concat!("../../../icons/kinds/", $table, ".svg")))),*]
+    };
+}
+
+/// The kinds of step, each its typed template table, the name a card shows
+/// for it and its icon. The first is the generic kind.
+const KINDS: [(&str, &str, &str); 18] = kinds![
+    "procedure_templates" => "Procedure",
+    "aliquoting_procedure_templates" => "Aliquoting",
+    "ball_mill_procedure_templates" => "Ball milling",
+    "centrifuge_procedure_templates" => "Centrifuging",
+    "container_sealing_procedure_templates" => "Container sealing",
+    "disposal_procedure_templates" => "Disposal",
+    "fractioning_procedure_templates" => "Fractioning",
+    "freeze_drying_procedure_templates" => "Freeze-drying",
+    "freezing_procedure_templates" => "Freezing",
+    "geopositioning_procedure_templates" => "Geopositioning",
+    "harvesting_procedure_templates" => "Harvesting",
+    "packaging_procedure_templates" => "Packaging",
+    "photograph_procedure_templates" => "Photographing",
+    "pouring_procedure_templates" => "Pouring",
+    "retrieval_procedure_templates" => "Retrieval",
+    "storage_procedure_templates" => "Storage",
+    "supernatant_procedure_templates" => "Supernatant collection",
+    "weighing_procedure_templates" => "Weighing",
 ];
 
-/// The name of the kind whose typed template table is `table`, the table
-/// itself for a kind this crate does not know yet.
-fn kind_label(table: &str) -> String {
-    KINDS
-        .iter()
-        .find(|(known, _)| *known == table)
-        .map_or_else(|| table.to_owned(), |(_, label)| (*label).to_owned())
+/// The name and icon of the kind whose typed template table is `table`, the
+/// table itself with the generic icon for a kind this crate does not know yet.
+fn kind(table: &str) -> (String, &'static str) {
+    KINDS.iter().find(|(known, _, _)| *known == table).map_or_else(
+        || (table.to_owned(), KINDS[0].2),
+        |(_, label, icon)| ((*label).to_owned(), *icon),
+    )
 }
 
 /// The inline style placing an element at `rect`.
@@ -364,15 +376,11 @@ fn path(points: &[Point]) -> String {
 }
 
 /// The SVG path of an arrowhead at the end of the edge through `points`,
-/// pointing along its last segment.
+/// pointing along its last segment. A route of [`GraphLayout`] holds at least
+/// its start and end point.
 fn arrowhead(points: &[Point]) -> String {
-    let [.., from, to] = points else {
-        return String::new();
-    };
+    let (from, to) = (points[points.len() - 2], points[points.len() - 1]);
     let length = (to.x - from.x).hypot(to.y - from.y);
-    if length == 0.0 {
-        return String::new();
-    }
     let (along_x, along_y) = ((to.x - from.x) / length, (to.y - from.y) / length);
     let base = Point { x: to.x - along_x * 8.0, y: to.y - along_y * 8.0 };
     let (side_x, side_y) = (-along_y * 4.0, along_x * 4.0);

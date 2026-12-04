@@ -20,8 +20,10 @@ use crate::run::keys;
 
 /// The width of a step card.
 pub const CARD_WIDTH: f64 = 288.0;
-/// The height of a step card's header, above its slot rows.
-pub const CARD_HEADER: f64 = 92.0;
+/// The height of a step card's header without a line of setpoints.
+const HEADER: f64 = 76.0;
+/// The height of a header line of `text-sm`.
+const HEADER_LINE: f64 = 20.0;
 /// The height of one slot row of a step card.
 pub const CARD_ROW: f64 = 44.0;
 /// The space between a frame's border and its steps.
@@ -209,12 +211,6 @@ impl GraphRequest {
         Self { id, graph }
     }
 
-    /// The request id, which the root of ELK's answer carries.
-    #[must_use]
-    pub fn id(&self) -> &str {
-        &self.id
-    }
-
     /// The graph as the JSON text ELK's `layout` reads.
     #[must_use]
     pub fn json(&self) -> String {
@@ -227,7 +223,8 @@ impl GraphRequest {
     /// # Errors
     ///
     /// [`LayoutError::Answer`] when `answer` is not JSON, quotes another
-    /// request id, or lacks a node, port or edge of the request.
+    /// request id, lacks a node, port or edge of the request, or routes an
+    /// edge through no section.
     pub fn layout(&self, answer: &str) -> Result<GraphLayout, LayoutError> {
         let answer: Value =
             serde_json::from_str(answer).map_err(|error| LayoutError::Answer(error.to_string()))?;
@@ -384,7 +381,11 @@ impl GraphLayout {
                 }
                 points.push(point(&section["endPoint"])?);
             }
-            self.edges.insert(text(edge, "id")?.to_owned(), points);
+            let id = text(edge, "id")?;
+            if points.is_empty() {
+                return Err(LayoutError::Answer(format!("{id} lacks its route")));
+            }
+            self.edges.insert(id.to_owned(), points);
         }
         for child in array(node, "children") {
             self.nodes.insert(text(child, "id")?.to_owned(), rect(child)?);
@@ -400,7 +401,9 @@ const FRAME: &str = "frame";
 /// The ELK node of `step`, a card with a row per slot of its child template
 /// and a port at the row of each bound one.
 fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
-    let slots = graph.child_of(step).slots();
+    let child = graph.child_of(step);
+    let fixes = super::setpoints(child, step).next().is_some();
+    let slots = child.slots();
     let bound = step.bindings().iter().map(keys::child_slot).collect::<BTreeSet<_>>();
     let ports = slots
         .iter()
@@ -411,7 +414,7 @@ fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
             json!({
                 "id": port_id(step, slot.key()),
                 "x": if produced { CARD_WIDTH } else { 0.0 },
-                "y": row_middle(row),
+                "y": row_middle(fixes, row),
                 "width": 0,
                 "height": 0,
                 "layoutOptions": { "elk.port.side": if produced { "EAST" } else { "WEST" } },
@@ -421,21 +424,30 @@ fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode) -> Value {
     json!({
         "id": step_id(step),
         "width": CARD_WIDTH,
-        "height": card_height(slots.len()),
+        "height": card_height(fixes, slots.len()),
         "layoutOptions": { "elk.portConstraints": "FIXED_POS" },
         "ports": ports,
     })
 }
 
-/// The height of a card with `rows` slot rows.
+/// The height of a step card's header, which holds a line of setpoints when
+/// `fixes`.
 #[must_use]
-pub fn card_height(rows: usize) -> f64 {
-    CARD_HEADER + CARD_ROW * f64::from(u32::try_from(rows).unwrap_or(u32::MAX))
+pub fn header_height(fixes: bool) -> f64 {
+    if fixes { HEADER + HEADER_LINE } else { HEADER }
 }
 
-/// The distance from a card's top to the middle of its slot row `row`.
-fn row_middle(row: usize) -> f64 {
-    card_height(row) + CARD_ROW / 2.0
+/// The height of a card with `rows` slot rows, whose header holds a line of
+/// setpoints when `fixes`.
+#[must_use]
+pub fn card_height(fixes: bool, rows: usize) -> f64 {
+    header_height(fixes) + CARD_ROW * f64::from(u32::try_from(rows).unwrap_or(u32::MAX))
+}
+
+/// The distance from the top of a card, whose header holds a line of
+/// setpoints when `fixes`, to the middle of its slot row `row`.
+fn row_middle(fixes: bool, row: usize) -> f64 {
+    card_height(fixes, row) + CARD_ROW / 2.0
 }
 
 /// The width a frame port's label `name` is laid out at, about seven px per
