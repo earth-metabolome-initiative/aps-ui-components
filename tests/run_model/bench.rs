@@ -6,15 +6,17 @@ use std::sync::Arc;
 use aps::{
     aps_procedures::ProcedureKey,
     aps_resources::{ProcedureTemplateSlotKey, ProcedureTemplateStepKey},
-    asset_models, procedure_template_slots, procedure_template_steps, procedures,
+    asset_models, procedure_template_slots, procedure_template_steps, procedure_templates,
+    procedures,
 };
 use aps_test_utils::Tenant;
-use aps_traits::{ProcedureTemplateNode, SlotRole};
+use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
 use aps_ui_components::run::{Author, Holding, Run, RunError, RunScope, keys, start};
-use diesel::QueryResult;
-use diesel_builders::{GetModel, prelude::*};
+use diesel::{ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl};
+use diesel_builders::{GetModel, NestedModel, prelude::*};
 use procedure_template_visitor::ProcedureTemplateGraph;
 use rosetta_utc::TimestampUTC;
+use rosetta_uuid::Uuid;
 
 use crate::{Store, StoreConnection};
 
@@ -164,6 +166,52 @@ pub(crate) fn producer(
     template.slot(tenant.namespace(), slot, model, SlotRole::Produced, 1, Some(1), conn).unwrap();
     template.publish(conn)?;
     ProcedureTemplateGraph::new(&template, conn)
+}
+
+/// A draft "Label tubes" and the published "Label a tube" its step `label`
+/// runs.
+pub(crate) struct LabelTubes {
+    pub(crate) label: NestedModel<procedure_templates::table>,
+    pub(crate) template: NestedModel<procedure_templates::table>,
+    pub(crate) step: ProcedureTemplateStepKey,
+}
+
+/// Inserts "Label tubes" of `tenant` as a draft, whose slot `tube` takes any
+/// number of `tube` assets and whose step `label` runs "Label a tube" once per
+/// tube. `prepare` adds to "Label a tube" before it is published.
+pub(crate) fn label_tubes(
+    tenant: &Tenant,
+    tube: &impl GetModel<asset_models::table>,
+    prepare: impl FnOnce(
+        &NestedModel<procedure_templates::table>,
+        &mut StoreConnection,
+    ) -> QueryResult<()>,
+    conn: &mut StoreConnection,
+) -> QueryResult<LabelTubes> {
+    let namespace = tenant.namespace();
+    let label = tenant.procedure_template("Label a tube", conn);
+    let labelled =
+        label.slot(namespace, "tube", tube, SlotRole::Input, 1, Some(1), conn).expect("label slot");
+    prepare(&label, conn)?;
+    label.publish(conn)?;
+    let template = tenant.procedure_template("Label tubes", conn);
+    let tubes =
+        template.slot(namespace, "tube", tube, SlotRole::Input, 1, None, conn).expect("tubes slot");
+    let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
+    step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
+    let (step, tubes) = (step.key(), tubes.key());
+    diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
+        .set((
+            procedure_template_steps::repeat_slot_namespace_id.eq(Some(tubes.namespace_id)),
+            procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
+        ))
+        .execute(conn)?;
+    Ok(LabelTubes { label, template, step })
+}
+
+/// Encodes a namespaced key for replica fixture statements.
+pub(crate) fn pair(namespace: Uuid, identifier: Uuid) -> String {
+    format!("x'{}', x'{}'", namespace.simple(), identifier.simple())
 }
 
 /// Whether `outcome` is the database refusing a write with a message

@@ -12,6 +12,7 @@ macro_rules! server_judged_cell {
     };
 }
 
+#[expect(dead_code, reason = "the replica tests use the fixture builders")]
 #[path = "run_model/bench.rs"]
 mod bench;
 #[path = "run_model/server.rs"]

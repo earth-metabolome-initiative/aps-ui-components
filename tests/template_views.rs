@@ -13,8 +13,7 @@ use aps::{
     aps_resources::{ProcedureTemplateKey, ProcedureTemplateStepKey},
     procedure_template_slots, procedure_template_steps, procedure_templates,
 };
-use aps_test_utils::{Replica, Tenant};
-use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
+use aps_traits::ProcedureTemplateNode;
 use aps_ui_components::{
     components::{
         BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList,
@@ -22,29 +21,32 @@ use aps_ui_components::{
     },
     run::keys,
 };
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, connection::SimpleConnection};
+use diesel::{
+    ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection, connection::SimpleConnection,
+};
 use diesel_builders::{GetColumnExt, GetModel};
 use leptos::{prelude::*, view};
 use procedure_template_visitor::ProcedureTemplateGraph;
 use rosetta_uuid::Uuid;
 use serde_json::{Value, json};
 
+#[expect(dead_code, reason = "the run-model tests use the rest of the bench")]
+#[path = "run_model/bench.rs"]
+mod bench;
+
+/// The replica every bench of this target loads.
+use aps_test_utils::Replica as Store;
+use bench::{Bench, LabelTubes, label_tubes, pair};
+
+/// The connection of [`Store`].
+type StoreConnection = SqliteConnection;
+
 /// How long node may take to run ELK over one graph.
 const ELK_WITHIN: Duration = Duration::from_secs(60);
 
 /// The graph of a pizza with `toppings`, loaded from a fresh replica.
 fn pizza(toppings: &[&str]) -> Arc<ProcedureTemplateGraph> {
-    let mut replica = Replica::new();
-    let tenant = replica.deliver(|conn| Ok(Tenant::insert(conn))).unwrap();
-    replica.act_as(Some(tenant.user()));
-    Arc::new(
-        replica
-            .write(|conn| {
-                let pizza = tenant.pizza(toppings, conn);
-                ProcedureTemplateGraph::new(pizza.template(), conn)
-            })
-            .unwrap(),
-    )
+    Bench::new(toppings).graph
 }
 
 /// The key of the root template of `graph`.
@@ -267,81 +269,55 @@ const SETPOINTS: [(&str, &str, &str, &str, &str); 3] = [
 /// tube of its slot `tube` and fixes each of [`SETPOINTS`]. "Label a tube" is
 /// deprecated once the parent is published.
 fn labels() -> Arc<ProcedureTemplateGraph> {
-    let mut replica = Replica::new();
-    let tenant = replica.deliver(|conn| Ok(Tenant::insert(conn))).unwrap();
-    replica.act_as(Some(tenant.user()));
-    Arc::new(
-        replica
-            .write(|conn| {
-                let namespace = tenant.namespace();
-                let organization = tenant.organization();
-                let tube = tenant.asset_model("Tube", None, conn);
-                let label = tenant.procedure_template("Label a tube", conn);
-                let labelled = label
-                    .slot(namespace, "tube", &tube, SlotRole::Input, 1, Some(1), conn)
-                    .expect("label slot");
-                let label_key = GetModel::<procedure_templates::table>::get_model_ref(&label).key();
-                let parameters = SETPOINTS.map(|_| Uuid::new_v4());
-                for (parameter, (name, kind, quantity, _, _)) in parameters.iter().zip(SETPOINTS) {
-                    conn.batch_execute(&format!(
-                        "INSERT INTO procedure_template_parameters
-                         (namespace_id, id, organization_namespace_id, organization_id,
-                          procedure_template_namespace_id, procedure_template_id, name,
-                          value_kind_id, quantity_kind_id)
-                         VALUES ({}, {}, {}, '{name}', '{kind}', {quantity});",
-                        pair(namespace, *parameter),
-                        pair(organization.namespace_id, organization.id),
-                        pair(label_key.namespace_id, label_key.id),
-                    ))?;
-                }
-                label.publish(conn)?;
-                let template = tenant.procedure_template("Label tubes", conn);
-                let tubes = template
-                    .slot(namespace, "tube", &tube, SlotRole::Input, 1, None, conn)
-                    .expect("tubes slot");
-                let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
-                step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
-                let (step, tubes) = (step.key(), tubes.key());
-                diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
-                    .set((
-                        procedure_template_steps::optional.eq(true),
-                        procedure_template_steps::repeat_slot_namespace_id
-                            .eq(Some(tubes.namespace_id)),
-                        procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
-                    ))
-                    .execute(conn)?;
-                let template_key =
-                    GetModel::<procedure_templates::table>::get_model_ref(&template).key();
-                for (parameter, (_, kind, _, column, value)) in parameters.iter().zip(SETPOINTS) {
-                    conn.batch_execute(&format!(
-                        "INSERT INTO procedure_template_step_parameters
-                         (step_namespace_id, step_id, parameter_namespace_id, parameter_id,
-                          parent_template_namespace_id, parent_template_id,
-                          child_template_namespace_id, child_template_id, value_kind_id,
-                          organization_namespace_id, organization_id, {column})
-                         VALUES ({}, {}, {}, {}, '{kind}', {}, {value});",
-                        pair(step.namespace_id, step.id),
-                        pair(namespace, *parameter),
-                        pair(template_key.namespace_id, template_key.id),
-                        pair(label_key.namespace_id, label_key.id),
-                        pair(organization.namespace_id, organization.id),
-                    ))?;
-                }
-                template.publish(conn)?;
-                diesel::update(
-                    procedure_templates::table.find((label_key.namespace_id, label_key.id)),
-                )
-                .set(procedure_templates::state_id.eq("deprecated"))
-                .execute(conn)?;
-                ProcedureTemplateGraph::new(&template, conn)
-            })
-            .unwrap(),
-    )
-}
-
-/// Encodes a namespaced key for replica fixture statements.
-fn pair(namespace: Uuid, identifier: Uuid) -> String {
-    format!("x'{}', x'{}'", namespace.simple(), identifier.simple())
+    Bench::with(|tenant, conn| {
+        let namespace = tenant.namespace();
+        let organization = tenant.organization();
+        let tube = tenant.asset_model("Tube", None, conn);
+        let parameters = SETPOINTS.map(|_| Uuid::new_v4());
+        let declare = |label: &_, conn: &mut StoreConnection| {
+            let label = GetModel::<procedure_templates::table>::get_model_ref(label).key();
+            for (parameter, (name, kind, quantity, _, _)) in parameters.iter().zip(SETPOINTS) {
+                conn.batch_execute(&format!(
+                    "INSERT INTO procedure_template_parameters
+                     (namespace_id, id, organization_namespace_id, organization_id,
+                      procedure_template_namespace_id, procedure_template_id, name,
+                      value_kind_id, quantity_kind_id)
+                     VALUES ({}, {}, {}, '{name}', '{kind}', {quantity});",
+                    pair(namespace, *parameter),
+                    pair(organization.namespace_id, organization.id),
+                    pair(label.namespace_id, label.id),
+                ))?;
+            }
+            Ok(())
+        };
+        let LabelTubes { label, template, step } = label_tubes(tenant, &tube, declare, conn)?;
+        let label = GetModel::<procedure_templates::table>::get_model_ref(&label).key();
+        diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
+            .set(procedure_template_steps::optional.eq(true))
+            .execute(conn)?;
+        let parent = GetModel::<procedure_templates::table>::get_model_ref(&template).key();
+        for (parameter, (_, kind, _, column, value)) in parameters.iter().zip(SETPOINTS) {
+            conn.batch_execute(&format!(
+                "INSERT INTO procedure_template_step_parameters
+                 (step_namespace_id, step_id, parameter_namespace_id, parameter_id,
+                  parent_template_namespace_id, parent_template_id,
+                  child_template_namespace_id, child_template_id, value_kind_id,
+                  organization_namespace_id, organization_id, {column})
+                 VALUES ({}, {}, {}, {}, '{kind}', {}, {value});",
+                pair(step.namespace_id, step.id),
+                pair(namespace, *parameter),
+                pair(parent.namespace_id, parent.id),
+                pair(label.namespace_id, label.id),
+                pair(organization.namespace_id, organization.id),
+            ))?;
+        }
+        template.publish(conn)?;
+        diesel::update(procedure_templates::table.find((label.namespace_id, label.id)))
+            .set(procedure_templates::state_id.eq("deprecated"))
+            .execute(conn)?;
+        ProcedureTemplateGraph::new(&template, conn)
+    })
+    .graph
 }
 
 /// The card of the step with id `step` in `html`.
