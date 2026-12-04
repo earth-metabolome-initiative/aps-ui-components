@@ -317,6 +317,23 @@ fn a_parameter_starts_from_the_steps_fixed_value() {
     assert!(!input.contains("value=\"480\""), "{html}");
 }
 
+#[test]
+/// The parameters heading stands only over parameters to show.
+fn the_parameters_heading_shows_only_over_parameters() {
+    let mut bench = Bench::new(&["Add basil"]);
+    let root = bench.start();
+    let basil = bench.procedure(root, "Add basil");
+    let run = bench.run(root);
+    let html = render(&bench, run, basil, Rows::default());
+    assert!(!html.contains(">Parameters<"), "{html}");
+    let mut bench = fixed_parameter_bench();
+    let root = bench.start();
+    let procedure = bench.procedure(root, "heat sample");
+    let run = bench.run(root);
+    let html = render(&bench, run, procedure, Rows::default());
+    assert!(html.contains(">Parameters<"), "{html}");
+}
+
 /// A replica holding a typed weighing template and both slot models.
 fn weighing_bench() -> Bench {
     Bench::with(|tenant, conn| {

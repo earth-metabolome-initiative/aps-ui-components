@@ -75,3 +75,27 @@
     }
   }
 }
+
+/* The controls of the components, which an application's own forms may
+   share. Each is at least 48px tall, Android's 48dp touch target and above
+   Apple's 44pt. */
+
+@utility button {
+  @apply inline-flex min-h-12 items-center justify-center rounded border border-border bg-surface px-4 text-text enabled:hover:border-accent disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility button-primary {
+  @apply inline-flex min-h-12 items-center justify-center rounded border border-accent bg-accent px-4 text-surface enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility field {
+  @apply min-h-12 w-full rounded border border-border bg-surface px-3 py-2 text-text focus:border-accent focus:outline-none read-only:text-muted disabled:text-muted;
+}
+
+@utility field-label {
+  @apply flex flex-col gap-1 text-sm text-muted;
+}
+
+@utility checkbox {
+  @apply size-6 accent-accent;
+}

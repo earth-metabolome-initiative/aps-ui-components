@@ -11,6 +11,7 @@ cargo_metadata = "0.23.1"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0"
+ureq = { version = "3.5.2", default-features = false, features = ["json"] }
 
 [lints]
 workspace = true

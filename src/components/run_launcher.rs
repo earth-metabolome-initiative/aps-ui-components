@@ -61,8 +61,8 @@ fn item(
                 {description.map(|description| view! { <p class="text-sm">{description}</p> })}
             </div>
             <div class="flex gap-2">
-                <button type="button" class="rounded border border-border px-2" data-launch="plan" on:click=move |_| on_launch.run((key, Launch::Plan))>"Plan"</button>
-                <button type="button" class="rounded bg-accent px-2 text-surface" data-launch="start" on:click=move |_| on_launch.run((key, Launch::Start))>"Start"</button>
+                <button type="button" class="button" data-launch="plan" on:click=move |_| on_launch.run((key, Launch::Plan))>"Plan"</button>
+                <button type="button" class="button-primary" data-launch="start" on:click=move |_| on_launch.run((key, Launch::Start))>"Start"</button>
             </div>
         </li>
     }

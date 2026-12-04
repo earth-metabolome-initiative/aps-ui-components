@@ -362,6 +362,32 @@ fn each_run_of_a_repeated_step_is_named_by_the_asset_it_repeats_over() {
 }
 
 #[test]
+fn the_runs_of_a_repeated_step_follow_their_asset_names_numbers_by_value_unnamed_last() {
+    let mut bench = Bench::labels();
+    let root = bench.start();
+    let author = bench.scope.author;
+    let (tubes, holding) = bench.slot(root, root, "tube");
+    let scope = bench.scope;
+    let names = ["tube 10", "tube B", "tube 2", "tube", "tube 02", "tube A", "tube 1"];
+    let labelled = names
+        .map(|name| bench.store.write(|conn| Ok(asset(scope, holding.model, name, conn))).unwrap());
+    let unlabelled = ["first unnamed", "second unnamed"]
+        .map(|name| bench.store.write(|conn| Ok(asset(scope, holding.model, name, conn))).unwrap());
+    for asset in labelled.into_iter().chain(unlabelled) {
+        let holding = Holding { asset: Some(asset), ..holding };
+        bench.act(root, |run, conn| run.bind(root, tubes, holding, author, conn)).unwrap();
+    }
+    let run = bench.run(root);
+    let asset_names = labelled.into_iter().zip(names.map(str::to_owned)).collect();
+    let html = render(&mut bench, run, root, Registry::default(), asset_names);
+    let order = ["tube", "tube 1", "tube 02", "tube 2", "tube 10", "tube A", "tube B"];
+    let offsets: Vec<usize> = order.iter().map(|name| at(&html, &format!(">{name}<"))).collect();
+    assert!(offsets.is_sorted(), "{html}");
+    let after_labelled = &html[at(&html, ">tube B<")..];
+    assert_eq!(after_labelled.matches("data-procedure=").count(), unlabelled.len(), "{html}");
+}
+
+#[test]
 fn a_retried_step_counts_the_attempts_aborted_before_it() {
     let mut bench = Bench::new(&["Add basil"]);
     let root = bench.start();

@@ -11,7 +11,12 @@
 //! `cargo xtask postgres` and `cargo xtask postgres stop` start and remove
 //! the PostgreSQL 17 server the server-judged tests run on, as [`postgres`]
 //! describes.
+//!
+//! `cargo xtask mobile <android|ios> <url>` judges a page as a phone of that
+//! platform shows it, its tap targets and its horizontal overflow, as
+//! [`mobile`] describes.
 
+mod mobile;
 mod postgres;
 
 use std::{fs, io, process::ExitCode, time::Duration};
@@ -35,7 +40,9 @@ struct Tailwind {
 #[derive(Debug, thiserror::Error)]
 enum TaskError {
     /// The command line names no task this binary runs.
-    #[error("usage: cargo xtask tailwind <output> | cargo xtask postgres [stop]")]
+    #[error(
+        "usage: cargo xtask tailwind <output> | cargo xtask postgres [stop] | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>]"
+    )]
     Usage,
     /// `cargo metadata` failed.
     #[error(transparent)]
@@ -108,6 +115,86 @@ enum TaskError {
     /// Docker published no port for the server.
     #[error("docker published no port for PostgreSQL")]
     NoPort,
+    /// No free port could be found for a WebDriver server.
+    #[error("finding a free port")]
+    Port(#[source] io::Error),
+    /// A WebDriver server exited before it was ready.
+    #[error("{program} exited before it was ready, see {log}")]
+    DriverExited {
+        /// The server's executable.
+        program: String,
+        /// The file holding its output.
+        log: Utf8PathBuf,
+    },
+    /// A WebDriver server did not report it was ready in time.
+    #[error("{program} was not ready within {within:?}, see {log}")]
+    DriverNotReady {
+        /// The server's executable.
+        program: String,
+        /// How long the task waited.
+        within: Duration,
+        /// The file holding its output.
+        log: Utf8PathBuf,
+    },
+    /// A request to a WebDriver server failed.
+    #[error("requesting {url}")]
+    Http {
+        /// The request's URL.
+        url: String,
+        /// The failure.
+        #[source]
+        source: ureq::Error,
+    },
+    /// A WebDriver server refused a command.
+    #[error("{command}: {error}: {message}")]
+    WebDriver {
+        /// The command.
+        command: String,
+        /// The WebDriver error code.
+        error: String,
+        /// The server's explanation.
+        message: String,
+    },
+    /// A WebDriver server answered in a shape the task does not read.
+    #[error("{command} answered {reply}")]
+    Reply {
+        /// What was asked.
+        command: String,
+        /// The answer.
+        reply: String,
+    },
+    /// No element matched the `--ready` selector in time.
+    #[error("no element matched {selector} within {within:?}")]
+    PageNotReady {
+        /// The selector.
+        selector: String,
+        /// How long the task waited.
+        within: Duration,
+    },
+    /// The page does not lay out at the viewport the checks run at.
+    #[error(
+        "the page lays out at {actual} rather than {expected}, as a page without `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` does"
+    )]
+    Viewport {
+        /// The viewport the checks run at.
+        expected: mobile::Viewport,
+        /// The viewport the page reports.
+        actual: mobile::Viewport,
+    },
+    /// A check script failed to run.
+    #[error("a check failed to run: {message}")]
+    Script {
+        /// The script's error.
+        message: String,
+    },
+    /// The page failed checks.
+    #[error("{failures} mobile check failures on {platform}")]
+    Judged {
+        /// The platform judged.
+        platform: &'static str,
+        /// How many places failed.
+        failures: usize,
+    },
 }
 
 fn main() -> ExitCode {
@@ -128,11 +215,18 @@ fn main() -> ExitCode {
 
 /// Runs the task the command line names.
 fn run() -> Result<(), TaskError> {
-    let mut arguments = std::env::args().skip(1);
-    match (arguments.next().as_deref(), arguments.next(), arguments.next()) {
-        (Some("tailwind"), Some(output), None) => tailwind(Utf8Path::new(&output)),
-        (Some("postgres"), None, None) => postgres::start(),
-        (Some("postgres"), Some(stop), None) if stop == "stop" => postgres::remove(),
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    match arguments.as_slice() {
+        ["tailwind", output] => tailwind(Utf8Path::new(output)),
+        ["postgres"] => postgres::start(),
+        ["postgres", "stop"] => postgres::remove(),
+        ["mobile", "android", url, options @ ..] => {
+            mobile::judge::<mobile::Android>(url, &mobile::Options::parse(options)?)
+        }
+        ["mobile", "ios", url, options @ ..] => {
+            mobile::judge::<mobile::Ios>(url, &mobile::Options::parse(options)?)
+        }
         _ => Err(TaskError::Usage),
     }
 }
