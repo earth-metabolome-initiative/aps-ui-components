@@ -19,8 +19,8 @@ use aps::{
 };
 use diesel_builders::GetColumnExt;
 pub use elk::{
-    CARD_HEADER, CARD_ROW, CARD_WIDTH, Direction, GraphLayout, GraphRequest, LayoutError, Point,
-    Rect, card_height,
+    CARD_ROW, CARD_WIDTH, Direction, GraphLayout, GraphRequest, LayoutError, Point, Rect,
+    card_height, header_height,
 };
 use leptos::prelude::*;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, TemplateNode};
@@ -218,7 +218,8 @@ fn step_card(
         let _ =
             write!(runs, ", once per {}", slot.get_column_ref::<procedure_template_slots::name>());
     }
-    let setpoints = setpoints(child, step);
+    let setpoints = setpoints(child, step).collect::<Vec<_>>().join(", ");
+    let header = header_height(!setpoints.is_empty());
     let rows = child
         .slots()
         .iter()
@@ -246,7 +247,7 @@ fn step_card(
     };
     view! {
         <article class=class style=placed(card) data-step=step.step().key().id.to_string()>
-            <header class="flex flex-col px-3 py-2" style=format!("height:{CARD_HEADER}px")>
+            <header class="flex flex-col px-3 py-2" style=format!("height:{header}px")>
                 <div class="flex items-center gap-2">
                     <p class="grow truncate text-xs text-muted">{kind}</p>
                     {deprecated.then(|| view! { <span class="rounded-full border border-situation-aborted px-2 text-xs font-semibold text-situation-aborted">"deprecated"</span> })}
@@ -260,30 +261,29 @@ fn step_card(
     }
 }
 
-/// The parameters `step` fixes on its child template `child`, as "name value"
-/// pairs.
-fn setpoints(child: &TemplateNode, step: &StepNode) -> String {
-    step.parameters()
-        .iter()
-        .filter_map(|fixed| {
-            let key = keys::fixed_parameter(fixed);
-            let parameter = child.parameters().iter().find(|parameter| parameter.key() == key)?;
-            let value = fixed
-                .get_column::<procedure_template_step_parameters::number_value>()
-                .map(|number| number.to_string())
-                .or_else(|| fixed.get_column::<procedure_template_step_parameters::text_value>())
-                .or_else(|| {
-                    fixed
-                        .get_column::<procedure_template_step_parameters::boolean_value>()
-                        .map(|boolean| if boolean { "yes" } else { "no" }.to_owned())
-                })?;
-            Some(format!(
-                "{} {value}",
-                parameter.get_column_ref::<procedure_template_parameters::name>()
-            ))
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
+/// The parameters `step` fixes on its child template `child`, each as "name
+/// value".
+fn setpoints<'graph>(
+    child: &'graph TemplateNode,
+    step: &'graph StepNode,
+) -> impl Iterator<Item = String> + 'graph {
+    step.parameters().iter().filter_map(|fixed| {
+        let key = keys::fixed_parameter(fixed);
+        let parameter = child.parameters().iter().find(|parameter| parameter.key() == key)?;
+        let value = fixed
+            .get_column::<procedure_template_step_parameters::number_value>()
+            .map(|number| number.to_string())
+            .or_else(|| fixed.get_column::<procedure_template_step_parameters::text_value>())
+            .or_else(|| {
+                fixed
+                    .get_column::<procedure_template_step_parameters::boolean_value>()
+                    .map(|boolean| if boolean { "yes" } else { "no" }.to_owned())
+            })?;
+        Some(format!(
+            "{} {value}",
+            parameter.get_column_ref::<procedure_template_parameters::name>()
+        ))
+    })
 }
 
 /// The kinds of step, each its typed template table and the name a card
