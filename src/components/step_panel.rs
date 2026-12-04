@@ -715,8 +715,8 @@ fn actions(panel: Panel, optional: bool) -> impl IntoView {
                         {panel.presence("planned_for".to_owned())}
                     </label>
                     {user.map(|_| view! {
-                        <label data-field="performed_by_id" class="flex items-center gap-2 py-1 text-sm">
-                            <input name="performer" type="checkbox" class="accent-accent" checked=checked prop:checked=checked disabled=move || panel.locked(Action::Schedule) on:change=move |event| performing.set(Some(event_target_checked(&event)))/>
+                        <label data-field="performed_by_id" class="flex min-h-12 items-center gap-2 text-sm">
+                            <input name="performer" type="checkbox" class="checkbox" checked=checked prop:checked=checked disabled=move || panel.locked(Action::Schedule) on:change=move |event| performing.set(Some(event_target_checked(&event)))/>
                             "I perform it"
                             {panel.presence("performed_by_id".to_owned())}
                         </label>

@@ -161,7 +161,7 @@ fn breadcrumb(
             let name = template.template().get_column::<procedure_templates::name>();
             view! {
                 <li>
-                    <button type="button" class="hover:text-text" on:click=move |_| level.set(id)>
+                    <button type="button" class="inline-flex min-h-12 items-center px-2 hover:text-text" on:click=move |_| level.set(id)>
                         {name}
                     </button>
                 </li>
