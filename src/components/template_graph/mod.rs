@@ -364,15 +364,11 @@ fn path(points: &[Point]) -> String {
 }
 
 /// The SVG path of an arrowhead at the end of the edge through `points`,
-/// pointing along its last segment.
+/// pointing along its last segment. A route of [`GraphLayout`] holds at least
+/// its start and end point.
 fn arrowhead(points: &[Point]) -> String {
-    let [.., from, to] = points else {
-        return String::new();
-    };
+    let (from, to) = (points[points.len() - 2], points[points.len() - 1]);
     let length = (to.x - from.x).hypot(to.y - from.y);
-    if length == 0.0 {
-        return String::new();
-    }
     let (along_x, along_y) = ((to.x - from.x) / length, (to.y - from.y) / length);
     let base = Point { x: to.x - along_x * 8.0, y: to.y - along_y * 8.0 };
     let (side_x, side_y) = (-along_y * 4.0, along_x * 4.0);

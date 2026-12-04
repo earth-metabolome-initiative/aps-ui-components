@@ -209,12 +209,6 @@ impl GraphRequest {
         Self { id, graph }
     }
 
-    /// The request id, which the root of ELK's answer carries.
-    #[must_use]
-    pub fn id(&self) -> &str {
-        &self.id
-    }
-
     /// The graph as the JSON text ELK's `layout` reads.
     #[must_use]
     pub fn json(&self) -> String {
@@ -227,7 +221,8 @@ impl GraphRequest {
     /// # Errors
     ///
     /// [`LayoutError::Answer`] when `answer` is not JSON, quotes another
-    /// request id, or lacks a node, port or edge of the request.
+    /// request id, lacks a node, port or edge of the request, or routes an
+    /// edge through no section.
     pub fn layout(&self, answer: &str) -> Result<GraphLayout, LayoutError> {
         let answer: Value =
             serde_json::from_str(answer).map_err(|error| LayoutError::Answer(error.to_string()))?;
@@ -384,7 +379,11 @@ impl GraphLayout {
                 }
                 points.push(point(&section["endPoint"])?);
             }
-            self.edges.insert(text(edge, "id")?.to_owned(), points);
+            let id = text(edge, "id")?;
+            if points.is_empty() {
+                return Err(LayoutError::Answer(format!("{id} lacks its route")));
+            }
+            self.edges.insert(id.to_owned(), points);
         }
         for child in array(node, "children") {
             self.nodes.insert(text(child, "id")?.to_owned(), rect(child)?);

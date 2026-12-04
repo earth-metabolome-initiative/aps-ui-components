@@ -11,9 +11,10 @@ use std::{
 
 use aps::{
     aps_resources::{ProcedureTemplateKey, ProcedureTemplateStepKey},
-    procedure_template_slots, procedure_template_steps,
+    procedure_template_slots, procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::{Replica, Tenant};
+use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
 use aps_ui_components::{
     components::{
         BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList,
@@ -21,9 +22,12 @@ use aps_ui_components::{
     },
     run::keys,
 };
-use diesel_builders::GetColumnExt;
-use leptos::prelude::*;
+use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, connection::SimpleConnection};
+use diesel_builders::{GetColumnExt, GetModel};
+use leptos::{prelude::*, view};
 use procedure_template_visitor::ProcedureTemplateGraph;
+use rosetta_uuid::Uuid;
+use serde_json::{Value, json};
 
 /// How long node may take to run ELK over one graph.
 const ELK_WITHIN: Duration = Duration::from_secs(60);
@@ -126,11 +130,11 @@ fn elk(request: &GraphRequest) -> String {
         }
         if Instant::now() >= deadline {
             node.kill().unwrap();
-            panic!("node did not lay out request {} within {ELK_WITHIN:?}", request.id());
+            panic!("node did not lay out the request within {ELK_WITHIN:?}");
         }
         thread::sleep(Duration::from_millis(20));
     };
-    assert!(status.success(), "ELK refused request {}", request.id());
+    assert!(status.success(), "ELK refused the request");
     reader.join().unwrap().unwrap()
 }
 
@@ -231,6 +235,145 @@ fn an_answer_to_another_request_is_refused() {
 }
 
 #[test]
+fn an_answer_lacking_a_step_a_coordinate_or_a_route_is_refused() {
+    let graph = pizza(&[]);
+    let request = GraphRequest::new(&graph, root(&graph), Direction::Right, "asked".to_owned());
+    let answer: Value = serde_json::from_str(&elk(&request)).unwrap();
+    assert!(request.layout(&answer.to_string()).is_ok());
+    let breakages: [fn(&mut Value); 3] = [
+        |frame| drop(frame["children"].as_array_mut().unwrap().pop()),
+        |frame| drop(frame["children"][0].as_object_mut().unwrap().remove("x")),
+        |frame| frame["edges"][0]["sections"] = json!([]),
+    ];
+    for (index, break_frame) in breakages.into_iter().enumerate() {
+        let mut broken = answer.clone();
+        break_frame(&mut broken["children"][0]);
+        assert!(
+            matches!(request.layout(&broken.to_string()), Err(LayoutError::Answer(_))),
+            "breakage {index} passed"
+        );
+    }
+}
+
+/// The parameters "Label a tube" declares, each as its name, value kind,
+/// quantity kind, the column a step fixes it in and the value `label` fixes.
+const SETPOINTS: [(&str, &str, &str, &str, &str); 3] = [
+    ("temperature", "number", "'temperature'", "number_value", "500.0"),
+    ("ink", "text", "NULL", "text_value", "'black'"),
+    ("glossy", "boolean", "NULL", "boolean_value", "TRUE"),
+];
+
+/// "Label tubes", whose optional step `label` runs "Label a tube" once per
+/// tube of its slot `tube` and fixes each of [`SETPOINTS`]. "Label a tube" is
+/// deprecated once the parent is published.
+fn labels() -> Arc<ProcedureTemplateGraph> {
+    let mut replica = Replica::new();
+    let tenant = replica.deliver(|conn| Ok(Tenant::insert(conn))).unwrap();
+    replica.act_as(Some(tenant.user()));
+    Arc::new(
+        replica
+            .write(|conn| {
+                let namespace = tenant.namespace();
+                let organization = tenant.organization();
+                let tube = tenant.asset_model("Tube", None, conn);
+                let label = tenant.procedure_template("Label a tube", conn);
+                let labelled = label
+                    .slot(namespace, "tube", &tube, SlotRole::Input, 1, Some(1), conn)
+                    .expect("label slot");
+                let label_key = GetModel::<procedure_templates::table>::get_model_ref(&label).key();
+                let parameters = SETPOINTS.map(|_| Uuid::new_v4());
+                for (parameter, (name, kind, quantity, _, _)) in parameters.iter().zip(SETPOINTS) {
+                    conn.batch_execute(&format!(
+                        "INSERT INTO procedure_template_parameters
+                         (namespace_id, id, organization_namespace_id, organization_id,
+                          procedure_template_namespace_id, procedure_template_id, name,
+                          value_kind_id, quantity_kind_id)
+                         VALUES ({}, {}, {}, '{name}', '{kind}', {quantity});",
+                        pair(namespace, *parameter),
+                        pair(organization.namespace_id, organization.id),
+                        pair(label_key.namespace_id, label_key.id),
+                    ))?;
+                }
+                label.publish(conn)?;
+                let template = tenant.procedure_template("Label tubes", conn);
+                let tubes = template
+                    .slot(namespace, "tube", &tube, SlotRole::Input, 1, None, conn)
+                    .expect("tubes slot");
+                let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
+                step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
+                let (step, tubes) = (step.key(), tubes.key());
+                diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
+                    .set((
+                        procedure_template_steps::optional.eq(true),
+                        procedure_template_steps::repeat_slot_namespace_id
+                            .eq(Some(tubes.namespace_id)),
+                        procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
+                    ))
+                    .execute(conn)?;
+                let template_key =
+                    GetModel::<procedure_templates::table>::get_model_ref(&template).key();
+                for (parameter, (_, kind, _, column, value)) in parameters.iter().zip(SETPOINTS) {
+                    conn.batch_execute(&format!(
+                        "INSERT INTO procedure_template_step_parameters
+                         (step_namespace_id, step_id, parameter_namespace_id, parameter_id,
+                          parent_template_namespace_id, parent_template_id,
+                          child_template_namespace_id, child_template_id, value_kind_id,
+                          organization_namespace_id, organization_id, {column})
+                         VALUES ({}, {}, {}, {}, '{kind}', {}, {value});",
+                        pair(step.namespace_id, step.id),
+                        pair(namespace, *parameter),
+                        pair(template_key.namespace_id, template_key.id),
+                        pair(label_key.namespace_id, label_key.id),
+                        pair(organization.namespace_id, organization.id),
+                    ))?;
+                }
+                template.publish(conn)?;
+                diesel::update(
+                    procedure_templates::table.find((label_key.namespace_id, label_key.id)),
+                )
+                .set(procedure_templates::state_id.eq("deprecated"))
+                .execute(conn)?;
+                ProcedureTemplateGraph::new(&template, conn)
+            })
+            .unwrap(),
+    )
+}
+
+/// Encodes a namespaced key for replica fixture statements.
+fn pair(namespace: Uuid, identifier: Uuid) -> String {
+    format!("x'{}', x'{}'", namespace.simple(), identifier.simple())
+}
+
+/// The card of the step with id `step` in `html`.
+fn card<'html>(html: &'html str, step: &str) -> &'html str {
+    let start = at(html, &format!(r#"data-step="{step}""#));
+    &html[start..start + html[start..].find("</article>").unwrap()]
+}
+
+#[test]
+fn a_card_says_its_step_is_optional_repeated_fixed_and_deprecated() {
+    let graph = labels();
+    let template = root(&graph);
+    let layout = Arc::new(laid_out(&graph, Direction::Right));
+    let label = step(&graph, "label").id.to_string();
+    let view_graph = Arc::clone(&graph);
+    let model_names = Arc::new(BTreeMap::new());
+    let html = render(move || {
+        view! { <TemplateGraphView graph=view_graph template model_names layout /> }.into_any()
+    });
+    let card = card(&html, &label);
+    for text in [
+        ">Label a tube v1, optional, once per tube<",
+        "temperature 500",
+        "ink black",
+        "glossy yes",
+        ">deprecated<",
+    ] {
+        assert!(card.contains(text), "{text} is not on the card {card}");
+    }
+}
+
+#[test]
 fn a_card_names_its_step_its_slots_and_their_models() {
     let graph = pizza(&["Add olives"]);
     let template = root(&graph);
@@ -254,9 +397,7 @@ fn a_card_names_its_step_its_slots_and_their_models() {
     let html = render(move || {
         view! { <TemplateGraphView graph=view_graph template model_names layout /> }.into_any()
     });
-    let card = at(&html, &format!(r#"data-step="{bake_id}""#));
-    let end = card + html[card..].find("</article>").unwrap();
-    let card = &html[card..end];
+    let card = card(&html, &bake_id);
     for text in [">bake<", ">oven<", ">Wood oven, 1 or more<", ">dough<", ">pizza<"] {
         assert!(card.contains(text), "{text} is not on the card {card}");
     }
