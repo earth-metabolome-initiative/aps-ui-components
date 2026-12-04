@@ -99,3 +99,38 @@
 @utility checkbox {
   @apply size-6 accent-accent;
 }
+
+/* The kind icons of `icons/kinds`, drawn on a 24 unit grid. */
+@layer components {
+  .icon .ink {
+    fill: var(--color-text);
+  }
+  .icon .hole {
+    fill: var(--color-surface);
+  }
+  .icon .mass {
+    fill: var(--color-text);
+    stroke: var(--color-surface);
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    stroke-width: 1.5;
+  }
+  .icon .shell,
+  .icon .light,
+  .icon .cut {
+    fill: none;
+    stroke: var(--color-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .icon .shell {
+    stroke-width: 2;
+  }
+  .icon .light {
+    stroke-width: 1.25;
+  }
+  .icon .cut {
+    stroke: var(--color-surface);
+    stroke-width: 0.75;
+  }
+}

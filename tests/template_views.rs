@@ -398,7 +398,15 @@ fn a_card_names_its_step_its_slots_and_their_models() {
         view! { <TemplateGraphView graph=view_graph template model_names layout /> }.into_any()
     });
     let card = card(&html, &bake_id);
-    for text in [">bake<", ">oven<", ">Wood oven, 1 or more<", ">dough<", ">pizza<"] {
+    for text in [
+        ">Procedure<",
+        include_str!("../icons/kinds/procedure_templates.svg"),
+        ">bake<",
+        ">oven<",
+        ">Wood oven, 1 or more<",
+        ">dough<",
+        ">pizza<",
+    ] {
         assert!(card.contains(text), "{text} is not on the card {card}");
     }
     for slot in graph.root().slots() {
