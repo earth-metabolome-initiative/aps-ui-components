@@ -17,4 +17,7 @@ pub use run_launcher::{Launch, RunLauncher};
 pub use run_view::{Layout, Matched, MatchedUi, Placed, RunView, layer_rows};
 pub use slot_list::{SlotList, count_label};
 pub use step_panel::{AssetChoice, EditClaim, StepIntent, StepPanel};
-pub use template_graph::{TemplateGraph, layers};
+pub use template_graph::{
+    CARD_HEADER, CARD_ROW, CARD_WIDTH, Direction, ELK_SCRIPT, GraphLayout, GraphRequest,
+    LayoutError, Point, Rect, TemplateGraph, TemplateGraphView, card_height, layers,
+};

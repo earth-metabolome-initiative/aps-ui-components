@@ -424,14 +424,19 @@ dependencies = [
  "diesel",
  "diesel-builders",
  "geometric-traits",
+ "js-sys",
  "leptos",
  "procedure-like",
  "procedure-template-visitor",
  "rosetta-utc",
  "rosetta-uuid",
+ "serde_json",
  "sqlitegis 0.4.0",
  "thiserror 2.0.21",
  "validation-errors",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
