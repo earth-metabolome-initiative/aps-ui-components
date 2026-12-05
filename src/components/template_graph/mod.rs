@@ -6,6 +6,7 @@
 mod elk;
 mod engine;
 mod path;
+mod unfolding;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -30,6 +31,7 @@ use elk::{expands, header_offset};
 use leptos::prelude::*;
 pub use path::StepPath;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, TemplateNode};
+pub use unfolding::{Tap, Unfolding};
 
 use super::slot_list::count_label;
 use crate::run::keys;
@@ -54,30 +56,29 @@ fn position(step: &StepNode) -> i32 {
 /// Counts the layout requests of this page, so each answer quotes its own.
 static REQUESTS: AtomicU64 = AtomicU64::new(0);
 
-/// What a tap on a [`TemplateGraphView`] asks for, naming its step by the
-/// path from the drawn template.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Tap {
-    /// Draw the step's child template in a frame in place of its card.
-    Expand(StepPath),
-    /// Draw the expanded step as its card again, folding every step expanded
-    /// inside it too.
-    Fold(StepPath),
-    /// Show the expanded step's child template full screen.
-    Open(StepPath),
-}
-
-/// A layout ELK answered, with what it was asked for.
+/// A layout ELK answered, with the unfolding it was asked for.
 #[derive(Clone)]
 struct Drawing {
-    /// The path from the root template to the drawn template.
-    shown: StepPath,
-    /// The drawn template.
-    template: ProcedureTemplateKey,
-    /// The expanded steps, by their paths from the drawn template.
-    expanded: Arc<BTreeSet<StepPath>>,
+    /// The unfolding the layout draws.
+    unfolding: Arc<Unfolding>,
     /// Where ELK placed everything.
     layout: Arc<GraphLayout>,
+}
+
+/// Where a tap on a part of a drawing goes.
+#[derive(Clone)]
+struct Target {
+    /// Receives the tap.
+    tap: Callback<Tap>,
+    /// The path of the tapped step from the template the view was given.
+    path: StepPath,
+}
+
+impl Target {
+    /// Sends `tap` of the target's path.
+    fn send(&self, tap: fn(StepPath) -> Tap) {
+        self.tap.run(tap(self.path.clone()));
+    }
 }
 
 /// The template `template` of `graph` as its frame of slots holding its steps,
@@ -98,25 +99,18 @@ pub fn TemplateGraph(
     let width = RwSignal::new(engine::viewport_width());
     engine::watch_viewport(width);
     let direction = Memo::new(move |_| width.get().map(Direction::for_width));
-    let expanded = RwSignal::new(BTreeSet::<StepPath>::new());
-    let shown = RwSignal::new(StepPath::default());
+    let unfolding = RwSignal::new(Unfolding::default());
     let drawing = RwSignal::new(None::<Drawing>);
     let failure = RwSignal::new(None::<LayoutError>);
     let latest = StoredValue::new(String::new());
     let requested = Arc::clone(&graph);
     Effect::new(move |_| {
         let Some(direction) = direction.get() else { return };
-        let at = shown.get();
-        let Some(drawn) = drawn_template(&requested, template, &at) else { return };
-        let below = expanded.with(|paths| {
-            paths
-                .iter()
-                .filter_map(|path| path.below(&at))
-                .filter(|path| !path.is_empty())
-                .collect::<BTreeSet<_>>()
-        });
+        let wanted = unfolding.get();
         let id = format!("template-graph-{}", REQUESTS.fetch_add(1, Ordering::Relaxed));
-        let request = GraphRequest::new(&requested, drawn, direction, id.clone(), &below);
+        let Some(request) = wanted.request(&requested, template, direction, id.clone()) else {
+            return;
+        };
         latest.set_value(id.clone());
         leptos::task::spawn_local(async move {
             let answer = engine::layout(request).await;
@@ -126,12 +120,8 @@ pub fn TemplateGraph(
             match answer {
                 Ok(layout) => {
                     failure.try_set(None);
-                    drawing.try_set(Some(Drawing {
-                        shown: at,
-                        template: drawn,
-                        expanded: Arc::new(below),
-                        layout: Arc::new(layout),
-                    }));
+                    let unfolding = Arc::new(wanted);
+                    drawing.try_set(Some(Drawing { unfolding, layout: Arc::new(layout) }));
                 }
                 Err(error) => {
                     failure.try_set(Some(error));
@@ -139,30 +129,12 @@ pub fn TemplateGraph(
             }
         });
     });
-    let on_tap = Callback::new(move |tap: Tap| {
-        let Some(base) =
-            drawing.with_untracked(|drawn| drawn.as_ref().map(|drawn| drawn.shown.clone()))
-        else {
-            return;
-        };
-        match tap {
-            Tap::Expand(path) => {
-                expanded.update(|paths| {
-                    paths.insert(base.join(&path));
-                });
-            }
-            Tap::Fold(path) => {
-                let folded = base.join(&path);
-                expanded.update(|paths| paths.retain(|path| !path.starts_with(&folded)));
-            }
-            Tap::Open(path) => shown.set(base.join(&path)),
-        }
-    });
+    let on_tap = Callback::new(move |tap| unfolding.update(|unfolding| unfolding.apply(tap)));
     move || {
         let alert = failure.get().map(|error| {
             view! { <p role="alert" class="text-sm text-situation-aborted">{error.to_string()}</p> }
         });
-        let Some(Drawing { shown: at, template: drawn, expanded, layout }) = drawing.get() else {
+        let Some(Drawing { unfolding, layout }) = drawing.get() else {
             return match alert {
                 Some(alert) => alert.into_any(),
                 None => {
@@ -171,91 +143,77 @@ pub fn TemplateGraph(
                 }
             };
         };
-        let canvas_graph = Arc::clone(&graph);
-        let model_names = Arc::clone(&model_names);
-        let canvas = view! {
-            <TemplateGraphView graph=canvas_graph template=drawn model_names layout expanded on_tap />
-        };
-        if at.is_empty() {
-            view! { <div class="flex flex-col gap-2">{alert}{canvas}</div> }.into_any()
+        let class = if unfolding.shown().is_empty() {
+            "flex flex-col gap-2"
         } else {
-            let trail = trail(&graph, template, &at, shown);
-            view! {
-                <div class="fixed inset-0 z-50 flex flex-col gap-2 overflow-auto bg-surface p-4">
-                    {trail}
-                    {alert}
-                    {canvas}
-                </div>
-            }
-            .into_any()
+            "fixed inset-0 z-50 flex flex-col gap-2 overflow-auto bg-surface p-4"
+        };
+        let graph = Arc::clone(&graph);
+        let model_names = Arc::clone(&model_names);
+        view! {
+            <div class=class>
+                {alert}
+                <TemplateGraphView graph template model_names layout unfolding on_tap />
+            </div>
         }
+        .into_any()
     }
 }
 
-/// The key of the template the step at `path` from the template `root` of
-/// `graph` runs, `root` itself at the empty path, none when `path` does not
-/// lead through `graph`.
-fn drawn_template(
-    graph: &ProcedureTemplateGraph,
-    root: ProcedureTemplateKey,
-    path: &StepPath,
-) -> Option<ProcedureTemplateKey> {
-    let steps = path.resolve(graph, graph.template(root))?;
-    Some(steps.last().map_or(root, |step| graph.child_of(step).template().key()))
-}
-
-/// The path at the top left of a template opened full screen, from the root
-/// template `root` of `graph` through each step of `at`, each entry but the
-/// last setting `shown` back to its level when tapped.
+/// The path at the top left of a template open full screen, from the template
+/// `root` through each of `steps`, each entry but the last opening its
+/// template through `tap`.
 fn trail(
-    graph: &ProcedureTemplateGraph,
-    root: ProcedureTemplateKey,
-    at: &StepPath,
-    shown: RwSignal<StepPath>,
+    root: &TemplateNode,
+    steps: &[&StepNode],
+    tap: Option<Callback<Tap>>,
 ) -> impl IntoView + use<> {
-    let root_node = graph.template(root);
-    let steps = at.resolve(graph, root_node).unwrap_or_default();
-    let mut entries = Vec::with_capacity(steps.len() + 1);
-    entries.push((
-        StepPath::default(),
-        root_node.template().get_column::<procedure_templates::name>(),
-    ));
+    let mut entries = Vec::with_capacity(steps.len());
     let mut level = StepPath::default();
+    let mut name = root.template().get_column::<procedure_templates::name>();
     for step in steps {
+        let target = tap.map(|tap| Target { tap, path: level.clone() });
+        entries.push(ancestor(name, target));
         level = level.child(step.step().key());
-        entries.push((level.clone(), step.step().get_column::<procedure_template_steps::name>()));
+        name = step.step().get_column::<procedure_template_steps::name>();
     }
-    let last = entries.len() - 1;
-    let items = entries
-        .into_iter()
-        .enumerate()
-        .map(|(index, (level, name))| {
-            if index == last {
-                view! { <span aria-current="page" class="flex min-h-12 items-center px-2 font-semibold">{name}</span> }.into_any()
-            } else {
-                view! {
-                    <button type="button" class="min-h-12 rounded-md px-2 text-accent hover:bg-border/40" on:click=move |_| shown.set(level.clone())>{name}</button>
-                    <span aria-hidden="true" class="text-muted">"/"</span>
-                }
-                .into_any()
-            }
-        })
-        .collect_view();
-    view! { <nav aria-label="Template path" class="flex flex-wrap items-center gap-1 text-sm text-text">{items}</nav> }
+    view! {
+        <nav aria-label="Template path" class="flex flex-wrap items-center gap-1 text-sm text-text">
+            {entries}
+            <span aria-current="page" class="flex min-h-12 items-center px-2 font-semibold">{name}</span>
+        </nav>
+    }
 }
 
-/// The template `template` of `graph` drawn at `layout`, the answer to a
-/// [`GraphRequest`] of the same template and the same `expanded` steps, as a
-/// frame whose ports are the template's slots, a card per step and an edge
-/// per binding and per order, and in place of the card of each expanded step
-/// its child template drawn the same way. Asset models are named through
-/// `model_names`, by identifier when missing there. Without `on_tap` nothing
-/// in the drawing answers a tap.
+/// The entry of a trail named `name` leading back to a template, a button
+/// opening it through `target` when there is one.
+fn ancestor(name: String, target: Option<Target>) -> AnyView {
+    let entry = match target {
+        Some(target) => view! {
+            <button type="button" class="min-h-12 rounded-md px-2 text-accent hover:bg-border/40" on:click=move |_| target.send(Tap::Open)>{name}</button>
+        }
+        .into_any(),
+        None => view! { <span class="flex min-h-12 items-center px-2">{name}</span> }.into_any(),
+    };
+    view! {
+        {entry}
+        <span aria-hidden="true" class="text-muted">"/"</span>
+    }
+    .into_any()
+}
+
+/// The template `template` of `graph` unfolded as `unfolding` asks, drawn at
+/// `layout`, the answer to the request of `unfolding`. The template open full
+/// screen shows under the path leading to it, as a frame whose ports are its
+/// slots, a card per step and an edge per binding and per order, and in place
+/// of the card of each expanded step its child template drawn the same way.
+/// Asset models are named through `model_names`, by identifier when missing
+/// there. Without `on_tap` nothing in the drawing answers a tap.
 ///
 /// # Panics
 ///
-/// When `layout` lacks an element of the template, so it answers a request
-/// of another template or of other expanded steps.
+/// When the template `unfolding` opens does not lead through `graph`, or when
+/// `layout` lacks an element of the template, so it answers another request.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Leptos builds its props struct from owned parameters"
@@ -266,20 +224,24 @@ pub fn TemplateGraphView(
     template: ProcedureTemplateKey,
     model_names: Arc<BTreeMap<AssetModelKey, String>>,
     layout: Arc<GraphLayout>,
-    /// The steps drawn expanded, by their paths from `template`.
+    /// The template open full screen and the steps drawn expanded.
     #[prop(optional)]
-    expanded: Arc<BTreeSet<StepPath>>,
-    /// Receives what a tap on a card, an expanded frame's header or its fold
-    /// button asks for.
+    unfolding: Arc<Unfolding>,
+    /// Receives what a tap on a card, an expanded frame's header, its fold
+    /// button or an entry of the path asks for.
     #[prop(optional, into)]
     on_tap: Option<Callback<Tap>>,
 ) -> impl IntoView {
-    let node = graph.template(template);
+    let level = unfolding.level(&graph, template).expect(MISMATCH);
+    let node = level.template;
+    let trail =
+        (!level.steps.is_empty()).then(|| trail(graph.template(template), &level.steps, on_tap));
     let mut canvas = Canvas {
         graph: &graph,
         layout: &layout,
         model_names: &model_names,
-        expanded: &expanded,
+        expanded: &level.expanded,
+        shown: unfolding.shown(),
         on_tap,
         frames: String::new(),
         edges: String::new(),
@@ -294,6 +256,7 @@ pub fn TemplateGraphView(
     let svg_size = (layout.width.to_string(), layout.height.to_string());
     view! {
         <section class="flex flex-col gap-2 text-text">
+            {trail}
             <h3 class="truncate font-semibold">{name}</h3>
             <div class="overflow-auto">
                 <div class="relative" style=size>
@@ -311,8 +274,8 @@ pub fn TemplateGraphView(
     }
 }
 
-/// The message of a layout lacking an element of the template it draws.
-const MISMATCH: &str = "the layout answers the request of the template it draws";
+/// The message of an unfolding or a layout that does not answer the drawing.
+const MISMATCH: &str = "the unfolding leads through the graph and the layout answers its request";
 
 /// The pieces of a drawing, gathered one template level at a time.
 struct Canvas<'draw> {
@@ -324,6 +287,8 @@ struct Canvas<'draw> {
     model_names: &'draw BTreeMap<AssetModelKey, String>,
     /// The expanded steps, by their paths from the drawn template.
     expanded: &'draw BTreeSet<StepPath>,
+    /// The path to the drawn template from the template the view was given.
+    shown: &'draw StepPath,
     /// Receives the taps.
     on_tap: Option<Callback<Tap>>,
     /// The SVG of the frames, under everything else.
@@ -391,6 +356,10 @@ impl Canvas<'_> {
                 );
             }
             let rect = self.layout.step(&path).expect(MISMATCH);
+            let target = self
+                .on_tap
+                .filter(|_| !child.task_graph().steps().is_empty())
+                .map(|tap| Target { tap, path: self.shown.join(&path) });
             if open {
                 self.frame(rect);
                 let header = expanded_header(
@@ -400,14 +369,13 @@ impl Canvas<'_> {
                     &path,
                     rect,
                     self.layout.direction,
-                    self.on_tap,
+                    target,
                 );
                 self.views.push(header.into_any());
                 self.draw(child, &path);
             } else {
-                let tap = self.on_tap.filter(|_| !child.task_graph().steps().is_empty());
                 let card =
-                    step_card(self.graph, template, step, &path, rect, self.model_names, tap);
+                    step_card(self.graph, template, step, &path, rect, self.model_names, target);
                 self.views.push(card.into_any());
             }
         }
@@ -496,7 +464,7 @@ impl Heading {
 /// `card`, showing its kind, name, child template and setpoints, then a row
 /// per child slot with its human readable name, its model and how many
 /// assets it takes.
-/// With `tap` the card is a button asking to expand the step.
+/// With `target` the card is a button asking to expand the step.
 fn step_card(
     graph: &ProcedureTemplateGraph,
     template: &TemplateNode,
@@ -504,7 +472,7 @@ fn step_card(
     path: &StepPath,
     card: Rect,
     model_names: &BTreeMap<AssetModelKey, String>,
-    tap: Option<Callback<Tap>>,
+    target: Option<Target>,
 ) -> impl IntoView + use<> {
     let child = graph.child_of(step);
     let heading = Heading::of(graph, template, step);
@@ -535,15 +503,13 @@ fn step_card(
     if heading.deprecated {
         class.push_str(" opacity-60");
     }
-    if tap.is_some() {
+    let tappable = target.is_some();
+    if tappable {
         class.push_str(" cursor-pointer hover:border-accent focus-visible:outline-2 focus-visible:outline-accent");
     }
-    let expand = {
-        let path = path.clone();
-        move || {
-            if let Some(tap) = tap {
-                tap.run(Tap::Expand(path.clone()));
-            }
+    let expand = move || {
+        if let Some(target) = &target {
+            target.send(Tap::Expand);
         }
     };
     let expand_by_key = expand.clone();
@@ -552,9 +518,9 @@ fn step_card(
             class=class
             style=placed(card)
             data-step=path.to_string()
-            role=tap.map(|_| "button")
-            tabindex=tap.map(|_| "0")
-            aria-expanded=tap.map(|_| "false")
+            role=tappable.then_some("button")
+            tabindex=tappable.then_some("0")
+            aria-expanded=tappable.then_some("false")
             on:click=move |_| expand()
             on:keydown=move |event| {
                 if matches!(event.key().as_str(), "Enter" | " ") {
@@ -571,8 +537,8 @@ fn step_card(
 
 /// The header of the expanded `step`, a step of `template` in `graph` at
 /// `path`, whose frame ELK placed at `frame` in `direction`. A tap on the
-/// header asks to open the child template full screen, and a tap on its fold
-/// button to draw the card again.
+/// header asks `target` to open the child template full screen, and a tap on
+/// its fold button to draw the card again.
 fn expanded_header(
     graph: &ProcedureTemplateGraph,
     template: &TemplateNode,
@@ -580,7 +546,7 @@ fn expanded_header(
     path: &StepPath,
     frame: Rect,
     direction: Direction,
-    tap: Option<Callback<Tap>>,
+    target: Option<Target>,
 ) -> impl IntoView + use<> {
     let heading = Heading::of(graph, template, step);
     let place = Rect {
@@ -590,7 +556,7 @@ fn expanded_header(
     };
     let open_label = format!("Open {} full screen", heading.name);
     let fold_label = format!("Fold {}", heading.name);
-    let (open, fold) = (path.clone(), path.clone());
+    let fold = target.clone();
     view! {
         <div class="absolute flex items-start text-text" style=placed(place) data-expanded=path.to_string()>
             <button
@@ -598,8 +564,8 @@ fn expanded_header(
                 class="flex min-w-0 grow flex-col px-3 py-2 text-left"
                 aria-label=open_label
                 on:click=move |_| {
-                    if let Some(tap) = tap {
-                        tap.run(Tap::Open(open.clone()));
+                    if let Some(target) = &target {
+                        target.send(Tap::Open);
                     }
                 }
             >
@@ -611,8 +577,8 @@ fn expanded_header(
                 aria-label=fold_label
                 aria-expanded="true"
                 on:click=move |_| {
-                    if let Some(tap) = tap {
-                        tap.run(Tap::Fold(fold.clone()));
+                    if let Some(target) = &fold {
+                        target.send(Tap::Fold);
                     }
                 }
             >

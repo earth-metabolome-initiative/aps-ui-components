@@ -19,5 +19,6 @@ pub use slot_list::{SlotList, count_label};
 pub use step_panel::{AssetChoice, EditClaim, StepIntent, StepPanel};
 pub use template_graph::{
     CARD_ROW, CARD_WIDTH, Direction, ELK_SCRIPT, GraphLayout, GraphRequest, LayoutError, Point,
-    Rect, StepPath, Tap, TemplateGraph, TemplateGraphView, card_height, header_height, layers,
+    Rect, StepPath, Tap, TemplateGraph, TemplateGraphView, Unfolding, card_height, header_height,
+    layers,
 };

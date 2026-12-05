@@ -209,14 +209,23 @@ pub(crate) fn label_tubes(
     Ok(LabelTubes { label, template, step })
 }
 
-/// Inserts and publishes "Pizza night" of `tenant`, whose steps "first pizza"
-/// and "second pizza" both run Make a pizza with olives, and whose step
-/// "clean the oven" runs "Clean the oven", which has no steps, after both
-/// with the night's brush.
+/// "Pizza night" of `tenant` as the graph [`night_template`] inserts.
 pub(crate) fn pizza_night(
     tenant: &Tenant,
     conn: &mut StoreConnection,
 ) -> QueryResult<ProcedureTemplateGraph> {
+    let night = night_template(tenant, conn)?;
+    ProcedureTemplateGraph::new(&night, conn)
+}
+
+/// Inserts and publishes "Pizza night" of `tenant`, whose steps "first pizza"
+/// and "second pizza" both run Make a pizza with olives, and whose step
+/// "clean the oven" runs "Clean the oven", which has no steps, after both
+/// with the night's brush.
+pub(crate) fn night_template(
+    tenant: &Tenant,
+    conn: &mut StoreConnection,
+) -> QueryResult<NestedModel<aps::procedure_templates::table>> {
     let namespace = tenant.namespace();
     let pizza = tenant.pizza(&["Add olives"], conn);
     let brush = tenant.asset_model("Cleaning brush", None, conn);
@@ -236,7 +245,7 @@ pub(crate) fn pizza_night(
     first.precedes(&cleaning, conn).expect("first before cleaning");
     second.precedes(&cleaning, conn).expect("second before cleaning");
     night.publish(conn)?;
-    ProcedureTemplateGraph::new(&night, conn)
+    Ok(night)
 }
 
 /// Encodes a namespaced key for replica fixture statements.

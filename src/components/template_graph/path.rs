@@ -22,12 +22,6 @@ impl StepPath {
         Self(steps)
     }
 
-    /// The steps of the path, outermost first.
-    #[must_use]
-    pub fn steps(&self) -> &[ProcedureTemplateStepKey] {
-        &self.0
-    }
-
     /// Whether the path leads nowhere, standing for the drawn template.
     #[must_use]
     pub fn is_empty(&self) -> bool {

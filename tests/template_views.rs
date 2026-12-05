@@ -13,16 +13,19 @@ use aps::{
     aps_resources::{ProcedureTemplateKey, ProcedureTemplateStepKey},
     procedure_template_slots, procedure_template_steps, procedure_templates,
 };
+use aps_test_utils::Tenant;
 use aps_traits::ProcedureTemplateNode;
 use aps_ui_components::{
     components::{
         BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList, StepPath,
-        Tap, TemplateGraph, TemplateGraphView, card_height, count_label, header_height, layers,
+        Tap, TemplateGraph, TemplateGraphView, Unfolding, card_height, count_label, header_height,
+        layers,
     },
     run::keys,
 };
 use diesel::{
-    ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection, connection::SimpleConnection,
+    ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
+    connection::SimpleConnection,
 };
 use diesel_builders::{GetColumnExt, GetModel};
 use leptos::{prelude::*, view};
@@ -36,7 +39,7 @@ mod bench;
 
 /// The replica every bench of this target loads.
 use aps_test_utils::Replica as Store;
-use bench::{Bench, LabelTubes, label_tubes, pair, pizza_night};
+use bench::{Bench, LabelTubes, label_tubes, night_template, pair, pizza_night};
 
 /// The connection of [`Store`].
 type StoreConnection = SqliteConnection;
@@ -141,15 +144,24 @@ fn elk(request: &GraphRequest) -> String {
 }
 
 /// The layout ELK answers for the root template of `graph` in `direction`,
-/// with the steps at `expanded` drawn as their child templates' frames.
+/// unfolded as `unfolding` asks.
 fn laid_out(
     graph: &ProcedureTemplateGraph,
     direction: Direction,
-    expanded: &BTreeSet<StepPath>,
+    unfolding: &Unfolding,
 ) -> GraphLayout {
     let request =
-        GraphRequest::new(graph, root(graph), direction, format!("{direction:?}"), expanded);
+        unfolding.request(graph, root(graph), direction, format!("{direction:?}")).unwrap();
     request.layout(&elk(&request)).unwrap()
+}
+
+/// The unfolding `taps` leave, applied in order.
+fn unfolded(taps: impl IntoIterator<Item = Tap>) -> Unfolding {
+    let mut unfolding = Unfolding::default();
+    for tap in taps {
+        unfolding.apply(tap);
+    }
+    unfolding
 }
 
 #[test]
@@ -157,7 +169,7 @@ fn each_step_lies_beyond_the_steps_it_waits_on() {
     let graph = pizza(&["Add olives", "Add basil"]);
     let task_graph = graph.root().task_graph();
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction, &BTreeSet::new());
+        let layout = laid_out(&graph, direction, &Unfolding::default());
         for step in task_graph.steps() {
             let after = layout.step(&step.into()).unwrap();
             for predecessor in task_graph.predecessors(step) {
@@ -179,7 +191,7 @@ fn every_card_sits_apart_inside_the_frame() {
     let graph = pizza(&["Add olives", "Add basil"]);
     let steps = graph.root().task_graph().steps();
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction, &BTreeSet::new());
+        let layout = laid_out(&graph, direction, &Unfolding::default());
         let frame = layout.frame().unwrap();
         for (index, step) in steps.iter().enumerate() {
             let card = layout.step(&step.into()).unwrap();
@@ -195,7 +207,7 @@ fn every_card_sits_apart_inside_the_frame() {
 fn every_binding_runs_between_the_template_slot_and_the_step_port() {
     let graph = pizza(&["Add olives"]);
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction, &BTreeSet::new());
+        let layout = laid_out(&graph, direction, &Unfolding::default());
         let mut bindings = 0;
         for step in graph.root().task_graph().steps() {
             let child = graph.child_of(step);
@@ -230,7 +242,7 @@ fn every_binding_runs_between_the_template_slot_and_the_step_port() {
 #[test]
 fn the_phone_layout_fits_a_414_px_column() {
     let graph = pizza(&["Add olives", "Add basil"]);
-    let width = laid_out(&graph, Direction::Down, &BTreeSet::new()).width;
+    let width = laid_out(&graph, Direction::Down, &Unfolding::default()).width;
     assert!(width <= 414.0, "the phone layout is {width} px wide");
     assert_eq!(Direction::for_width(414.0), Direction::Down);
     assert_eq!(Direction::for_width(1024.0), Direction::Right);
@@ -347,7 +359,7 @@ fn card<'html>(html: &'html str, step: &str) -> &'html str {
 fn a_card_says_its_step_is_optional_repeated_fixed_and_deprecated() {
     let graph = labels();
     let template = root(&graph);
-    let layout = Arc::new(laid_out(&graph, Direction::Right, &BTreeSet::new()));
+    let layout = Arc::new(laid_out(&graph, Direction::Right, &Unfolding::default()));
     let label = step(&graph, "label").id.to_string();
     let view_graph = Arc::clone(&graph);
     let model_names = Arc::new(BTreeMap::new());
@@ -370,7 +382,7 @@ fn a_card_says_its_step_is_optional_repeated_fixed_and_deprecated() {
 fn a_card_names_its_step_its_slots_and_their_models() {
     let graph = pizza(&["Add olives"]);
     let template = root(&graph);
-    let layout = Arc::new(laid_out(&graph, Direction::Right, &BTreeSet::new()));
+    let layout = Arc::new(laid_out(&graph, Direction::Right, &Unfolding::default()));
     let bake = graph
         .root()
         .task_graph()
@@ -427,15 +439,62 @@ fn path_of(graph: &ProcedureTemplateGraph, name: &str) -> StepPath {
     StepPath::default().child(step(graph, name))
 }
 
+/// "Pizza weekend", whose step `saturday` runs "Pizza night" of the bench.
+fn pizza_weekend(
+    tenant: &Tenant,
+    conn: &mut StoreConnection,
+) -> QueryResult<ProcedureTemplateGraph> {
+    let night = night_template(tenant, conn)?;
+    let weekend = tenant.procedure_template("Pizza weekend", conn);
+    weekend.step(tenant.namespace(), &night, "saturday", 0, conn).expect("saturday");
+    weekend.publish(conn)?;
+    ProcedureTemplateGraph::new(&weekend, conn)
+}
+
+/// The path from "Pizza weekend" to its night's "first pizza".
+fn saturday_first(graph: &ProcedureTemplateGraph) -> StepPath {
+    let saturday = path_of(graph, "saturday");
+    let night = graph.child_of(&graph.root().task_graph().steps()[0]);
+    let first = night
+        .task_graph()
+        .steps()
+        .iter()
+        .find(|step| {
+            step.step().get_column_ref::<procedure_template_steps::name>() == "first pizza"
+        })
+        .unwrap();
+    saturday.child(first.step().key())
+}
+
+/// The HTML of the root template of `graph` unfolded as `unfolding` asks,
+/// answering taps when `tappable`.
+fn drawn(graph: &Arc<ProcedureTemplateGraph>, unfolding: Unfolding, tappable: bool) -> String {
+    let layout = Arc::new(laid_out(graph, Direction::Right, &unfolding));
+    let template = root(graph);
+    let view_graph = Arc::clone(graph);
+    render(move || {
+        let model_names = Arc::new(BTreeMap::new());
+        let unfolding = Arc::new(unfolding);
+        if tappable {
+            let on_tap = Callback::new(|_: Tap| {});
+            view! { <TemplateGraphView graph=view_graph template model_names layout unfolding on_tap /> }
+                .into_any()
+        } else {
+            view! { <TemplateGraphView graph=view_graph template model_names layout unfolding /> }
+                .into_any()
+        }
+    })
+}
+
 #[test]
 fn two_steps_running_one_template_expand_into_frames_of_their_own() {
     let graph = night();
     let pizzas = [path_of(&graph, "first pizza"), path_of(&graph, "second pizza")];
-    let expanded = BTreeSet::from(pizzas.clone());
+    let unfolding = unfolded(pizzas.clone().map(Tap::Expand));
     let first = &graph.root().task_graph().steps()[0];
     let pizza = graph.child_of(first);
     for direction in [Direction::Right, Direction::Down] {
-        let layout = laid_out(&graph, direction, &expanded);
+        let layout = laid_out(&graph, direction, &unfolding);
         let frames = pizzas.clone().map(|path| layout.step(&path).unwrap());
         assert!(!frames[0].overlaps(&frames[1]), "{direction:?}");
         for (path, frame) in pizzas.iter().zip(frames) {
@@ -468,7 +527,7 @@ fn two_steps_running_one_template_expand_into_frames_of_their_own() {
 fn a_step_whose_template_has_no_steps_stays_a_card() {
     let graph = night();
     let clean = path_of(&graph, "clean the oven");
-    let layout = laid_out(&graph, Direction::Right, &BTreeSet::from([clean.clone()]));
+    let layout = laid_out(&graph, Direction::Right, &unfolded([Tap::Expand(clean.clone())]));
     let brush = graph.child_of(&graph.root().task_graph().steps()[2]).slots()[0].key();
     assert!(layout.slot_label(&clean, brush).is_none());
     assert_eq!(layout.step(&clean).unwrap().height, card_height(false, 1));
@@ -478,9 +537,6 @@ fn a_step_whose_template_has_no_steps_stays_a_card() {
 fn an_expanded_step_shows_its_header_and_child_cards_and_only_expandable_cards_take_a_tap() {
     let graph = night();
     let first = path_of(&graph, "first pizza");
-    let expanded = Arc::new(BTreeSet::from([first.clone()]));
-    let layout = Arc::new(laid_out(&graph, Direction::Right, &expanded));
-    let template = root(&graph);
     let prepare = graph
         .child_of(&graph.root().task_graph().steps()[0])
         .task_graph()
@@ -492,13 +548,7 @@ fn an_expanded_step_shows_its_header_and_child_cards_and_only_expandable_cards_t
         .unwrap()
         .step()
         .key();
-    let view_graph = Arc::clone(&graph);
-    let html = render(move || {
-        let on_tap = Callback::new(|_: Tap| {});
-        let model_names = Arc::new(BTreeMap::new());
-        view! { <TemplateGraphView graph=view_graph template model_names layout expanded on_tap /> }
-            .into_any()
-    });
+    let html = drawn(&graph, unfolded([Tap::Expand(first.clone())]), true);
     let header = &html[at(&html, &format!(r#"data-expanded="{first}""#))..];
     assert!(header.contains(r#"aria-label="Open first pizza full screen""#), "{header}");
     assert!(header.contains(r#"aria-label="Fold first pizza""#), "{header}");
@@ -512,6 +562,50 @@ fn an_expanded_step_shows_its_header_and_child_cards_and_only_expandable_cards_t
     assert!(second.contains(r#"role="button""#) && second.contains(r#"aria-expanded="false""#));
     let clean = card(&html, &path_of(&graph, "clean the oven").to_string());
     assert!(!clean.contains(r#"role="button""#), "{clean}");
+}
+
+#[test]
+fn folding_a_step_folds_the_steps_expanded_inside_it() {
+    let graph = Bench::with(pizza_weekend).graph;
+    let saturday = path_of(&graph, "saturday");
+    let first = saturday_first(&graph);
+    let nested = [Tap::Expand(saturday.clone()), Tap::Expand(first.clone())];
+    let html = drawn(&graph, unfolded(nested.clone()), true);
+    assert!(html.contains(&format!(r#"data-expanded="{first}""#)), "{html}");
+    let refolded = nested.into_iter().chain([Tap::Fold(saturday.clone()), Tap::Expand(saturday)]);
+    let html = drawn(&graph, unfolded(refolded), true);
+    assert!(!html.contains(&format!(r#"data-expanded="{first}""#)), "{html}");
+    let card = card(&html, &first.to_string());
+    assert!(card.contains(r#"role="button""#), "{card}");
+}
+
+#[test]
+fn an_opened_step_shows_its_template_with_its_expanded_steps_under_the_path_back() {
+    let graph = Bench::with(pizza_weekend).graph;
+    let saturday = path_of(&graph, "saturday");
+    let first = saturday_first(&graph);
+    let below = first.below(&saturday).unwrap();
+    let taps = [Tap::Expand(saturday.clone()), Tap::Expand(first), Tap::Open(saturday)];
+    let html = drawn(&graph, unfolded(taps.clone()), true);
+    let trail = &html[at(&html, r#"aria-label="Template path""#)..at(&html, "</nav>")];
+    assert!(
+        trail.contains(r#"<button type="button""#) && trail.contains(">Pizza weekend<"),
+        "{trail}"
+    );
+    assert!(trail.contains(r#"aria-current="page""#) && trail.contains(">saturday<"), "{trail}");
+    assert!(html.contains(">Pizza night</h3>"), "{html}");
+    assert!(html.contains(&format!(r#"data-expanded="{below}""#)), "{html}");
+    let html = drawn(&graph, unfolded(taps), false);
+    let trail = &html[at(&html, r#"aria-label="Template path""#)..at(&html, "</nav>")];
+    assert!(!trail.contains("<button") && trail.contains(">Pizza weekend<"), "{trail}");
+}
+
+#[test]
+fn a_path_leaving_the_graph_asks_for_no_layout() {
+    let graph = night();
+    let elsewhere = path_of(&labels(), "label");
+    let unfolding = unfolded([Tap::Open(elsewhere)]);
+    assert!(unfolding.request(&graph, root(&graph), Direction::Right, "away".to_owned()).is_none());
 }
 
 #[test]
