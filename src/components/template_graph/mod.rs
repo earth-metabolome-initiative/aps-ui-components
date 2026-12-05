@@ -108,9 +108,9 @@ pub fn TemplateGraph(
         let Some(direction) = direction.get() else { return };
         let wanted = unfolding.get();
         let id = format!("template-graph-{}", REQUESTS.fetch_add(1, Ordering::Relaxed));
-        let Some(request) = wanted.request(&requested, template, direction, id.clone()) else {
-            return;
-        };
+        let request = wanted
+            .request(&requested, template, direction, id.clone())
+            .expect("taps name steps of the drawn graph");
         latest.set_value(id.clone());
         leptos::task::spawn_local(async move {
             let answer = engine::layout(request).await;

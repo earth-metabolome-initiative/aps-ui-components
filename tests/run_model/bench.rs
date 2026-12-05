@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use aps::{
+    ProcedureTemplateSlot,
     aps_procedures::ProcedureKey,
     aps_resources::{ProcedureTemplateSlotKey, ProcedureTemplateStepKey},
     asset_models, procedure_template_slots, procedure_template_steps, procedure_templates,
@@ -214,29 +215,36 @@ pub(crate) fn pizza_night(
     tenant: &Tenant,
     conn: &mut StoreConnection,
 ) -> QueryResult<ProcedureTemplateGraph> {
-    let night = night_template(tenant, conn)?;
-    ProcedureTemplateGraph::new(&night, conn)
+    let brush = tenant.asset_model("Cleaning brush", None, conn);
+    let night = night_template(tenant, &brush, conn)?;
+    ProcedureTemplateGraph::new(&night.template, conn)
+}
+
+/// A published "Pizza night" and its slot `brush`.
+pub(crate) struct Night {
+    pub(crate) template: NestedModel<procedure_templates::table>,
+    pub(crate) brush: ProcedureTemplateSlot,
 }
 
 /// Inserts and publishes "Pizza night" of `tenant`, whose steps "first pizza"
 /// and "second pizza" both run Make a pizza with olives, and whose step
 /// "clean the oven" runs "Clean the oven", which has no steps, after both
-/// with the night's brush.
+/// with the night's slot `brush` of `brush` assets.
 pub(crate) fn night_template(
     tenant: &Tenant,
+    brush: &impl GetModel<asset_models::table>,
     conn: &mut StoreConnection,
-) -> QueryResult<NestedModel<aps::procedure_templates::table>> {
+) -> QueryResult<Night> {
     let namespace = tenant.namespace();
     let pizza = tenant.pizza(&["Add olives"], conn);
-    let brush = tenant.asset_model("Cleaning brush", None, conn);
     let clean = tenant.procedure_template("Clean the oven", conn);
     let clean_brush = clean
-        .slot(namespace, "brush", &brush, SlotRole::Instrument, 1, Some(1), conn)
+        .slot(namespace, "brush", brush, SlotRole::Instrument, 1, Some(1), conn)
         .expect("brush slot");
     clean.publish(conn)?;
     let night = tenant.procedure_template("Pizza night", conn);
     let night_brush = night
-        .slot(namespace, "brush", &brush, SlotRole::Instrument, 1, Some(1), conn)
+        .slot(namespace, "brush", brush, SlotRole::Instrument, 1, Some(1), conn)
         .expect("night brush slot");
     let first = night.step(namespace, pizza.template(), "first pizza", 0, conn).expect("first");
     let second = night.step(namespace, pizza.template(), "second pizza", 0, conn).expect("second");
@@ -245,7 +253,7 @@ pub(crate) fn night_template(
     first.precedes(&cleaning, conn).expect("first before cleaning");
     second.precedes(&cleaning, conn).expect("second before cleaning");
     night.publish(conn)?;
-    Ok(night)
+    Ok(Night { template: night, brush: night_brush })
 }
 
 /// Encodes a namespaced key for replica fixture statements.

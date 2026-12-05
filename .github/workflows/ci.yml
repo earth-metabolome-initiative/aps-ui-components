@@ -102,9 +102,66 @@ jobs:
           mkdir -p target/coverage
           cargo llvm-cov --release --package aps-ui-components --all-targets --features postgres --no-report
           cargo llvm-cov --release --package aps-ui-components --doc --features postgres --no-clean --lcov --output-path target/coverage/coverage.lcov
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-native
+          path: target/coverage/coverage.lcov
+          if-no-files-found: error
+
+  browser:
+    name: Browser tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # wasm-bindgen-test 0.3.80 pins minicov 0.3.8, whose runtime traps on
+      # LLVM 23, so this pass stays on an LLVM 22 nightly until
+      # https://github.com/wasm-bindgen/wasm-bindgen/issues/5496 is fixed.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: nightly-2026-08-05
+          targets: wasm32-unknown-unknown
+          components: llvm-tools-preview
+      - name: Read the wasm-bindgen version of Cargo.lock
+        id: wasm-bindgen
+        run: echo "version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/"/, "", $3); print $3 }' Cargo.lock)" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-llvm-cov,wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Write the demo snapshot the browser tests read
+        run: cargo run --release --package xtask -- demo-snapshot examples/runner-demo/snapshot.sqlite
+      - name: Run the browser tests under coverage
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: -Zno-profiler-runtime -Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage
+        run: |
+          export CHROMEDRIVER="${CHROMEWEBDRIVER}/chromedriver"
+          mkdir -p target/coverage
+          cargo llvm-cov test --release --target wasm32-unknown-unknown --package aps-ui-components --test template_graph_browser --lcov --output-path target/coverage/browser.lcov
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-browser
+          path: target/coverage/browser.lcov
+          if-no-files-found: error
+
+  codecov:
+    name: Upload coverage
+    needs: [coverage, browser]
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: target/coverage
+          merge-multiple: true
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: target/coverage/coverage.lcov
+          files: target/coverage/coverage.lcov,target/coverage/browser.lcov
           fail_ci_if_error: true

@@ -14,7 +14,7 @@ use aps::{
     procedure_template_slots, procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::Tenant;
-use aps_traits::ProcedureTemplateNode;
+use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
 use aps_ui_components::{
     components::{
         BindingView, Direction, GraphLayout, GraphRequest, LayoutError, Point, SlotList, StepPath,
@@ -439,14 +439,21 @@ fn path_of(graph: &ProcedureTemplateGraph, name: &str) -> StepPath {
     StepPath::default().child(step(graph, name))
 }
 
-/// "Pizza weekend", whose step `saturday` runs "Pizza night" of the bench.
+/// "Pizza weekend", whose step `saturday` runs "Pizza night" of the bench
+/// with the weekend's brush.
 fn pizza_weekend(
     tenant: &Tenant,
     conn: &mut StoreConnection,
 ) -> QueryResult<ProcedureTemplateGraph> {
-    let night = night_template(tenant, conn)?;
+    let namespace = tenant.namespace();
+    let brush = tenant.asset_model("Cleaning brush", None, conn);
+    let night = night_template(tenant, &brush, conn)?;
     let weekend = tenant.procedure_template("Pizza weekend", conn);
-    weekend.step(tenant.namespace(), &night, "saturday", 0, conn).expect("saturday");
+    let weekend_brush = weekend
+        .slot(namespace, "brush", &brush, SlotRole::Instrument, 1, Some(1), conn)
+        .expect("weekend brush slot");
+    let saturday = weekend.step(namespace, &night.template, "saturday", 0, conn).expect("saturday");
+    saturday.bind(&night.brush, &weekend_brush, conn).expect("bind the brush");
     weekend.publish(conn)?;
     ProcedureTemplateGraph::new(&weekend, conn)
 }
