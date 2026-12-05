@@ -11,7 +11,7 @@ use aps::{
     aps_procedures::ProcedureKey,
     aps_resources::{AssetModelKey, ProcedureTemplateKey},
     asset_models, assets, containers, procedure_assets, procedure_template_parameters,
-    procedure_template_steps, procedure_templates, procedures,
+    procedure_templates, procedures,
 };
 use aps_test_utils::Tenant;
 use aps_traits::{CanContain, ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
@@ -20,7 +20,7 @@ use aps_ui_components::run::{
     plan,
 };
 use diesel::{
-    ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SelectableHelper, SqliteConnection,
+    QueryDsl, QueryResult, RunQueryDsl, SelectableHelper, SqliteConnection,
     connection::SimpleConnection,
 };
 use diesel_builders::{BuilderError, GetModel, prelude::*};
@@ -39,6 +39,7 @@ macro_rules! server_judged_cell {
     };
 }
 
+#[expect(dead_code, reason = "only the template views read every field of the Label tubes fixture")]
 #[path = "run_model/bench.rs"]
 mod bench;
 #[path = "run_model/server_judged.rs"]
@@ -46,7 +47,7 @@ mod server_judged;
 
 /// The store every bench of this target acts on.
 use aps_test_utils::Replica as Store;
-use bench::{Bench, PREPARE, producer};
+use bench::{Bench, PREPARE, label_tubes, pair, producer};
 
 /// The connection of [`Store`].
 type StoreConnection = SqliteConnection;
@@ -56,26 +57,8 @@ impl Bench {
     /// of tubes and whose step `label` runs "Label a tube" once per tube.
     fn labels() -> Self {
         Self::with(|tenant, conn| {
-            let namespace = tenant.namespace();
             let tube = tenant.physical_asset_model("Tube", conn);
-            let label = tenant.procedure_template("Label a tube", conn);
-            let labelled = label
-                .slot(namespace, "tube", &tube, SlotRole::Input, 1, Some(1), conn)
-                .expect("label slot");
-            label.publish(conn)?;
-            let template = tenant.procedure_template("Label tubes", conn);
-            let tubes = template
-                .slot(namespace, "tube", &tube, SlotRole::Input, 1, None, conn)
-                .expect("tubes slot");
-            let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
-            step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
-            let (step, tubes) = (step.key(), tubes.key());
-            diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
-                .set((
-                    procedure_template_steps::repeat_slot_namespace_id.eq(Some(tubes.namespace_id)),
-                    procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
-                ))
-                .execute(conn)?;
+            let template = label_tubes(tenant, &tube, |_, _| Ok(()), conn)?.template;
             template.publish(conn)?;
             ProcedureTemplateGraph::new(&template, conn)
         })
@@ -489,12 +472,6 @@ fn aborting_a_procedure_carries_its_status_into_its_bindings() {
 /// `id` as a SQLite blob literal.
 fn blob(id: Uuid) -> String {
     format!("x'{}'", id.to_string().replace('-', ""))
-}
-
-/// The namespace and identifier of a row as two SQLite blob literals, in the
-/// order the schema declares them.
-fn pair(namespace_id: Uuid, id: Uuid) -> String {
-    format!("{}, {}", blob(namespace_id), blob(id))
 }
 
 /// Inserts into the template `template` of `tenant` the parameter `id` of

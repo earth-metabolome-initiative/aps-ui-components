@@ -15,17 +15,29 @@
 //! `cargo xtask mobile <android|ios> <url>` judges a page as a phone of that
 //! platform shows it, its tap targets and its horizontal overflow, as
 //! [`mobile`] describes.
+//!
+//! `cargo xtask demo-snapshot <output>` writes the templates
+//! `examples/runner-demo` shows, as [`demo`] describes.
 
+#[expect(dead_code, reason = "the demo snapshot builds on part of the test bench")]
+#[path = "../../tests/run_model/bench.rs"]
+mod bench;
+mod demo;
 mod mobile;
 mod postgres;
 
 use std::{fs, io, process::ExitCode, time::Duration};
 
+/// The store the test bench writes to.
+use aps_test_utils::Replica as Store;
 use cargo_metadata::{
     MetadataCommand, Package,
     camino::{Utf8Path, Utf8PathBuf},
 };
 use serde::Deserialize;
+
+/// The connection of [`Store`].
+type StoreConnection = diesel::SqliteConnection;
 
 /// The `[package.metadata.tailwind]` table of a package.
 #[derive(Deserialize)]
@@ -41,7 +53,7 @@ struct Tailwind {
 enum TaskError {
     /// The command line names no task this binary runs.
     #[error(
-        "usage: cargo xtask tailwind <output> | cargo xtask postgres [stop] | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>]"
+        "usage: cargo xtask tailwind <output> | cargo xtask postgres [stop] | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output>"
     )]
     Usage,
     /// `cargo metadata` failed.
@@ -195,6 +207,9 @@ enum TaskError {
         /// How many places failed.
         failures: usize,
     },
+    /// The demo snapshot could not be written.
+    #[error("writing the demo snapshot")]
+    Snapshot(#[source] diesel::result::Error),
 }
 
 fn main() -> ExitCode {
@@ -227,6 +242,7 @@ fn run() -> Result<(), TaskError> {
         ["mobile", "ios", url, options @ ..] => {
             mobile::judge::<mobile::Ios>(url, &mobile::Options::parse(options)?)
         }
+        ["demo-snapshot", output] => demo::snapshot(Utf8Path::new(output)),
         _ => Err(TaskError::Usage),
     }
 }

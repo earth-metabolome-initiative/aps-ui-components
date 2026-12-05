@@ -26,7 +26,7 @@ mod bench;
 
 /// The replica holding the run.
 use aps_test_utils::Replica as Store;
-use bench::{Bench, PREPARE};
+use bench::{Bench, PREPARE, pair};
 
 /// The replica connection.
 type StoreConnection = SqliteConnection;
@@ -254,11 +254,6 @@ fn produced_slots_offer_name_description_and_known_typed_columns() {
     for column in aps::asset_model_shape("container_models").unwrap().required {
         assert!(html.contains(&format!("name=\"{}\"", column.name)), "{html}");
     }
-}
-
-/// Encodes a namespaced key for replica fixture statements.
-fn pair(namespace: Uuid, identifier: Uuid) -> String {
-    format!("x'{}', x'{}'", namespace.simple(), identifier.simple())
 }
 
 /// A step that fixes a parameter above its template default.

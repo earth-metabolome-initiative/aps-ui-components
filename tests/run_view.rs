@@ -11,13 +11,13 @@ use aps::{
     aps_resources::{AssetModelKey, ProcedureTemplateKey},
     assets, procedure_template_steps, resources, table_name_ancestors,
 };
-use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
+use aps_traits::ProcedureTemplateNode;
 use aps_ui_components::{
     components::{Matched, MatchedUi, RunView},
     dispatch::{Element, KindHierarchy, Pattern, PatternError, Registry, Unit, dispatch},
     run::{Holding, Run, RunScope, keys},
 };
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
+use diesel::{RunQueryDsl, SqliteConnection};
 use diesel_builders::prelude::*;
 use leptos::{prelude::*, view};
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode};
@@ -30,7 +30,7 @@ mod bench;
 
 /// The store every bench of this target acts on.
 use aps_test_utils::Replica as Store;
-use bench::{Bench, PREPARE};
+use bench::{Bench, PREPARE, label_tubes};
 
 /// The connection of [`Store`].
 type StoreConnection = SqliteConnection;
@@ -43,26 +43,8 @@ impl Bench {
     /// tubes and whose step `label` runs "Label a tube" once per tube.
     fn labels() -> Self {
         Self::with(|tenant, conn| {
-            let namespace = tenant.namespace();
             let tube = tenant.asset_model("Tube", None, conn);
-            let label = tenant.procedure_template("Label a tube", conn);
-            let labelled = label
-                .slot(namespace, "tube", &tube, SlotRole::Input, 1, Some(1), conn)
-                .expect("label slot");
-            label.publish(conn)?;
-            let template = tenant.procedure_template("Label tubes", conn);
-            let tubes = template
-                .slot(namespace, "tube", &tube, SlotRole::Input, 1, None, conn)
-                .expect("tubes slot");
-            let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
-            step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
-            let (step, tubes) = (step.key(), tubes.key());
-            diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
-                .set((
-                    procedure_template_steps::repeat_slot_namespace_id.eq(Some(tubes.namespace_id)),
-                    procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
-                ))
-                .execute(conn)?;
+            let template = label_tubes(tenant, &tube, |_, _| Ok(()), conn)?.template;
             template.publish(conn)?;
             ProcedureTemplateGraph::new(&template, conn)
         })
