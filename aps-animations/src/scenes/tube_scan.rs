@@ -7,15 +7,7 @@ use svgoat::{
     state::PartState,
 };
 
-use super::FRAME;
-
-/// The curve of a thing that leaves fast and lands softly, the way the `easing`
-/// parameter of a step reads it.
-const ARRIVE: &str = "bezier(0.22,1,0.36,1)";
-
-/// The curve of a thing carried from one place to another, which speeds up and
-/// slows down alike, the way the `easing` parameter of a step reads it.
-const GLIDE: &str = "bezier(0.65,0,0.35,1)";
+use super::{ARRIVE, FRAME, GLIDE};
 
 /// Where the mouth of the tube stands.
 const MOUTH: [f64; 2] = [120.0, 58.0];

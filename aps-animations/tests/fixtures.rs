@@ -204,3 +204,8 @@ fn detail_photo_refuge_plays_as_its_fixture() {
 fn label_photo_plays_as_its_fixture() {
     plays_as_its_fixture("label-photo", scenes::label_photo, &[], &[]);
 }
+
+#[test]
+fn blade_clean_plays_as_its_fixture() {
+    plays_as_its_fixture("blade-clean", scenes::blade_clean, &[], &[]);
+}

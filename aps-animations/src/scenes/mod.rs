@@ -1,6 +1,7 @@
 //! The scenes of the procedures, each composed from the drawings and the
 //! animations of a registry.
 
+mod blade_clean;
 mod detail_photo;
 mod ecosystem_photo;
 mod label_photo;
@@ -12,6 +13,7 @@ mod tube_scan;
 use svgoat::Rect;
 
 pub use self::{
+    blade_clean::blade_clean,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
@@ -23,3 +25,11 @@ pub use self::{
 
 /// The frame of every scene.
 const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);
+
+/// The curve of a thing that leaves fast and lands softly, the way the `easing`
+/// parameter of a step reads it.
+const ARRIVE: &str = "bezier(0.22,1,0.36,1)";
+
+/// The curve of a thing carried from one place to another, which speeds up and
+/// slows down alike, the way the `easing` parameter of a step reads it.
+const GLIDE: &str = "bezier(0.65,0,0.35,1)";
