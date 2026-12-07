@@ -1,0 +1,263 @@
+# Lab animations
+
+Goal. Every step of the lab procedure that turns a frozen field sample into a weighed extract shows a short animation, composed with the drawings, the choreographies and the engine of `plans/collection-animations.md`. The look and the motion follow `plans/animation-style.md`.
+
+Status. Ground breaking. The scene list below is a draft from Luca's description and from his five answers of 2026-12-06 under "Settled with Luca". He chose the form of every instrument on the sheets of "Stills of the forms" and the storyboards of L2, L3, L4, L5 and L6, each under the section of its scene. Five scenes exist and he approved each on its clip, `box-retrieve`, `tube-retrieve`, `tube-dry`, `tube-dried` and `packet-weigh`. The playlist `freezer-to-balance` plays the five with the joins he chose or approved on clips. He approved its first four scenes whole on `plans/animations/collection/proof/freezer-to-dryer.mp4`, and `freezer-to-balance.mp4` beside it plays the five. L6 has its storyboard and no scene.
+
+Sources. Luca's description of 2026-12-06, quoted below. The procedure kinds of `asset-procedure-schema` under `sql/shared-schema/004-shared-procedures/`. The stakeholder document of the field collection, which says that the lab procedure splits one sample into a grinding vial and an extract vial, each with its own QR code. No stakeholder document describes the lab procedure itself.
+
+Luca's description. "Taking the box out of the freezer, the falcon out of the box, and placing the falcon (with the holed up cap) in the dry freezer, then taking it out, weighing the coffee filter packet so as to determine the weight of the sample by subtraction, weighing a given amount of the material fractioning the original directly in a new viable for grinding, placing 3 steal balls in it, place it in a grinder and grind, then take it out, add ethanol and again wet grind, then place in a centrifuge with correct counter balancing, centrifuge, then take it out and take out the extract with a pipette, and place it in a smaller extract vial, weighing it so again as to measure quantity of the completed product."
+
+## What carries over from the collection
+
+| Thing | Where it stands |
+| --- | --- |
+| decisions D1 to D3, D6, D9, D10 and D14 | `plans/collection-animations.md`, "Decisions" |
+| canvas, beat, confirmation, joins, motion quality | `plans/collection-animations.md`, "Standards" |
+| engine | `svgoat` at the pin of D13 |
+| drawings | `freezer`, `freezer-door`, `packed-box`, `box`, `box-lid`, `loaded-tube`, `tube`, `vented-cap`, `packet`, `filter`, `code-plate`, `scan-line`, `scan-bar`, `snowflake`, `check`, `drop`, `wash-bottle` in `plans/animations/collection/assets/` |
+| scene | `box-retrieve`, which Luca approved, plays the box out of the freezer |
+| illustration | `plans/animations/bead-milling.svg`, a loop of a vial with beads that grinds, drawn before the style was settled |
+
+## Scenes, a draft
+
+The shot of every scene is `bench`, containers and instruments only, unless its storyboard says otherwise. The numbers are those of this plan.
+
+| # | Step | Procedure kind of the schema | Cast | Beats, a draft |
+| --- | --- | --- | --- | --- |
+| L1 | Box out of the freezer | retrieval | `freezer`, `packed-box` | the scene `box-retrieve` |
+| L2 | Tube out of the box | retrieval | `box`, `box-lid`, `loaded-tube`, the marks of the scanner | the scene `tube-retrieve`. The lid lifts off, the tube rises from the dry ice and turns upright, the camera closes in on it, a line of light sweeps its code, check |
+| L3 | Tube into the freeze dryer | freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, `drop`, the readings `time-0h` to `time-24h`, the marks of the scanner | the scene `tube-dry`. A line of light sweeps the code of the freeze dryer while the tube waits beside it, the chamber lifts off, the tube drops into the rack on the base, the chamber comes down, the display reads the cold and counts the time through five readings up to the duration of the step while three drops leave the tube, check |
+| L4 | Tube out of the freeze dryer | none of its own, the end of the freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, the reading `time-24h`, the marks of the scanner | the scene `tube-dried`. The chamber lifts off, the tube rises out of its rack and comes out to the right, the camera closes in on it, a line of light sweeps its code, check |
+| L5 | Weigh the packet | weighing | the balance B2 with a code plate, `tube` with `vented-cap`, `packet`, the marks of the scanner | the storyboard of "L5, the packet on the balance". The cap lifts off and leaves by the top, the packet rises out of the tube, the camera follows it to the balance, a line of light sweeps the code of the balance while the packet waits above the pan, the packet lands and stands alone on the pan, the pan gives and comes back, the line of the display swings and lies level, check (S1) |
+| L6 | Fraction into the grinding vial | fractioning | the balance B2, a rack of two plates, the grinding vial G1 with its code, `packet`, the open filter, tweezers, pieces of the dried sample, the marks of the scanner | the storyboard of "L6, the fraction into the grinding vial". The packet leaves the pan and unfolds with the camera on it, tweezers take a piece and the camera follows it to the vial that hangs in its rack on the balance, a line of light sweeps the code of the vial while the piece waits above it, the pieces go in one by one and the pan gives under each, the line of the display swings and lies level, check (S2) |
+| L7 | Three steel balls | the beads of ball milling, `bead_count` 3 | the grinding vial, three steel balls | the balls drop in one after the other and the cap closes |
+| L8 | Dry grind | ball milling | the grinding vial, a mill | the vial is clamped into the mill, the mill shakes, the pieces turn to powder, check |
+| L9 | Add ethanol | pouring | the grinding vial, the ethanol bottle with the dispenser F2 | the dose shows in the see-through cylinder, goes into the vial and its level rises over the powder, check (S3) |
+| L10 | Wet grind | ball milling | the cast of L8 | L8 with the liquid in the vial, which takes the colour of the extract |
+| L11 | Centrifuge | centrifuging | a centrifuge, the grinding vial, a blank vial | the vial goes into the rotor and a blank vial of the same weight goes in facing it, the lid shuts, the rotor spins, the pellet settles under a clear liquid, check (S4) |
+| L12 | Take the extract | supernatant collection | the grinding vial, a pipette, an extract vial | the pipette draws the liquid above the pellet and releases it into the extract vial, a line of light sweeps the code of the vial, check |
+| L13 | Weigh the extract | weighing | a balance, the extract vial | the full vial goes on the balance once, the balance settles, check (S5) |
+
+Defaults of the schema that a scene may show. Freeze-drying runs at 203.15 K and 4 Pa for 259,200 s. Ball milling runs at 25 Hz for 150 s with three beads. Centrifuging runs at 13,000 rpm for 120 s at 293.15 K.
+
+## Drawings to make
+
+A balance, tweezers, a grinding vial, a rack of two plates for the vials, a steel ball, a mill, an ethanol bottle with its dispenser, a centrifuge with its rotor, a blank vial, a pipette, an extract vial, the dried sample in pieces and as powder, a pellet and a liquid level. The form of each is chosen by Luca on stills, as the freezer was. The freeze dryer stands in `plans/animations/collection/assets/` as `freeze-dryer`, `dryer-chamber` and `tube-rack`, the rack at the size of the tube of L3.
+
+## Stills of the forms
+
+Two sheets hold one row per instrument and one still per form, `plans/animations/style/options/lab-instrument-forms-one.png` and `lab-instrument-forms-two.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/forms.py`. Every instrument is ink, the tube is `second`, the packet is `accent`, and the sample and the extract are `sample`. The colours of the two vials wait for a sheet of tones. Tweezers, the steel ball and the blank vial have one form each and stand on no sheet.
+
+| Row | Instrument | 1 | 2 | 3 | Luca's choice |
+| --- | --- | --- | --- | --- | --- |
+| A | freeze dryer | see-through chamber on a base | manifold with a flask hung on each port | cabinet with a door | A1, and "I believe we need to illustrate coldness and time passing, providing a placeholder value like 24 hours" |
+| B | balance | pan inside a draft shield | open pan | beam and two pans, with no display | B2 |
+| C | mill | two cradles, each clamping a vial lying down | vials standing on a plate under a hood | one arm clamping one standing vial | C2 |
+| D | centrifuge | from the front with its lid open | from above | cut open from the front, after the spin | "Both, depending on the scene goal", asked with D2 to load and D3 for the spin as one option. D2 where the scene shows the two facing vials, D3 where it shows the spin and the pellet |
+| E | pipette | adjustable micropipette with a tip | glass pipette with a rubber bulb | none | E1 |
+| F | ethanol dispenser | bottle top dispenser with a solid piston housing | bottle top dispenser whose see-through cylinder shows the dose | no dispenser, the micropipette of row E | F2 |
+| G | grinding vial | pointed foot and hinged snap cap | round foot and screw cap | steel jar, which hides what it holds | G1 |
+| H | extract vial | glass vial with a neck and a screw cap | short microtube with a snap cap | straight glass vial with a cap as wide as itself | H2 |
+
+What the choices bring with them. F2 makes L9 a pouring step. G1 and H2 have a pointed foot and stand in a holder wherever they wait, the balance included. The mill C2 holds its vials standing, so the vial of L7 goes into it as it is.
+
+A third sheet, `plans/animations/style/options/lab-open-point-stills.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/points.py`, holds one row for each of three points those choices raised. Its rows carry letters of their own, so this plan names its forms in words outside the table below.
+
+| Row | Point | 1 | 2 | 3 | 4 | Luca's choice |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | how the freeze dryer shows the cold and the time | display reads the time, snowflakes fall | display reads the cold above the time | display reads the cold, a clock turns | no numerals, a snowflake and a clock | A2 |
+| B | what holds a microtube upright | low block with a well | rack of two plates, the vial hanging by its rim | small see-through beaker | none | B2 |
+| C | where the two microtubes carry their code | on the side, above what they hold | on the lid, read from above | on a flag beside the tube | none | C1 |
+
+What these choices bring with them. The display of the freeze dryer reads numerals, which F11 of the style allows it as it allows the display of the freezer. The sheet shows −70° and 24h as placeholders. The rack hangs a vial by its rim, and on the stills its upper plate covers the top of a code on the side of the vial.
+
+## Settled with Luca
+
+His answers of 2026-12-06 to five questions asked through Telegram.
+
+| # | Question | Answer |
+| --- | --- | --- |
+| S1 | What stands on the balance in L5 and what is subtracted | the packet alone, taken out of the tube. The known weight of one empty filter is subtracted |
+| S2 | How the fraction of L6 travels from the packet into the grinding vial | tweezers, piece by piece |
+| S3 | What adds the ethanol in L9 | "We use a measured dispenser, but a micropipette may be fine here" |
+| S4 | What balances the vial in the centrifuge | a blank vial of the same weight |
+| S5 | How the weight of the empty extract vial is known | a known weight per vial model, so only the full vial is weighed |
+
+S1 and S5 make each weighing one scene with one thing on the balance. The subtraction is a computation of the app and no scene plays it.
+
+## L2, the tube out of the box
+
+Luca chose the storyboard on stills, row C of `plans/animations/style/options/tube-out-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/tube_out.py`. Every pose is a pose of the stages of `box-preserve` and `tube-scan` in `style_sheet.py`, so the scene needs no new drawing.
+
+The scene opens on the shut box as `box-preserve` leaves it, the tube lying on the dry ice under the lid, with no snowflake and no check. The lid lifts off and leaves by the top right corner. The tube rises from the pile and turns upright, its cap leading, until it stands above the open box where it waits at the start of `box-preserve`. The camera closes in 2.08 times on the tube, which brings it to the size and the place it has at the end of `tube-scan` and takes the box out of the frame, its rim 14 units below the bottom edge. A line of light sweeps the code of the tube and the check shows where `tube-scan` shows it. No snowflake falls, as in `box-retrieve`.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| A, the code of the box is read and the tube ends above the box, `box-preserve` backwards | the code of the tube, which says which tube came out |
+| B, the code of the tube is read where the tube stands above the box, the scanner at 0.48 of its size | the scanner at the size it has in `tube-scan` |
+| D, the code of the box is read, then the code of the tube from close | one scan |
+
+The join from L1. Luca chose it on `plans/animations/collection/proof/freezer-to-tube-mirrored.mp4`, beside a form that fades the freezer out during the first 0.3 s of the move, `freezer-to-tube-freezer-first.mp4`, and he chose the length of its fade on `into-tube-retrieve-form-3.mp4` and the sheet `into-tube-retrieve-forms.png`. `box-retrieve` ends on the box at 0.4167 of its size beside the open freezer, and L2 opens on that box at its full size. The playlist `freezer-to-balance` of `plans/animations/collection/playlists.toml` enters `tube-retrieve` with `camera = 0.7` on `GLIDE` and `to = { x = 203.376, y = 59.332, zoom = 2.399808 }`, a close-in of 2.4 times that lands the box of L1 on the box of L2. The check of L1 fades out over 0.2 s ahead of the move, and the `dissolve` fades L2 in from 0.35 to 0.36 s and the freezer, its door and the box of L1 out from 0.5 to 0.7 s. The box of L1 is shrunk with its strokes and the engine keeps the stroke widths of the scene that fades in, so the two boxes differ in the weight of their lines through the whole move, and the tube in the box shows a pale double for as long as L2 fades in. A fade of 0.01 s is shorter than a frame at 60 frames a second, and the engine takes no fade of zero length. Drawn at 60 frames a second, no frame of the join holds the double, and the lines of the box and of the tube turn from thin to heavy in one frame. On the sheet a fade of 0.2 s holds the double in 5 frames, one of 0.1 s in 3 and one of 0.05 s in 1 (`/mnt/nvme/scratch/luca/collection-engine/lab/join/retime.py`). The freezer stays solid while the camera takes it out of the frame by the left edge, and no part of it shows 0.5 s into the move. The entry of `box-freeze` in `site-to-box` plays the same join the other way. The join runs from 5.0 to 5.9 s of the playlist. Across the switch, drawn by headless Chromium at 720 pixels square, 25 of 518,400 pixels differ, and `check` gives no warning for the playlist. `/mnt/nvme/scratch/luca/collection-engine/lab/join/retime_forms.py` draws the clips and the sheet of the join.
+
+The scene. `tube-retrieve` plays L2 on the engine of D13. Luca approved it on `plans/animations/collection/proof/tube-retrieve.mp4`, three loops of 5.8 s. `replay_box.py` writes it beside `box-preserve` from the rig `unbox_tracks` of `motion_proof.py` and the stage `unbox_stage` of `style_sheet.py`. It holds ten instances, the box, the tube, the code plate, the lid, the four brackets of the scanner, its line and the check, 37 `tween` steps and one `camera` step. The style sheet shows it in the row "Tube out of the box, four key poses".
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.5 | the shut box |
+| lid | 0.5 to 1.2 | lifts 36 units to a hover while it turns 12 degrees and the box gives 2 units under the pull, then leaves by the top right |
+| tube | 1.2 to 2.1 | rocks 6 degrees on the pile, rises on `GLIDE` as it turns upright, 5 units past its place, and settles |
+| camera | 2.15 to 2.85 | closes in 2.083333 times on the tube on `GLIDE` |
+| scan | 2.9 to 4.35 | the scanner of `tube-scan` at its beats |
+| check | 4.4 | pops where `tube-scan` shows it |
+| seam | 5.4 to 5.8 | fades out and in |
+
+The camera is one `camera` step that targets the tube. The asset `loaded-tube` carries a `focus` anchor for it, the point that the middle of the frame shows in `tube-scan`, and every scene built before it comes out of the engine byte for byte as it did without the anchor. The scanner and the check are instances at 0.48 of their size, placed in the world of the box where the camera shows them at the places they have in `tube-scan`. The lid is outside what gives with the box, since one instance takes one step on its height at a time.
+
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. Against its rig the scene differs most at 2.93 s, while the brackets pop, by 0.097 % of the pixels, and by none before the camera moves. At 5.2 s it differs from `tube-scan` at 5.2 s by 13 of 518,400 pixels. While the camera closes in, the top of the cap comes within 1.3 units of the top edge of the frame, since the tube grows about its middle while the camera travels to it. `check` warns `OutOfBounds` for the lid from 1.0 s on, where it waits outside the frame as it does at the start of `box-preserve`. The pipeline is `/mnt/nvme/scratch/luca/collection-engine/unbox/pipeline.sh`, and `plans/animations/collection/proof/` also holds `tube-retrieve-replay-comparison.mp4` and `tube-retrieve-contact.png`.
+
+## L3, the tube into the freeze dryer
+
+Luca chose the storyboard on stills, row A of `plans/animations/style/options/dryer-in-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/dryer_in.py`. He chose how the tube stands on `dryer-stand-stills.png` and how the time counts on `dryer-count-stills.png`, both beside it and drawn by `lab/dryer_stand.py` and `lab/dryer_count.py`.
+
+The scene is one held shot. It opens on the freeze dryer with its chamber shut and empty and the tube waiting on its right at 0.48 of its size, the size it has above the box in L2. A line of light sweeps the code plate on the base, as `box-freeze` reads the code of the freezer. The freeze-drying step of the schema names the freeze dryer as its instrument, in the slot `freeze_dried_with`, and the reading is what fills it. The chamber lifts straight off the base and leaves by the top, the tube drops into a rack of two plates that stands on the base, and the chamber comes back down over it. The display reads the cold all along and the time once the chamber is shut, counting up to the duration of the step while water leaves the tube as drops. The check shows at the top right.
+
+The count. The display steps through five readings, none of the time, a quarter, a half, three quarters and the whole of the duration of the step. On the duration, Luca's words are "we are likely to need any possible hourly value configurable". `dry_times(hours)` of `style_sheet.py` returns the five readings of a duration in whole hours, and `export_assets.py` writes one asset for each. The scene shows 24h as a placeholder, so its readings are 0h, 6h, 12h, 18h and 24h.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| B, no code is read and the scene opens on the chamber lifting off | the reading of the code of the freeze dryer, which says which instrument dried the tube |
+| C, the camera closes in 2.08 times on the tube while it dries, then pulls back | the display in the frame for the whole count |
+| D, the chamber lifts off again and the tube comes out before the check, L3 and L4 as one scene | an end on the shut chamber, with L4 as a scene of its own |
+
+The base of the freeze dryer spans 26 to 186 across and 152 to 218 down, the chamber is 100 wide and 112 tall, the tube waits with its foot at (208, 126) and the check stands at (214, 40). The rack is 56 wide and 54 tall, its plates 7 thick with their tops at 98 and 128 down, on two posts 5 wide. The tube stands in it with its foot at (106, 142), 10 units above the base, and the rack is drawn over the tube. The display reads −70° above the time, both placeholders.
+
+The scene. `tube-dry` plays L3 on the engine of D13. Luca approved it on `plans/animations/collection/proof/tube-dry.mp4`, three loops of 7.5 s. `replay_dryer.py` writes it from the rig `dry_tracks` of `motion_proof.py` and the stage `dry_stage` of `style_sheet.py`. It holds 18 instances, the tube, the rack, three drops, the chamber, the base, the five readings of the time, the four brackets of the scanner, its line and the check, and 60 `tween` steps. The draw order of the instances is the depth, so the rack covers the tube and the base covers the drops that sink behind it. The style sheet shows it in the row "Tube into the freeze dryer, four key poses".
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.5 | the shut chamber, the tube waiting |
+| scan | 0.5 to 2.05 | the small brackets grow around the code plate of the base, the line sweeps it, and they shrink |
+| chamber off | 2.05 to 2.65 | gives 12 units upwards on `ARRIVE`, then leaves by the top on `GRAVITY`, 165 units up |
+| tube | 2.5 to 3.55 | draws back 4 units and tilts 3 degrees, travels on `GLIDE` to 6 units above the rack as it rises, levels, and drops in on `GRAVITY` from 3.25 s |
+| chamber on | 3.65 to 4.8 | comes down to a hover 30 units above the base on `ARRIVE`, seats on `GRAVITY` by 4.4 s, and the freeze dryer dips 2 units under it and recovers |
+| count | 4.55 to 5.83 | a reading every 0.32 s, each shrinking to nothing in 0.04 s as the next grows |
+| water | 4.65 to 6.01 | a drop every 0.32 s grows at the vent of the cap, darts 37 units to the wall of the chamber, left, right and left, falls along it and shrinks behind the base, 0.72 s each |
+| check | 6.1 | pops at the top right |
+| seam | 7.1 to 7.5 | fades out and in |
+
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. Against its rig the scene differs most at 2.93 s, while the tube travels to the rack, by 1.036 % of the pixels, with the tube of the scene less than one pixel beside the tube of the rig. Outside that travel it differs most at 0.53 s, while the brackets pop, by 0.125 %, by 0.109 % during the count, and by none at rest. `check` warns `OutOfBounds` for the chamber from 2.4 to 3.8 s, where it waits above the frame. Every asset and scene built before `tube-dry` comes out byte for byte as it did without it. The pipeline is `/mnt/nvme/scratch/luca/collection-engine/dryer/pipeline.sh`, and `plans/animations/collection/proof/` also holds `tube-dry-contact.png`, twenty instants of the scene.
+
+The join from L2. Luca chose it on `plans/animations/collection/proof/tube-to-dryer-fade.mp4`, form B of the sheet `tube-to-dryer-forms.png` beside it, and approved it on `tube-to-dryer-fade-on-b31e20a.mp4` with the sheet `tube-to-dryer-fade-on-b31e20a.png`. `tube-retrieve` ends close on the tube at its full size, and `tube-dry` opens on that tube at 0.48 of it beside the freeze dryer. The entry of `tube-dry` in `freezer-to-balance` has `camera = 0.7` on `GLIDE` and `to = { x = 32.0, y = 95.28, zoom = 1.0 }`, a pull-back of 2.08 times that lands the tube of L2 on the tube of L3. The check of L2 fades out over 0.2 s ahead of the move, together with the box, its plate and its lid, which stand outside the close frame. The `dissolve` fades L3 in from 0.3 to 0.5 s and the tube of L2 out from 0.5 to 0.7 s. The join needs an engine that keeps the stroke widths of a scene while it fades in, which the engine of D13 does (`upstream/svgoat-dissolve-next-scene-strokes-follow-zoom.md`). The join runs from 11.3 to 12.2 s of the playlist. Across the switch, drawn at 720 pixels square, 2 of 518,400 pixels differ. The engine samples the camera path of the move in 21 steps in `freezer-to-balance` and in 22 in a playlist of the two scenes alone, so the frames of the playlist stand up to 0.42 units from those of the approved clip during the move. Form A of the sheet, `tube-to-dryer-cut.mp4`, enters `tube-dry` with `from = { x = 208.0, y = 81.84, zoom = 2.083333 }` and pulls back after the cut. At its cut the wall of the chamber appears at once along the left edge, a band 16 of the 240 pixels of the frame wide, 3.04 % of the pixels. `/mnt/nvme/scratch/luca/collection-engine/lab/join` builds both forms, with `probe.py` for the measures, `whole.py` for the clips and `forms.py` for the sheet.
+
+## L4, the tube out of the freeze dryer
+
+Luca chose the storyboard on stills, `plans/animations/style/options/dryer-out-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/dryer_out.py` from the stage `dry_stage` of `style_sheet.py`. He chose row A on the sheet, asked on its clip "Shouldn’t it show the qr code of the falcon being scanned?", and chose row C on the answer. Every drawing of the scene is a drawing of `tube-dry` or of `tube-scan`, so it needs no new one.
+
+L4 is a scene of its own. It opens on the pose L3 ends on, the tube in its rack under the shut chamber and the display reading the cold above the whole duration, with no check and no water. The chamber lifts off and leaves by the top. The tube rises out of its rack and travels to the right, where it waited in L3. The camera closes in 2.08 times on the tube, which brings it to the size and the place it has at the end of `tube-scan` and takes the freeze dryer out of the frame. A line of light sweeps the code of the tube and the check shows where `tube-scan` shows it. The freeze-drying step of the schema declares the tube as its slot `freeze_dried_container`, of role `input`, beside the freeze dryer of `freeze_dried_with`. L3 reads the code of the freeze dryer and L4 the code of the tube, which says which tube came out of a freeze dryer that holds several. The chamber stays off and the display reads the time to the end.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| A, L3 backwards, the chamber comes back down on the empty rack and no code is read | the reading of the code of the tube |
+| B, the chamber stays off, the scene ends on the open freeze dryer and no code is read | the reading of the code of the tube |
+| D, no scene of its own, `tube-dry` goes on until the tube is out and has one check at its end | the approved scene of L3 as it is |
+
+The tube rises until its foot is 6 units above the rack and waits with its foot at (208, 126). The camera closes in where the tube waits. Above the rack the frame of `tube-scan` would hold the top plate of the rack along its bottom edge, 13.4 units under the foot of the tube. The frame the camera reaches spans 150.4 to 265.6 across and 24.3 to 139.5 down in the world of the freeze dryer, clear of the rack, which ends at 134 across, and of the base, which starts at 152 down.
+
+The scene. `tube-dried` plays L4 on the engine of D13. Luca approved it on `plans/animations/collection/proof/tube-dried.mp4`, three loops of 5.8 s. `replay_dryer.py` writes it beside `tube-dry` from the rig `dried_tracks` of `motion_proof.py` and the stage `dried_stage` of `style_sheet.py`. It holds eleven instances, the tube, the rack, the chamber, the base, the reading of the time, the four brackets of the scanner, its line and the check, 29 `tween` steps and one `camera` step that targets the tube. The scanner and the check are instances at 0.48 of their size, placed in the world of the freeze dryer where the camera shows them at the places they have in `tube-scan`, as in `tube-retrieve`. The style sheet shows it in the row "Tube out of the freeze dryer, four key poses".
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.5 | the shut chamber, the tube in its rack |
+| chamber off | 0.5 to 1.1 | gives 12 units upwards on `ARRIVE`, then leaves by the top on `GRAVITY`, 165 units up |
+| tube | 0.95 to 2.05 | rises on `GLIDE` to 6 units above the rack by 1.3 s, draws back 4 units and tilts 3 degrees, travels on `GLIDE` to its place on the right as it comes down to it, and levels |
+| camera | 2.15 to 2.85 | closes in 2.083333 times on the tube on `GLIDE` |
+| scan | 2.9 to 4.35 | the scanner of `tube-scan` at its beats |
+| check | 4.4 | pops where `tube-scan` shows it |
+| seam | 5.4 to 5.8 | fades out and in |
+
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. Against its rig the scene differs most at 2.93 s, while the brackets pop, by 0.094 % of the pixels, by 0.023 % while the tube travels, by 0.015 % while the camera moves, and by none at rest. `check` warns `OutOfBounds` four times for the scene. The chamber waits above the frame from 0.85 s on. The check from 4.45 s on and two brackets from 3.0 to 3.1 s stand inside the frame the camera shows and past 240 across, the edge of the view box, which the engine measures without the camera (`upstream/svgoat-out-of-bounds-ignores-camera.md`). Every asset and scene built before `tube-dried` comes out byte for byte as it did without it. The pipeline is `/mnt/nvme/scratch/luca/collection-engine/undry/pipeline.sh`, and `plans/animations/collection/proof/` also holds `tube-dried-contact.png`, twenty instants of the scene.
+
+The join from L3. Luca approved it on `plans/animations/collection/proof/dryer-in-to-out.mp4`, with the strip `dryer-in-to-out.png` beside it. `tube-dry` ends and `tube-dried` opens on the same pose, the tube in its rack under the shut chamber with the whole duration on the display. The entry of `tube-dried` has `camera = 0.1`, `from = { x = 120.0, y = 120.0, zoom = 1.0 }` and a fade-out of the check of L3 over 0.2 s, the form of the entry of `label-photo`. It states a framing because the two scenes hold different instances, five readings of the time and three drops in L3 and one reading in L4. Across the switch no pixel is more than 40 of 255 apart at 720 pixels square, and none more than 1 of 255 at 240. The entry stands in `freezer-to-balance`, where the switch falls at 19.5 s.
+
+## L5, the packet on the balance
+
+Luca chose the storyboard on stills, row A of `plans/animations/style/options/weigh-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/weigh.py`. He chose what the display of the balance shows on `balance-reading-stills.png` and where the caps go on `cap-stills.png`, both beside it and drawn by `lab/weigh_reading.py` and `lab/caps.py`.
+
+The scene stays close. It opens on the capped tube as L4 ends on it, at its full size with its code read, so the two scenes meet pose for pose. The vented cap lifts off, tilts and leaves by the top of the frame, as the lid of the box does in L2. The packet rises out of the tube and the camera follows it to the balance, as `tube-scan` follows it into the tube, which takes the tube out of the frame. The packet waits above the pan while a line of light sweeps the code plate on the base of the balance. The weighing step of the schema names the balance as its instrument, in the slot `weighed_with`, and the reading is what fills it. The packet lands, the pan gives under it and comes back to rest, and the check shows at the top right. The packet stands alone on the pan, as S1 asks.
+
+The display. It shows a paper line that lies level while the pan is empty, swings while the pan moves and lies level again once the balance holds. It reads no numerals, so F11 of the style stands as it is. The mass is the outcome of the step, `mass_kg` of the weighing procedure, which the app does not know while the scene plays. L13 shows the same display.
+
+| Alternative on the sheets | What the scene keeps instead |
+| --- | --- |
+| storyboard B, a held wide shot with the tube waiting beside the balance at 0.48 of its size | the packet at its full size on the pan, and a join from L4 with no camera work |
+| storyboard C, the wide shot of B with a close-in on the pan | one camera move |
+| storyboard D, row A with no code read | the reading of the code of the balance, which says which instrument weighed the packet |
+| display A, the mass in grams | a display with no numerals, since the scene could show a placeholder only |
+| display B, a row of segments that grows with the load | a display that is no scale |
+| display D, a blank display | a sign of the moment the balance holds |
+| cap B, the vented cap waits beside the tube | a frame that holds the tube and the packet alone |
+| cap C, the tube opens the scene with no cap | the pose L4 ends on |
+
+The caps of the vials. The grinding vial and the extract vial keep their snap caps on the hinge, on Luca's word. A cap swings back by 150 degrees and stays beside the rim on its strap, row D of `cap-stills.png`, and that is the open pose of both vials from L6 on.
+
+Measures of the stills, in the units of the frame. The balance is the form B2 with a code plate on its base, at the right of its two keys. In the close shot it stands at its full size, its base from 44 to 196 across and 166 to 220 down, its pan 124 wide with its top at 144, its code plate 26 wide at (164, 180), and the line of its display from 60 to 120 across at 193 down. The pan gives 6 units under the packet and rests 3 units below its empty height. The packet is 51 tall. In the world of the scene the balance stands in the view box and the tube 200 units to its right, its mouth at (320, 58) and its foot at (320, 212), the place it has in the frame L4 ends on, so neither shows in the frame of the other. The check stands at (214, 40).
+
+The scene. `packet-weigh` plays L5 on the engine of D13. Luca approved it on `plans/animations/collection/proof/packet-weigh.mp4`, three loops of 6.35 s, with ten of its frames on `packet-weigh-contact.png` beside it. `replay_balance.py` writes it from the rig `weigh_tracks` of `motion_proof.py` and the stage `weigh_stage` of `style_sheet.py`. Its view box is the close shot of the balance. It opens with `camera = { target = "tube", zoom = 1.0 }`, the form of `tube-scan`, and one `camera` step targets the balance, whose asset has its anchor `focus` at (120, 120). It holds thirteen instances, the balance, its pan, the level line and the wave of its display, the tube, the packet, the cap, the four brackets of the scanner, its line and the check, and 48 `tween` steps beside the `camera` step. The assets `balance`, `balance-pan`, `balance-level` and `balance-wave` come from `export_assets.py`. The wave is one drawing of six bumps 7 units high, scaled down its height alone, and the level line is scaled the same way to nothing while the wave shows, since two `fade` steps on one instance multiply on the engine and would leave it unseen. The style sheet shows the scene in the row "Packet onto the balance, four key poses" and `plans/animations/style/packet-weigh-motion.svg` is its proof.
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.5 | the capped tube with the packet in it, the pose L4 ends on |
+| cap | 0.5 to 1.2 | lifts 18 units and 7 to the right by 0.7 s while it tilts 14 degrees with its right side up, hovers, and leaves by the top right from 0.8 s on `GLIDE`, 135 units up and 95 across. The tube gives 3 units upwards under the pull by 0.58 s and is back by 0.9 s |
+| rise | 0.95 to 1.4 | the packet rises 131.5 units on `GLIDE`, until its foot stands 6 units above the mouth |
+| travel | 1.4 to 2.45 | the packet draws back 4 units and tilts 3 degrees by 1.55 s, then travels 204 units to the left on `GLIDE`. It keeps its height and leans 3 degrees into the way until 1.91 s, where it is clear of the tube, then leans 10 degrees and comes down 78 units to a hover 14 units above the pan, and levels as it arrives |
+| camera | 1.55 to 2.45 | travels the 200 units from the tube to the balance on `GLIDE`, with the packet |
+| scan | 2.6 to 4.05 | the scanner of `tube-scan` at its beats, on the code plate of the balance |
+| land | 4.1 to 4.8 | the packet drops onto the pan on `GRAVITY` by 4.25 s. The pan gives 6 units by 4.33 s, comes back to 1 unit by 4.55 s and rests at 3 units by 4.8 s, and the packet goes with it. The line of the display swings 7 units high, then 3, and lies level at the same instants |
+| check | 4.95 | pops at (214, 40) |
+| seam | 5.95 to 6.35 | fades out and in |
+
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. Against its rig the scene differs most at 1.90 s, in the middle of the travel of the camera, by 0.831 % of the pixels, thin outlines of every shape less than one pixel wide, by 0.099 % at 2.63 s while the brackets pop, by 0.010 % while the pan settles, and by none at rest, while the cap leaves and while the packet rises. The first frame of the scene and a frame of `tube-scan` that holds its last pose differ in the check of `tube-scan` alone. While the packet travels no part of it stands over the left wall of the tube below the mouth. Risen and tilted, its upper corner reaches 0.05 units under the top edge of the frame. `check` warns `OutOfBounds` three times for the scene, for the tube and the cap from 0 s to 5.95 s and for the packet until 2.0 s, and notes `NeverVisible` for the tube and the cap. All five name instances that stand in the frame the camera shows and past 240 across, the edge of the view box, which the engine measures without the camera (`upstream/svgoat-out-of-bounds-ignores-camera.md`). Every proof, asset and scene built before `packet-weigh` comes out byte for byte as it did without it, `tube-scan` included, whose generator `replay_tube.py` shares its camera with the new scene. The pipeline is `/mnt/nvme/scratch/luca/collection-engine/weigh/pipeline.sh`.
+
+The join from L4. Luca approved it on `plans/animations/collection/proof/dried-to-weigh.mp4`, with the strip `dried-to-weigh.png` beside it. `tube-dried` ends and `packet-weigh` opens on the same pose, the capped tube at its full size with the packet in it. The entry of `packet-weigh` has `camera = 0.1`, `from = { x = 320.0, y = 120.0, zoom = 1.0 }` and a fade-out of the check of L4 over 0.2 s, the form of the entry of `tube-dried`. The framing it states is the one the scene opens on, the tube 200 units to the right of the view box. Across the switch 2 of 518,400 pixels are more than 40 of 255 apart at 720 pixels square, and none at 240, where the largest difference is 10 of 255. The engine gives no `SeamDifference` for the join. The entry stands in `freezer-to-balance`, the name Luca gave the lab playlist with the join. There the join runs from 25.0 to 25.3 s, the switch falls at 25.2 s, and the playlist lasts 31.25 s, which `plans/animations/collection/proof/freezer-to-balance.mp4` plays once. `packet-weigh` plays in it as it does alone. Against the playlist of four scenes of `freezer-to-dryer.mp4`, built by the same engine, 27 of the first 750 frames differ, by 71 of 518,400 pixels at most, at 5.63 s. The trial playlist of the two scenes, `dried-to-weigh` in `/mnt/nvme/scratch/luca/collection-engine/lab/join/playlists.toml`, samples the lift of the cap in 7 steps where the scene alone and `freezer-to-balance` have 6, so from 0.5 to 0.7 s of the scene the cap of the approved clip of the join stands up to 0.47 units from the cap of the playlist. `weigh_join.py` beside it measures the join and writes its clip and strip, and `balance_playlist.py` checks the playlist and writes its clip.
+
+## L6, the fraction into the grinding vial
+
+Luca chose the storyboard on stills, row A of `plans/animations/style/options/fraction-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/fraction.py`. No scene exists.
+
+The scene stays close, as L5 does. It opens on the last pose of L5, the packet alone on the pan, so the two scenes meet pose for pose. The packet leaves the pan and unfolds with the camera on it, which takes the balance out of the frame. Tweezers take a piece of the dried sample from the mouth of the open filter, and the camera follows the piece back to the balance, where the grinding vial hangs in its rack on the pan by then, its cap swung back on its hinge. The piece waits above the vial while a line of light sweeps the code of the vial. The fractioning step of the schema names the vial in its slot `fragment_placed_into`, and the reading is what fills it. The pieces go in one by one, the pan gives under each, the line of the display swings and lies level once the balance holds, and the check shows at the top right.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| B, held close on the balance, the packet leaves by the right edge and the rack lands on the pan in view | the sight of the open filter the pieces come from |
+| C, a held wide shot, the balance at 0.74 of its size with the open filter beside it | the vial and the pieces at the size they have on the balance of L5 |
+| D, row B with no code read | the reading of the code of the vial, which says which vial took the fraction |
+
+Measures of the stills, in the units of the frame. The balance stands where L5 has it. The rack is 108 wide and 84 tall, its lower plate 8 thick on the pan and its upper plate 9 thick with its top at 60 while the pan is empty. The vial is drawn at 0.62 of its drawing and hangs by its rim on the upper plate, its foot 12 units above the pan at (120, 132), its cap swung back by 150 degrees. Its code is 24 units square at (108, 108) of the drawing of the vial, 12 units lower than on `lab-open-point-stills.png`, which puts it 14.9 units square from 71.2 down in the frame, under the upper plate, which ends at 69. Three pieces go into the vial. The tweezers are 74 long and lean 56 degrees to the left above the vial, since the swung cap takes the right. The pan rests 3 units low and gives 6 under a piece. The stills draw the open filter at the full size of its drawing, 136 wide, and 200 units to the right of the balance.
+
+The size of the open filter. Luca chose it on stills, row A of `plans/animations/style/options/fraction-filter-size-stills.png`, drawn by `lab/fraction_size.py`, where every thing keeps one size in the world of the scene. The folded packet of L5 is the filter at 0.6375 of its drawing, so at the size of the balance it unfolds to a filter 86.7 wide. The camera closes in 1.5686 times while the packet unfolds, which shows the filter 136 wide and the pieces in its mouth about 9 units large, and it pulls back to the size of L5 while it follows the piece to the balance. Halfway it stands at 1.25 times. A piece has the size it has in the vial, 0.62 of its drawing and 5 to 7 units large at the size of L5, between the tweezers too, where the storyboard sheet draws it larger. Row B of the sheet keeps the distance of L5 all along, and the scene keeps instead the size of the pieces where the tweezers take them.
+
+## Open points
+
+Left for the storyboards.
+
+1. Which temperature the display of the freeze dryer reads in L3, and where the app takes the duration from. The scene shows −70° and 24h as placeholders, the schema names 259,200 s as the default duration of freeze-drying, and Luca asked for any hourly value to be configurable.
+2. How the balance B2 reads with no numerals, since F11 of the style forbids them. Luca chose a line that swings and lies level, under "L5, the packet on the balance".
+3. Whether L4 is a scene of its own or the last beats of L3. Luca chose a scene of its own, under "L4, the tube out of the freeze dryer".
+4. Where the caps go, the vented cap of the tube after the freeze dryer and the caps of the two vials. Luca chose both, under "L5, the packet on the balance". The vented cap leaves by the top of the frame, and the caps of the vials stay on their hinge.
+5. In which scenes the codes of the two vials are scanned. Each vial carries its code on its side, above what it holds. Luca chose L6 for the grinding vial, under "L6, the fraction into the grinding vial". The extract vial waits for the storyboard of L12.
+6. What happens to the rest of the packet after L6 and to the pellet after L12, which the description does not name.
+7. Whether the lab scenes form one playlist from L1 to L13, and whether it follows `box-freeze` of the collection. `freezer-to-balance` holds L1 to L5, on Luca's word.
+8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate.
+9. The colours of the grinding vial and of the extract vial, on a sheet of tones.
+10. How many values the time of L3 shows while it counts up. Luca chose five, under "L3, the tube into the freeze dryer".
+11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
+12. The joins from L2 to L3, from L3 to L4 and from L4 to L5. Luca chose or approved each, under "L3, the tube into the freeze dryer", "L4, the tube out of the freeze dryer" and "L5, the packet on the balance", and all stand in `freezer-to-balance`.
+13. The size of the open filter in L6. Luca chose a camera that closes in 1.57 times while the packet unfolds and pulls back with the piece, under "L6, the fraction into the grinding vial".
+
+## Order of work, each step on Luca's word
+
+1. Settle the questions of the scene list. S1 to S5 hold Luca's answers.
+2. Draw the forms of the instruments as stills for Luca's choice. He chose every row.
+3. Storyboard and animate the scenes in the order of the procedure, each approved on its clip.
+4. Assemble the playlist with its joins.
