@@ -16,19 +16,23 @@ def folded(seconds, values):
     return Pose(size=values[0], span=1 / values[0])
 
 
-def cast(tracks, fade):
-    """Returns what the scenes of the freezer share, each thing where its tracks start it, and the steps that play them until the scene fades. The freezer is drawn first with its door away, then the box, shrunk with its strokes, the door hung at the top of its hinge, and the small brackets of the scanner with its bar. The box and the door shake with the freezer."""
+PACKED = ("packed-box", style.FREEZE_SHELF, style.FREEZE_SHARE)
+
+
+def cast(tracks, fade, freezer="freezer", load=PACKED):
+    """Returns what the scenes of the freezer share, each thing where its tracks start it, and the steps that play them until the scene fades. The freezer is drawn first with its door away, then its load, the door hung at the top of its hinge, and the small brackets of the scanner with its bar. The load is a drawing, the place of its middle and its size, the packed box shrunk with its strokes unless another is given. The load and the door shake with the freezer."""
     tweens = functools.partial(replay.tweens, fade=fade)
     slide, lower = initial(tracks["slide"], tossed), initial(tracks["lower"], dropped)
     view = style.freeze_view()
     brackets, framing = label.viewfinder(tracks, view, "fine-bracket", fade)
     size = initial(tracks["beam"], grown).size
-    cabinet = {"id": "freezer", "asset": "freezer", "at": list(style.FREEZER[:2])}
+    cabinet = {"id": "freezer", "asset": freezer, "at": list(style.FREEZER[:2])}
+    drawing, place, share = load
     crate = {
         "id": "box",
-        "asset": "packed-box",
-        "at": list(style.FREEZE_SHELF),
-        "pose": {"translate_x": slide.across, "translate_y": lower.down, "rotate": slide.turn, "scale_x": style.FREEZE_SHARE, "scale_y": style.FREEZE_SHARE},
+        "asset": drawing,
+        "at": list(place),
+        "pose": {"translate_x": slide.across, "translate_y": lower.down, "rotate": slide.turn, "scale_x": share, "scale_y": share},
     }
     front = {
         "id": "door",
@@ -60,12 +64,12 @@ def freeze():
     return replay.staged("box-freeze", proof.FREEZE_FADE, proof.FREEZE_RESET, [*instances, *flakes, check], [*steps, *drifting, *popping])
 
 
-def retrieve():
-    """Returns the scene that takes the box out of the freezer, the check drawn over what the scenes of the freezer share."""
+def retrieve(name="box-retrieve", freezer="freezer", load=PACKED):
+    """Returns the scene that takes a load out of a freezer, the packed box out of the freezer of the field unless others are given, the check drawn over what the scenes of the freezer share."""
     tracks = {told: track for told, track, _ in proof.retrieve_tracks()}
-    instances, steps = cast(tracks, proof.RETRIEVE_FADE)
+    instances, steps = cast(tracks, proof.RETRIEVE_FADE, freezer, load)
     check, popping = replay.confirmed(tracks["confirm"], proof.RETRIEVE_FADE, style.RETRIEVE_CHECK)
-    return replay.staged("box-retrieve", proof.RETRIEVE_FADE, proof.RETRIEVE_RESET, [*instances, check], [*steps, *popping])
+    return replay.staged(name, proof.RETRIEVE_FADE, proof.RETRIEVE_RESET, [*instances, check], [*steps, *popping])
 
 
 if __name__ == "__main__":

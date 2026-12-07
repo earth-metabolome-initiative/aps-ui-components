@@ -9,6 +9,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parent
 sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 
+import lcms_forms as forms
 import style_sheet as style
 
 THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom")
@@ -288,6 +289,79 @@ def packed_box():
     return asset(style.packed_box(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def deep_freezer():
+    """Returns the upright freezer of the vial boxes with its door away, its display at their temperature, placed by its top left corner."""
+    return asset(style.freezer(temperature=forms.COLD_READING), {"origin": style.FREEZER[:2]})
+
+
+def shut_vial_box():
+    """Returns the shut vial box at the size it has in the freezer, placed and turned by its middle."""
+    return asset(forms.cold_box()[0], {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def liquid_chromatograph():
+    """Returns the liquid chromatograph, placed by the top left corner of its stack. The arm of its sampler with its needle, the holder and the door are parts. The door folds about its hinge, the holder tilts about its middle and the needle stretches from its top."""
+    pivots = {f"pivot-{name}": place for name, place in forms.sampler_pivots().items()}
+    return asset(forms.liquid_chromatograph(part=part), {"origin": forms.LC[:2]} | pivots)
+
+
+def mass_spectrometer():
+    """Returns the mass spectrometer with its inlet, placed by the top left corner of its body."""
+    return asset(forms.mass_spectrometer(inlet=True), {"origin": forms.MS[:2]})
+
+
+def open_vial_box():
+    """Returns the open vial box seen from above with its first cell empty, placed by the corner of its frame. The point a camera centres on is the middle of that frame."""
+    spots = forms.places(*forms.BOX_GRID, forms.VIAL_BOX_FIRST)
+    return asset(forms.vial_box([place for place in spots if place != (0, 0)]), {"origin": (0, 0), "focus": (style.TILE / 2, style.TILE / 2)})
+
+
+def vial_top():
+    """Returns an aliquot vial seen from above, placed, sized and turned about the middle of its cap."""
+    return asset(forms.caps([(0, 0)]), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def aliquot_vial():
+    """Returns the aliquot vial seen from its side, placed and turned about the middle of its cap. The point a camera centres on is the middle of its frame."""
+    half = forms.SCREW_CAP[1] / 2
+    middle = (forms.ALIQUOT_NECK[0], forms.ALIQUOT_NECK[1] - half)
+    return asset(forms.aliquot_vial(), {"origin": middle, "pivot": middle, "focus": (style.TILE / 2, style.TILE / 2)})
+
+
+def vial_holder():
+    """Returns the empty vial holder seen from above, placed by the corner of its frame. The point a camera centres on is the middle of a frame that shows the holder as far down as leaves room for a check over it."""
+    return asset(forms.vial_holder(), {"origin": (0, 0), "focus": (style.TILE / 2, style.TILE / 2 - forms.HOLDER_LOWERED)})
+
+
+def place_mark():
+    """Returns the mark of the place a vial is given, about its middle."""
+    return asset(forms.place_mark(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def ion(polarity):
+    """Returns what draws an ion with the sign of a polarity, placed and sized about its middle."""
+
+    def drawn():
+        return asset(forms.ion(polarity), {"origin": (0, 0), "pivot": (0, 0)})
+
+    return drawn
+
+
+def spectrum(drawing):
+    """Returns what draws a part of the spectrum that stands over the mass spectrometer, placed, raised and spread about the middle of its baseline."""
+
+    def drawn():
+        foot = forms.spectrum_foot()
+        return asset(drawing(), {"origin": foot, "pivot": foot})
+
+    return drawn
+
+
+def cloud():
+    """Returns the cloud that takes the data in, placed and sized about its middle."""
+    return asset(forms.cloud(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
 def scan_bar():
     """Returns the line of light of the scanner that reads the code of the freezer, about its middle."""
     return asset(style.scan_bar(style.freeze_reach()), {"origin": (0, 0), "pivot": (0, 0)})
@@ -505,6 +579,22 @@ ASSETS = {
     "freezer": freezer,
     "freezer-door": freezer_door,
     "packed-box": packed_box,
+    "deep-freezer": deep_freezer,
+    "shut-vial-box": shut_vial_box,
+    "liquid-chromatograph": liquid_chromatograph,
+    "mass-spectrometer": mass_spectrometer,
+    "open-vial-box": open_vial_box,
+    "vial-top": vial_top,
+    "aliquot-vial": aliquot_vial,
+    "vial-holder": vial_holder,
+    "place-mark": place_mark,
+    "ion-positive": ion("positive"),
+    "ion-negative": ion("negative"),
+    "spectrum-base": spectrum(forms.spectrum_base),
+    "survey-spectrum": spectrum(forms.survey_spectrum),
+    "precursor-stick": spectrum(forms.precursor_stick),
+    "fragment-spectrum": spectrum(forms.fragment_spectrum),
+    "cloud": cloud,
     "scan-bar": scan_bar,
     "wipe": wipe,
     "wash-bottle": wash_bottle,

@@ -1,0 +1,336 @@
+"""Forms of the LC-MS injection procedure, built from the classes and the constants of the style sheet."""
+
+import style_sheet as style
+from style_sheet import number
+
+ALIQUOT_GLASS = "M102 68L102 78Q102 86 97 90Q92 94 92 102L92 192Q92 200 100 200L140 200Q148 200 148 192L148 102Q148 94 143 90Q138 86 138 78L138 68"
+ALIQUOT_EXTRACT = "M92 112L92 192Q92 200 100 200L140 200Q148 200 148 192L148 112Z"
+ALIQUOT_NECK = (120, 68)
+ALIQUOT_PLATE = (105, 126, 30)
+SCREW_CAP = (35, 28, 5)
+SCREW_CAP_RIDGES = ((-24, -12, 12, 24), -22, -6)
+SCREW_CAP_OPENING = (7, 8, 3)
+ROUNDING = 0.5523
+PITCH = 22
+PLACE = (7, 1.5)
+COLUMNS = "123456789"
+ROWS = "ABCDEFGHI"
+SIGN = style.FREEZER_READING[2]
+BOX_GRID = (9, 9)
+VIAL_BOX = (6, 5, 228, 230, 10)
+VIAL_BOX_FIRST = (39, 40)
+VIAL_BOX_SIGNS = (17.5, 17.5)
+CELL = (9.5, 3)
+VIAL_BOX_BODY = (32, 98, 176, 66, 6)
+VIAL_BOX_LID = (26, 76, 188, 34, 6)
+VIAL_BOX_PLATE = (108, 126, 24)
+VIAL_BOX_FOOT = (120, 164)
+COLD_READING = "−80°"
+COLD_BOX = 0.18
+HOLDER_GRID = (9, 6)
+HOLDER = "M24 30L224 30Q234 30 234 40L234 184Q234 194 224 194L16 194Q6 194 6 184L6 48Z"
+HOLDER_FIRST = (39, 65)
+HOLDER_SIGNS = (17.5, 42.5)
+HOLDER_GRIP = (90, 188, 60, 22, 8)
+HOLDER_SLOT = (102, 198, 36, 6, 3)
+WELL = 8
+HOLDER_LOWERED = 18
+PLACE_MARK = 4.5
+FEET = ((8, 22), 14, 10, 2)
+LC = (16, 58, 96, 156, 6)
+BOTTLE = "M6 0L12 0Q14 0 14 2L14 7Q18 8 18 13L18 30.5Q18 33.5 15 33.5L3 33.5Q0 33.5 0 30.5L0 13Q0 8 4 7L4 2Q4 0 6 0Z"
+BOTTLE_SPACE = (4, 13, 10, 2)
+BOTTLES = (22, ((19, 10), (43, 6), (67, 13), (91, 8)))
+LC_WINDOW = (28, 72, 72, 66, 3)
+LC_GRIP = (57, 24, 5, 14, 2.5)
+LC_HINGE = 22
+LC_RAIL = "M38 84L90 84"
+LC_ARM = (40, 84)
+ARM_CARRIAGE = (-5, -5, 10, 10, 2)
+ARM_NEEDLE = (5, 16)
+LC_TRAY = (36, 121)
+TRAY = (56, 10, 2)
+TRAY_PLACES = (4, 6)
+TRAY_VIAL = (3.5, 10, 1, 1.5)
+LC_SEAM = "M22 150H106"
+LC_PLATE = (26, 166, 24)
+LC_GRILLE = (62, 100, (172, 180, 188))
+MS = (122, 120, 108, 94, 6)
+MS_WINDOW = (132, 132, 88, 44, 3)
+MS_SOURCE = "M131 144L142 149Q150 154 142 159L131 164Z"
+MS_RODS = ((156, 139, 36, 6, 3), (156, 163, 36, 6, 3))
+MS_DETECTOR = "M221 140L208 140Q204 140 204 144L204 145Q215 147 215 154Q215 161 204 163L204 164Q204 168 208 168L221 168Z"
+MS_GRILLE = (184, 220, (188, 196, 204))
+TRANSFER = "M110 154L124 154"
+ION = 6.5
+ION_SIGNS = {"positive": "M-2.75 0L2.75 0M0 -2.75L0 2.75", "negative": "M-2.75 0L2.75 0"}
+ION_WAY = ((154, 154), 52)
+SPECTRUM_BASE = ((134, 218), 104)
+SPECTRUM_STICKS = (140, 12)
+SURVEY = (16, 34, 12, 48, 24, 10, 28)
+PRECURSOR = 3
+FRAGMENTS = (28, 10, 40, 14)
+CLOUD_BASE = (19, 2, 16)
+CLOUD_LOBES = (((-11, 0), 10), ((6, -4), 13))
+
+
+def block(name, left, top, wide, tall, corner):
+    """Returns a rounded rectangle of a class."""
+    return f'<rect class="{name}" x="{number(left)}" y="{number(top)}" width="{number(wide)}" height="{number(tall)}" rx="{number(corner)}"/>'
+
+
+def discs(centres, radius):
+    """Returns the outline of a disc about every centre, as the data of one path."""
+    bend = ROUNDING * radius
+    data = ""
+    for across, down in centres:
+        left, right, high, low = number(across - radius), number(across + radius), number(down - radius), number(down + radius)
+        west, east, north, south = number(across - bend), number(across + bend), number(down - bend), number(down + bend)
+        data += (
+            f"M{right} {number(down)}C{right} {south} {east} {low} {number(across)} {low}C{west} {low} {left} {south} {left} {number(down)}"
+            f"C{left} {north} {west} {high} {number(across)} {high}C{east} {high} {right} {north} {right} {number(down)}Z"
+        )
+    return data
+
+
+def squares(centres, half, corner):
+    """Returns the outline of a rounded square about every centre, as the data of one path."""
+    data = ""
+    for across, down in centres:
+        left, right, top, bottom = number(across - half), number(across + half), number(down - half), number(down + half)
+        west, east, north, south = number(across - half + corner), number(across + half - corner), number(down - half + corner), number(down + half - corner)
+        data += (
+            f"M{west} {top}L{east} {top}Q{right} {top} {right} {north}L{right} {south}Q{right} {bottom} {east} {bottom}"
+            f"L{west} {bottom}Q{left} {bottom} {left} {south}L{left} {north}Q{left} {top} {west} {top}Z"
+        )
+    return data
+
+
+def places(columns, rows, first):
+    """Returns the middle of every place of a grid by its column and its row, counted from the place at its upper left."""
+    return {(column, row): (first[0] + PITCH * column, first[1] + PITCH * row) for row in range(rows) for column in range(columns)}
+
+
+def sign(mark, middle):
+    """Returns one sign of the style sheet about a middle, as tall as the reading of a display."""
+    share = style.SIGNS[mark][0]
+    return style.reading(mark, (middle[0] - share * SIGN / 2, middle[1] - SIGN / 2), SIGN)
+
+
+def headings(columns, rows, first, edge):
+    """Returns the numeral of every column above a grid and the letter of every row at its left, as paper cuts."""
+    across, down = edge
+    numerals = "".join(sign(COLUMNS[column], (first[0] + PITCH * column, down)) for column in range(columns))
+    return numerals + "".join(sign(ROWS[row], (across, first[1] + PITCH * row)) for row in range(rows))
+
+
+def feet(left, top, wide, tall, _corner):
+    """Returns the two feet under the body of an instrument."""
+    insets, broad, high, corner = FEET
+    return "".join(block("ink", place, top + tall - 4, broad, high, corner) for place in (left + insets[0], left + wide - insets[1]))
+
+
+def grille(start, end, heights):
+    """Returns the grille of an instrument as paper cuts."""
+    return "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
+
+
+def screw_cap(tone="ink"):
+    """Returns the screw cap of the aliquot vial with its lower edge at the origin, open at the middle of its top where a needle reaches the septum."""
+    half, tall, corner = SCREW_CAP
+    offsets, start, end = SCREW_CAP_RIDGES
+    reach, depth, bend = SCREW_CAP_OPENING
+    top, floor = number(-tall - style.CUT), depth - tall
+    ridges = "".join(f'<path class="cut" d="M{offset} {start}L{offset} {end}"/>' for offset in offsets)
+    opening = f"M{-reach} {top}L{-reach} {floor - bend}Q{-reach} {floor} {bend - reach} {floor}L{reach - bend} {floor}Q{reach} {floor} {reach} {floor - bend}L{reach} {top}Z"
+    return block(style.haloed(tone), -half, -tall, 2 * half, tall, corner) + ridges + f'<path class="hole" d="{opening}"/>'
+
+
+def aliquot_vial(content="sample", tone="second", coded=True):
+    """Returns the capped glass vial of an aliquot seen from the side as the extract it holds, its see-through shell, its code plate and its screw cap."""
+    extract = f'<path class="{content}" d="{ALIQUOT_EXTRACT}"/>' if content else ""
+    plate = style.code_plate(*ALIQUOT_PLATE, tone) if coded else ""
+    top = style.group(screw_cap(tone), f"translate({style.point(ALIQUOT_NECK)})")
+    return extract + f'<path class="{style.outlined(tone)}" d="{ALIQUOT_GLASS}"/>' + plate + top
+
+
+def caps(centres, tone="second"):
+    """Returns the aliquot vials that stand at these places seen from above, each a cap open at its middle."""
+    radius, opening = PLACE
+    if not centres:
+        return ""
+    return f'<path class="{style.haloed(tone)}" d="{discs(centres, radius)}"/><path class="hole" d="{discs(centres, opening)}"/>'
+
+
+def place_mark(tone="second"):
+    """Returns the mark of the place a vial is given, a dot of the colour of the vial about its middle."""
+    return f'<circle class="{style.haloed(tone)}" cx="0" cy="0" r="{PLACE_MARK}"/>'
+
+
+def vial_box(filled=None, tone="accent", vials="second"):
+    """Returns the open vial box seen from above, a body with a square cell for every place under the numerals of its columns and beside the letters of its rows, and a vial in each cell unless the filled places are given by column and row."""
+    spots = places(*BOX_GRID, VIAL_BOX_FIRST)
+    cells = f'<path class="hole" d="{squares(spots.values(), *CELL)}"/>'
+    standing = caps([spots[place] for place in sorted(spots if filled is None else filled)], vials)
+    return block(tone, *VIAL_BOX) + cells + headings(*BOX_GRID, VIAL_BOX_FIRST, VIAL_BOX_SIGNS) + standing
+
+
+def vial_box_shut(tone="accent", coded=True):
+    """Returns the shut vial box seen from the front, its lid over its body and, where a scan is expected, its code plate on its front."""
+    plate = style.code_plate(*VIAL_BOX_PLATE, tone) if coded else ""
+    return block(style.haloed(tone), *VIAL_BOX_BODY) + block(style.haloed(tone), *VIAL_BOX_LID) + plate
+
+
+def vial_holder(filled=(), tone="ink", vials="second"):
+    """Returns the vial holder of the sampler seen from above, a block with a round well for every place under the numerals of its columns and beside the letters of its rows, a cut corner beside its first place and a grip at its front, with a vial in each filled place given by column and row."""
+    spots = places(*HOLDER_GRID, HOLDER_FIRST)
+    body = f'<path class="{tone}" d="{HOLDER}"/>' + block(tone, *HOLDER_GRIP) + block("hole", *HOLDER_SLOT)
+    wells = f'<path class="hole" d="{discs(spots.values(), WELL)}"/>'
+    return body + wells + headings(*HOLDER_GRID, HOLDER_FIRST, HOLDER_SIGNS) + caps([spots[place] for place in sorted(filled)], vials)
+
+
+def solvent_bottle(space):
+    """Returns a solvent bottle from the upper left of its drawing, its cap on its shoulders, with the space over its solvent as paper."""
+    left, top, wide, corner = BOTTLE_SPACE
+    return f'<path class="mass" d="{BOTTLE}"/>' + block("hole", left, top, wide, space, corner)
+
+
+def holder_front(filled=(), vials="second"):
+    """Returns the vial holder seen from the front as it stands in the sampler, from the left end of its top, with the cap of a vial over each filled column."""
+    wide, tall, corner = TRAY
+    first, step = TRAY_PLACES
+    broad, high, sunk, bend = TRAY_VIAL
+    standing = "".join(block(style.haloed(vials), first + step * column - broad / 2, -sunk - high, broad, high, bend) for column in filled)
+    return block("ink", 0, 0, wide, tall, corner) + standing
+
+
+def whole(_name, drawing):
+    """Returns a drawing as it is, where no part of a form moves on its own."""
+    return drawing
+
+
+def sampler_arm(part=whole):
+    """Returns the arm of the sampler about the point where it rides its rail, a carriage over its needle, which goes through `part` as what a scene moves on its own."""
+    top, tip = ARM_NEEDLE
+    return block("mass", *ARM_CARRIAGE) + part("needle", f'<path class="light" d="M0 {top}L0 {tip}"/>')
+
+
+def sampler_door():
+    """Returns the see-through door of the sampler from the upper left corner of its window, a frame with a grip."""
+    _, _, wide, tall, corner = LC_WINDOW
+    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *LC_GRIP)
+
+
+def sampler_pivots():
+    """Returns the points the parts of the sampler turn or stretch about, in the drawing of the chromatograph. The door folds about a hinge on the left wall of the stack, so that the open door stands clear of it, the holder tilts about its middle where it stands in the sampler, and the needle stretches from its top under the carriage."""
+    wide, tall, _ = TRAY
+    return {"door": (LC_HINGE, LC_WINDOW[1]), "holder": (LC_TRAY[0] + wide / 2, LC_TRAY[1] + tall / 2), "needle": (LC_ARM[0], LC_ARM[1] + ARM_NEEDLE[0])}
+
+
+def ion(polarity="positive", tone="sample"):
+    """Returns an ion about its middle, a disc of the colour of the extract with the sign of its charge as a paper cut."""
+    return f'<circle class="{style.haloed(tone)}" cx="0" cy="0" r="{ION}"/><path class="cut" d="{ION_SIGNS[polarity]}"/>'
+
+
+def spectrum_foot():
+    """Returns the middle of the baseline of the spectrum, about which its sticks rise."""
+    (left, right), floor = SPECTRUM_BASE
+    return ((left + right) / 2, floor)
+
+
+def spectrum_base():
+    """Returns the baseline of the spectrum that stands over the mass spectrometer."""
+    (left, right), floor = SPECTRUM_BASE
+    return f'<path class="light" d="M{left} {floor}L{right} {floor}"/>'
+
+
+def sticks(heights, kept=None):
+    """Returns the sticks of a spectrum, one as tall as each height that is not nothing, all of them unless the ones to keep are given by their place. Each stands on the upper edge of the baseline, so that its round foot stays inside that line however tall the stick is drawn."""
+    first, step = SPECTRUM_STICKS
+    _, floor = SPECTRUM_BASE
+    foot = number(floor - style.LIGHT / 2)
+    places = range(len(heights)) if kept is None else kept
+    return "".join(f'<path class="light" d="M{first + step * place} {foot}L{first + step * place} {floor - heights[place]}"/>' for place in places if heights[place])
+
+
+def survey_spectrum():
+    """Returns the sticks of the survey spectrum without the one of the precursor."""
+    return sticks(SURVEY, [place for place in range(len(SURVEY)) if place != PRECURSOR])
+
+
+def precursor_stick():
+    """Returns the stick of the precursor in the survey spectrum."""
+    return sticks(SURVEY, [PRECURSOR])
+
+
+def fragment_spectrum():
+    """Returns the sticks of the fragment spectrum, which stand at and below the place of the precursor."""
+    return sticks(FRAGMENTS)
+
+
+def cloud(tone="ink"):
+    """Returns a cloud about its middle as one outline, two lobes over a flat base with round ends."""
+    reach, top, bottom = CLOUD_BASE
+    bend = (bottom - top) / 2
+    rounds = (*(((side, top + bend), bend) for side in (-reach, reach)), *CLOUD_LOBES)
+    flat = f"M{-reach} {top}L{reach} {top}L{reach} {bottom}L{-reach} {bottom}Z"
+    return f'<path class="{style.haloed(tone)}" d="{flat}{"".join(discs([centre], radius) for centre, radius in rounds)}"/>'
+
+
+def liquid_chromatograph(filled=(0,), arm=0, door=True, part=whole):
+    """Returns the liquid chromatograph seen from the front, a stack under four solvent bottles. Its sampler shows behind a see-through door, the arm on its rail over a column of the holder and the holder with a vial in each filled column. Its code plate and its grille stand below. The arm, the holder and the door go through `part` with their names, which returns each as what a scene moves on its own."""
+    top, stood = BOTTLES
+    bottles = "".join(style.group(solvent_bottle(space), f"translate({left} {top})") for left, space in stood)
+    carrier = part("arm", style.group(sampler_arm(part), f"translate({number(LC_ARM[0] + TRAY_PLACES[1] * arm)} {LC_ARM[1]})"))
+    holder = part("holder", style.group(holder_front(filled), f"translate({style.point(LC_TRAY)})"))
+    sampler = block("hole", *LC_WINDOW) + f'<path class="light" d="{LC_RAIL}"/>' + carrier + holder
+    shut = part("door", style.group(sampler_door(), f"translate({LC_WINDOW[0]} {LC_WINDOW[1]})")) if door else ""
+    below = f'<path class="cut" d="{LC_SEAM}"/>' + style.code_plate(*LC_PLATE) + grille(*LC_GRILLE)
+    return feet(*LC) + block("ink", *LC) + bottles + sampler + shut + below
+
+
+def mass_spectrometer(inlet=False):
+    """Returns the mass spectrometer seen from the front, a body cut open on the way of its ions, from the source at the left through the rods of the separator to the detector at the right, over its grille. Its inlet is the line that carries what leaves the chromatograph into its source."""
+    way = f'<path class="ink" d="{MS_SOURCE}"/>' + "".join(block("ink", *rod) for rod in MS_RODS) + f'<path class="ink" d="{MS_DETECTOR}"/>'
+    line = f'<path class="light" d="{TRANSFER}"/>' if inlet else ""
+    return feet(*MS) + block("ink", *MS) + block("hole", *MS_WINDOW) + way + grille(*MS_GRILLE) + line
+
+
+def unloaded(name, drawing):
+    """Returns nothing for the holder of the sampler and every other part as it is, which draws the chromatograph before a holder is set in it."""
+    return "" if name == "holder" else drawing
+
+
+def lcms_system(part=whole):
+    """Returns the liquid chromatograph and the mass spectrometer side by side, the inlet of the one against the side of the other. The parts of the chromatograph go through `part`."""
+    return liquid_chromatograph(part=part) + mass_spectrometer(inlet=True)
+
+
+def cold_box():
+    """Returns the shut vial box small about its middle, every stroke at its constant, and the place where its middle stands when the box rests on the upper shelf of the freezer."""
+    _, top, _, tall = style.FREEZER_SHELVES[0]
+    across, middle = VIAL_BOX_FOOT[0], (VIAL_BOX_LID[1] + VIAL_BOX_FOOT[1]) / 2
+    drawing = style.scaled(vial_box_shut(coded=False), COLD_BOX, (-COLD_BOX * across, -COLD_BOX * middle))
+    return drawing, (style.FREEZE_SHELF[0], top + tall - COLD_BOX * (VIAL_BOX_FOOT[1] - middle))
+
+
+def cold_store():
+    """Returns the upright freezer of the vial boxes, its display at their temperature, with the small vial box on its upper shelf."""
+    drawing, place = cold_box()
+    return style.freezer(temperature=COLD_READING) + style.group(drawing, f"translate({style.point(place)})")
+
+
+FORMS = {
+    "aliquot-vial": aliquot_vial,
+    "vial-box": vial_box,
+    "vial-box-shut": vial_box_shut,
+    "vial-holder": lambda: vial_holder([(0, 0)]),
+    "liquid-chromatograph": liquid_chromatograph,
+    "mass-spectrometer": mass_spectrometer,
+    "lcms-system": lcms_system,
+    "ion-positive": lambda: mass_spectrometer(inlet=True) + style.group(ion("positive"), f"translate({number(ION_WAY[0][0] + ION_WAY[1] / 2)} {ION_WAY[0][1]})"),
+    "ion-negative": lambda: mass_spectrometer(inlet=True) + style.group(ion("negative"), f"translate({number(ION_WAY[0][0] + ION_WAY[1] / 2)} {ION_WAY[0][1]})"),
+    "survey-spectrum": lambda: spectrum_base() + survey_spectrum() + precursor_stick(),
+    "fragment-spectrum": lambda: spectrum_base() + fragment_spectrum(),
+    "cloud": lambda: style.group(cloud(), f"translate({style.TILE // 2} {style.TILE // 2})"),
+}

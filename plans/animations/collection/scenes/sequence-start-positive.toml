@@ -1,0 +1,468 @@
+id = "sequence-start-positive"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 5.8
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "chromatograph"
+asset = "liquid-chromatograph"
+at = [16.0, 58.0]
+
+[[instances]]
+id = "spectrometer"
+asset = "mass-spectrometer"
+at = [122.0, 120.0]
+
+[[instances]]
+id = "ion-0"
+asset = "ion-positive"
+at = [154.0, 154.0]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "ion-1"
+asset = "ion-positive"
+at = [154.0, 154.0]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "ion-2"
+asset = "ion-positive"
+at = [154.0, 154.0]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "ion-3"
+asset = "ion-positive"
+at = [154.0, 154.0]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "survey"
+asset = "survey-spectrum"
+at = [176.0, 104.0]
+pose = { scale_x = 1.0, scale_y = 0.001 }
+
+[[instances]]
+id = "precursor"
+asset = "precursor-stick"
+at = [176.0, 104.0]
+pose = { scale_x = 1.0, scale_y = 0.001 }
+
+[[instances]]
+id = "fragments"
+asset = "fragment-spectrum"
+at = [176.0, 104.0]
+pose = { scale_x = 1.0, scale_y = 0.001 }
+
+[[instances]]
+id = "baseline"
+asset = "spectrum-base"
+at = [176.0, 104.0]
+pose = { scale_x = 0.001, scale_y = 1.0 }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [214.0, 30.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 0.5
+end = 0.75
+params = { part = "needle", scale = [1.0, 2.272727], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 0.95
+end = 1.2
+params = { part = "needle", scale = [1.0, 0.44], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 1.3
+end = 2.1
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 2.1
+end = 2.5
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 2.5
+end = 3.3
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 3.3
+end = 3.7
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 3.7
+end = 4.5
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 1.3
+end = 1.42
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 2.0
+end = 2.1
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 2.5
+end = 2.62
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 3.2
+end = 3.3
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 3.7
+end = 3.82
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-0"]
+start = 4.4
+end = 4.5
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 1.6
+end = 2.4
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 2.4
+end = 2.8
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 2.8
+end = 3.6
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 3.6
+end = 4.0
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 4.0
+end = 4.8
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 1.6
+end = 1.72
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 2.3
+end = 2.4
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 2.8
+end = 2.92
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 3.5
+end = 3.6
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 4.0
+end = 4.12
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-1"]
+start = 4.7
+end = 4.8
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 1.9
+end = 2.7
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 2.7
+end = 3.1
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 3.1
+end = 3.9
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 1.9
+end = 2.02
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 2.6
+end = 2.7
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 3.1
+end = 3.22
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-2"]
+start = 3.8
+end = 3.9
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 2.2
+end = 3.0
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 3.0
+end = 3.4
+params = { translate = [-52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 3.4
+end = 4.2
+params = { translate = [52.0, 0.0], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 2.2
+end = 2.32
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 2.9
+end = 3.0
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 3.4
+end = 3.52
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["ion-3"]
+start = 4.1
+end = 4.2
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "fade"
+targets = ["survey"]
+start = 2.05
+end = 2.1
+params = { from = 0.0, to = 1.0, easing = "linear" }
+
+[[steps]]
+animation = "fade"
+targets = ["survey"]
+start = 3.7
+end = 3.75
+params = { from = 1.0, to = 0.0, easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["survey"]
+start = 2.1
+end = 2.28
+params = { scale = [1.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["survey"]
+start = 2.28
+end = 2.42
+params = { scale = [1.0, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["survey"]
+start = 3.5
+end = 3.7
+params = { scale = [1.0, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "fade"
+targets = ["precursor"]
+start = 2.05
+end = 2.1
+params = { from = 0.0, to = 1.0, easing = "linear" }
+
+[[steps]]
+animation = "fade"
+targets = ["precursor"]
+start = 3.7
+end = 3.75
+params = { from = 1.0, to = 0.0, easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["precursor"]
+start = 2.1
+end = 2.28
+params = { scale = [1.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["precursor"]
+start = 2.28
+end = 2.42
+params = { scale = [1.0, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["precursor"]
+start = 3.0
+end = 3.15
+params = { scale = [1.0, 1.15], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["precursor"]
+start = 3.15
+end = 3.3
+params = { scale = [1.0, 0.869565], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["precursor"]
+start = 3.5
+end = 3.7
+params = { scale = [1.0, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "fade"
+targets = ["fragments"]
+start = 3.7
+end = 3.75
+params = { from = 0.0, to = 1.0, easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["fragments"]
+start = 3.75
+end = 3.93
+params = { scale = [1.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["fragments"]
+start = 3.93
+end = 4.07
+params = { scale = [1.0, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "fade"
+targets = ["baseline"]
+start = 1.8
+end = 1.85
+params = { from = 0.0, to = 1.0, easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["baseline"]
+start = 1.8
+end = 2.1
+params = { scale = [1000.0, 1.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.9
+end = 5.08
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 5.08
+end = 5.22
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

@@ -1089,15 +1089,19 @@ def scan_line(reach=SCAN_REACH):
     return f'<path class="light" d="M{number(-reach)} 0L{number(reach)} 0"/>'
 
 
-def tube_marks(moved):
-    """Returns the scanner of the tube and the check in the frame that shows the tube whole. The brackets of the scanner stand at the corners of its view, its line at the top of its sweep and the check where it shows, each in the groups of its motions."""
+def tube_finder(moved):
+    """Returns the scanner of the tube in the frame that shows the tube whole. Its brackets stand at the corners of its view and its line at the top of its sweep, each in the groups of its motions."""
     finder = "".join(
         group(moved(f"corner{index}", moved("focus", group(bracket(SCAN_ARM), f"rotate({90 * index})"))), f"translate({point(corner)})")
         for index, corner in enumerate(view_corners(SCAN_VIEW))
     )
-    beam = group(moved("sweep", moved("beam", scan_line())), f"translate({point((TILE // 2, SCAN_SWEEP[0]))})")
+    return finder + group(moved("sweep", moved("beam", scan_line())), f"translate({point((TILE // 2, SCAN_SWEEP[0]))})")
+
+
+def tube_marks(moved):
+    """Returns the scanner of the tube and the check in the frame that shows the tube whole, the check where it shows in the group of its motion."""
     done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(SCAN_CHECK)})")
-    return finder + beam + done
+    return tube_finder(moved) + done
 
 
 def tube_stage(moved):
@@ -1289,6 +1293,15 @@ SIGNS = {
     "8": (0.58, traced("M0.5,0.44Q0.08,0.44 0.08,0.22Q0.08,0 0.5,0Q0.92,0 0.92,0.22Q0.92,0.44 0.5,0.44Q0,0.44 0,0.72Q0,1 0.5,1Q1,1 1,0.72Q1,0.44 0.5,0.44")),
     "9": (0.58, traced("M1,0.3Q1,0.58 0.5,0.58Q0,0.58 0,0.3Q0,0 0.5,0Q1,0 1,0.3Q1,0.75 0.15,1")),
     "h": (0.5, traced("M0,0L0,1M0,0.62Q0,0.42 0.5,0.42Q1,0.42 1,0.62L1,1")),
+    "A": (0.58, traced("M0,1L0,0.3Q0,0 0.5,0Q1,0 1,0.3L1,1M0,0.6L1,0.6")),
+    "B": (0.58, traced("M0,0L0,1M0,0L0.5,0Q1,0 1,0.23Q1,0.46 0.5,0.46L0,0.46M0.5,0.46Q1,0.46 1,0.73Q1,1 0.5,1L0,1")),
+    "C": (0.58, traced("M1,0.24Q1,0 0.5,0Q0,0 0,0.3L0,0.7Q0,1 0.5,1Q1,1 1,0.76")),
+    "D": (0.58, traced("M0,0L0.4,0Q1,0 1,0.4L1,0.6Q1,1 0.4,1L0,1Z")),
+    "E": (0.52, traced("M1,0L0,0L0,1L1,1M0,0.48L0.8,0.48")),
+    "F": (0.52, traced("M1,0L0,0L0,1M0,0.48L0.8,0.48")),
+    "G": (0.6, traced("M1,0.24Q1,0 0.5,0Q0,0 0,0.3L0,0.7Q0,1 0.5,1Q1,1 1,0.7L1,0.56L0.55,0.56")),
+    "H": (0.58, traced("M0,0L0,1M1,0L1,1M0,0.5L1,0.5")),
+    "I": (0.42, traced("M0,0L1,0M0.5,0L0.5,1M0,1L1,1")),
 }
 
 
@@ -1302,7 +1315,7 @@ def reading(text, corner, height):
     return drawn
 
 
-def freezer(tone="ink"):
+def freezer(tone="ink", *, temperature=FREEZER_READING[0]):
     """Returns the upright freezer seen from the front with its door away, a thick wall around two shelves, the reading of its display above them, and its code plate and its grille below."""
     left, top, wide, tall = FREEZER
     feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (10, wide - 26))
@@ -1310,7 +1323,7 @@ def freezer(tone="ink"):
     shelves = "".join(f'<rect class="hole" x="{across}" y="{down}" width="{broad}" height="{high}" rx="3"/>' for across, down, broad, high in FREEZER_SHELVES)
     start, end, heights = FREEZER_GRILLE
     grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
-    return feet + body + shelves + grille + code_plate(*FREEZER_PLATE, tone) + reading(*FREEZER_READING)
+    return feet + body + shelves + grille + code_plate(*FREEZER_PLATE, tone) + reading(temperature, *FREEZER_READING[1:])
 
 
 def freezer_door(tone="ink"):
@@ -1357,13 +1370,14 @@ def freeze_reach():
     return (view[2] - view[0]) / 2 - BOX_SCAN_INSET
 
 
-def freezer_cast(moved):
-    """Returns what the scenes of the freezer share. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The box stands on the upper shelf as a miniature of the scene that packs it, shrunk with its strokes, the door is shut over it, and the small brackets of the scanner stand at the corners of its view around the code plate with its line at the top of its sweep."""
+def freezer_cast(moved, load=None, temperature=FREEZER_READING[0]):
+    """Returns what the scenes of the freezer share. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The box stands on the upper shelf as a miniature of the scene that packs it, shrunk with its strokes, unless another load is given as its drawing about its middle and the place of that middle. The display reads the temperature, the door is shut over the load, and the small brackets of the scanner stand at the corners of its view around the code plate with its line at the top of its sweep."""
     view = freeze_view()
-    crate = group(moved("lower", moved("slide", group(packed_box(), f"scale({FREEZE_SHARE})"))), f"translate({point(FREEZE_SHELF)})")
+    drawing, place = (group(packed_box(), f"scale({FREEZE_SHARE})"), FREEZE_SHELF) if load is None else load
+    crate = group(moved("lower", moved("slide", drawing)), f"translate({point(place)})")
     door = group(moved("swing", freezer_door()), f"translate({point((FREEZER[0], FREEZER_DOOR[0]))})")
     beam = group(moved("sweep", moved("beam", scan_bar(freeze_reach()))), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep()[0]))})")
-    return moved("slam", freezer() + crate + door) + scanner_brackets(view, moved) + beam
+    return moved("slam", freezer(temperature=temperature) + crate + door) + scanner_brackets(view, moved) + beam
 
 
 def freeze_stage(moved):
@@ -1377,10 +1391,10 @@ def freeze_frames(keys):
     return [(caption, freeze_stage(held)) for caption, held in zip(FREEZE_POSES, keys)]
 
 
-def retrieve_stage(moved):
-    """Returns the scene that takes the box out of the freezer, given what poses everything that moves. The check stands under the place the box comes to rest at."""
+def retrieve_stage(moved, load=None, temperature=FREEZER_READING[0]):
+    """Returns the scene that takes a load out of the freezer, the packed box unless another is given, given what poses everything that moves. The check stands under the place the load comes to rest at."""
     done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(RETRIEVE_CHECK)})")
-    return freezer_cast(moved) + done
+    return freezer_cast(moved, load, temperature) + done
 
 
 def retrieve_frames(keys):

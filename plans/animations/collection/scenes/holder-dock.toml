@@ -1,0 +1,87 @@
+id = "holder-dock"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 4.0
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "chromatograph"
+asset = "liquid-chromatograph"
+at = [56.0, 58.0]
+parts = { holder = { translate_x = 88.0, translate_y = -4.0, rotate = 0.0 }, door = { scale_x = -0.6, scale_y = 1.0 } }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [206.0, 40.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 0.6
+end = 0.8
+params = { part = "holder", translate = [4.0, 0.0], rotate = 2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 0.8
+end = 1.35
+params = { part = "holder", translate = [-92.0, 0.0], rotate = -4.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 1.35
+end = 1.55
+params = { part = "holder", rotate = 2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 1.15
+end = 1.35
+params = { part = "holder", translate = [0.0, 4.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 1.6
+end = 1.8
+params = { part = "door", scale = [1.166667, 1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 1.8
+end = 2.25
+params = { part = "door", scale = [-1.428571, 1.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 2.25
+end = 2.33
+params = { translate = [2.0, 0.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chromatograph"]
+start = 2.33
+end = 2.65
+params = { translate = [-2.0, 0.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 2.85
+end = 3.03
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 3.03
+end = 3.17
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

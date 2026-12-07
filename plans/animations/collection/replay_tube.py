@@ -43,12 +43,15 @@ def cap(tracks):
     return shown, [reveal, *tweens("cap", tracks["swing"], tossed), *tweens("cap", tracks["lower"], dropped), *tweens("cap", tracks["catch"], dropped)]
 
 
-def scanner(tracks):
-    """Returns the brackets of the scanner and its line at the sizes they start from, and the steps that grow them, sweep the line down the code and shrink them."""
-    brackets, framing = label.viewfinder(tracks, style.SCAN_VIEW, "scan-bracket", proof.TUBE_FADE)
+def scanner(tracks, away=(0.0, 0.0), fade=proof.TUBE_FADE):
+    """Returns the brackets of the scanner and its line at the sizes they start from, and the steps that grow them, sweep the line down the code and shrink them, cut at the fade of their scene. They stand around the code of the tube unless they are given how far from it they stand, across and down."""
+    across, down = away
+    left, top, right, bottom = style.SCAN_VIEW
+    stepped = functools.partial(replay.tweens, fade=fade)
+    brackets, framing = label.viewfinder(tracks, (left + across, top + down, right + across, bottom + down), "scan-bracket", fade)
     size = initial(tracks["beam"], grown).size
-    beam = {"id": "beam", "asset": "scan-line", "at": [style.TILE / 2, float(style.SCAN_SWEEP[0])], "pose": {"scale_x": size, "scale_y": size}}
-    return [*brackets, beam], [*framing, *tweens("beam", tracks["beam"], grown), *tweens("beam", tracks["sweep"], dropped)]
+    beam = {"id": "beam", "asset": "scan-line", "at": [style.TILE / 2 + across, float(style.SCAN_SWEEP[0]) + down], "pose": {"scale_x": size, "scale_y": size}}
+    return [*brackets, beam], [*framing, *stepped("beam", tracks["beam"], grown), *stepped("beam", tracks["sweep"], dropped)]
 
 
 def camera(track, opens="packet", ends="tube"):
