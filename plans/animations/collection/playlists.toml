@@ -37,4 +37,5 @@ scenes = [
     { scene = "tube-dry", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 32.0, y = 95.28, zoom = 1.0 }, fade-out = { instances = ["check", "box", "plate", "lid"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.3, end = 0.5, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["tube"], start = 0.5, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
     { scene = "tube-dried", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
     { scene = "packet-weigh", camera = 0.1, from = { x = 320.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "fraction-weigh", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.1, easing = "linear" }, fade-out = [{ instances = ["balance", "level", "packet", "pan", "wave"], start = 0.1, end = 0.2, easing = "linear" }] } },
 ]
