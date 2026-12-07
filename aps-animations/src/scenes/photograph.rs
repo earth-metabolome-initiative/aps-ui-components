@@ -6,10 +6,12 @@ use core::time::Duration;
 use svgoat::{InstanceSpec, Params, Registry, SceneBuilder, Theme, state::PartState};
 
 use super::FRAME;
-use crate::{habitat, motions};
+use crate::habitat;
 
 /// Second of the shot, which the life of the habitat is timed to.
 const SHOT: f64 = habitat::SHOT;
+/// Seconds from the start of a `shutter` step to its shot.
+const SHUT: f64 = 0.32;
 /// The card of the photograph, which holds its picture inside it.
 pub(super) const CARD: &str = "photograph";
 /// Size of a picture inside the card, against its subject.
@@ -127,7 +129,7 @@ pub(super) fn shot<'a>(
         .step(
             "shutter",
             &["glint", first, second, third, fourth],
-            SHOT - motions::SHUT,
+            SHOT - SHUT,
             FLASHED,
             Params::new().with("pinch", viewfinder.pinch),
         )
@@ -139,7 +141,7 @@ pub(super) fn shot<'a>(
             Params::new().with("from", [glint[0] - REST[0], glint[1] - REST[1]]),
         );
     for &(picture, subject) in pictures {
-        scene = scene.step("still", &[picture, subject], SHOT, PRINTING.0, Params::new());
+        scene = scene.step("copy-pose", &[picture, subject], SHOT, PRINTING.0, Params::new());
     }
     scene.step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
 }

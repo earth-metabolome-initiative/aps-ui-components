@@ -20,9 +20,8 @@ const MIDDLE: f64 = 18.0;
 /// pops at the shot, and a photograph of the plate falls to its place. The
 /// brackets shrink away, the check confirms and the plant sways again.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `plant`, `name-plate`, `fine-bracket`,
-/// `fine-glint`, `card` and `check`.
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `plant`, `name-plate`, `fine-bracket`, `fine-glint`, `card` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the

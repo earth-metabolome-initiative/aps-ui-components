@@ -53,9 +53,8 @@ fn composed(
 /// of the plant falls to its place. The brackets leave, the check confirms and
 /// the plant sways again.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `plant`, `bracket`, `glint`, `card`
-/// and `check`.
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `plant`, `bracket`, `glint`, `card` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
