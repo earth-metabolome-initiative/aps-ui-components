@@ -1,5 +1,5 @@
-//! The scenes of the procedures, each composed from drawings of a registry and
-//! motions of [`crate::motions`].
+//! The scenes of the procedures, each composed from the drawings and the
+//! animations of a registry.
 
 use core::time::Duration;
 
@@ -7,7 +7,9 @@ use svgoat::{
     BuildError, Built, InstanceSpec, Params, Rect, Registry, SceneBuilder, StandardScene, Theme,
 };
 
-use crate::curves::GLIDE;
+/// The curve of a thing carried from one place to another, which speeds up and
+/// slows down alike, the way the `easing` parameter of a step reads it.
+const GLIDE: &str = "bezier(0.65,0,0.35,1)";
 
 /// The frame of every scene.
 const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);
@@ -29,13 +31,12 @@ const CHECK: ([f64; 2], f64) = ([186.0, 44.0], 0.75);
 /// above the tube and travels down with it, the packet drops in, the cap is
 /// seated, the scanner reads the code and the check confirms it.
 ///
-/// The registry holds the drawings `tube`, `packet`, `vented-cap`,
-/// `scan-bracket`, `scan-line` and `check`, and the motions of
-/// [`crate::motions::register`].
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `tube`, `packet`, `vented-cap`, `scan-bracket`, `scan-line` and `check`.
 ///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or a motion, or the theme a
-/// role.
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
 pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let [left, top, right, bottom] = CODE;
     let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
@@ -63,13 +64,7 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             1.65,
             Params::new().with("fall", FALL).with("part", "body"),
         )
-        .step(
-            "camera",
-            &["tube"],
-            0.75,
-            1.35,
-            Params::new().with("easing", GLIDE.to_string().as_str()),
-        )
+        .step("camera", &["tube"], 0.75, 1.35, Params::new().with("easing", GLIDE))
         .step(
             "seat",
             &["cap", "tube"],
