@@ -1,18 +1,17 @@
-//! The scenes of the procedures, each composed from the drawings and the
-//! animations of a registry.
+//! The scene of the tube and scan.
 
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Rect, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
 };
+
+use super::FRAME;
 
 /// The curve of a thing carried from one place to another, which speeds up and
 /// slows down alike, the way the `easing` parameter of a step reads it.
 const GLIDE: &str = "bezier(0.65,0,0.35,1)";
 
-/// The frame of every scene.
-const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);
 /// Where the mouth of the tube stands.
 const MOUTH: [f64; 2] = [120.0, 58.0];
 /// Units from where the packet waits above the tube down to where it rests in

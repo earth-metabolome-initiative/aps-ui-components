@@ -1,0 +1,17 @@
+//! The curves of progress the motions share, each named after the way a thing
+//! moves on it.
+
+use svgoat::Easing;
+
+/// A thing carried from one place to another, which speeds up and slows down
+/// alike.
+pub(crate) const GLIDE: Easing = Easing::CubicBezier(0.65, 0.0, 0.35, 1.0);
+
+/// A thing that leaves fast and lands softly.
+pub(crate) const ARRIVE: Easing = Easing::CubicBezier(0.22, 1.0, 0.36, 1.0);
+
+/// A thing that swings and comes back.
+pub(crate) const SWAY: Easing = Easing::CubicBezier(0.37, 0.0, 0.63, 1.0);
+
+/// A thing that falls.
+pub(crate) const GRAVITY: Easing = Easing::CubicBezier(0.333, 0.0, 0.667, 0.333);

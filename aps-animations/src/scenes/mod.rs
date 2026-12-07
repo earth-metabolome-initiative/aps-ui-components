@@ -1,0 +1,12 @@
+//! The scenes of the procedures, each composed from the drawings and the
+//! animations of a registry.
+
+mod ecosystem_photo;
+mod tube_scan;
+
+use svgoat::Rect;
+
+pub use self::{ecosystem_photo::ecosystem_photo, tube_scan::tube_scan};
+
+/// The frame of every scene.
+const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);

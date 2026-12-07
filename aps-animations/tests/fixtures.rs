@@ -1,5 +1,5 @@
-//! The scene of the tube and scan against its fixture, the scene file of
-//! `plans/animations/collection` that plays as approved.
+//! The scenes against their fixtures, the scene files of
+//! `plans/animations/collection` that play as approved.
 
 use std::{
     collections::BTreeMap,
@@ -8,8 +8,8 @@ use std::{
 
 use aps_animations::scenes;
 use svgoat::{
-    Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset, Theme,
-    ThemeSpec, timeline::Pose,
+    BuildError, Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset,
+    Theme, ThemeSpec, timeline::Pose,
 };
 
 /// Size and opacity under which a pose shows nothing, the size the fixture
@@ -17,18 +17,20 @@ use svgoat::{
 const NOTHING: f64 = 0.002;
 /// Units, degrees and ratios two poses may differ by.
 const TOLERANCE: f64 = 0.002;
-/// Second until which the cap of the fixture, waiting outside the frame, still
-/// comes back from the dip it takes with the tube under the packet. The scene
-/// leaves that dip out.
-const CAP_STILL: f64 = 1.65;
+/// Instants compared in a second.
+const RATE: u32 = 60;
+
+/// A measure of a track that a scene plays otherwise than its fixture, by the
+/// track, the measure and the seconds between which the two differ.
+type Difference = (&'static str, &'static str, f64, f64);
 
 /// Returns the folder of the collection project.
 fn collection() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../plans/animations/collection")
 }
 
-/// Returns the standard registry with the drawings of the collection over it,
-/// and the theme of the collection.
+/// Returns the standard registry with the animations of the crate and the
+/// drawings of the collection over it, and the theme of the collection.
 fn cast() -> (Registry, Theme) {
     let folder = collection();
     let mut registry = Registry::standard();
@@ -42,6 +44,7 @@ fn cast() -> (Registry, Theme) {
         let drawing = std::fs::read_to_string(&path).expect("A drawing is read.");
         registry.register_asset(name, SvgAsset::parse(&drawing).expect("A drawing parses."));
     }
+    aps_animations::register(&mut registry);
     let theme = std::fs::read_to_string(folder.join("theme.toml")).expect("The theme is read.");
     let theme = toml::from_str::<ThemeSpec>(&theme).expect("The theme parses.");
     (registry, Theme::new(theme).expect("The theme holds."))
@@ -74,22 +77,31 @@ fn measures(pose: &Pose) -> [(&'static str, f64); 7] {
     ]
 }
 
-#[test]
-fn tube_scan_plays_as_its_fixture() {
+/// Asserts that the scene `compose` returns plays as the fixture `name`, with
+/// the same tracks and those of `added`, each placed alike, the same warnings,
+/// and the same pose wherever the fixture shows a track, but for
+/// `differences`.
+fn plays_as_its_fixture(
+    name: &str,
+    compose: fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    differences: &[Difference],
+    added: &[&str],
+) {
     let (registry, theme) = cast();
-    let fixture = std::fs::read_to_string(collection().join("scenes/tube-scan.toml"))
+    let fixture = std::fs::read_to_string(collection().join(format!("scenes/{name}.toml")))
         .expect("The fixture is read.");
     let fixture: SceneSpec = toml::from_str(&fixture).expect("The fixture parses.");
     let fixture =
         SceneBuilder::from_spec(fixture, &registry, &theme).build().expect("The fixture builds.");
-    let composed = scenes::tube_scan(&registry, &theme).expect("The scene builds.");
+    let composed = compose(&registry, &theme).expect("The scene builds.");
     assert_eq!(warnings(&composed), warnings(&fixture));
     let (approved, played) = (fixture.output.timeline(), composed.output.timeline());
     assert_eq!(
-        played.tracks.keys().collect::<Vec<_>>(),
+        played.tracks.keys().filter(|track| !added.contains(&track.as_str())).collect::<Vec<_>>(),
         approved.tracks.keys().collect::<Vec<_>>()
     );
-    let cap = composed.output.exit_instance_track("cap");
+    let frames = fixture.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
+    let frames = u32::try_from(frames).expect("The fixture is short.");
     for (name, track) in &approved.tracks {
         let other = &played.tracks[name];
         assert_eq!(
@@ -97,22 +109,35 @@ fn tube_scan_plays_as_its_fixture() {
             (track.pivot, track.axis, track.to_parent),
             "`{name}` stands elsewhere"
         );
-        for frame in 0..=324_u32 {
-            let instant = f64::from(frame) / 60.0;
+        for frame in 0..=frames {
+            let instant = f64::from(frame) / f64::from(RATE);
             let (wanted, got) = (track.pose_at(instant), other.pose_at(instant));
             if hidden(&wanted) {
                 assert!(hidden(&got), "`{name}` shows at {instant:.3} s");
                 continue;
             }
             for ((measure, wanted), (_, got)) in measures(&wanted).into_iter().zip(measures(&got)) {
-                if measure == "offset down" && *name == cap && instant < CAP_STILL {
-                    continue;
-                }
+                let differs = differences.iter().any(|&(track, differing, from, until)| {
+                    track == name && differing == measure && (from..until).contains(&instant)
+                });
                 assert!(
-                    (wanted - got).abs() < TOLERANCE,
+                    differs || (wanted - got).abs() < TOLERANCE,
                     "{measure} of `{name}` at {instant:.3} s is {got}, and the fixture has {wanted}"
                 );
             }
         }
     }
+}
+
+/// The cap of the fixture, waiting outside the frame, comes back until 1.65 s
+/// from the dip it takes with the tube under the packet. The scene leaves that
+/// dip out.
+#[test]
+fn tube_scan_plays_as_its_fixture() {
+    plays_as_its_fixture("tube-scan", scenes::tube_scan, &[("cap", "offset down", 0.0, 1.65)], &[]);
+}
+
+#[test]
+fn ecosystem_photo_plays_as_its_fixture() {
+    plays_as_its_fixture("ecosystem-photo", scenes::ecosystem_photo, &[], &[]);
 }
