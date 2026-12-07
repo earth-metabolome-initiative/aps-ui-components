@@ -3,20 +3,21 @@
 //! stretch between them taking whatever the step leaves.
 
 use svgoat::{
-    AnimError, Animation, AnimationContext, ParamKind, ParamSpec, Params, Point, Registry,
-    Requirements, TargetPath, TargetReq,
+    AnimError, Animation, AnimationContext, ParamKind, ParamSpec, ParamValue, Params, Point,
+    Registry, Requirements, TargetPath, TargetReq,
     timeline::{Key, Prop},
 };
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `frame`, `shutter`, `print` and `still`.
+/// Registers `frame`, `shutter`, `print`, `still` and `sway`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("frame", Frame)
         .register_animation("shutter", Shutter)
         .register_animation("print", Print)
-        .register_animation("still", Still);
+        .register_animation("still", Still)
+        .register_animation("sway", Sway);
 }
 
 /// Seconds from the start of a `shutter` step to its shot.
@@ -386,6 +387,60 @@ impl Animation for Still {
                 }
             }
         }
+        Ok(())
+    }
+}
+
+/// Sways a thing in a breath of wind. The part of the target that the `part`
+/// parameter names, or the whole of it when the name is empty, leans by `lean`
+/// degrees at the middle of the step and is upright again at its end.
+pub struct Sway;
+
+impl Animation for Sway {
+    fn requirements(&self, params: &Params) -> Requirements {
+        let subject = TargetReq::new("subject");
+        Requirements::exactly(vec![match params.get("part") {
+            Some(ParamValue::Text(part)) if !part.is_empty() => subject.part(part.as_str()),
+            _ => subject,
+        }])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new(
+                "lean",
+                ParamKind::Number,
+                None,
+                "Degrees the thing leans by at the middle of the step.",
+            ),
+            ParamSpec::new(
+                "part",
+                ParamKind::Text,
+                Some("".into()),
+                "Part that leans, the whole of the thing when empty.",
+            ),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let lean = match context.param("lean") {
+            Some(ParamValue::Number(_) | ParamValue::Bind(_)) => context.number("lean", 0.0),
+            _ => return Err(AnimError("needs the number `lean`".to_owned())),
+        };
+        let path = match context.text("part", "") {
+            "" => TargetPath::Root(0),
+            part => TargetPath::Part(0, part.to_owned()),
+        };
+        let (start, end) = (context.start(), context.end());
+        context.animate(
+            path,
+            Prop::Rotate,
+            vec![
+                Key::new(start, 0.0).eased(SWAY),
+                Key::new(f64::midpoint(start, end), lean).eased(SWAY),
+                Key::new(end, 0.0),
+            ],
+        );
         Ok(())
     }
 }

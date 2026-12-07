@@ -160,3 +160,8 @@ fn tube_scan_plays_as_its_fixture() {
 fn ecosystem_photo_plays_as_its_fixture() {
     plays_as_its_fixture("ecosystem-photo", scenes::ecosystem_photo, &[], &[]);
 }
+
+#[test]
+fn sample_photo_plays_as_its_fixture() {
+    plays_as_its_fixture("sample-photo", scenes::sample_photo, &[], &[]);
+}
