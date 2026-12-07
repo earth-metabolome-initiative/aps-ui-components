@@ -40,3 +40,25 @@ scenes = [
     { scene = "fraction-weigh", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.1, easing = "linear" }, fade-out = [{ instances = ["balance", "level", "packet", "pan", "wave"], start = 0.1, end = 0.2, easing = "linear" }] } },
     { scene = "balls-drop", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.1, easing = "linear" }, fade-out = [{ instances = ["balance", "level", "pan", "rack", "wave"], start = 0.1, end = 0.2, easing = "linear" }] } },
 ]
+
+[[playlist]]
+id = "freezer-to-cloud"
+scenes = [
+    "vial-box-retrieve",
+    { scene = "system-scan", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["freezer", "box", "door", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "vial-place", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["chromatograph", "spectrometer", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "holder-dock", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["box", "holder", "mark", "vial", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "cap", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "sequence-start-positive", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 160.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["chromatograph"], start = 0.4, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "data-push", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+]
+
+[[playlist]]
+id = "freezer-to-cloud-negative"
+scenes = [
+    "vial-box-retrieve",
+    { scene = "system-scan", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["freezer", "box", "door", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "vial-place", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["chromatograph", "spectrometer", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "holder-dock", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["box", "holder", "mark", "vial", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "cap", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "sequence-start-negative", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 160.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["chromatograph"], start = 0.4, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "data-push", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+]
