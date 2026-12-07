@@ -354,6 +354,30 @@ def grinding_vial():
     return asset(f'<g id="front">{style.grinding_vial()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT})
 
 
+def vial_body():
+    """Returns the grinding vial with its code and without its cap and its strap, placed by its foot and drawn over what it holds. The point a camera centres on is the middle of its drawing, which the frame shows at its size once the camera has closed in."""
+    return asset(f'<g id="front">{style.vial_body()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT, "focus": style.VIAL_FOCUS})
+
+
+def vial_cap():
+    """Returns the snap cap of the grinding vial shut on its mouth, placed and turned by its hinge."""
+    return asset(style.vial_cap(), {"origin": style.VIAL_HINGE, "pivot": style.VIAL_HINGE})
+
+
+def vial_strap(shut):
+    """Returns what draws the strap of the cap of the grinding vial, as it bends while the cap is shut or as it lies while the cap is swung back, placed by the foot of the vial."""
+
+    def drawn():
+        return asset(style.vial_strap(shut), {"origin": style.VIAL_FOOT})
+
+    return drawn
+
+
+def steel_ball():
+    """Returns a steel ball, placed by its middle."""
+    return asset(style.steel_ball(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
 def sample_piece(index):
     """Returns what draws one piece of the dried sample, placed and flattened by the corner its outline starts from."""
 
@@ -495,6 +519,11 @@ ASSETS = {
     "pan-rack": pan_rack,
     "grinding-vial": grinding_vial,
     "tweezers": tweezers,
+    "vial-body": vial_body,
+    "vial-cap": vial_cap,
+    "vial-strap-open": vial_strap(False),
+    "vial-strap-shut": vial_strap(True),
+    "steel-ball": steel_ball,
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
 
 

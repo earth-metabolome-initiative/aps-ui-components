@@ -2,7 +2,7 @@
 
 Goal. Every step of the lab procedure that turns a frozen field sample into a weighed extract shows a short animation, composed with the drawings, the choreographies and the engine of `plans/collection-animations.md`. The look and the motion follow `plans/animation-style.md`.
 
-Status. Ground breaking. The scene list below is a draft from Luca's description and from his five answers of 2026-12-06 under "Settled with Luca". He chose the form of every instrument on the sheets of "Stills of the forms" and the storyboards of L2, L3, L4, L5 and L6, each under the section of its scene. Six scenes exist and he approved each on its clip, `box-retrieve`, `tube-retrieve`, `tube-dry`, `tube-dried`, `packet-weigh` and `fraction-weigh`. The playlist `freezer-to-balance` plays the six with the joins he chose or approved on clips. He approved its first four scenes whole on `plans/animations/collection/proof/freezer-to-dryer.mp4`. Beside it `freezer-to-balance.mp4` plays the first five and `freezer-to-balance-with-fraction.mp4` the six.
+Status. Ground breaking. The scene list below is a draft from Luca's description and from his five answers of 2026-12-06 under "Settled with Luca". He chose the form of every instrument on the sheets of "Stills of the forms" and the storyboards of L2, L3, L4, L5, L6 and L7, each under the section of its scene. Six scenes exist and he approved each on its clip, `box-retrieve`, `tube-retrieve`, `tube-dry`, `tube-dried`, `packet-weigh` and `fraction-weigh`. The playlist `freezer-to-balance` plays the six with the joins he chose or approved on clips. He approved its first four scenes whole on `plans/animations/collection/proof/freezer-to-dryer.mp4`. Beside it `freezer-to-balance.mp4` plays the first five and `freezer-to-balance-with-fraction.mp4` the six. L7 has its storyboard and the scene `balls-drop`, which waits for his word on its clip.
 
 Sources. Luca's description of 2026-12-06, quoted below. The procedure kinds of `asset-procedure-schema` under `sql/shared-schema/004-shared-procedures/`. The stakeholder document of the field collection, which says that the lab procedure splits one sample into a grinding vial and an extract vial, each with its own QR code. No stakeholder document describes the lab procedure itself.
 
@@ -31,7 +31,7 @@ The shot of every scene is `bench`, containers and instruments only, unless its 
 | L4 | Tube out of the freeze dryer | none of its own, the end of the freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, the reading `time-24h`, the marks of the scanner | the scene `tube-dried`. The chamber lifts off, the tube rises out of its rack and comes out to the right, the camera closes in on it, a line of light sweeps its code, check |
 | L5 | Weigh the packet | weighing | the balance B2 with a code plate, `tube` with `vented-cap`, `packet`, the marks of the scanner | the storyboard of "L5, the packet on the balance". The cap lifts off and leaves by the top, the packet rises out of the tube, the camera follows it to the balance, a line of light sweeps the code of the balance while the packet waits above the pan, the packet lands and stands alone on the pan, the pan gives and comes back, the line of the display swings and lies level, check (S1) |
 | L6 | Fraction into the grinding vial | fractioning | the balance B2, a rack of two plates, the grinding vial G1 with its code, `packet`, the open filter, tweezers, pieces of the dried sample, the marks of the scanner | the storyboard of "L6, the fraction into the grinding vial". The packet leaves the pan and unfolds with the camera on it, tweezers take a piece and the camera follows it to the vial that hangs in its rack on the balance, a line of light sweeps the code of the vial while the piece waits above it, the pieces go in one by one and the pan gives under each, the line of the display swings and lies level, check (S2) |
-| L7 | Three steel balls | the beads of ball milling, `bead_count` 3 | the grinding vial, three steel balls | the balls drop in one after the other and the cap closes |
+| L7 | Three steel balls | the beads of ball milling, `bead_count` 3 | the balance B2, the rack of two plates, the grinding vial with its pieces, three steel balls | the scene `balls-drop`, on the storyboard of "L7, the three steel balls". The camera closes in on the vial, three balls wait in a row above its mouth and drop in one after the other, the pan gives under each and the pieces hop, the cap swings shut, check |
 | L8 | Dry grind | ball milling | the grinding vial, a mill | the vial is clamped into the mill, the mill shakes, the pieces turn to powder, check |
 | L9 | Add ethanol | pouring | the grinding vial, the ethanol bottle with the dispenser F2 | the dose shows in the see-through cylinder, goes into the vial and its level rises over the powder, check (S3) |
 | L10 | Wet grind | ball milling | the cast of L8 | L8 with the liquid in the vial, which takes the colour of the extract |
@@ -274,6 +274,53 @@ The entry stands in `freezer-to-balance`, on Luca's word. There the join runs fr
 | Alternative on the sheet | What the join keeps instead |
 | --- | --- |
 | A, the scenes switch on the held pose over 0.3 s, with `camera = 0.1` and `from = { x = 120.0, y = 120.0, zoom = 1.0 }`, the form of the entries of `tube-dried` and `packet-weigh`, played whole in `weigh-to-fraction-held.mp4` | a packet that changes over the 0.2 s of the two fades. In form A 349 pixels along its edges and lines are more than 40 of 255 apart in the one frame of the switch at 720 pixels square, and 2 pixels at 240, where the largest difference is 161 of 255 |
+
+## L7, the three steel balls
+
+Luca chose the storyboard on stills, row A of `plans/animations/style/options/balls-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/balls.py`. The scene `balls-drop` plays it and waits for his word on `plans/animations/collection/proof/balls-drop.mp4`.
+
+The scene opens on the pose L6 ends on, the open vial with its three pieces hanging in its rack on the pan. The camera closes in on the vial until it shows at the size of its drawing, which takes the base of the balance out of the frame and leaves the pan along its bottom edge. Three steel balls wait in a row above the mouth, so the count of the step shows with no numeral, and drop in one after the other. They come to rest in the foot of the vial with the pieces over them. The cap swings shut on its hinge and the check shows at the top right. L7 has no procedure kind of its own in the schema, as L4 has none, and it ends with a check as `tube-dried` does.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| B, the shot of L6 held with the whole balance in the frame, the balls coming from above the frame and the pan giving under each | balls 12 units across where row B has them 7.4, and a display that stays still, since the step weighs no ball |
+| C, close as A, tweezers bringing each ball as they brought the pieces of L6 | the three balls in the frame at once |
+| D, the rack with the vial leaving the balance first and the camera following it | the vial on the balance, which leaves its way to the mill to L8 |
+
+Measures of the stills, in the units of the frame. The close shot shows the vial at the size of its drawing, 1.613 times the size it has on the balance of L5, its foot at (120, 206), with the lower plate of the rack from 212 down and the pan from 225 down. A ball is 12 units across. The balls rest in the foot of the vial at (120, 188), (113.5, 175.5) and (126.5, 174.5) of its drawing and the pieces lie over them. A falling ball shows under the code of the vial, since the upper plate of the rack and the code cover the vial from 90 to 132 of its drawing. The row of waiting balls stands 18 units apart above the mouth, the lowest 20 units over it.
+
+Luca's answers of 2026-12-07 to two questions the storyboard leaves open, asked through Telegram.
+
+| Question | Answer |
+| --- | --- |
+| What the pieces of the dried sample do when a ball lands in the vial | "The pieces hop and settle over the balls" |
+| Whether the pan gives under each ball in the close shot | "The pan gives under each ball", on the beats of L6, with the display out of the frame |
+
+The scene. `balls-drop` plays L7 on the engine of D13. `plans/animations/collection/proof/balls-drop.mp4` plays three loops of 6.6 s, with ten of its frames on `balls-drop-frames.png` beside it. `replay_balls.py` writes it from the rig `balls_tracks` of `motion_proof.py` and the stage `balls_stage` of `style_sheet.py`. Its view box is the close shot of the balance, which it opens on, and one `camera` step targets the vial, whose asset `vial-body` has its anchor `focus` at (120, 120), the middle of its drawing. Once the camera has closed in, every place of the drawing of the vial stands at the same place of the frame. The scene holds sixteen instances, the balance, its pan, the level line and the wave of its display, the rack, the vial, three balls, three pieces, the strap as it lies and as it bends, the cap and the check, and 67 `tween` steps and one `cross-fade` step beside the `camera` step. The assets `vial-body`, `vial-cap`, `vial-strap-open`, `vial-strap-shut` and `steel-ball` come from `export_assets.py`, the first four from the parts of the drawing of `grinding-vial`, which L6 keeps whole. The vial, the two straps and the cap are `inside` the rack, and the balls and the pieces are `inside` the vial with the balls drawn first, so all give with the pan on one track. The check stands at (178.28, 32.08) of the world at 0.62 of its size, where the close shot shows it at (214, 40) at its size. The style sheet shows the scene in the row "Three steel balls into the grinding vial, four key poses", held at 1.55 s, 1.98 s, 3.8 s and 5.7 s, and `plans/animations/style/balls-drop-motion.svg` is its proof.
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.4 | the open vial with its three pieces in its rack on the pan, the pose L6 ends on without its check |
+| close | 0.4 to 1.3 | the camera closes in 1.613 times on `GLIDE`, onto (120, 81.68) of the world |
+| row | 0.9 to 1.4 | the three balls come down 76 units together on `GLIDE`, from above the frame to (118, 50), (118, 32) and (118, 14) of the drawing of the vial |
+| drops | 1.7, 2.6 and 3.5 | the lowest ball of the row falls on `GRAVITY` over 0.34 s, straight to its place in the foot, and the balls above it keep their height. The pan gives 3 units by 0.08 s after the landing, comes back 2 units past where it rests by 0.3 s and rests by 0.55 s, and the balls that wait hang still over it. The landing tosses the three pieces 5, 8 and 6 units up by 0.12 s on `ARRIVE`, and they come down on `GRAVITY` by 0.34 s to the places the stills give them over that many balls |
+| cap | 4.5 to 4.85 | the cap turns 150 degrees about its hinge at (162, 70) on `GRAVITY`. From 4.7 s the strap that lies fades out and the strap that bends fades in, both linear. The pan dips 2 units under the snap by 4.93 s and is back by 5.25 s |
+| check | 5.2 | pops at (214, 40) of the frame |
+| seam | 6.2 to 6.6 | fades out and in |
+
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. Against its rig the scene differs most at 4.77 s and 4.80 s, while the cap swings, by 0.140 % of the pixels, by 0.104 % at 2.07 s as the first ball lands, by 0.079 % while the camera closes in and by none at rest. On stills that `rsvg-convert` draws at 720 pixels square, the pose `fraction_stage` holds at 11.98 s and the pose `balls_stage` holds at 0 s are the same pixel for pixel outside the check of L6. On the frames of Chromium the last pose of `fraction-weigh` and the first frame of this scene differ outside that check in 1,402 pixels, along the edges of the vial, its cap, its strap and the pieces. Each scene stands there where its own rig does, the left wall of the vial at 307.42 pixels across in L6 and at 307.46 in this scene. The cap touches the top edge of the frame on three frames, from 4.70 s to 4.77 s, and its far corner passes 9.6 units above that edge. `check` warns `OutOfBounds` four times for the scene, for each ball until it nears its place in the row and for the cap at 4.75 s. The 28 proofs, every asset and every scene built before `balls-drop` come out byte for byte the same with it. No playlist holds the scene. The pipeline is `/mnt/nvme/scratch/luca/collection-engine/balls/pipeline.sh`.
+
+Choices the storyboard and the two answers do not make, which wait for Luca's word with the clip.
+
+1. The three balls come down together from above the frame while the camera settles.
+2. Each ball drops from its own place in the row, as the first two stills have it, and the balls above it stay where they are.
+3. The balls that wait hang still while the pan gives under them.
+4. A ball falls behind the pieces, which hop when it lands and never while it passes.
+5. The strap is two drawings, the one of L6 and the one of the last still, and the second takes over during the last 0.15 s of the swing.
+6. The pan dips 2 units under the snap of the cap.
+7. The cap passes above the top of the frame for three frames of its swing.
+8. The lines of the display lie still all along, out of the frame from 1.3 s.
+9. The key poses of the sheet row stand at 1.55 s, 1.98 s, 3.8 s and 5.7 s.
 
 ## Open points
 

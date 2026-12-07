@@ -38,6 +38,7 @@ def rows():
         ("Tube out of the freeze dryer, four key poses", style.dried_frames(proof.dried_keys())),
         ("Packet onto the balance, four key poses", style.weigh_frames(proof.weigh_keys())),
         ("Fraction into the grinding vial, four key poses", style.fraction_frames(proof.fraction_keys())),
+        ("Three steel balls into the grinding vial, four key poses", style.balls_frames(proof.balls_keys())),
         ("Clean the blade, four key poses", style.clean_frames(proof.clean_keys(), len(proof.CLEAN_DROPS))),
         ("Dewar of a cryogenic liquid, closed by default, with falling fog, the symbol of its coolant and an optional code", style.dewar_frames()),
         ("Kind icons of the procedure template cards, drawn on a 24 unit grid with the icon weights", kind_icons.icon_tiles()),

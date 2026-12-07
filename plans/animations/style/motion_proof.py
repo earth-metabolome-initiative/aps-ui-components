@@ -269,6 +269,18 @@ FRACTION_CHECK = 11.0
 FRACTION_FADE = 12.0
 FRACTION_RESET = 12.2
 FRACTION_KEYS = (4.0, 4.85, 6.45, FRACTION_CHECK + 0.5)
+BALLS_LOOP = 6.6
+BALLS_CLOSE = (0.4, 1.3)
+BALLS_ENTER = (0.9, 1.4)
+BALLS_DROPS = (1.7, 2.6, 3.5)
+BALLS_FALL = 0.34
+BALLS_HOP = (0.12, 0.34)
+BALLS_SHUT = (4.5, 4.7, 4.85)
+BALLS_SNAP = 2.0
+BALLS_CHECK = 5.2
+BALLS_FADE = 6.2
+BALLS_RESET = 6.4
+BALLS_KEYS = (1.55, 1.98, 3.8, BALLS_CHECK + 0.5)
 
 
 @dataclass(frozen=True)
@@ -1410,6 +1422,15 @@ def settling(struck):
     return wave, level
 
 
+def giving(landings):
+    """Returns the track of a loaded pan that gives under whatever lands on it at some instants, comes back past where it rests and holds, as how far down it stands from where it rests."""
+    give = Track(0.0)
+    for landed in landings:
+        gives, returns, holds = (landed + beat for beat in WEIGH_GIVE)
+        give = give.hold(landed).to(gives, style.PAN_GIVES - style.PAN_RESTS, easing=ARRIVE).to(returns, style.PAN_BACK - style.PAN_RESTS, easing=SWAY).to(holds, 0.0, easing=SWAY)
+    return give
+
+
 def weigh_tracks():
     """Returns every animated property of the scene that weighs the packet as (name, track, declaration). The camera opens on the capped tube, which stands beside the balance as far as the camera travels. The cap lifts off while the tube gives under the pull, hovers and leaves by the top right. The packet rises until its foot clears the mouth, draws back and leans a little, and travels to the balance while the camera travels with it. It keeps its height and leans little until it is clear of the tube, then leans into the way as it comes down to a hover above the pan, and levels as it arrives. The scanner reads the code of the balance. The packet drops onto the pan, which gives under it, comes back past where it rests and holds, and the packet goes with it. The line of the display swings as high as the pan gives, lower as the pan comes back, and flattens once the pan holds, while the level line thins to nothing as the swing starts and comes back as it ends. The check pops."""
     lifted, hovering, leaving, gone = WEIGH_CAP
@@ -1537,10 +1558,7 @@ def fraction_tracks():
     panels = [(panel, track, posture(hinges[panel].axis, reading)) for panel, (track, reading) in layers.items() if panel == style.fold_motion(panel)]
     unload = Track(0.0).hold(FRACTION_FREED).to(gives, -style.PAN_RESTS - style.PAN_BACK, easing=ARRIVE).to(returns, style.PAN_BACK / 2 - style.PAN_RESTS, easing=SWAY)
     unload = unload.to(holds, -style.PAN_RESTS, easing=SWAY).hold(stands).to(stood, 0.0, easing=SWAY)
-    give = Track(0.0)
-    for landed in landings:
-        gives, returns, holds = (landed + beat for beat in WEIGH_GIVE)
-        give = give.hold(landed).to(gives, style.PAN_GIVES - style.PAN_RESTS, easing=ARRIVE).to(returns, style.PAN_BACK - style.PAN_RESTS, easing=SWAY).to(holds, 0.0, easing=SWAY)
+    give = giving(landings)
     wave, level = settling((FRACTION_FREED, *landings))
     show = Track(0.0).hold(stands).to(stood, 1.0).jump(FRACTION_RESET, 0.0)
     reach, dip, slant, grip = tweezers_tracks()
@@ -1557,9 +1575,8 @@ def fraction_tracks():
     return [*load, *pan, *tool, *pieces, ("camera", camera, framing), *scan, ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
 
 
-def fraction_keys():
-    """Returns what holds everything that moves in the scene that takes a fraction into the grinding vial at each of its four key poses, the camera where it stands at each."""
-    tracks = fraction_tracks()
+def shot_keys(tracks, instants):
+    """Returns what holds everything that moves in a scene at some instants, the camera where it stands at each, given every animated property of the scene."""
     camera = next(track for name, track, _ in tracks if name == "camera")
 
     def key(seconds):
@@ -1567,7 +1584,12 @@ def fraction_keys():
         across, down, zoom = camera.at(seconds)
         return lambda name, drawing: style.zoomed(drawing, zoom, (across, down)) if name == "camera" else hold(name, drawing)
 
-    return [key(seconds) for seconds in FRACTION_KEYS]
+    return [key(seconds) for seconds in instants]
+
+
+def fraction_keys():
+    """Returns what holds everything that moves in the scene that takes a fraction into the grinding vial at each of its four key poses, the camera where it stands at each."""
+    return shot_keys(fraction_tracks(), FRACTION_KEYS)
 
 
 def fraction_drawing():
@@ -1578,6 +1600,56 @@ def fraction_drawing():
 def fraction_proof():
     """Returns the animated taking of a fraction of the dried sample into the grinding vial."""
     return document(FRACTION_LOOP, fraction_tracks(), fraction_drawing(), camera_strokes())
+
+
+def balls_tracks():
+    """Returns every animated property of the scene that drops three steel balls into the grinding vial as (name, track, declaration). The camera closes in on the vial that hangs in its rack on the pan. The three balls come down from above the frame to a row above the mouth and wait there, still while the pan moves under them. They drop in one after the other, each once the pan holds again, straight to its place in the foot. The pan gives under each, comes back past where it rests and holds, and every landing tosses the pieces of the dried sample up, which come down over the balls. The cap swings shut about its hinge, over the last stretch of the swing the strap that lies gives way to the strap that bends, the pan dips under the snap, and the check pops. The lines of the display lie still."""
+    enters, waits = BALLS_ENTER
+    shuts, bends, shut = BALLS_SHUT
+    tossed, settled = BALLS_HOP
+    landings = [drop + BALLS_FALL for drop in BALLS_DROPS]
+    give = giving(landings).hold(shut).to(shut + 0.08, BALLS_SNAP, easing=ARRIVE).to(shut + 0.4, 0.0, easing=SWAY)
+    load = []
+    for index, (drop, landed) in enumerate(zip(BALLS_DROPS, landings)):
+        across, down = style.ball_waits(index)
+        fall = Track(down - style.BALL_ENTERS).hold(enters).to(waits, down, easing=GLIDE)
+        fall = following(fall, give, waits, drop, lambda value, down=down: down - value / style.VIAL_SIZE)
+        fall = fall.hold(drop).to(landed, 0.0, easing=GRAVITY).jump(BALLS_RESET, down - style.BALL_ENTERS)
+        roll = Track(across).hold(drop).to(landed, 0.0, easing=GRAVITY).jump(BALLS_RESET, across)
+        load += [(f"roll{index}", roll, motion.across), (f"fall{index}", fall, motion.lift)]
+    for index, hop in enumerate(style.BALL_HOPS):
+        shove, toss = Track(0.0), Track(0.0)
+        for count, landed in enumerate(landings, 1):
+            across, down = style.piece_settles(index, count)
+            apex = min(toss.last.values[0], down) - hop
+            shove = shove.hold(landed).to(landed + settled, across, easing=SWAY)
+            toss = toss.hold(landed).to(landed + tossed, apex, easing=ARRIVE).to(landed + settled, down, easing=GRAVITY)
+        load += [(f"shove{index}", shove.jump(BALLS_RESET, 0.0), motion.across), (f"toss{index}", toss.jump(BALLS_RESET, 0.0), motion.lift)]
+    swung = float(style.VIAL_SWING)
+    swing = Track(swung).hold(shuts).to(shut, 0.0, easing=GRAVITY).jump(BALLS_RESET, swung)
+    slack = Track(1.0).hold(bends).to(shut, 0.0).jump(BALLS_RESET, 1.0)
+    bent = Track(0.0).hold(bends).to(shut, 1.0).jump(BALLS_RESET, 0.0)
+    camera = closing_in(*BALLS_CLOSE, GLIDE, style.hung(style.VIAL_FOCUS), 1 / style.VIAL_SIZE).jump(BALLS_RESET, 0.0, 0.0, 1.0)
+    confirm = pop(BALLS_CHECK).jump(BALLS_RESET, 0.0)
+    scene = Track(1.0).hold(BALLS_FADE).to(BALLS_RESET, 0.0, easing=SWAY).to(BALLS_LOOP, 1.0, easing=SWAY)
+    pan = [("give", give, motion.lift), ("swell", Track(0.0), swell), ("level", Track(1.0), swell)]
+    cap = [("swing", swing, rotation), ("slack", slack, motion.opacity), ("bent", bent, motion.opacity)]
+    return [*pan, *load, *cap, ("camera", camera, framing), ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
+
+
+def balls_keys():
+    """Returns what holds everything that moves in the scene that drops three steel balls into the grinding vial at each of its four key poses, the camera where it stands at each."""
+    return shot_keys(balls_tracks(), BALLS_KEYS)
+
+
+def balls_drawing():
+    """Returns the rig of the scene that drops three steel balls into the grinding vial, everything that moves in the group of its motion."""
+    return live("scene", style.balls_stage(live))
+
+
+def balls_proof():
+    """Returns the animated dropping of three steel balls into the grinding vial."""
+    return document(BALLS_LOOP, balls_tracks(), balls_drawing(), camera_strokes())
 
 
 def proofs():
@@ -1609,6 +1681,7 @@ def proofs():
         ("tube-dried-motion.svg", dried_proof()),
         ("packet-weigh-motion.svg", weigh_proof()),
         ("fraction-weigh-motion.svg", fraction_proof()),
+        ("balls-drop-motion.svg", balls_proof()),
     ]
 
 

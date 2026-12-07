@@ -1606,9 +1606,11 @@ VIAL_RIM = (86, 78, 68, 9, 3)
 VIAL_CAP = (84, 54, 72, 14, 5)
 VIAL_HINGE = (162, 70)
 VIAL_STRAP = "M152 84Q167 86 170 68"
+VIAL_STRAP_SHUT = "M156 61Q172 61 172 74Q172 84 152 84"
 VIAL_SWING = 150
 VIAL_CODE = (108, 108, 24)
 VIAL_SIZE = 0.62
+VIAL_FOCUS = (120, 120)
 VIAL_HANGS = 12
 PAN_RACK = (54, 84, 9, 8)
 PAN_RACK_POSTS = (48, 8)
@@ -1630,13 +1632,27 @@ FRACTION_PIECES = (
 FRACTION_POSES = ("the packet leaves the pan and unfolds", "tweezers take a piece, the camera follows", "the code of the vial is read", "piece by piece, it settles, confirm")
 
 
-def grinding_vial():
-    """Returns the open grinding vial in its own units, drawn over what it holds, with its code on its side below where its rack holds it, its rim and its snap cap swung back on its strap."""
+def vial_body():
+    """Returns the grinding vial without its cap and its strap in its own units, drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = VIAL_RIM
     rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE) + rim
+
+
+def vial_cap():
+    """Returns the snap cap of the grinding vial in the units of the vial, shut on its mouth."""
     left, top, wide, tall, corner = VIAL_CAP
-    lid = group(f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>', f"rotate({VIAL_SWING} {point(VIAL_HINGE)})")
-    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE) + rim + f'<path class="light" d="{VIAL_STRAP}"/>' + lid
+    return f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+
+
+def vial_strap(shut=False):
+    """Returns the strap that holds the cap of the grinding vial in the units of the vial, as it lies while the cap is swung back or as it bends while the cap is shut."""
+    return f'<path class="light" d="{VIAL_STRAP_SHUT if shut else VIAL_STRAP}"/>'
+
+
+def grinding_vial():
+    """Returns the open grinding vial in its own units, drawn over what it holds, with its code on its side below where its rack holds it, its rim and its snap cap swung back on its strap."""
+    return vial_body() + vial_strap() + group(vial_cap(), f"rotate({VIAL_SWING} {point(VIAL_HINGE)})")
 
 
 def pan_rack():
@@ -1750,6 +1766,59 @@ def fraction_stage(moved, key=""):
 def fraction_frames(keys):
     """Returns the four key poses of the scene that takes a fraction into the grinding vial, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
     return [(caption, fraction_stage(held, f"fraction-{index}-")) for index, (caption, held) in enumerate(zip(FRACTION_POSES, keys))]
+
+
+BALL = 6
+BALL_GLINT = "M-3 -0.9Q-2.4 -3.2 0 -3.3"
+BALL_RESTS = ((120, 188), (113.5, 175.5), (126.5, 174.5))
+BALL_WAITS = ((118, 50), (118, 32), (118, 14))
+BALL_ENTERS = 76
+BALL_PIECES = (
+    ((121, 170), (120, 162), (118, 161)),
+    ((106, 166), (105, 158), (106, 157)),
+    ((124, 157), (124, 149), (124, 148)),
+)
+BALL_HOPS = (5, 8, 6)
+BALLS_CHECK = (214, 40)
+BALLS_POSES = ("the camera closes in, three balls wait", "the first ball drops in", "one after the other", "the cap swings shut, confirm")
+
+
+def steel_ball():
+    """Returns a steel ball about its middle, an ink disc with one short glint."""
+    return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/><path class="fine" d="{BALL_GLINT}"/>'
+
+
+def ball_waits(index):
+    """Returns how far from its place in the vial a steel ball waits in the row above the mouth, in the units of the vial."""
+    return tuple(waits - rests for waits, rests in zip(BALL_WAITS[index], BALL_RESTS[index]))
+
+
+def piece_settles(index, count):
+    """Returns how far from its place in the vial a piece of the dried sample lies over a number of steel balls, in the units of the vial."""
+    return tuple(lies - home for lies, home in zip(BALL_PIECES[index][count - 1], FRACTION_PIECES[index][2]))
+
+
+def balls_stage(moved):
+    """Returns the scene that drops three steel balls into the grinding vial and shuts its cap, in the world of the balance as the scene that takes the fraction leaves it. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The rack stands on the pan with the vial hanging in it. The balls lie in the foot of the vial, each as far from its place as its motions hold it, behind the pieces of the dried sample, which lie behind the vial. The strap is drawn as it lies and as it bends, and the cap turns about its hinge. The camera closes in until the frame shows the vial at the size of its drawing, every place of the drawing at the same place of the frame, and the check stands where that frame shows it, at the share of its size that the camera undoes. The lines of the display lie still, out of that frame."""
+    rests = (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS)
+    pan = group(moved("give", balance_pan()), f"translate({point(rests)})")
+    display = group(moved("level", balance_level()) + moved("swell", balance_wave()), f"translate({point(BALANCE_LINE[0])})")
+    balls = "".join(group(moved(f"roll{index}", moved(f"fall{index}", steel_ball())), f"translate({point(place)})") for index, place in enumerate(BALL_RESTS))
+    bits = "".join(
+        group(moved(f"shove{index}", moved(f"toss{index}", f'<path class="{haloed("sample")}" d="{outline}"/>')), f"translate({point(home)})")
+        for index, (outline, _, home) in enumerate(FRACTION_PIECES)
+    )
+    capped = vial_body() + moved("slack", vial_strap()) + moved("bent", vial_strap(True)) + hinged(moved, VIAL_HINGE)("swing", vial_cap())
+    behind, front = pan_rack()
+    vial = scaled(group(balls + bits + capped, f"translate({point((-VIAL_FOOT[0], -VIAL_FOOT[1]))})"), VIAL_SIZE, (0, -VIAL_HANGS))
+    load = group(moved("give", behind + vial + front), f"translate({point(rests)})")
+    done = scaled(group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(BALLS_CHECK)})"), VIAL_SIZE, hung((0, 0)))
+    return moved("camera", pan + balance() + display + load + done)
+
+
+def balls_frames(keys):
+    """Returns the four key poses of the scene that drops three steel balls into the grinding vial, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
+    return [(caption, balls_stage(held)) for caption, held in zip(BALLS_POSES, keys)]
 
 
 CLEAN_SIZE = 1.7
