@@ -179,3 +179,8 @@ fn sample_photo_plays_as_its_fixture() {
 fn labelled_sample_photo_plays_as_its_fixture() {
     plays_as_its_fixture("labelled-sample-photo", scenes::labelled_sample_photo, &[], &[]);
 }
+
+#[test]
+fn detail_photo_flower_plays_as_its_fixture() {
+    plays_as_its_fixture("detail-photo-flower", scenes::detail_photo_flower, &[], &[]);
+}

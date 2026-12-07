@@ -10,10 +10,11 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `frame`, `shutter`, `print`, `still` and `sway`.
+/// Registers `frame`, `focus`, `shutter`, `print`, `still` and `sway`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("frame", Frame)
+        .register_animation("focus", Focus)
         .register_animation("shutter", Shutter)
         .register_animation("print", Print)
         .register_animation("still", Still)
@@ -31,6 +32,10 @@ const LEAVING: f64 = 0.6;
 const MARGIN: f64 = 10.0;
 /// Units between the frame and a bracket that has left it.
 const CLEARANCE: f64 = 1.0;
+/// Units outside their places at which the brackets of a viewfinder appear.
+const OPEN: f64 = 3.0;
+/// Seconds the brackets of a viewfinder take to shrink to nothing.
+const GONE: f64 = 0.25;
 /// Seconds the brackets take to open before the shot.
 const WIDEN: f64 = 0.2;
 /// Seconds the brackets take to shut past their places.
@@ -107,6 +112,17 @@ impl Bracket {
             (false, true) => 3.0,
         }
     }
+
+    /// Turns the bracket to its corner from `instant` on.
+    fn turn(&self, context: &mut AnimationContext<'_>, instant: f64) {
+        if self.quarters() > 0.0 {
+            context.animate(
+                self.path.clone(),
+                Prop::Rotate,
+                vec![Key::new(instant, 90.0 * self.quarters())],
+            );
+        }
+    }
 }
 
 /// Returns the brackets among the targets, from the target `first` on, each
@@ -180,13 +196,7 @@ impl Animation for Frame {
                 if bracket.east { view.x + view.width + margin } else { view.x - margin },
                 if bracket.south { view.y + view.height + margin } else { view.y - margin },
             );
-            if bracket.quarters() > 0.0 {
-                context.animate(
-                    bracket.path.clone(),
-                    Prop::Rotate,
-                    vec![Key::new(start, 90.0 * bracket.quarters())],
-                );
-            }
+            bracket.turn(context, start);
             for (property, far, place) in [
                 (Prop::TranslateX, away.x, bracket.place.x),
                 (Prop::TranslateY, away.y, bracket.place.y),
@@ -201,6 +211,61 @@ impl Animation for Frame {
                 bracket.path,
                 Prop::TranslateY,
                 vec![Key::new(leaves, 0.0).eased(GLIDE), Key::new(end, leave.y)],
+            );
+        }
+        Ok(())
+    }
+}
+
+/// Focuses on a detail with the brackets of a viewfinder, each drawn as a
+/// north-west corner and placed at its corner of the viewfinder. The brackets,
+/// hidden until the step, pop `open` units outside their places, turned to
+/// their corners, while they close on them, and shrink to nothing where they
+/// stand at the end of the step. The time they stay closed stretches with the
+/// step.
+pub struct Focus;
+
+impl Animation for Focus {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("bracket")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![ParamSpec::new(
+            "open",
+            ParamKind::Number,
+            Some(OPEN.into()),
+            "Units outside their places at which the brackets appear.",
+        )]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        long_enough(context, ARRIVAL + GONE)?;
+        let open = context.number("open", OPEN);
+        let (start, end) = (context.start(), context.end());
+        for bracket in brackets(context, 0) {
+            let away = bracket.outward(open);
+            bracket.turn(context, start);
+            for (property, away) in [(Prop::TranslateX, away.x), (Prop::TranslateY, away.y)] {
+                context.animate(
+                    bracket.path.clone(),
+                    property,
+                    vec![Key::new(start, away).eased(ARRIVE), Key::new(start + ARRIVAL, 0.0)],
+                );
+            }
+            size(
+                context,
+                bracket.path.clone(),
+                vec![
+                    Key::new(start, 0.0).eased(ARRIVE),
+                    Key::new(start + SWELL, OVERSHOOT).eased(SWAY),
+                    Key::new(start + POP, 1.0),
+                ],
+            );
+            size(
+                context,
+                bracket.path,
+                vec![Key::new(end - GONE, 1.0).eased(GLIDE), Key::new(end, 0.0)],
             );
         }
         Ok(())

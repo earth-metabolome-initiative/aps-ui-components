@@ -1,14 +1,13 @@
 //! The scenes of the sample photo, of the plant alone and of the plant with
 //! its name plate.
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, InstanceSpec, Registry, StandardScene, Theme};
 
-use super::photograph;
+use super::{
+    photograph::{self, Viewfinder},
+    plant::{self, PLANT, SCALE},
+};
 
-/// Where the foot of the plant stands.
-const PLANT: [f64; 2] = [64.0, 151.4];
-/// Size of the plant against its drawing.
-const SCALE: f64 = 0.85;
 /// The foot of the plant in its drawing.
 const FOOT: [f64; 2] = [120.0, 204.0];
 /// The middle of what the plant paints in its drawing, which the card holds
@@ -21,14 +20,6 @@ const PICTURE: f64 = 0.3;
 const PICTURED: [f64; 2] = [-11.025, 61.6];
 /// Where the foot of the name plate stands, behind the plant.
 const PLATE: [f64; 2] = [36.0, 154.0];
-/// The breaths of wind the plant sways in, before the brackets close and after
-/// the check, each the seconds it lasts between and the degrees it leans by.
-const BREATHS: [(f64, f64, f64); 2] = [(0.0, 1.1, 1.2), (4.4, 5.0, -1.0)];
-
-/// Returns a plant named `id`, its leaf in the role of the sample.
-fn plant(id: &str, at: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new(id, "plant", at).scale(SCALE).part_role("leaf", "sample")
-}
 
 /// Returns where a point of the scene falls inside the card.
 fn in_picture(point: [f64; 2]) -> [f64; 2] {
@@ -49,22 +40,14 @@ fn composed(
     if labelled {
         scene = scene.instance("plate", "name-plate", PLATE);
     }
-    scene = photograph::marked(scene.instance_spec(plant("plant", PLANT)));
+    scene =
+        photograph::marked(scene.instance_spec(plant::standing("plant", PLANT)), &Viewfinder::WIDE);
     if labelled {
         let plate = InstanceSpec::new("picture-plate", "name-plate", in_picture(PLATE));
         scene = scene.instance_spec(photograph::pictured(plate));
     }
-    scene = scene.instance_spec(photograph::pictured(plant("picture", PICTURED)));
-    for (start, end, lean) in BREATHS {
-        scene = scene.step(
-            "sway",
-            &["plant"],
-            start,
-            end,
-            Params::new().with("part", "top").with("lean", lean),
-        );
-    }
-    photograph::shot(scene, &[("picture", "plant")]).build()
+    scene = scene.instance_spec(photograph::pictured(plant::standing("picture", PICTURED)));
+    photograph::shot(plant::swayed(scene, &[]), &Viewfinder::WIDE, &[("picture", "plant")]).build()
 }
 
 /// Composes the scene of the sample photo. The plant sways, the brackets of a

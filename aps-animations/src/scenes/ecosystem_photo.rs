@@ -2,7 +2,7 @@
 
 use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
 
-use super::photograph;
+use super::photograph::{self, Viewfinder};
 use crate::habitat;
 
 /// The drawings of the layers of the habitat, back to front.
@@ -39,11 +39,11 @@ pub fn ecosystem_photo(
     for drawing in LAYERS {
         scene = scene.instance_spec(layer(drawing, drawing, HABITAT));
     }
-    scene = photograph::marked(scene);
+    scene = photograph::marked(scene, &Viewfinder::WIDE);
     for (picture, drawing) in PICTURE.into_iter().zip(LAYERS) {
         scene = scene.instance_spec(photograph::pictured(layer(picture, drawing, [0.0, 0.0])));
     }
     let pictures: [_; 3] = core::array::from_fn(|index| (PICTURE[index], LAYERS[index]));
     let scene = scene.step("habitat-life", &LAYERS, 0.0, habitat::LENGTH, Params::new());
-    photograph::shot(scene, &pictures).build()
+    photograph::shot(scene, &Viewfinder::WIDE, &pictures).build()
 }

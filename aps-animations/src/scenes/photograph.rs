@@ -1,5 +1,5 @@
-//! What the scenes of a photograph share, the viewfinder around the box of the
-//! plant, the glint, the card that falls beside it and the check.
+//! What the scenes of a photograph share, the viewfinder on the subject, the
+//! glint, the card that falls beside it and the check.
 
 use core::time::Duration;
 
@@ -11,29 +11,75 @@ use crate::{habitat, motions};
 /// Second of the shot, which the life of the habitat is timed to.
 const SHOT: f64 = habitat::SHOT;
 /// The card of the photograph, which holds its picture inside it.
-const CARD: &str = "photograph";
+pub(super) const CARD: &str = "photograph";
 /// Size of a picture inside the card, against its subject.
 const REDUCTION: f64 = 0.3 / 0.85;
-/// Left, top, right and bottom of the viewfinder.
-const VIEW: [f64; 4] = [7.0, 16.75, 141.4, 164.5];
 /// The brackets of the viewfinder, clockwise from its top left corner.
 const BRACKETS: [&str; 4] = ["bracket-0", "bracket-1", "bracket-2", "bracket-3"];
-/// Units from the top and from the right of the viewfinder in to the glint.
-const GLINT_INSET: f64 = 23.0;
-/// Where the glint stands.
-const GLINT: [f64; 2] = [VIEW[2] - GLINT_INSET, VIEW[1] + GLINT_INSET];
 /// Where the card rests.
 const REST: [f64; 2] = [192.7, 160.25];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
-/// Seconds at which the brackets set out and at which they are gone.
-const FRAMING: (f64, f64) = (0.5, 3.95);
+/// Second at which the brackets set out.
+const FRAMING: f64 = 0.5;
 /// Second at which the glint is gone.
 const FLASHED: f64 = 2.32;
 /// Seconds at which the card appears and at which it rests.
 const PRINTING: (f64, f64) = (2.4, 3.25);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (4.05, 4.37);
+
+/// A viewfinder, by where it closes and by how it comes and goes.
+pub(super) struct Viewfinder {
+    /// Left, top, right and bottom of the viewfinder when it is closed.
+    view: [f64; 4],
+    /// The drawing of a bracket.
+    bracket: &'static str,
+    /// The drawing of the glint.
+    glint: &'static str,
+    /// Units from the top and from the right of the viewfinder in to the glint.
+    inset: f64,
+    /// The animation that brings the brackets and takes them away.
+    motion: &'static str,
+    /// Second at which the brackets are gone.
+    gone: f64,
+    /// Units the brackets open by before the shot.
+    pinch: f64,
+}
+
+impl Viewfinder {
+    /// The viewfinder around the box of the plant, whose brackets come from
+    /// outside the frame.
+    pub(super) const WIDE: Self = Self {
+        view: [7.0, 16.75, 141.4, 164.5],
+        bracket: "bracket",
+        glint: "glint",
+        inset: 23.0,
+        motion: "frame",
+        gone: 3.95,
+        pinch: 2.0,
+    };
+
+    /// Returns the viewfinder on a detail, whose fine brackets appear around
+    /// `view`, its left, top, right and bottom.
+    pub(super) const fn fine(view: [f64; 4]) -> Self {
+        Self {
+            view,
+            bracket: "fine-bracket",
+            glint: "fine-glint",
+            inset: 11.5,
+            motion: "focus",
+            gone: 3.6,
+            pinch: 1.0,
+        }
+    }
+
+    /// Returns where the glint stands.
+    fn glint_at(&self) -> [f64; 2] {
+        let [_, top, right, _] = self.view;
+        [right - self.inset, top + self.inset]
+    }
+}
 
 /// Returns the scene `name` of a photograph, with its frame, its length and
 /// its seam.
@@ -42,15 +88,15 @@ pub(super) fn opened<'a>(name: &str, registry: &'a Registry, theme: &'a Theme) -
         .seam(Duration::ZERO, Duration::from_millis(200))
 }
 
-/// Adds the brackets of the viewfinder, the glint and the card over what the
+/// Adds the brackets of `viewfinder`, its glint and the card over what the
 /// scene holds.
-pub(super) fn marked(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let [left, top, right, bottom] = VIEW;
+pub(super) fn marked<'a>(mut scene: SceneBuilder<'a>, viewfinder: &Viewfinder) -> SceneBuilder<'a> {
+    let [left, top, right, bottom] = viewfinder.view;
     let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
     for (bracket, corner) in BRACKETS.into_iter().zip(corners) {
-        scene = scene.instance(bracket, "bracket", corner);
+        scene = scene.instance(bracket, viewfinder.bracket, corner);
     }
-    scene.instance("glint", "glint", GLINT).instance(CARD, "card", REST)
+    scene.instance("glint", viewfinder.glint, viewfinder.glint_at()).instance(CARD, "card", REST)
 }
 
 /// Returns `picture` inside the card, at the size of a picture.
@@ -62,29 +108,34 @@ pub(super) fn pictured(picture: InstanceSpec) -> InstanceSpec {
     })
 }
 
-/// Adds the check and the steps of the photograph. The brackets close and
-/// shut, the glint pops at the shot, the card falls to its place with every
-/// picture of `pictures` a still of its subject, and the check confirms. The
-/// steps that move a subject stand before these.
-pub(super) fn shot<'a>(scene: SceneBuilder<'a>, pictures: &[(&str, &str)]) -> SceneBuilder<'a> {
+/// Adds the check and the steps of the photograph. The brackets of
+/// `viewfinder` close and shut, the glint pops at the shot, the card falls to
+/// its place with every picture of `pictures` a still of its subject, and the
+/// check confirms. The steps that move a subject stand before these.
+pub(super) fn shot<'a>(
+    scene: SceneBuilder<'a>,
+    viewfinder: &Viewfinder,
+    pictures: &[(&str, &str)],
+) -> SceneBuilder<'a> {
     let (check, scale) = CHECK;
     let [first, second, third, fourth] = BRACKETS;
+    let glint = viewfinder.glint_at();
     let mut scene = scene
         .instance_spec(InstanceSpec::new("check", "check", check).scale(scale))
-        .step("frame", &BRACKETS, FRAMING.0, FRAMING.1, Params::new())
+        .step(viewfinder.motion, &BRACKETS, FRAMING, viewfinder.gone, Params::new())
         .step(
             "shutter",
             &["glint", first, second, third, fourth],
             SHOT - motions::SHUT,
             FLASHED,
-            Params::new(),
+            Params::new().with("pinch", viewfinder.pinch),
         )
         .step(
             "print",
             &[CARD],
             PRINTING.0,
             PRINTING.1,
-            Params::new().with("from", [GLINT[0] - REST[0], GLINT[1] - REST[1]]),
+            Params::new().with("from", [glint[0] - REST[0], glint[1] - REST[1]]),
         );
     for &(picture, subject) in pictures {
         scene = scene.step("still", &[picture, subject], SHOT, PRINTING.0, Params::new());
