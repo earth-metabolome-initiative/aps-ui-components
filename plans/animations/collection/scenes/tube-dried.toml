@@ -1,0 +1,285 @@
+id = "tube-dried"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 5.4
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "tube"
+asset = "loaded-tube"
+at = [106.0, 97.36]
+scale = 0.48
+role = "second"
+part_roles = { packet = "accent" }
+pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0 }
+
+[[instances]]
+id = "rack"
+asset = "tube-rack"
+at = [106.0, 152.0]
+
+[[instances]]
+id = "chamber"
+asset = "dryer-chamber"
+at = [106.0, 152.0]
+
+[[instances]]
+id = "dryer"
+asset = "freeze-dryer"
+at = [26.0, 152.0]
+
+[[instances]]
+id = "time"
+asset = "time-24h"
+at = [127.4, 195.0]
+
+[[instances]]
+id = "bracket-0"
+asset = "scan-bracket"
+at = [180.16, 55.92]
+pose = { translate_x = -1.44, translate_y = -1.44, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
+scale = 0.48
+
+[[instances]]
+id = "bracket-1"
+asset = "scan-bracket"
+at = [235.84, 55.92]
+pose = { translate_x = 1.44, translate_y = -1.44, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
+scale = 0.48
+
+[[instances]]
+id = "bracket-2"
+asset = "scan-bracket"
+at = [235.84, 78.0]
+pose = { translate_x = 1.44, translate_y = 1.44, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
+scale = 0.48
+
+[[instances]]
+id = "bracket-3"
+asset = "scan-bracket"
+at = [180.16, 78.0]
+pose = { translate_x = -1.44, translate_y = 1.44, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
+scale = 0.48
+
+[[instances]]
+id = "beam"
+asset = "scan-line"
+at = [208.0, 58.8]
+scale = 0.48
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [239.68, 45.36]
+scale = 0.36
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["chamber"]
+start = 0.5
+end = 0.65
+params = { translate = [0.0, -12.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["chamber"]
+start = 0.65
+end = 1.1
+params = { translate = [0.0, -153.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["tube"]
+start = 1.3
+end = 1.45
+params = { translate = [-4.0, 0.0], rotate = -3.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["tube"]
+start = 1.45
+end = 1.95
+params = { translate = [106.0, 0.0], rotate = 6.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["tube"]
+start = 1.95
+end = 2.05
+params = { rotate = -3.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["tube"]
+start = 0.95
+end = 1.3
+params = { translate = [0.0, -50.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["tube"]
+start = 1.45
+end = 1.95
+params = { translate = [0.0, 34.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 2.9
+end = 3.22
+params = { translate = [1.44, 1.44], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 2.9
+end = 3.08
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 3.08
+end = 3.22
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 4.1
+end = 4.35
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 2.9
+end = 3.22
+params = { translate = [-1.44, 1.44], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 2.9
+end = 3.08
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 3.08
+end = 3.22
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 4.1
+end = 4.35
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 2.9
+end = 3.22
+params = { translate = [-1.44, -1.44], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 2.9
+end = 3.08
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 3.08
+end = 3.22
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 4.1
+end = 4.35
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 2.9
+end = 3.22
+params = { translate = [1.44, -1.44], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 2.9
+end = 3.08
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 3.08
+end = 3.22
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 4.1
+end = 4.35
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["beam"]
+start = 3.15
+end = 3.33
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["beam"]
+start = 3.33
+end = 3.47
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["beam"]
+start = 4.0
+end = 4.15
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["beam"]
+start = 3.5
+end = 4.0
+params = { translate = [0.0, 16.32], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.4
+end = 4.58
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.58
+end = 4.72
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "camera"
+targets = ["tube"]
+start = 2.15
+end = 2.85
+params = { zoom = 2.083333, easing = "bezier(0.65,0,0.35,1)" }

@@ -1,0 +1,5 @@
+title = "Collection animations"
+theme = "theme.toml"
+assets = "assets"
+scenes = "scenes"
+playlists = "playlists.toml"

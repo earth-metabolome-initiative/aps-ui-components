@@ -1,0 +1,368 @@
+id = "detail-photo-leaf"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 5.0
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "plant"
+asset = "plant"
+at = [64.0, 151.4]
+scale = 0.85
+part_roles = { leaf = "sample" }
+
+[[instances]]
+id = "bracket-0"
+asset = "fine-bracket"
+at = [80.5, 95.0]
+pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "bracket-1"
+asset = "fine-bracket"
+at = [140.5, 95.0]
+pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "bracket-2"
+asset = "fine-bracket"
+at = [140.5, 132.75]
+pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "bracket-3"
+asset = "fine-bracket"
+at = [80.5, 132.75]
+pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "glint"
+asset = "fine-glint"
+at = [129.0, 106.5]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "photograph"
+asset = "card"
+at = [192.7, 160.25]
+pose = { translate_x = -63.7, translate_y = -53.75, rotate = -14.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "picture"
+asset = "detail-leaf"
+inside = "photograph"
+at = [0.0, 0.0]
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [214.0, 104.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 0.0
+end = 0.55
+params = { part = "top", rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 0.55
+end = 1.1
+params = { part = "top", rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 4.4
+end = 4.7
+params = { part = "top", rotate = -1.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 4.7
+end = 5.0
+params = { part = "top", rotate = 1.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 0.5
+end = 1.1
+params = { translate = [3.0, 3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.4
+end = 1.6
+params = { translate = [-1.0, -1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.6
+end = 1.72
+params = { translate = [2.0, 2.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.72
+end = 2.02
+params = { translate = [-1.0, -1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 0.5
+end = 0.68
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 0.68
+end = 0.82
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 3.35
+end = 3.6
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 0.5
+end = 1.1
+params = { translate = [-3.0, 3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.4
+end = 1.6
+params = { translate = [1.0, -1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.6
+end = 1.72
+params = { translate = [-2.0, 2.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.72
+end = 2.02
+params = { translate = [1.0, -1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 0.5
+end = 0.68
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 0.68
+end = 0.82
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 3.35
+end = 3.6
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 0.5
+end = 1.1
+params = { translate = [-3.0, -3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.4
+end = 1.6
+params = { translate = [1.0, 1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.6
+end = 1.72
+params = { translate = [-2.0, -2.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.72
+end = 2.02
+params = { translate = [1.0, 1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 0.5
+end = 0.68
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 0.68
+end = 0.82
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 3.35
+end = 3.6
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 0.5
+end = 1.1
+params = { translate = [3.0, -3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.4
+end = 1.6
+params = { translate = [-1.0, 1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.6
+end = 1.72
+params = { translate = [2.0, -2.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.72
+end = 2.02
+params = { translate = [-1.0, 1.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 0.5
+end = 0.68
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 0.68
+end = 0.82
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 3.35
+end = 3.6
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 1.72
+end = 1.9
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 1.9
+end = 2.04
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 2.14
+end = 2.32
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { translate = [63.7, 0.0], rotate = 8.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.85
+end = 3.07
+params = { rotate = 8.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 3.07
+end = 3.25
+params = { rotate = -2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { translate = [0.0, 53.75], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.85
+end = 2.95
+params = { translate = [0.0, 3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.95
+end = 3.25
+params = { translate = [0.0, -3.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.05
+end = 4.23
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.23
+end = 4.37
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

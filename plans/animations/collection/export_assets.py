@@ -1,0 +1,485 @@
+"""Writes the drawings of the style sheet as svgoat assets, with the theme of the project."""
+
+import math
+import re
+import sys
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parent
+sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
+
+import style_sheet as style
+
+THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom")
+MIN_DELTA_E = 8.0
+PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
+RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
+COMMANDS = {"M": 2, "L": 2, "H": 1, "V": 1, "Q": 4, "C": 6, "Z": 0}
+SCALE_CLASS = re.compile(r"k(\d+)")
+ROUND_STEPS = 24
+IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+FILTER_MOUTH = (120, 84)
+FILTER_INSIDE = (120, 141)
+AXIS_REACH = 10
+HABITAT_LAYERS = {"habitat-back": ("grasses", "tree", "woodpecker", "boletes"), "habitat-plant": ("plant",), "habitat-front": ("bee", "butterfly", "dragonfly", "ground")}
+PART_NAME = re.compile(r'id="part-([\w-]+)"')
+
+
+def plain(drawing):
+    """Returns a drawing as elements that carry the declarations of their classes, since an asset takes no style sheet. A stroke inside a group drawn at another size is as much wider as keeps it at its constant."""
+    root = ElementTree.fromstring(f"<g>{drawing}</g>")
+
+    def dressed(element, factor):
+        for name in element.attrib.pop("class", "").split():
+            sized = SCALE_CLASS.fullmatch(name)
+            if sized:
+                factor = int(sized.group(1)) / 1000
+                continue
+            for declaration in RULES[name].split(";"):
+                declared, _, value = declaration.partition(":")
+                element.set(declared, style.number(float(value) / factor) if declared == "stroke-width" and factor != 1 else value)
+        for child in element:
+            dressed(child, factor)
+
+    dressed(root, 1.0)
+    return root
+
+
+def combined(outer, inner):
+    """Returns the matrix that applies the inner one first."""
+    return (
+        outer[0] * inner[0] + outer[2] * inner[1],
+        outer[1] * inner[0] + outer[3] * inner[1],
+        outer[0] * inner[2] + outer[2] * inner[3],
+        outer[1] * inner[2] + outer[3] * inner[3],
+        outer[0] * inner[4] + outer[2] * inner[5] + outer[4],
+        outer[1] * inner[4] + outer[3] * inner[5] + outer[5],
+    )
+
+
+def shifted(across, upright):
+    return (1.0, 0.0, 0.0, 1.0, across, upright)
+
+
+def matrix(transform):
+    """Returns the matrix of a transform attribute made of translations, rotations and scales."""
+    result = IDENTITY
+    for name, body in re.findall(r"(\w+)\(([^)]*)\)", transform):
+        values = [float(value) for value in body.replace(",", " ").split()]
+        if name == "translate":
+            step = shifted(values[0], values[1] if len(values) > 1 else 0.0)
+        elif name == "scale":
+            step = (values[0], 0.0, 0.0, values[-1], 0.0, 0.0)
+        elif name == "rotate":
+            turn = math.radians(values[0])
+            about = values[1:] or [0.0, 0.0]
+            spin = (math.cos(turn), math.sin(turn), -math.sin(turn), math.cos(turn), 0.0, 0.0)
+            step = combined(combined(shifted(*about), spin), shifted(-about[0], -about[1]))
+        else:
+            raise ValueError(f"transform {name} is not measured")
+        result = combined(result, step)
+    return result
+
+
+def toward(start, end, share):
+    return tuple(before + (after - before) * share for before, after in zip(start, end))
+
+
+def traced(outline):
+    """Returns points along a path of absolute commands, its curves sampled."""
+    if not re.fullmatch(r"(?:[MLHVQCZ][^A-Za-z]*)+", outline):
+        raise ValueError(f"path {outline} holds a command that is not measured")
+    points, place = [], (0.0, 0.0)
+    for command, body in re.findall(r"([MLHVQCZ])([^A-Za-z]*)", outline):
+        values = [float(value) for value in re.findall(r"-?\d+(?:\.\d+)?", body)]
+        size = COMMANDS[command]
+        for start in range(0, len(values), size or 1):
+            chunk = values[start : start + size]
+            if command == "H":
+                corners = [(chunk[0], place[1])]
+            elif command == "V":
+                corners = [(place[0], chunk[0])]
+            else:
+                corners = list(zip(chunk[0::2], chunk[1::2]))
+            if command == "Q":
+                bend, end = corners
+                corners = [toward(place, bend, 2 / 3), toward(end, bend, 2 / 3), end]
+            points += style.cubic(place, *corners) if len(corners) == 3 else corners
+            place = corners[-1]
+    return points
+
+
+def rounded(center, across, upright):
+    """Returns points along an ellipse."""
+    turns = [math.tau * step / ROUND_STEPS for step in range(ROUND_STEPS)]
+    return [(center[0] + across * math.cos(turn), center[1] + upright * math.sin(turn)) for turn in turns]
+
+
+def reach(element, frame=IDENTITY):
+    """Returns the points an element and everything inside it reach, each with half the width of its stroke. A clip path reaches nothing, and what it cuts counts whole."""
+    if element.tag == "clipPath":
+        return []
+    frame = combined(frame, matrix(element.get("transform", "")))
+    if element.tag == "path":
+        points = traced(element.get("d"))
+    elif element.tag == "rect":
+        left, top, width, height = (float(element.get(name, 0)) for name in ("x", "y", "width", "height"))
+        points = [(left, top), (left + width, top), (left + width, top + height), (left, top + height)]
+    elif element.tag in ("circle", "ellipse"):
+        across, upright = (float(element.get(name, element.get("r", 0))) for name in ("rx", "ry"))
+        points = rounded((float(element.get("cx")), float(element.get("cy"))), across, upright)
+    elif element.tag == "g":
+        points = []
+    else:
+        raise ValueError(f"element {element.tag} is not measured")
+    margin = float(element.get("stroke-width", 0)) / 2 if element.get("stroke", "none") != "none" else 0.0
+    reached = [(frame[0] * across + frame[2] * upright + frame[4], frame[1] * across + frame[3] * upright + frame[5], margin) for across, upright in points]
+    for child in element:
+        reached += reach(child, frame)
+    return reached
+
+
+def mark(name, place):
+    """Returns a named point, which moves with the part it is drawn in."""
+    return f'<circle id="anchor-{name}" cx="{style.number(place[0])}" cy="{style.number(place[1])}" r="1"/>'
+
+
+def part(name, drawing):
+    """Returns a drawing as a part that a scene moves on its own."""
+    return f'<g id="part-{name}">{drawing}</g>'
+
+
+def asset(drawing, anchors, box=None):
+    """Returns the asset of a drawing with its named points, framed by what it reaches unless the box that frames it is given."""
+    root = plain(drawing)
+    if box is None:
+        reached = reach(root)
+        box = (*(math.floor(min(place[axis] - place[2] for place in reached)) for axis in (0, 1)), *(math.ceil(max(place[axis] + place[2] for place in reached)) for axis in (0, 1)))
+    left, top, right, bottom = box
+    shapes = "".join(ElementTree.tostring(child, encoding="unicode") for child in root)
+    marks = "".join(mark(name, place) for name, place in anchors.items())
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}">{shapes}{marks}</svg>\n'
+
+
+def plant():
+    """Returns the plant in the ground, everything above its foot as a part that leans about the foot, and in it the right leaf as a part that a cut takes."""
+    leaf = style.PARTS["leaf"].center
+    top = style.plant_top(missing=("leaf",)) + part("leaf", style.leaf_piece("ink")) + mark("leaf", leaf)
+    return asset(style.mound() + part("top", top), {"origin": style.PLANT_FOOT, "pivot-top": style.PLANT_FOOT, "pivot-leaf": leaf})
+
+
+def coffee_filter():
+    """Returns the open coffee filter, its front layer drawn over what it holds, placed by the middle of its mouth."""
+    back, front = style.pocket()
+    return asset(back + f'<g id="front">{front}</g>', {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH, "inside": FILTER_INSIDE})
+
+
+def folding_filter():
+    """Returns the coffee filter that folds, placed by the middle of its mouth. Every panel is a part that folds onto its fold line about its hinge, a side onto a line that runs downwards, and what the filter holds lies under the front layer of its mouth and folds with it."""
+    hinges = style.fold_hinges()
+    pivots = {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()}
+    lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
+    panels = style.folding_pocket("ink", part, lambda front: f'<g id="front">{front}</g>' + mark("inside", FILTER_INSIDE))
+    return asset(panels, {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH} | pivots | lines)
+
+
+def scissors():
+    """Returns scissors pointing left, each blade a part that turns about the pivot, with the point of the blades that sits on a cut."""
+    lower = part("lower", style.group(style.scissor_half(), "scale(1 -1)"))
+    blades = lower + part("upper", style.scissor_half()) + style.SCISSOR_PIVOT
+    pivot = (0, 0)
+    return asset(blades, {"origin": pivot, "pivot": pivot, "pivot-lower": pivot, "pivot-upper": pivot, "bite": style.TOOL_BITES["scissors"]})
+
+
+def scalpel():
+    """Returns a scalpel pointing left, placed by the tip of its blade with its edge below, with the point of the edge that sits on a cut."""
+    tip = (0, 0)
+    return asset(style.scalpel(), {"origin": tip, "pivot": tip, "bite": style.TOOL_BITES["scalpel"]})
+
+
+def check():
+    """Returns the check that confirms a step, about its centre."""
+    return asset(style.check((0, 0)), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def bracket():
+    """Returns the top left bracket of a viewfinder, placed and turned by its corner."""
+    corner = (0, 0)
+    return asset(style.bracket(), {"origin": corner, "pivot": corner})
+
+
+def glint():
+    """Returns the glint of a photograph, about its centre."""
+    return asset(style.glint(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def card():
+    """Returns the card of a photograph about its centre, its frame drawn over the picture it holds."""
+    paper, frame = style.card()
+    return asset(paper + f'<g id="front">{frame}</g>', {"origin": (0, 0), "pivot": (0, 0), "inside": (0, 0)})
+
+
+def tube():
+    """Returns the tube with its code plate, placed by the middle of its mouth. The tube is a part that dips, drawn over what it holds, and the point a camera centres on to show it whole where its scene stands it is outside that part, so a dip leaves the camera where it is."""
+    held = part("body", f'<g id="front">{style.tube()}</g>' + mark("inside", style.TUBE_REST))
+    return asset(held, {"origin": style.TUBE_MOUTH, "focus": (style.TILE / 2, style.TILE / 2 - style.TUBE_PLACE)})
+
+
+def packet():
+    """Returns the folded filter about its centre. The point a camera centres on lies below it, where the middle of the frame is while the packet waits above the mouth of the tube."""
+    waits = style.TUBE_REST[1] - style.TUBE_FALL + style.TUBE_PLACE
+    return asset(style.packet(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits)})
+
+
+def vented_cap():
+    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge."""
+    return asset(style.cap(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def scan_bracket():
+    """Returns the top left bracket of a scanner, placed, turned and grown by its corner."""
+    return asset(style.bracket(style.SCAN_ARM), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def scan_line():
+    """Returns the line of light of a scanner, about its middle."""
+    return asset(style.scan_line(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def dry_ice_box():
+    """Returns the insulated box with its pellets of dry ice and no lid, placed by the middle of its mouth. The wall is a part, so a scene gives it a colour of its own."""
+    return asset(part("wall", f'<path class="ink" d="{style.BOX_OUTLINE}"/>') + style.pellets(), {"origin": style.BOX_MOUTH})
+
+
+def box_lid():
+    """Returns the plug lid of the box, placed and turned by the middle of the edge that sits on the mouth."""
+    return asset(f'<path class="mass" d="{style.LID_OUTLINE}"/>', {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def code_plate():
+    """Returns the code plate of the box, placed by its top left corner."""
+    return asset(style.code_plate(0, 0, style.BOX_PLATE[2]), {"origin": (0, 0)})
+
+
+def loaded_tube():
+    """Returns the capped tube with its code plate and the packet it holds, placed and turned by its middle. The packet is a part, so a scene gives it a colour of its own. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
+    load = part("packet", style.group(style.packet(), f"translate({style.point(style.TUBE_REST)})"))
+    return asset(style.tube(load, True), {"origin": style.TUBE_MIDDLE, "pivot": style.TUBE_MIDDLE, "focus": style.TUBE_FOCUS})
+
+
+def snowflake():
+    """Returns a snowflake of the cold cue, about its centre."""
+    return asset(style.snowflake((0, 0), style.FLAKE_SIZE), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def freezer():
+    """Returns the upright freezer with its door away, placed by its top left corner."""
+    return asset(style.freezer(), {"origin": style.FREEZER[:2]})
+
+
+def freezer_door():
+    """Returns the door of the upright freezer, placed and folded by the top of its hinge."""
+    return asset(style.freezer_door(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def packed_box():
+    """Returns the box as the scene that lays the tube in it leaves it, placed, turned and shrunk by its middle. Its strokes have the widths of that scene, so a scene that shows it smaller shrinks them with it."""
+    return asset(style.packed_box(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def scan_bar():
+    """Returns the line of light of the scanner that reads the code of the freezer, about its middle."""
+    return asset(style.scan_bar(style.freeze_reach()), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def wipe():
+    """Returns the sheet of paper that cleans a blade, about the middle of its lower half. Its upper half is a part that folds onto the fold line about its hinge."""
+    return asset(style.wipe(part), {"origin": (0, 0), "pivot": (0, 0), "pivot-flap": style.wipe_fold()})
+
+
+def wash_bottle():
+    """Returns the wash bottle, placed, turned and squeezed about the middle of its body, with the mouth of its spout."""
+    return asset(style.wash_bottle(), {"origin": (0, 0), "pivot": (0, 0), "mouth": style.WASH_MOUTH})
+
+
+def drop():
+    """Returns a drop of a liquid, about its middle."""
+    return asset(style.drop(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def freeze_dryer():
+    """Returns the base of the freeze dryer with its chamber away, placed by its top left corner."""
+    return asset(style.freeze_dryer(), {"origin": style.DRYER[:2]})
+
+
+def dryer_chamber():
+    """Returns the see-through chamber of the freeze dryer, placed by the middle of its mouth."""
+    return asset(style.dryer_chamber(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def tube_rack():
+    """Returns the rack that holds a tube upright, placed by the middle of its foot."""
+    return asset(style.tube_rack(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def balance():
+    """Returns the base of the balance with its pan away, placed by its top left corner. The point a camera centres on is the middle of the frame that shows the balance close."""
+    return asset(style.balance(), {"origin": style.BALANCE[:2], "focus": (style.TILE / 2, style.TILE / 2)})
+
+
+def balance_pan():
+    """Returns the open pan of the balance on its post, placed by the middle of its top."""
+    return asset(style.balance_pan(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def balance_level():
+    """Returns the line the display of the balance shows while its pan is still, placed by its left end."""
+    return asset(style.balance_level(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def balance_wave():
+    """Returns the line of the display of the balance as high as it swings, placed by its left end and flattened about the level it comes back to."""
+    return asset(style.balance_wave(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def dry_time(text):
+    """Returns what draws a reading of the time of the freeze dryer, placed and grown about its middle."""
+
+    def drawn():
+        return asset(style.time_reading(text), {"origin": (0, 0), "pivot": (0, 0)})
+
+    return drawn
+
+
+def habitat_drawing(layer):
+    """Returns the things of one layer of the habitat, everything of them that moves as a part."""
+    things = style.habitat_things("ink", part)
+    return "".join(things[name] for name in HABITAT_LAYERS[layer])
+
+
+def habitat_parts():
+    """Returns the names of the parts every layer of the habitat holds, by the name of the layer, back to front."""
+    return {layer: set(PART_NAME.findall(habitat_drawing(layer))) for layer in HABITAT_LAYERS}
+
+
+def habitat_layer(layer):
+    """Returns what draws one layer of the habitat of the ecosystem photo. The habitat is three assets that a scene stacks back to front, what stands behind the plant, the plant, and the insects with the ground, so that a scene can fade everything but the plant. Each is placed and scaled by the middle of the box a viewfinder holds. Everything of it that moves is a part about its hinge, the sets of wings parts of their insect that fold onto the line of its body, and the leaf to collect is a part of the plant that a scene gives a role. The marker of a line sits on the side where the engine reads a heading above zero, since `svgoat` at `9fa35d6` writes a heading below zero as a transform no browser reads."""
+
+    def drawn():
+        middle = tuple((style.HABITAT_BOX[axis] + style.HABITAT_BOX[axis + 2]) / 2 for axis in (0, 1))
+        drawing = habitat_drawing(layer)
+        held = set(PART_NAME.findall(drawing))
+        hinges = {name: hinge for name, hinge in style.habitat_hinges().items() if name in held}
+        pivots = {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()}
+        lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis % 180, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
+        return asset(drawing, {"origin": middle, "pivot": middle} | pivots | lines)
+
+    return drawn
+
+
+def name_plate():
+    """Returns the name plate of a labelled plant, placed and scaled by the foot of its post."""
+    foot = (0, 0)
+    return asset(style.name_plate(), {"origin": foot, "pivot": foot})
+
+
+def fine_bracket():
+    """Returns the top left bracket of the small viewfinder, placed, turned and grown by its corner."""
+    corner = (0, 0)
+    return asset(style.fine_bracket(), {"origin": corner, "pivot": corner})
+
+
+def fine_glint():
+    """Returns the glint of the small viewfinder, about its centre."""
+    return asset(style.glint(style.GLINT_RADIUS * style.LABEL_SHARE), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def foot():
+    """Returns the foot of the plant of the sample photo in the frame, about which whatever stands on the plant leans with it."""
+    return style.framed(style.PLANT_FOOT, style.STAGINGS["leaf"].corner)
+
+
+def flower_head():
+    """Returns the head of the flower of the plant of the sample photo in its own colour, in frame units, placed and leaning by the foot of the plant."""
+    return asset(style.bloom_head(), {"origin": foot(), "pivot": foot()})
+
+
+def monarch():
+    """Returns the monarch caterpillar that eats the left leaf of the plant of the sample photo, with its bites, in frame units, placed and leaning by the foot of the plant. Both layers of its head are parts that nod about the segment behind it, and each bite is a part that grows about its own middle."""
+    pivots = {f"pivot-{name}": place for name, place in style.feeding_hinges().items()}
+    return asset(style.feeding(part), {"origin": foot(), "pivot": foot()} | pivots)
+
+
+def eggs():
+    """Returns the clutch of ladybird eggs under the left leaf of the plant of the sample photo, in frame units, placed and leaning by the foot of the plant."""
+    return asset(style.eggs(), {"origin": foot(), "pivot": foot()})
+
+
+def detail_picture(name):
+    """Returns what draws the picture of a detail photo about the middle of the card, framed by the room the card leaves it, which cuts whatever stands around the feature."""
+
+    def drawn():
+        across, upright = (math.ceil(side / 2) for side in style.picture_room())
+        return asset(style.detail_picture(name), {"origin": (0, 0), "pivot": (0, 0)}, (-across, -upright, across, upright))
+
+    return drawn
+
+
+ASSETS = {
+    "plant": plant,
+    "filter": coffee_filter,
+    "folding-filter": folding_filter,
+    "scissors": scissors,
+    "scalpel": scalpel,
+    "check": check,
+    "bracket": bracket,
+    "glint": glint,
+    "card": card,
+    **{layer: habitat_layer(layer) for layer in HABITAT_LAYERS},
+    "name-plate": name_plate,
+    "fine-bracket": fine_bracket,
+    "fine-glint": fine_glint,
+    "flower-head": flower_head,
+    "monarch": monarch,
+    "eggs": eggs,
+    "tube": tube,
+    "packet": packet,
+    "vented-cap": vented_cap,
+    "scan-bracket": scan_bracket,
+    "scan-line": scan_line,
+    "box": dry_ice_box,
+    "box-lid": box_lid,
+    "code-plate": code_plate,
+    "loaded-tube": loaded_tube,
+    "snowflake": snowflake,
+    "freezer": freezer,
+    "freezer-door": freezer_door,
+    "packed-box": packed_box,
+    "scan-bar": scan_bar,
+    "wipe": wipe,
+    "wash-bottle": wash_bottle,
+    "drop": drop,
+    "freeze-dryer": freeze_dryer,
+    "dryer-chamber": dryer_chamber,
+    "tube-rack": tube_rack,
+    "balance": balance,
+    "balance-pan": balance_pan,
+    "balance-level": balance_level,
+    "balance-wave": balance_wave,
+} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
+
+
+def theme():
+    """Returns the theme of the project, the roles that the exported drawings and their scenes paint, in the light scheme of the app."""
+    palette = style.PALETTES["light"]
+    return f"min_delta_e = {MIN_DELTA_E}\n" + "".join(f'\n[roles.{role}]\ncolor = "{palette[role]}"\n' for role in THEME_ROLES)
+
+
+if __name__ == "__main__":
+    (PROJECT / "assets").mkdir(exist_ok=True)
+    for name, drawn in ASSETS.items():
+        (PROJECT / "assets" / f"{name}.svg").write_text(drawn())
+        print(PROJECT / "assets" / f"{name}.svg")
+    (PROJECT / "theme.toml").write_text(theme())
+    print(PROJECT / "theme.toml")
