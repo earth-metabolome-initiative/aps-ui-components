@@ -4,14 +4,13 @@ use core::time::Duration;
 
 use svgoat::{
     BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    state::PartState, stdlib::timed::SLICE_CUT,
 };
 
 use super::{
     ARRIVE, FRAME, GLIDE, SWAY,
     plant::{PLANT, SCALE},
 };
-use crate::motions::CUT;
 
 /// Where the mouth of the open filter stands under the leaf, and the scale of
 /// the filter.
@@ -62,9 +61,8 @@ const BACK: (f64, &str) = (0.751_935, "bezier(0.37469,0,0.674175,0.606146)");
 /// The plant has its leaf released from the start. One leaf rides the plant
 /// until the cut and one lies inside the filter from the cut on.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `plant`, `filter`, `scalpel` and
-/// `check`.
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `plant`, `filter`, `scalpel` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
@@ -73,7 +71,7 @@ pub fn leaf_cut_scalpel(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let cut = SLICE.0 + CUT;
+    let cut = SLICE.0 + SLICE_CUT;
     SceneBuilder::new("leaf-cut-scalpel", FRAME, Duration::from_millis(4600), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
         .instance_spec(

@@ -49,9 +49,8 @@ const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 /// thrown out of the frame. Three sparkles twinkle around the blade and the
 /// check confirms it.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `scalpel`, `wipe`, `drop`,
-/// `wash-bottle`, `glint` and `check`.
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `scalpel`, `wipe`, `drop`, `wash-bottle`, `glint` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
