@@ -28,9 +28,9 @@ PLACE_OVER = (4.0, 4.85)
 PLACE_MARKED = 3.95
 PLACE_LOWER = (4.9, 5.15)
 PLACE_CHECK = 5.25
-PLACE_FADE = 6.0
-PLACE_RESET = 6.2
-PLACE_LOOP = 6.4
+PLACE_FADE = 6.25
+PLACE_RESET = 6.45
+PLACE_LOOP = 6.65
 PLACE_KEYS = (0.68, 2.65, 4.4, 5.7)
 DOCK_PLACE = 40
 DOCK_AWAY = 88
@@ -48,6 +48,7 @@ RUN_DIP = (0.5, 0.75, 0.95, 1.2)
 RUN_IONS = 4
 RUN_FLIGHTS = (1.3, 0.3, 10)
 RUN_FLIGHT = (0.12, 0.8, 0.1)
+RUN_GATHER = 0.2
 RUN_BASE = (1.8, 2.1)
 RUN_SURVEY = 2.1
 RUN_PICK = (3.0, 1.15)
@@ -56,9 +57,9 @@ RUN_FRAGMENTS = 3.75
 RUN_SHOW = 0.05
 RUN_CHECK = 4.9
 RUN_CHECK_AT = (214, 30)
-RUN_FADE = 5.8
-RUN_RESET = 6.0
-RUN_LOOP = 6.2
+RUN_FADE = 5.9
+RUN_RESET = 6.1
+RUN_LOOP = 6.3
 RUN_KEYS = (0.85, 2.8, 4.3, 5.4)
 PUSH_CLOUD = (166, 28)
 PUSH_POP = 0.4
@@ -76,8 +77,8 @@ PUSH_KEYS = (0.7, 1.35, 1.85, 3.0)
 
 def system_scan_tracks():
     """Returns every animated property of the scene that reads the code of the LC-MS system as (name, track, declaration). The scanner reads the code plate of the chromatograph and the check pops."""
-    top, bottom = style.freeze_sweep(forms.LC_PLATE)
-    scan = proof.scan_tracks(style.freeze_view(forms.LC_PLATE), bottom - top, SCAN_START, SCAN_RESET)
+    top, bottom = style.freeze_sweep(forms.CHROMATOGRAPH_PLATE)
+    scan = proof.scan_tracks(style.freeze_view(forms.CHROMATOGRAPH_PLATE), bottom - top, SCAN_START, SCAN_RESET)
     confirm = proof.pop(SCAN_CHECK).jump(SCAN_RESET, 0.0)
     scene = Track(1.0).hold(SCAN_FADE).to(SCAN_RESET, 0.0, easing=SWAY).to(SCAN_LOOP, 1.0, easing=SWAY)
     return [*scan, ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
@@ -85,8 +86,8 @@ def system_scan_tracks():
 
 def system_scan_stage(moved):
     """Returns the scene that reads the code of the LC-MS system, given what poses everything that moves. The sampler of the chromatograph is empty, since the holder is set in it two scenes on. The small brackets of the scanner stand at the corners of its view around the code plate of the chromatograph with its line at the top of its sweep, and the check stands over the mass spectrometer."""
-    view = style.freeze_view(forms.LC_PLATE)
-    start = ((view[0] + view[2]) / 2, style.freeze_sweep(forms.LC_PLATE)[0])
+    view = style.freeze_view(forms.CHROMATOGRAPH_PLATE)
+    start = ((view[0] + view[2]) / 2, style.freeze_sweep(forms.CHROMATOGRAPH_PLATE)[0])
     beam = style.group(moved("sweep", moved("beam", style.scan_bar(style.freeze_reach()))), f"translate({style.point(start)})")
     done = style.group(moved("confirm", style.check((0, 0), style.CHECK_SIZE)), f"translate({style.point(SYSTEM_CHECK)})")
     return forms.lcms_system(forms.unloaded) + style.scanner_brackets(view, moved) + beam + done
@@ -170,22 +171,14 @@ def holder_dock_tracks():
     return [*moves, ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
 
 
-def pivoted(moved, pivot, drawing, *names):
-    """Returns a drawing in the groups of these motions, the innermost first, each about a pivot."""
-    held = style.group(drawing, f"translate({style.point((-pivot[0], -pivot[1]))})")
-    for name in names:
-        held = moved(name, held)
-    return style.group(held, f"translate({style.point(pivot)})")
-
-
 def holder_dock_stage(moved):
     """Returns the scene that sets the holder back in the chromatograph, given what poses everything that moves. The chromatograph stands alone, far enough from the left edge of the frame for its open door, the holder on its place in the groups that slide it and lower it about its middle, the door in the group that folds it about its hinge, and the check at the top right."""
     pivots = forms.sampler_pivots()
 
     def part(name, drawing):
         if name == "holder":
-            return pivoted(moved, pivots["holder"], drawing, "slide", "lower")
-        return pivoted(moved, pivots["door"], drawing, "swing") if name == "door" else drawing
+            return moved("lower", style.hinged(moved, pivots["holder"])("slide", drawing))
+        return style.hinged(moved, pivots["door"])("swing", drawing) if name == "door" else drawing
 
     instrument = style.group(moved("slam", forms.liquid_chromatograph(part=part)), f"translate({DOCK_PLACE} 0)")
     done = style.group(moved("confirm", style.check((0, 0), style.CHECK_SIZE)), f"translate({style.point(DOCK_CHECK_AT)})")
@@ -210,7 +203,7 @@ def lit(start, end=None):
 
 
 def sequence_tracks():
-    """Returns every animated property of the scene that starts the injection sequence as (name, track, declaration). The needle of the sampler reaches down into the vial and comes back. Ions leave the source one after the other, each swelling as it leaves, flying between the rods to the detector and shrinking into it, then coming back unseen for its next flight. The baseline of the spectrum spreads over the mass spectrometer and the sticks of the survey spectrum rise as the first ion lands. The stick of the precursor swells once, the survey spectrum drops, the fragment spectrum rises and the check pops. The baseline and each spectrum stay hidden outside the time they stand."""
+    """Returns every animated property of the scene that starts the injection sequence as (name, track, declaration). The needle of the sampler reaches down into the vial and comes back. Ions leave the source one after the other, each swelling and gathering speed as it leaves, flying steadily between the rods to the detector at the speed it gathered and shrinking into it, then coming back unseen for its next flight. The baseline of the spectrum spreads over the mass spectrometer and the sticks of the survey spectrum rise as the first ion lands. The stick of the precursor swells once, the survey spectrum drops, the fragment spectrum rises and the check pops. The baseline and each spectrum stay hidden outside the time they stand."""
     top, tip = forms.ARM_NEEDLE
     down, deep, up, home = RUN_DIP
     swells, flies, fades = RUN_FLIGHT
@@ -219,12 +212,15 @@ def sequence_tracks():
     picked, taller = RUN_PICK
     drops, dropped = RUN_CLEAR
     dip = Track(1.0).hold(down).to(deep, (tip - top + RUN_REACH) / (tip - top), easing=GLIDE).hold(up).to(home, 1.0, easing=GLIDE)
+    slope = (1 - GRAVITY[3]) / (1 - GRAVITY[2])
+    speed = travel / (flies - RUN_GATHER * (1 - 1 / slope))
+    gathered = speed * RUN_GATHER / slope
     moves = [("dip", dip, proof.swell)]
     for index in range(RUN_IONS):
         fly, glow = Track(0.0), Track(0.0)
         starts = flights(index)
         for start, following in zip(starts, [*starts[1:], None]):
-            fly = fly.hold(start).to(start + flies, travel, easing=motion.LINEAR)
+            fly = fly.hold(start).to(start + RUN_GATHER, gathered, easing=GRAVITY).to(start + flies, travel, easing=motion.LINEAR)
             glow = glow.hold(start).to(start + swells, 1.0, easing=ARRIVE).hold(start + flies - fades).to(start + flies, 0.0, easing=GLIDE)
             if following is not None:
                 fly = fly.to(following, 0.0, easing=motion.LINEAR)
@@ -246,11 +242,11 @@ def sequence_stage(moved, polarity="positive"):
     start, _ = forms.ION_WAY
 
     def part(name, drawing):
-        return pivoted(moved, (0, forms.ARM_NEEDLE[0]), drawing, "dip") if name == "needle" else drawing
+        return style.hinged(moved, (0, forms.ARM_NEEDLE[0]))("dip", drawing) if name == "needle" else drawing
 
     ions = "".join(style.group(moved(f"fly{index}", moved(f"glow{index}", forms.ion(polarity))), f"translate({style.point(start)})") for index in range(RUN_IONS))
     raised = ((forms.survey_spectrum(), "survey", "surveyed"), (forms.precursor_stick(), "pick", "surveyed"), (forms.fragment_spectrum(), "fragments", "broken"), (forms.spectrum_base(), "base", "drawn"))
-    spectrum = "".join(moved(shown, pivoted(moved, foot, drawing, name)) for drawing, name, shown in raised)
+    spectrum = "".join(moved(shown, style.hinged(moved, foot)(name, drawing)) for drawing, name, shown in raised)
     done = style.group(moved("confirm", style.check((0, 0), style.CHECK_SIZE)), f"translate({style.point(RUN_CHECK_AT)})")
     return forms.liquid_chromatograph(part=part) + forms.mass_spectrometer(inlet=True) + ions + spectrum + done
 
@@ -275,7 +271,7 @@ def data_push_tracks():
 
 def data_push_stage(moved):
     """Returns the scene that pushes the data to the cloud, given what poses everything that moves. The LC-MS system stands whole with the fragment spectrum on its baseline over the mass spectrometer, in the groups that shrink it about the middle of the baseline and send it. The cloud stands over it in the group that sizes it, and the check at the top right."""
-    spectrum = pivoted(moved, forms.spectrum_foot(), forms.fragment_spectrum() + forms.spectrum_base(), "shrink", "send")
+    spectrum = moved("send", style.hinged(moved, forms.spectrum_foot())("shrink", forms.fragment_spectrum() + forms.spectrum_base()))
     store = style.group(moved("bloom", forms.cloud()), f"translate({style.point(PUSH_CLOUD)})")
     done = style.group(moved("confirm", style.check((0, 0), style.CHECK_SIZE)), f"translate({style.point(PUSH_CHECK_AT)})")
     return forms.lcms_system() + spectrum + store + done

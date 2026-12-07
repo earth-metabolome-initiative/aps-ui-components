@@ -6,7 +6,7 @@ import replay
 import replay_balance
 import replay_freezer
 import replay_tube
-from replay import Pose, grown, initial, placed
+from replay import grown, initial, placed
 from replay_balance import slid, swollen
 from replay_freezer import folded
 from replay_sample_photo import dropped, tossed
@@ -25,15 +25,15 @@ def vial_box_retrieve():
 def instruments(parts=None):
     """Returns the chromatograph beside the mass spectrometer, each where its drawing stands in the frame, the parts of the chromatograph in the poses they are given."""
     return [
-        {"id": "chromatograph", "asset": "liquid-chromatograph", "at": list(forms.LC[:2])} | ({"parts": parts} if parts else {}),
-        {"id": "spectrometer", "asset": "mass-spectrometer", "at": list(forms.MS[:2])},
+        {"id": "chromatograph", "asset": "liquid-chromatograph", "at": list(forms.CHROMATOGRAPH[:2])} | ({"parts": parts} if parts else {}),
+        {"id": "spectrometer", "asset": "mass-spectrometer", "at": list(forms.SPECTROMETER[:2])},
     ]
 
 
 def system_scan():
     """Returns the scene that reads the code of the LC-MS system, the chromatograph beside the mass spectrometer under the scanner of an instrument, and the check. The holder of the chromatograph is hidden, since the sampler stays empty until the holder is set in it."""
     tracks = {told: track for told, track, _ in rigs.system_scan_tracks()}
-    finder, reading = replay_balance.scanner(tracks, forms.LC_PLATE, rigs.SCAN_FADE)
+    finder, reading = replay_balance.scanner(tracks, forms.CHROMATOGRAPH_PLATE, rigs.SCAN_FADE)
     check, popping = replay.confirmed(tracks["confirm"], rigs.SCAN_FADE, rigs.SYSTEM_CHECK)
     empty = {"holder": {"opacity": 0.0}}
     return replay.staged("system-scan", rigs.SCAN_FADE, rigs.SCAN_RESET, [*instruments(empty), *finder, check], [*reading, *popping])
@@ -56,11 +56,11 @@ def vial_place():
     box = {"id": "box", "asset": "open-vial-box", "at": [float(rigs.PLACE_VIEWS[0]), 0.0]}
     holder = {"id": "holder", "asset": "vial-holder", "at": [float(rigs.PLACE_VIEWS[2]), float(rigs.PLACE_HOLDER)]}
     beat = initial(tracks["beat"], grown).size
-    mark = {"id": "mark", "asset": "place-mark", "at": list(given), "pose": {"scale_x": beat, "scale_y": beat}}
-    side = {"id": "vial", "asset": "aliquot-vial", "at": list(shown), "pose": {"scale_x": 1.0, "scale_y": initial(tracks["show"], swollen).span}}
+    mark = {"id": "mark", "asset": "place-mark", "at": list(given), "role": "second", "pose": {"scale_x": beat, "scale_y": beat}}
+    side = {"id": "vial", "asset": "aliquot-vial", "at": list(shown), "role": "second", "part_roles": {"extract": "sample"}, "pose": {"scale_x": 1.0, "scale_y": initial(tracks["show"], swollen).span}}
     finder, reading = replay_tube.scanner(tracks, (float(rigs.PLACE_VIEWS[1]), float(rigs.PLACE_SCAN_DOWN)), rigs.PLACE_FADE)
     size, span = initial(tracks["grow"], grown).size, initial(tracks["flip"], swollen).span
-    cap = {"id": "cap", "asset": "vial-top", "at": list(taken), "pose": {"scale_x": size, "scale_y": size * span}}
+    cap = {"id": "cap", "asset": "vial-top", "at": list(taken), "role": "second", "pose": {"scale_x": size, "scale_y": size * span}}
     check, popping = replay.confirmed(tracks["confirm"], rigs.PLACE_FADE, rigs.PLACE_CHECK_AT)
     carrying = [*tweens("cap", tracks["carry"], placed), *tweens("cap", tracks["grow"], grown), *tweens("cap", tracks["flip"], swollen)]
     steps = [*carrying, *tweens("vial", tracks["show"], swollen), *reading, *tweens("mark", tracks["beat"], grown), *popping, *travels(tracks["camera"], ["vial", "holder"])]
@@ -77,7 +77,7 @@ def holder_dock():
         "holder": {"translate_x": slide.across, "translate_y": lower.down, "rotate": slide.turn},
         "door": {"scale_x": initial(tracks["swing"], folded).size, "scale_y": 1.0},
     }
-    instrument = {"id": "chromatograph", "asset": "liquid-chromatograph", "at": [float(forms.LC[0] + rigs.DOCK_PLACE), float(forms.LC[1])], "parts": parts}
+    instrument = {"id": "chromatograph", "asset": "liquid-chromatograph", "at": [float(forms.CHROMATOGRAPH[0] + rigs.DOCK_PLACE), float(forms.CHROMATOGRAPH[1])], "parts": parts}
     check, popping = replay.confirmed(tracks["confirm"], rigs.DOCK_FADE, rigs.DOCK_CHECK_AT)
     docking = [*tweens("chromatograph", tracks["slide"], tossed, "holder"), *tweens("chromatograph", tracks["lower"], dropped, "holder")]
     shutting = [*tweens("chromatograph", tracks["swing"], folded, "door"), *tweens("chromatograph", tracks["slam"], placed)]
@@ -86,8 +86,7 @@ def holder_dock():
 
 def spread(seconds, values):
     """Returns the pose of a line that keeps its height at a share of its length, which starts a thousandth of it, since a tween multiplies the length it finds."""
-    share = max(values[0], replay.UNGROWN)
-    return Pose(size=share, span=1 / share)
+    return folded(seconds, [max(values[0], replay.UNGROWN)])
 
 
 def shown(target, track):
@@ -107,7 +106,7 @@ def sequence_start(polarity="positive"):
     ions, flying = [], []
     for index in range(rigs.RUN_IONS):
         name, size = f"ion-{index}", initial(tracks[f"glow{index}"], grown).size
-        ions.append({"id": name, "asset": f"ion-{polarity}", "at": list(start), "pose": {"scale_x": size, "scale_y": size}})
+        ions.append({"id": name, "asset": f"ion-{polarity}", "at": list(start), "role": "sample", "pose": {"scale_x": size, "scale_y": size}})
         flying += [*tweens(name, tracks[f"fly{index}"], slid), *tweens(name, tracks[f"glow{index}"], grown)]
     raised = (("survey", "survey-spectrum", "survey", "surveyed"), ("precursor", "precursor-stick", "pick", "surveyed"), ("fragments", "fragment-spectrum", "fragments", "broken"))
     sticks = [{"id": name, "asset": drawing, "at": foot, "pose": {"scale_x": 1.0, "scale_y": initial(tracks[track], swollen).span}} for name, drawing, track, _ in raised]

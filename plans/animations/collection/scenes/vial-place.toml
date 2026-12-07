@@ -1,6 +1,6 @@
 id = "vial-place"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 6.0
+duration = 6.25
 seam = { hold = 0.0, fade = 0.2 }
 camera = { target = "box", zoom = 1.0 }
 
@@ -18,12 +18,15 @@ at = [0.0, 18.0]
 id = "mark"
 asset = "place-mark"
 at = [39.0, 83.0]
+role = "second"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "vial"
 asset = "aliquot-vial"
 at = [-140.0, 54.0]
+role = "second"
+part_roles = { extract = "sample" }
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
@@ -60,6 +63,7 @@ pose = { scale_x = 0.001, scale_y = 0.001 }
 id = "cap"
 asset = "vial-top"
 at = [-481.0, 40.0]
+role = "second"
 pose = { scale_x = 1.0, scale_y = 1.0 }
 
 [[instances]]

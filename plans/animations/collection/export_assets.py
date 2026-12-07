@@ -302,12 +302,12 @@ def shut_vial_box():
 def liquid_chromatograph():
     """Returns the liquid chromatograph, placed by the top left corner of its stack. The arm of its sampler with its needle, the holder and the door are parts. The door folds about its hinge, the holder tilts about its middle and the needle stretches from its top."""
     pivots = {f"pivot-{name}": place for name, place in forms.sampler_pivots().items()}
-    return asset(forms.liquid_chromatograph(part=part), {"origin": forms.LC[:2]} | pivots)
+    return asset(forms.liquid_chromatograph(part=part), {"origin": forms.CHROMATOGRAPH[:2]} | pivots)
 
 
 def mass_spectrometer():
     """Returns the mass spectrometer with its inlet, placed by the top left corner of its body."""
-    return asset(forms.mass_spectrometer(inlet=True), {"origin": forms.MS[:2]})
+    return asset(forms.mass_spectrometer(inlet=True), {"origin": forms.SPECTROMETER[:2]})
 
 
 def open_vial_box():
@@ -317,15 +317,15 @@ def open_vial_box():
 
 
 def vial_top():
-    """Returns an aliquot vial seen from above, placed, sized and turned about the middle of its cap."""
-    return asset(forms.caps([(0, 0)]), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns an aliquot vial seen from above in ink, placed, sized and turned about the middle of its cap. A scene gives it its colour."""
+    return asset(forms.caps([(0, 0)], "ink"), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def aliquot_vial():
-    """Returns the aliquot vial seen from its side, placed and turned about the middle of its cap. The point a camera centres on is the middle of its frame."""
+    """Returns the aliquot vial seen from its side in ink, placed and turned about the middle of its cap. Its extract is a part, so a scene gives it a colour of its own. The point a camera centres on is the middle of its frame."""
     half = forms.SCREW_CAP[1] / 2
     middle = (forms.ALIQUOT_NECK[0], forms.ALIQUOT_NECK[1] - half)
-    return asset(forms.aliquot_vial(), {"origin": middle, "pivot": middle, "focus": (style.TILE / 2, style.TILE / 2)})
+    return asset(forms.aliquot_vial("ink", "ink", part=part), {"origin": middle, "pivot": middle, "focus": (style.TILE / 2, style.TILE / 2)})
 
 
 def vial_holder():
@@ -334,15 +334,15 @@ def vial_holder():
 
 
 def place_mark():
-    """Returns the mark of the place a vial is given, about its middle."""
-    return asset(forms.place_mark(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the mark of the place a vial is given in ink, about its middle. A scene gives it its colour."""
+    return asset(forms.place_mark("ink"), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def ion(polarity):
-    """Returns what draws an ion with the sign of a polarity, placed and sized about its middle."""
+    """Returns what draws an ion in ink with the sign of a polarity, placed and sized about its middle. A scene gives it its colour."""
 
     def drawn():
-        return asset(forms.ion(polarity), {"origin": (0, 0), "pivot": (0, 0)})
+        return asset(forms.ion(polarity, "ink"), {"origin": (0, 0), "pivot": (0, 0)})
 
     return drawn
 

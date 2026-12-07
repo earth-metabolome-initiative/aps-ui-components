@@ -6,7 +6,8 @@ set -euo pipefail
 playlist="$1"
 shift
 engine="${SVGOAT:?set SVGOAT to the svgoat command}"
-browser="$(command -v chromium || command -v google-chrome)"
+browser="$(command -v chromium || command -v google-chrome || true)"
+: "${browser:?install chromium or google-chrome to draw the frames}"
 here="$(cd "$(dirname "$0")" && pwd)"
 frames="${TMPDIR:-/tmp}/aps-lcms-clips/$playlist"
 

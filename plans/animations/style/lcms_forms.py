@@ -37,30 +37,30 @@ WELL = 8
 HOLDER_LOWERED = 18
 PLACE_MARK = 4.5
 FEET = ((8, 22), 14, 10, 2)
-LC = (16, 58, 96, 156, 6)
+CHROMATOGRAPH = (16, 58, 96, 156, 6)
 BOTTLE = "M6 0L12 0Q14 0 14 2L14 7Q18 8 18 13L18 30.5Q18 33.5 15 33.5L3 33.5Q0 33.5 0 30.5L0 13Q0 8 4 7L4 2Q4 0 6 0Z"
 BOTTLE_SPACE = (4, 13, 10, 2)
 BOTTLES = (22, ((19, 10), (43, 6), (67, 13), (91, 8)))
-LC_WINDOW = (28, 72, 72, 66, 3)
-LC_GRIP = (57, 24, 5, 14, 2.5)
-LC_HINGE = 22
-LC_RAIL = "M38 84L90 84"
-LC_ARM = (40, 84)
+CHROMATOGRAPH_WINDOW = (28, 72, 72, 66, 3)
+CHROMATOGRAPH_GRIP = (57, 24, 5, 14, 2.5)
+CHROMATOGRAPH_HINGE = 22
+CHROMATOGRAPH_RAIL = "M38 84L90 84"
+CHROMATOGRAPH_ARM = (40, 84)
 ARM_CARRIAGE = (-5, -5, 10, 10, 2)
 ARM_NEEDLE = (5, 16)
-LC_TRAY = (36, 121)
+CHROMATOGRAPH_TRAY = (36, 121)
 TRAY = (56, 10, 2)
 TRAY_PLACES = (4, 6)
 TRAY_VIAL = (3.5, 10, 1, 1.5)
-LC_SEAM = "M22 150H106"
-LC_PLATE = (26, 166, 24)
-LC_GRILLE = (62, 100, (172, 180, 188))
-MS = (122, 120, 108, 94, 6)
-MS_WINDOW = (132, 132, 88, 44, 3)
-MS_SOURCE = "M131 144L142 149Q150 154 142 159L131 164Z"
-MS_RODS = ((156, 139, 36, 6, 3), (156, 163, 36, 6, 3))
-MS_DETECTOR = "M221 140L208 140Q204 140 204 144L204 145Q215 147 215 154Q215 161 204 163L204 164Q204 168 208 168L221 168Z"
-MS_GRILLE = (184, 220, (188, 196, 204))
+CHROMATOGRAPH_SEAM = "M22 150H106"
+CHROMATOGRAPH_PLATE = (26, 166, 24)
+CHROMATOGRAPH_GRILLE = (62, 100, (172, 180, 188))
+SPECTROMETER = (122, 120, 108, 94, 6)
+SPECTROMETER_WINDOW = (132, 132, 88, 44, 3)
+SPECTROMETER_SOURCE = "M131 144L142 149Q150 154 142 159L131 164Z"
+SPECTROMETER_RODS = ((156, 139, 36, 6, 3), (156, 163, 36, 6, 3))
+SPECTROMETER_DETECTOR = "M221 140L208 140Q204 140 204 144L204 145Q215 147 215 154Q215 161 204 163L204 164Q204 168 208 168L221 168Z"
+SPECTROMETER_GRILLE = (184, 220, (188, 196, 204))
 TRANSFER = "M110 154L124 154"
 ION = 6.5
 ION_SIGNS = {"positive": "M-2.75 0L2.75 0M0 -2.75L0 2.75", "negative": "M-2.75 0L2.75 0"}
@@ -146,9 +146,9 @@ def screw_cap(tone="ink"):
     return block(style.haloed(tone), -half, -tall, 2 * half, tall, corner) + ridges + f'<path class="hole" d="{opening}"/>'
 
 
-def aliquot_vial(content="sample", tone="second", coded=True):
-    """Returns the capped glass vial of an aliquot seen from the side as the extract it holds, its see-through shell, its code plate and its screw cap."""
-    extract = f'<path class="{content}" d="{ALIQUOT_EXTRACT}"/>' if content else ""
+def aliquot_vial(content="sample", tone="second", coded=True, part=style.unmoved):
+    """Returns the capped glass vial of an aliquot seen from the side as the extract it holds, its see-through shell, its code plate and its screw cap. The extract goes through `part` with its name, which returns it as what a scene colours on its own."""
+    extract = part("extract", f'<path class="{content}" d="{ALIQUOT_EXTRACT}"/>') if content else ""
     plate = style.code_plate(*ALIQUOT_PLATE, tone) if coded else ""
     top = style.group(screw_cap(tone), f"translate({style.point(ALIQUOT_NECK)})")
     return extract + f'<path class="{style.outlined(tone)}" d="{ALIQUOT_GLASS}"/>' + plate + top
@@ -204,12 +204,7 @@ def holder_front(filled=(), vials="second"):
     return block("ink", 0, 0, wide, tall, corner) + standing
 
 
-def whole(_name, drawing):
-    """Returns a drawing as it is, where no part of a form moves on its own."""
-    return drawing
-
-
-def sampler_arm(part=whole):
+def sampler_arm(part=style.unmoved):
     """Returns the arm of the sampler about the point where it rides its rail, a carriage over its needle, which goes through `part` as what a scene moves on its own."""
     top, tip = ARM_NEEDLE
     return block("mass", *ARM_CARRIAGE) + part("needle", f'<path class="light" d="M0 {top}L0 {tip}"/>')
@@ -217,14 +212,14 @@ def sampler_arm(part=whole):
 
 def sampler_door():
     """Returns the see-through door of the sampler from the upper left corner of its window, a frame with a grip."""
-    _, _, wide, tall, corner = LC_WINDOW
-    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *LC_GRIP)
+    _, _, wide, tall, corner = CHROMATOGRAPH_WINDOW
+    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *CHROMATOGRAPH_GRIP)
 
 
 def sampler_pivots():
     """Returns the points the parts of the sampler turn or stretch about, in the drawing of the chromatograph. The door folds about a hinge on the left wall of the stack, so that the open door stands clear of it, the holder tilts about its middle where it stands in the sampler, and the needle stretches from its top under the carriage."""
     wide, tall, _ = TRAY
-    return {"door": (LC_HINGE, LC_WINDOW[1]), "holder": (LC_TRAY[0] + wide / 2, LC_TRAY[1] + tall / 2), "needle": (LC_ARM[0], LC_ARM[1] + ARM_NEEDLE[0])}
+    return {"door": (CHROMATOGRAPH_HINGE, CHROMATOGRAPH_WINDOW[1]), "holder": (CHROMATOGRAPH_TRAY[0] + wide / 2, CHROMATOGRAPH_TRAY[1] + tall / 2), "needle": (CHROMATOGRAPH_ARM[0], CHROMATOGRAPH_ARM[1] + ARM_NEEDLE[0])}
 
 
 def ion(polarity="positive", tone="sample"):
@@ -277,23 +272,23 @@ def cloud(tone="ink"):
     return f'<path class="{style.haloed(tone)}" d="{flat}{"".join(discs([centre], radius) for centre, radius in rounds)}"/>'
 
 
-def liquid_chromatograph(filled=(0,), arm=0, door=True, part=whole):
+def liquid_chromatograph(filled=(0,), arm=0, door=True, part=style.unmoved):
     """Returns the liquid chromatograph seen from the front, a stack under four solvent bottles. Its sampler shows behind a see-through door, the arm on its rail over a column of the holder and the holder with a vial in each filled column. Its code plate and its grille stand below. The arm, the holder and the door go through `part` with their names, which returns each as what a scene moves on its own."""
     top, stood = BOTTLES
     bottles = "".join(style.group(solvent_bottle(space), f"translate({left} {top})") for left, space in stood)
-    carrier = part("arm", style.group(sampler_arm(part), f"translate({number(LC_ARM[0] + TRAY_PLACES[1] * arm)} {LC_ARM[1]})"))
-    holder = part("holder", style.group(holder_front(filled), f"translate({style.point(LC_TRAY)})"))
-    sampler = block("hole", *LC_WINDOW) + f'<path class="light" d="{LC_RAIL}"/>' + carrier + holder
-    shut = part("door", style.group(sampler_door(), f"translate({LC_WINDOW[0]} {LC_WINDOW[1]})")) if door else ""
-    below = f'<path class="cut" d="{LC_SEAM}"/>' + style.code_plate(*LC_PLATE) + grille(*LC_GRILLE)
-    return feet(*LC) + block("ink", *LC) + bottles + sampler + shut + below
+    carrier = part("arm", style.group(sampler_arm(part), f"translate({number(CHROMATOGRAPH_ARM[0] + TRAY_PLACES[1] * arm)} {CHROMATOGRAPH_ARM[1]})"))
+    holder = part("holder", style.group(holder_front(filled), f"translate({style.point(CHROMATOGRAPH_TRAY)})"))
+    sampler = block("hole", *CHROMATOGRAPH_WINDOW) + f'<path class="light" d="{CHROMATOGRAPH_RAIL}"/>' + carrier + holder
+    shut = part("door", style.group(sampler_door(), f"translate({CHROMATOGRAPH_WINDOW[0]} {CHROMATOGRAPH_WINDOW[1]})")) if door else ""
+    below = f'<path class="cut" d="{CHROMATOGRAPH_SEAM}"/>' + style.code_plate(*CHROMATOGRAPH_PLATE) + grille(*CHROMATOGRAPH_GRILLE)
+    return feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
 
 
 def mass_spectrometer(inlet=False):
     """Returns the mass spectrometer seen from the front, a body cut open on the way of its ions, from the source at the left through the rods of the separator to the detector at the right, over its grille. Its inlet is the line that carries what leaves the chromatograph into its source."""
-    way = f'<path class="ink" d="{MS_SOURCE}"/>' + "".join(block("ink", *rod) for rod in MS_RODS) + f'<path class="ink" d="{MS_DETECTOR}"/>'
+    way = f'<path class="ink" d="{SPECTROMETER_SOURCE}"/>' + "".join(block("ink", *rod) for rod in SPECTROMETER_RODS) + f'<path class="ink" d="{SPECTROMETER_DETECTOR}"/>'
     line = f'<path class="light" d="{TRANSFER}"/>' if inlet else ""
-    return feet(*MS) + block("ink", *MS) + block("hole", *MS_WINDOW) + way + grille(*MS_GRILLE) + line
+    return feet(*SPECTROMETER) + block("ink", *SPECTROMETER) + block("hole", *SPECTROMETER_WINDOW) + way + grille(*SPECTROMETER_GRILLE) + line
 
 
 def unloaded(name, drawing):
@@ -301,7 +296,7 @@ def unloaded(name, drawing):
     return "" if name == "holder" else drawing
 
 
-def lcms_system(part=whole):
+def lcms_system(part=style.unmoved):
     """Returns the liquid chromatograph and the mass spectrometer side by side, the inlet of the one against the side of the other. The parts of the chromatograph go through `part`."""
     return liquid_chromatograph(part=part) + mass_spectrometer(inlet=True)
 
@@ -333,4 +328,7 @@ FORMS = {
     "survey-spectrum": lambda: spectrum_base() + survey_spectrum() + precursor_stick(),
     "fragment-spectrum": lambda: spectrum_base() + fragment_spectrum(),
     "cloud": lambda: style.group(cloud(), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "place-mark": lambda: style.group(place_mark(), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "vial-top": lambda: style.group(caps([(0, 0)]), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "cold-store": cold_store,
 }
