@@ -184,3 +184,23 @@ fn labelled_sample_photo_plays_as_its_fixture() {
 fn detail_photo_flower_plays_as_its_fixture() {
     plays_as_its_fixture("detail-photo-flower", scenes::detail_photo_flower, &[], &[]);
 }
+
+#[test]
+fn detail_photo_herbivory_plays_as_its_fixture() {
+    plays_as_its_fixture("detail-photo-herbivory", scenes::detail_photo_herbivory, &[], &[]);
+}
+
+#[test]
+fn detail_photo_leaf_plays_as_its_fixture() {
+    plays_as_its_fixture("detail-photo-leaf", scenes::detail_photo_leaf, &[], &[]);
+}
+
+#[test]
+fn detail_photo_refuge_plays_as_its_fixture() {
+    plays_as_its_fixture("detail-photo-refuge", scenes::detail_photo_refuge, &[], &[]);
+}
+
+#[test]
+fn label_photo_plays_as_its_fixture() {
+    plays_as_its_fixture("label-photo", scenes::label_photo, &[], &[]);
+}

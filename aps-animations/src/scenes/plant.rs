@@ -6,6 +6,8 @@ use svgoat::{InstanceSpec, Params, SceneBuilder};
 pub(super) const PLANT: [f64; 2] = [64.0, 151.4];
 /// Size of the plant against its drawing.
 pub(super) const SCALE: f64 = 0.85;
+/// Where the foot of the name plate stands, behind the plant.
+pub(super) const PLATE: [f64; 2] = [36.0, 154.0];
 /// The breaths of wind the plant sways in, before the brackets close and after
 /// the check, each the seconds it lasts between and the degrees it leans by.
 const BREATHS: [(f64, f64, f64); 2] = [(0.0, 1.1, 1.2), (4.4, 5.0, -1.0)];

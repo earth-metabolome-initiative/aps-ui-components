@@ -99,13 +99,14 @@ pub(super) fn marked<'a>(mut scene: SceneBuilder<'a>, viewfinder: &Viewfinder) -
     scene.instance("glint", viewfinder.glint, viewfinder.glint_at()).instance(CARD, "card", REST)
 }
 
-/// Returns `picture` inside the card, at the size of a picture.
+/// Returns `picture` inside the card, at `size` against its drawing.
+pub(super) fn held(picture: InstanceSpec, size: f64) -> InstanceSpec {
+    picture.inside(CARD).pose(PartState { scale_x: size, scale_y: size, ..PartState::default() })
+}
+
+/// Returns `picture` inside the card, at the size of a picture of the plant.
 pub(super) fn pictured(picture: InstanceSpec) -> InstanceSpec {
-    picture.inside(CARD).pose(PartState {
-        scale_x: REDUCTION,
-        scale_y: REDUCTION,
-        ..PartState::default()
-    })
+    held(picture, REDUCTION)
 }
 
 /// Adds the check and the steps of the photograph. The brackets of

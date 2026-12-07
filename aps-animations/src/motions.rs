@@ -10,7 +10,7 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `frame`, `focus`, `shutter`, `print`, `still` and `sway`.
+/// Registers `frame`, `focus`, `shutter`, `print`, `still`, `sway` and `nod`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("frame", Frame)
@@ -18,7 +18,8 @@ pub fn register(registry: &mut Registry) {
         .register_animation("shutter", Shutter)
         .register_animation("print", Print)
         .register_animation("still", Still)
-        .register_animation("sway", Sway);
+        .register_animation("sway", Sway)
+        .register_animation("nod", Nod);
 }
 
 /// Seconds from the start of a `shutter` step to its shot.
@@ -66,6 +67,14 @@ const TILT: f64 = -6.0;
 const SWING: f64 = 2.0;
 /// Units a card dips by as it lands.
 const DIP: f64 = 3.0;
+/// Seconds a nod takes to land.
+const STRIKE: f64 = 0.12;
+/// Seconds a mark takes to open.
+const OPENING: f64 = 0.26;
+/// Seconds into its opening at which a mark is largest.
+const GAPE: f64 = 0.12;
+/// Size of a mark at the height of its opening.
+const BULGE: f64 = 1.15;
 /// Seconds under which two instants are one.
 const SAME_INSTANT: f64 = 1e-9;
 
@@ -81,6 +90,38 @@ fn long_enough(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimErr
 fn size(context: &mut AnimationContext<'_>, path: TargetPath, keys: Vec<Key>) {
     context.animate(path.clone(), Prop::ScaleX, keys.clone());
     context.animate(path, Prop::ScaleY, keys);
+}
+
+/// Returns a target in the role `role` that has every part the text
+/// parameters `names` name.
+fn with_parts(role: &'static str, params: &Params, names: &[&str]) -> TargetReq {
+    names
+        .iter()
+        .filter_map(|name| {
+            match params.get(name) {
+                Some(ParamValue::Text(part)) if !part.is_empty() => Some(part.as_str()),
+                _ => None,
+            }
+        })
+        .fold(TargetReq::new(role), TargetReq::part)
+}
+
+/// Returns the part of the first target that the parameter `part` names, or
+/// the whole of the target when the name is empty.
+fn subject(context: &AnimationContext<'_>) -> TargetPath {
+    match context.text("part", "") {
+        "" => TargetPath::Root(0),
+        part => TargetPath::Part(0, part.to_owned()),
+    }
+}
+
+/// Returns the number the step gives the parameter `name`, which has no
+/// default.
+fn stated(context: &mut AnimationContext<'_>, name: &str) -> Result<f64, AnimError> {
+    match context.param(name) {
+        Some(ParamValue::Number(_) | ParamValue::Bind(_)) => Ok(context.number(name, 0.0)),
+        _ => Err(AnimError(format!("needs the number `{name}`"))),
+    }
 }
 
 /// A bracket of a viewfinder and the corner of the viewfinder it stands at.
@@ -463,11 +504,7 @@ pub struct Sway;
 
 impl Animation for Sway {
     fn requirements(&self, params: &Params) -> Requirements {
-        let subject = TargetReq::new("subject");
-        Requirements::exactly(vec![match params.get("part") {
-            Some(ParamValue::Text(part)) if !part.is_empty() => subject.part(part.as_str()),
-            _ => subject,
-        }])
+        Requirements::exactly(vec![with_parts("subject", params, &["part"])])
     }
 
     fn params(&self) -> Vec<ParamSpec> {
@@ -488,14 +525,8 @@ impl Animation for Sway {
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
-        let lean = match context.param("lean") {
-            Some(ParamValue::Number(_) | ParamValue::Bind(_)) => context.number("lean", 0.0),
-            _ => return Err(AnimError("needs the number `lean`".to_owned())),
-        };
-        let path = match context.text("part", "") {
-            "" => TargetPath::Root(0),
-            part => TargetPath::Part(0, part.to_owned()),
-        };
+        let lean = stated(context, "lean")?;
+        let path = subject(context);
         let (start, end) = (context.start(), context.end());
         context.animate(
             path,
@@ -506,6 +537,72 @@ impl Animation for Sway {
                 Key::new(end, 0.0),
             ],
         );
+        Ok(())
+    }
+}
+
+/// Nods a thing onto what it strikes. The part of the target that the `part`
+/// parameter names, or the whole of it when the name is empty, turns by `dip`
+/// degrees in the first beat of the step, the way a thing falls, and comes
+/// back over the rest of the step. The part that `mark` names, hidden until
+/// the nod lands, opens as it lands, past its size and back. The way back
+/// stretches with the step.
+pub struct Nod;
+
+impl Animation for Nod {
+    fn requirements(&self, params: &Params) -> Requirements {
+        Requirements::exactly(vec![with_parts("subject", params, &["part", "mark"])])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new(
+                "dip",
+                ParamKind::Number,
+                None,
+                "Degrees the thing turns by as it lands.",
+            ),
+            ParamSpec::new(
+                "part",
+                ParamKind::Text,
+                Some("".into()),
+                "Part that nods, the whole of the thing when empty.",
+            ),
+            ParamSpec::new(
+                "mark",
+                ParamKind::Text,
+                Some("".into()),
+                "Part that opens as the nod lands, none when empty.",
+            ),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let mark = context.text("mark", "");
+        long_enough(context, if mark.is_empty() { STRIKE } else { STRIKE + OPENING })?;
+        let dip = stated(context, "dip")?;
+        let (start, end) = (context.start(), context.end());
+        let landed = start + STRIKE;
+        context.animate(
+            subject(context),
+            Prop::Rotate,
+            vec![
+                Key::new(start, 0.0).eased(GRAVITY),
+                Key::new(landed, dip).eased(SWAY),
+                Key::new(end, 0.0),
+            ],
+        );
+        if !mark.is_empty() {
+            size(
+                context,
+                TargetPath::Part(0, mark.to_owned()),
+                vec![
+                    Key::new(landed, 0.0).eased(ARRIVE),
+                    Key::new(landed + GAPE, BULGE).eased(SWAY),
+                    Key::new(landed + OPENING, 1.0),
+                ],
+            );
+        }
         Ok(())
     }
 }

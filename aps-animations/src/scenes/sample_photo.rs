@@ -5,7 +5,7 @@ use svgoat::{BuildError, Built, InstanceSpec, Registry, StandardScene, Theme};
 
 use super::{
     photograph::{self, Viewfinder},
-    plant::{self, PLANT, SCALE},
+    plant::{self, PLANT, PLATE, SCALE},
 };
 
 /// The foot of the plant in its drawing.
@@ -18,8 +18,6 @@ const PICTURE: f64 = 0.3;
 /// Where the plant stands inside the card, which puts the middle of what it
 /// paints on the middle of the card.
 const PICTURED: [f64; 2] = [-11.025, 61.6];
-/// Where the foot of the name plate stands, behind the plant.
-const PLATE: [f64; 2] = [36.0, 154.0];
 
 /// Returns where a point of the scene falls inside the card.
 fn in_picture(point: [f64; 2]) -> [f64; 2] {

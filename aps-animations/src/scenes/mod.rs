@@ -3,6 +3,7 @@
 
 mod detail_photo;
 mod ecosystem_photo;
+mod label_photo;
 mod photograph;
 mod plant;
 mod sample_photo;
@@ -11,8 +12,11 @@ mod tube_scan;
 use svgoat::Rect;
 
 pub use self::{
-    detail_photo::detail_photo_flower,
+    detail_photo::{
+        detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
+    },
     ecosystem_photo::ecosystem_photo,
+    label_photo::label_photo,
     sample_photo::{labelled_sample_photo, sample_photo},
     tube_scan::tube_scan,
 };
