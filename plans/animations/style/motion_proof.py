@@ -247,6 +247,28 @@ WEIGH_CHECK = 4.95
 WEIGH_FADE = 5.95
 WEIGH_RESET = 6.15
 WEIGH_KEYS = (1.1, 2.0, 3.4, WEIGH_CHECK + 0.5)
+FRACTION_LOOP = 12.4
+FRACTION_LIFT = (0.4, 0.7)
+FRACTION_FREED = 0.5
+FRACTION_CARRY = (0.7, 0.85, 1.75)
+FRACTION_RACK = (2.0, 2.1)
+FRACTION_CLOSE = (1.85, 3.7)
+FRACTION_FOLDS = {"right": ("right-over", 1.9), "left": ("left-over", 2.35), "band": ("seal", 2.8), "mouth": ("lid", 3.25)}
+FRACTION_PICK = (3.5, 3.95, 4.07, 4.1, 4.3)
+FRACTION_RETURN = (4.3, 5.3)
+FRACTION_LEVEL = 4.8
+FRACTION_RISE = 4.55
+FRACTION_ARC = 5.15
+FRACTION_OVER = 5.55
+FRACTION_SCAN = 5.6
+FRACTION_DROPS = (7.15, 8.6, 10.05)
+FRACTION_FALL = (0.03, 0.31)
+FRACTION_LEAVE = (0.1, 0.15, 0.6)
+FRACTION_FETCH = (-0.85, -0.7, -0.6, -0.1)
+FRACTION_CHECK = 11.0
+FRACTION_FADE = 12.0
+FRACTION_RESET = 12.2
+FRACTION_KEYS = (4.0, 4.85, 6.45, FRACTION_CHECK + 0.5)
 
 
 @dataclass(frozen=True)
@@ -927,11 +949,11 @@ def habitat_proof():
     return document(PHOTO_LOOP, habitat_tracks(), habitat_drawing())
 
 
-def fold_tracks(start):
-    """Returns the track of the span of a panel that closes onto its fold line from an instant, and the track of the turned panel that then opens from the line, a little past its place before it settles."""
+def fold_tracks(start, reset=WRAP_RESET):
+    """Returns the track of the span of a panel that closes onto its fold line from an instant, and the track of the turned panel that then opens from the line, a little past its place before it settles. Both go back to where they start when their scene resets, the wrap unless the reset of another is given."""
     opened = start + FOLD_CLOSE
-    closing = Track(1.0).hold(start).to(opened, 0.0, easing=GRAVITY).jump(WRAP_RESET, 1.0)
-    opening = Track(0.0).hold(opened).to(opened + FOLD_OPEN, FOLD_PAST, easing=ARRIVE).to(opened + FOLD_OPEN + FOLD_SETTLE, 1.0, easing=SWAY).jump(WRAP_RESET, 0.0)
+    closing = Track(1.0).hold(start).to(opened, 0.0, easing=GRAVITY).jump(reset, 1.0)
+    opening = Track(0.0).hold(opened).to(opened + FOLD_OPEN, FOLD_PAST, easing=ARRIVE).to(opened + FOLD_OPEN + FOLD_SETTLE, 1.0, easing=SWAY).jump(reset, 0.0)
     return closing, opening
 
 
@@ -949,7 +971,7 @@ def wrap_tracks():
     hinges = style.fold_hinges()
     tap = Track(0.0, 0.0).hold(WRAP_TAP).to(WRAP_TAP + 0.1, 0.0, DIP, easing=ARRIVE).to(WRAP_TAP + 0.4, 0.0, 0.0, easing=SWAY)
     slide = Track(0.0, 0.0).hold(WRAP_SLIDE[0]).to(WRAP_SLIDE[1], *style.wrap_slide(), easing=GRAVITY).jump(WRAP_RESET, 0.0, 0.0)
-    panels = [(panel, track, posture(hinges[panel].axis, reading)) for panel, (track, reading) in wrap_layers().items() if panel == told(panel)]
+    panels = [(panel, track, posture(hinges[panel].axis, reading)) for panel, (track, reading) in wrap_layers().items() if panel == style.fold_motion(panel)]
     confirm = Track(0.0).hold(WRAP_CHECK).to(WRAP_CHECK + 0.18, 1.18, easing=ARRIVE).to(WRAP_CHECK + 0.32, 1.0, easing=SWAY).jump(WRAP_RESET, 0.0)
     scene = Track(1.0).hold(WRAP_FADE).to(WRAP_RESET, 0.0, easing=SWAY).to(WRAP_LOOP, 1.0, easing=SWAY)
     return [("tap", tap, motion.shift), ("slide", slide, motion.shift), *panels, ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
@@ -961,14 +983,9 @@ def wrap_keys():
     return [({panel: reading(*track.at(seconds)) for panel, (track, reading) in wrap_layers().items()}, slide.at(seconds)) for seconds in WRAP_KEYS]
 
 
-def told(panel):
-    """Returns the name of the track that folds a panel of the filter, one for the two layers of the mouth and one for the three pieces of the seal."""
-    return next((name for name in ("mouth", "seal") if panel.startswith(name)), panel)
-
-
 def wrap_rig(panel, drawing):
     """Returns what a panel of the filter holds inside the group that folds it about its hinge, under the name of its track."""
-    return turning(told(panel), drawing, style.fold_hinges(style.WRAP_SIZE)[panel].pivot)
+    return turning(style.fold_motion(panel), drawing, style.fold_hinges(style.WRAP_SIZE)[panel].pivot)
 
 
 def wrap_drawing():
@@ -1028,9 +1045,16 @@ def still(declaration):
 
 
 def held(tracks, seconds):
-    """Returns what holds a drawing in the pose that the track of a name gives it at an instant, as a function of the name and the drawing."""
+    """Returns what holds a drawing in the pose that the track of a name gives it at an instant, as a function of the name and the drawing. A track of an opacity holds its drawing as see-through as it is at that instant."""
     poses = {name: still(declaration(*track.at(seconds))) for name, track, declaration in tracks if declaration is not motion.opacity}
-    return lambda name, drawing: style.group(drawing, poses[name])
+    shown = {name: track.at(seconds)[0] for name, track, declaration in tracks if declaration is motion.opacity}
+
+    def hold(name, drawing):
+        if name in shown:
+            return f'<g opacity="{motion.number(shown[name])}">{drawing}</g>'
+        return style.group(drawing, poses[name])
+
+    return hold
 
 
 def tube_keys():
@@ -1110,17 +1134,23 @@ def camera_strokes():
     return rules
 
 
-def closing_in(start, end, easing, middle, zoom):
-    """Returns the track of a camera that goes from the whole frame to a place of the world seen closer, between two instants, as the shift and the zoom of the world. The engine moves its camera by framings sampled at a fixed rate, each at the eased share of the way to the place and to the zoom, and the track holds the same framings."""
+def framings(track, start, end, easing, opens, closes):
+    """Returns the track of a camera once it has gone from one framing to another between two instants, each framing the place of the world in the middle of the frame and the zoom, as the shift and the zoom of the world. The engine moves its camera by framings sampled at a fixed rate, each at the eased share of the way to the place and to the zoom, and the track holds the same framings."""
     whole = (style.TILE / 2, style.TILE / 2)
-    track = Track(0.0, 0.0, 1.0).hold(start)
+    (left, wide), (middle, zoom) = opens, closes
     count = math.ceil((end - start) * CAMERA_RATE)
     for index in range(1, count + 1):
         share = motion.eased(easing, index / count)
-        near = 1 + (zoom - 1) * share
-        seen = (far + (close - far) * share for far, close in zip(whole, middle))
+        near = wide + (zoom - wide) * share
+        seen = (far + (close - far) * share for far, close in zip(left, middle))
         track = track.to(start + (end - start) * index / count, *(half - near * place for half, place in zip(whole, seen)), near)
     return track
+
+
+def closing_in(start, end, easing, middle, zoom):
+    """Returns the track of a camera that goes from the whole frame to a place of the world seen closer, between two instants, as the shift and the zoom of the world."""
+    whole = (style.TILE / 2, style.TILE / 2)
+    return framings(Track(0.0, 0.0, 1.0).hold(start), start, end, easing, (whole, 1), (middle, zoom))
 
 
 def unbox_tracks():
@@ -1369,6 +1399,17 @@ def dried_proof():
     return document(DRIED_LOOP, dried_tracks(), dried_drawing(), camera_strokes())
 
 
+def settling(struck):
+    """Returns the tracks of the display of the balance for the instants at which its pan is struck or freed, the line that swings and the level line. The line swings as high as the pan gives, lower as the pan comes back, and flattens once the pan holds, while the level line thins to nothing as the swing starts and comes back as it ends."""
+    high, low = style.BALANCE_SWINGS
+    wave, level = Track(0.0), Track(1.0)
+    for instant in struck:
+        gives, returns, holds = (instant + beat for beat in WEIGH_GIVE)
+        wave = wave.hold(instant).to(gives, 1.0, easing=ARRIVE).to(returns, low / high, easing=SWAY).to(holds, 0.0, easing=SWAY)
+        level = level.hold(instant).to(gives, 0.0, easing=ARRIVE).hold(returns).to(holds, 1.0, easing=SWAY)
+    return wave, level
+
+
 def weigh_tracks():
     """Returns every animated property of the scene that weighs the packet as (name, track, declaration). The camera opens on the capped tube, which stands beside the balance as far as the camera travels. The cap lifts off while the tube gives under the pull, hovers and leaves by the top right. The packet rises until its foot clears the mouth, draws back and leans a little, and travels to the balance while the camera travels with it. It keeps its height and leans little until it is clear of the tube, then leans into the way as it comes down to a hover above the pan, and levels as it arrives. The scanner reads the code of the balance. The packet drops onto the pan, which gives under it, comes back past where it rests and holds, and the packet goes with it. The line of the display swings as high as the pan gives, lower as the pan comes back, and flattens once the pan holds, while the level line thins to nothing as the swing starts and comes back as it ends. The check pops."""
     lifted, hovering, leaving, gone = WEIGH_CAP
@@ -1377,7 +1418,6 @@ def weigh_tracks():
     drops, lands = WEIGH_DROP
     gives, returns, holds = (lands + beat for beat in WEIGH_GIVE)
     away, landed = style.weigh_landed()
-    high, low = style.BALANCE_SWINGS
     top, bottom = style.freeze_sweep(style.BALANCE_PLATE)
     swing = Track(0.0, 0.0).hold(lifted).to(hovering, CAP_HOVER[0], CAP_TURN, easing=GLIDE).hold(leaving).to(gone, CAP_AWAY[0], CAP_TURN, easing=GLIDE).jump(WEIGH_RESET, 0.0, 0.0)
     lift = Track(0.0).hold(lifted).to(hovering, CAP_HOVER[1], easing=ARRIVE).hold(leaving).to(gone, CAP_AWAY[1], easing=GLIDE).jump(WEIGH_RESET, 0.0)
@@ -1388,8 +1428,7 @@ def weigh_tracks():
     lean = Track(0.0).hold(leaves).to(back, DRY_TILT, easing=SWAY).to(clear, -DRY_TILT, easing=SWAY).to((clear + over) / 2, -WEIGH_TILT, easing=SWAY).to(over, 0.0, easing=SWAY)
     camera = Track(-style.WEIGH_TRAVEL).hold(back).to(over, 0.0, easing=GLIDE).jump(WEIGH_RESET, -style.WEIGH_TRAVEL)
     give = Track(0.0).hold(lands).to(gives, style.PAN_GIVES, easing=ARRIVE).to(returns, style.PAN_BACK, easing=SWAY).to(holds, style.PAN_RESTS, easing=SWAY).jump(WEIGH_RESET, 0.0)
-    wave = Track(0.0).hold(lands).to(gives, 1.0, easing=ARRIVE).to(returns, low / high, easing=SWAY).to(holds, 0.0, easing=SWAY)
-    level = Track(1.0).hold(lands).to(gives, 0.0, easing=ARRIVE).hold(returns).to(holds, 1.0, easing=SWAY)
+    wave, level = settling((lands,))
     confirm = pop(WEIGH_CHECK).jump(WEIGH_RESET, 0.0)
     scene = Track(1.0).hold(WEIGH_FADE).to(WEIGH_RESET, 0.0, easing=SWAY).to(WEIGH_LOOP, 1.0, easing=SWAY)
     cap = [("swing", swing, roll), ("lift", lift, motion.lift), ("pull", pull, motion.lift)]
@@ -1412,6 +1451,133 @@ def weigh_drawing():
 def weigh_proof():
     """Returns the animated weighing of the packet on the balance."""
     return document(WEIGH_LOOP, weigh_tracks(), weigh_drawing())
+
+
+def fraction_layers():
+    """Returns what unfolds every panel of the packet, by the name of the panel, as a track and a reading, the wrap played backwards. The right side opens first, then the left side, the band and the top. A turned panel closes onto its fold line and the panel under it then opens from that line. The two layers of the mouth open on one track, and the three pieces of the seal close on one track."""
+    layers = {}
+    for panel, (turned, start) in FRACTION_FOLDS.items():
+        closing, opening = fold_tracks(start, FRACTION_RESET)
+        layers |= {turned: (closing, folded), panel: (opening, folded)}
+    return layers | {"mouth-back": layers["mouth"]} | {f"seal-{side}": layers["seal"] for side in style.SIDE_FOLDS}
+
+
+def pressed(down, span):
+    return f"transform:translateY({motion.number(down)}px) scaleY({span:.4f})"
+
+
+def tweezers_tracks():
+    """Returns the tracks of the tweezers, how far across and how far down their tips stand in the world, how far they lean and how wide they open. They come down their own length onto the first piece in the mouth of the filter, close on it, lift it and carry it over the swung cap to the place above the mouth of the vial, level on the way and leaning once there. At every drop they open, leave over the cap by the right of the frame and, for the next piece, close outside the frame and come back the same way."""
+    enters, takes, grips, lifts, leaves = FRACTION_PICK
+    opens, goes, gone = FRACTION_LEAVE
+    waits, away = style.TWEEZERS_WAITS
+    pick, over = style.tweezers_pick(), style.tweezers_over()
+    steep, level, leaning = style.TWEEZERS_TURNS
+    reach = Track(waits[0]).hold(enters).to(takes, pick[0], easing=GLIDE).hold(leaves).to(FRACTION_OVER, over[0], easing=GLIDE)
+    dip = Track(waits[1]).hold(enters).to(takes, pick[1], easing=GLIDE).hold(lifts).to(leaves, pick[1] - style.TWEEZERS_LIFT, easing=SWAY)
+    dip = dip.hold(FRACTION_RISE).to(FRACTION_ARC, style.TWEEZERS_ARC, easing=SWAY).to(FRACTION_OVER, over[1], easing=SWAY)
+    slant = Track(steep).hold(leaves).to(FRACTION_LEVEL, level, easing=SWAY).to(FRACTION_OVER, leaning, easing=SWAY)
+    grip = Track(style.TWEEZERS_OPEN).hold(takes).to(grips, 1.0, easing=SWAY)
+    for index, drop in enumerate(FRACTION_DROPS):
+        if index:
+            taken, shut, back, there = (drop + beat for beat in FRACTION_FETCH)
+            grip = grip.hold(taken).to(shut, 1.0, easing=SWAY)
+            reach = reach.hold(back).to(there, over[0], easing=GLIDE)
+            dip = dip.hold(back).to((back + there) / 2, style.TWEEZERS_ARC, easing=SWAY).to(there, over[1], easing=SWAY)
+            slant = slant.hold(back).to(there, leaning, easing=SWAY)
+        grip = grip.hold(drop).to(drop + opens, style.TWEEZERS_OPEN, easing=ARRIVE)
+        reach = reach.hold(drop + goes).to(drop + gone, away[0], easing=GLIDE)
+        dip = dip.hold(drop + goes).to(drop + (goes + gone) / 2, style.TWEEZERS_ARC, easing=SWAY).to(drop + gone, away[1], easing=SWAY)
+        slant = slant.hold(drop + goes).to(drop + gone, level, easing=SWAY)
+    return reach.jump(FRACTION_RESET, waits[0]), dip.jump(FRACTION_RESET, waits[1]), slant.jump(FRACTION_RESET, steep), grip
+
+
+def following(track, course, begins, ends, reading):
+    """Returns a track once it has gone the way of another between two instants, every value of the other read through `reading` and every easing kept."""
+    for before, after in zip(course.stops, course.stops[1:]):
+        if before.seconds >= begins and after.seconds <= ends and before.values != after.values:
+            track = track.hold(before.seconds).to(after.seconds, reading(after.values[0]), easing=before.easing)
+    return track
+
+
+def piece_tracks(index, reach, dip, opening):
+    """Returns the tracks of one piece of the dried sample as (name, track, declaration), how far across and how far down it is from its place in the vial, in the units of the vial, and how it unfolds with the mouth of the filter, given the tracks of the tips of the tweezers and the track that opens the mouth. The piece lies pressed onto the top fold until the mouth opens. The first piece goes with the tweezers from the instant they lift it. Every other piece goes to the tweezers where they wait outside the frame. Each goes with the tweezers until its drop, then falls to its place."""
+    waits, press = style.piece_waits(index), style.piece_folds(index)
+    drop = FRACTION_DROPS[index]
+    falls, lands = (drop + beat for beat in FRACTION_FALL)
+    readings = [lambda value, base=base: base + value / style.VIAL_SIZE for base in style.piece_held(index, (0, 0))]
+    courses, begins = [Track(waits[0]), Track(waits[1])], FRACTION_PICK[3]
+    if index:
+        taken, begins = drop + FRACTION_FETCH[0], drop + FRACTION_FETCH[1]
+        courses = [track.hold(taken).to(begins, reading(away), easing=SWAY) for track, reading, away in zip(courses, readings, style.TWEEZERS_WAITS[1])]
+    fetch, lower = (
+        following(track, course, begins, drop, reading).hold(falls).to(lands, 0.0, easing=GRAVITY).jump(FRACTION_RESET, start)
+        for track, course, reading, start in zip(courses, (reach, dip), readings, waits)
+    )
+    unfold = Track(press, 0.0)
+    for before, after in zip(opening.stops, opening.stops[1:]):
+        unfold = unfold.to(after.seconds, press * (1 - after.values[0]), after.values[0], easing=before.easing)
+    return [(f"fetch{index}", fetch, motion.across), (f"lower{index}", lower, motion.lift), (f"unfold{index}", unfold, pressed)]
+
+
+def fraction_tracks():
+    """Returns every animated property of the scene that takes a fraction of the dried sample into the grinding vial as (name, track, declaration). The packet lifts off the pan, which comes up past its empty height and holds, draws back and leans a little, and travels to the place beside the balance while the camera travels with it. It unfolds there, the wrap played backwards, while the camera closes in on it, and the rack with the vial comes onto the pan outside the frame. The tweezers take a piece from the mouth of the filter and the camera follows it back to the balance as it pulls back. The scanner reads the code of the vial. The pieces drop in one by one, the pan gives under each, comes back past where it rests and holds, and the line of the display swings each time the pan moves. The check pops."""
+    lifts, lifted = FRACTION_LIFT
+    leaves, back, over = FRACTION_CARRY
+    stands, stood = FRACTION_RACK
+    gives, returns, holds = (FRACTION_FREED + beat for beat in WEIGH_GIVE)
+    travel, plate = style.fraction_travel(), style.vial_plate()
+    whole, beside, close = ((style.TILE / 2, style.TILE / 2), 1.0), (style.FILTER_PLACE, 1.0), (style.FILTER_PLACE, 1 / style.packet_size())
+    hinges, layers = style.fold_hinges(), fraction_layers()
+    landings = [drop + FRACTION_FALL[1] for drop in FRACTION_DROPS]
+    top, bottom = style.freeze_sweep(plate)
+    lift = Track(0.0).hold(lifts).to(lifted, -style.WEIGH_HOVER, easing=SWAY).hold(back).to(over, travel[1], easing=GLIDE).jump(FRACTION_RESET, 0.0)
+    carry = Track(0.0).hold(leaves).to(back, -DRY_BACK, easing=SWAY).to(over, travel[0], easing=GLIDE).jump(FRACTION_RESET, 0.0)
+    lean = Track(0.0).hold(leaves).to(back, -DRY_TILT, easing=SWAY).to((back + over) / 2, WEIGH_TILT, easing=SWAY).to(over, 0.0, easing=SWAY)
+    panels = [(panel, track, posture(hinges[panel].axis, reading)) for panel, (track, reading) in layers.items() if panel == style.fold_motion(panel)]
+    unload = Track(0.0).hold(FRACTION_FREED).to(gives, -style.PAN_RESTS - style.PAN_BACK, easing=ARRIVE).to(returns, style.PAN_BACK / 2 - style.PAN_RESTS, easing=SWAY)
+    unload = unload.to(holds, -style.PAN_RESTS, easing=SWAY).hold(stands).to(stood, 0.0, easing=SWAY)
+    give = Track(0.0)
+    for landed in landings:
+        gives, returns, holds = (landed + beat for beat in WEIGH_GIVE)
+        give = give.hold(landed).to(gives, style.PAN_GIVES - style.PAN_RESTS, easing=ARRIVE).to(returns, style.PAN_BACK - style.PAN_RESTS, easing=SWAY).to(holds, 0.0, easing=SWAY)
+    wave, level = settling((FRACTION_FREED, *landings))
+    show = Track(0.0).hold(stands).to(stood, 1.0).jump(FRACTION_RESET, 0.0)
+    reach, dip, slant, grip = tweezers_tracks()
+    pieces = [entry for index in range(len(style.FRACTION_PIECES)) for entry in piece_tracks(index, reach, dip, layers["mouth"][0])]
+    camera = framings(Track(0.0, 0.0, 1.0).hold(back), back, over, GLIDE, whole, beside).hold(FRACTION_CLOSE[0])
+    camera = framings(camera, *FRACTION_CLOSE, GLIDE, beside, close).hold(FRACTION_RETURN[0])
+    camera = framings(camera, *FRACTION_RETURN, GLIDE, close, whole).jump(FRACTION_RESET, 0.0, 0.0, 1.0)
+    confirm = pop(FRACTION_CHECK).jump(FRACTION_RESET, 0.0)
+    scene = Track(1.0).hold(FRACTION_FADE).to(FRACTION_RESET, 0.0, easing=SWAY).to(FRACTION_LOOP, 1.0, easing=SWAY)
+    load = [("lift", lift, motion.lift), ("carry", carry, motion.across), ("lean", lean, rotation), *panels]
+    pan = [("unload", unload, motion.lift), ("give", give, motion.lift), ("swell", wave, swell), ("level", level, swell), ("show", show, motion.opacity)]
+    tool = [("reach", reach, motion.across), ("dip", dip, motion.lift), ("slant", slant, rotation), ("grip", grip, fold)]
+    scan = scan_tracks(style.freeze_view(plate), bottom - top, FRACTION_SCAN, FRACTION_RESET)
+    return [*load, *pan, *tool, *pieces, ("camera", camera, framing), *scan, ("confirm", confirm, motion.size), ("scene", scene, motion.opacity)]
+
+
+def fraction_keys():
+    """Returns what holds everything that moves in the scene that takes a fraction into the grinding vial at each of its four key poses, the camera where it stands at each."""
+    tracks = fraction_tracks()
+    camera = next(track for name, track, _ in tracks if name == "camera")
+
+    def key(seconds):
+        hold = held([entry for entry in tracks if entry[0] != "camera"], seconds)
+        across, down, zoom = camera.at(seconds)
+        return lambda name, drawing: style.zoomed(drawing, zoom, (across, down)) if name == "camera" else hold(name, drawing)
+
+    return [key(seconds) for seconds in FRACTION_KEYS]
+
+
+def fraction_drawing():
+    """Returns the rig of the scene that takes a fraction into the grinding vial, everything that moves in the group of its motion."""
+    return live("scene", style.fraction_stage(live))
+
+
+def fraction_proof():
+    """Returns the animated taking of a fraction of the dried sample into the grinding vial."""
+    return document(FRACTION_LOOP, fraction_tracks(), fraction_drawing(), camera_strokes())
 
 
 def proofs():
@@ -1442,6 +1608,7 @@ def proofs():
         ("tube-dry-motion.svg", dry_proof()),
         ("tube-dried-motion.svg", dried_proof()),
         ("packet-weigh-motion.svg", weigh_proof()),
+        ("fraction-weigh-motion.svg", fraction_proof()),
     ]
 
 

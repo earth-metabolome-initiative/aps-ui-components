@@ -176,12 +176,12 @@ def coffee_filter():
 
 
 def folding_filter():
-    """Returns the coffee filter that folds, placed by the middle of its mouth. Every panel is a part that folds onto its fold line about its hinge, a side onto a line that runs downwards, and what the filter holds lies under the front layer of its mouth and folds with it."""
+    """Returns the coffee filter that folds, placed by the middle of its mouth. Every panel is a part that folds onto its fold line about its hinge, a side onto a line that runs downwards, and what the filter holds lies under the front layer of its mouth and folds with it. The point a camera centres on is the middle of the open filter."""
     hinges = style.fold_hinges()
     pivots = {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()}
     lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
     panels = style.folding_pocket("ink", part, lambda front: f'<g id="front">{front}</g>' + mark("inside", FILTER_INSIDE))
-    return asset(panels, {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH} | pivots | lines)
+    return asset(panels, {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH} | pivots | lines | {"focus": style.FILTER_MIDDLE})
 
 
 def scissors():
@@ -343,6 +343,31 @@ def balance_wave():
     return asset(style.balance_wave(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def pan_rack():
+    """Returns the rack that hangs a vial over the pan of the balance, placed by the middle of its foot. Its upper plate is drawn over the vial it holds."""
+    behind, front = style.pan_rack()
+    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
+
+
+def grinding_vial():
+    """Returns the open grinding vial with its code and its swung cap, placed by its foot and drawn over what it holds."""
+    return asset(f'<g id="front">{style.grinding_vial()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT})
+
+
+def sample_piece(index):
+    """Returns what draws one piece of the dried sample, placed and flattened by the corner its outline starts from."""
+
+    def drawn():
+        return asset(f'<path class="mass" d="{style.FRACTION_PIECES[index][0]}"/>', {"origin": (0, 0), "pivot": (0, 0)})
+
+    return drawn
+
+
+def tweezers():
+    """Returns tweezers closed on a piece of the dried sample, placed, turned and opened by their tips."""
+    return asset(style.tweezers(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
 def dry_time(text):
     """Returns what draws a reading of the time of the freeze dryer, placed and grown about its middle."""
 
@@ -467,7 +492,10 @@ ASSETS = {
     "balance-pan": balance_pan,
     "balance-level": balance_level,
     "balance-wave": balance_wave,
-} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
+    "pan-rack": pan_rack,
+    "grinding-vial": grinding_vial,
+    "tweezers": tweezers,
+} | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
 
 
 def theme():

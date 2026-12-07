@@ -13,6 +13,7 @@ LIGHT = 4
 CUT = 2.5
 ROUND = "stroke-linecap:round;stroke-linejoin:round"
 USED_SCALES = set()
+USED_ZOOMS = set()
 
 THEME = Path(__file__).resolve().parents[3] / "style" / "theme.css"
 TOKENS = {
@@ -80,7 +81,7 @@ def stroked(palette):
 
 
 def stylesheet(palette):
-    """Returns the rules of a palette, with the stroke widths of every scale drawn so far."""
+    """Returns the rules of a palette, with the stroke widths of every scale and of every zoom drawn so far."""
     rules = (
         f".ink{{fill:{palette['ink']}}}"
         + "".join(f".{accent}{{fill:{palette[accent]}}}" for accent in ACCENTS)
@@ -95,6 +96,11 @@ def stylesheet(palette):
         rules += f".{name}{{{declarations};stroke-width:{number(width)}}}"
         for factor in sorted(USED_SCALES):
             rules += f".{scale_class(factor)} .{name}{{stroke-width:{number(width / factor)}}}"
+    for zoom in sorted(USED_ZOOMS):
+        for name, (_, width) in stroked(palette).items():
+            rules += f".{zoom_class(zoom)} .{name}{{stroke-width:{number(width / zoom)}}}"
+            for factor in sorted(USED_SCALES):
+                rules += f".{zoom_class(zoom)} .{scale_class(factor)} .{name}{{stroke-width:{number(width / factor / zoom)}}}"
     return rules
 
 
@@ -120,6 +126,17 @@ def scaled(content, factor, corner=(0, 0)):
     factor = round(factor, 3)
     USED_SCALES.add(factor)
     return f'<g class="{scale_class(factor)}" transform="translate({point(corner)}) scale({factor})">{content}</g>'
+
+
+def zoom_class(zoom):
+    return f"z{round(zoom * 1000)}"
+
+
+def zoomed(content, zoom, corner=(0, 0)):
+    """Returns the content as a camera shows it at a zoom, shifted in the frame, with every stroke kept at its constant whatever sizes the content holds."""
+    zoom = round(zoom, 3)
+    USED_ZOOMS.add(zoom)
+    return f'<g class="{zoom_class(zoom)}" transform="translate({point(corner)}) scale({zoom})">{content}</g>'
 
 
 def resized(outline, factor):
@@ -552,9 +569,14 @@ def folded_pocket(tone="ink"):
     return middle + pocket_seam(FOLDED_SEAM) + flaps
 
 
+def packet_size():
+    """Returns the share of its drawing the filter keeps once it is folded into a packet as tall as fits the tube."""
+    return PACKET_HEIGHT / (POCKET_FLOOR - SEAL_FOLD)
+
+
 def packet(tone="ink"):
     """Returns the folded filter around its own centre, as tall as fits the tube."""
-    factor = PACKET_HEIGHT / (POCKET_FLOOR - SEAL_FOLD)
+    factor = packet_size()
     middle = (120 * factor, (SEAL_FOLD + POCKET_FLOOR) / 2 * factor)
     return group(enlarged(folded_pocket(tone), factor), f"translate({point((-middle[0], -middle[1]))})")
 
@@ -682,6 +704,11 @@ def fold_hinges(size=1.0):
         corner = (fold * size, SEAL_FOLD * size)
         hinges |= {side: Hinge(corner, 90), f"seal-{side}": Hinge(corner), f"{side}-over": Hinge(corner, 90)}
     return hinges
+
+
+def fold_motion(panel):
+    """Returns the name of the motion that folds a panel of the filter, one for the two layers of the mouth and one for the three pieces of the seal."""
+    return next((name for name in ("mouth", "seal") if panel.startswith(name)), panel)
 
 
 def fold_zones():
@@ -1537,9 +1564,9 @@ def balance_wave():
     return f'<path class="cut" d="M0 0{bumps}"/>'
 
 
-def balance_reach():
-    """Returns how far the line of the scanner of the balance reaches to either side of its middle."""
-    view = freeze_view(BALANCE_PLATE)
+def balance_reach(plate=BALANCE_PLATE):
+    """Returns how far the line of a scanner that reads a code at the size of the balance reaches to either side of its middle, the code of the balance unless the plate of another is given."""
+    view = freeze_view(plate)
     return (view[2] - view[0]) / 2 - BOX_SCAN_INSET
 
 
@@ -1570,6 +1597,159 @@ def weigh_stage(moved):
 def weigh_frames(keys):
     """Returns the four key poses of the scene that weighs the packet, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
     return [(caption, weigh_stage(held)) for caption, held in zip(WEIGH_POSES, keys)]
+
+
+VIAL_OUTLINE = "M92 72L92 138L112 200Q120 212 128 200L148 138L148 72"
+VIAL_FOOT = (120, 206)
+VIAL_MOUTH = (120, 70)
+VIAL_RIM = (86, 78, 68, 9, 3)
+VIAL_CAP = (84, 54, 72, 14, 5)
+VIAL_HINGE = (162, 70)
+VIAL_STRAP = "M152 84Q167 86 170 68"
+VIAL_SWING = 150
+VIAL_CODE = (108, 108, 24)
+VIAL_SIZE = 0.62
+VIAL_HANGS = 12
+PAN_RACK = (54, 84, 9, 8)
+PAN_RACK_POSTS = (48, 8)
+TWEEZERS = (74, 2.6, 2.6)
+TWEEZERS_OPEN = 1.35
+TWEEZERS_TURNS = (14.0, -14.0, -56.0)
+TWEEZERS_WAITS = ((339, -8), (262, 24))
+TWEEZERS_ABOVE = (-2, -12)
+TWEEZERS_LIFT = 16
+TWEEZERS_ARC = 14
+FILTER_MIDDLE = (120, 134)
+FILTER_HOLD = (120, 135.5)
+FILTER_PLACE = (PAN_TOP[0] + WEIGH_TRAVEL, 128)
+FRACTION_PIECES = (
+    ("M0 0L6 3L4 10L-3 6Z", (113, 85), (120, 180)),
+    ("M0 0L8 -3L12 3L5 7Z", (92, 86), (112, 168)),
+    ("M0 0L9 1L6 8L0 6Z", (134, 84), (124, 158)),
+)
+FRACTION_POSES = ("the packet leaves the pan and unfolds", "tweezers take a piece, the camera follows", "the code of the vial is read", "piece by piece, it settles, confirm")
+
+
+def grinding_vial():
+    """Returns the open grinding vial in its own units, drawn over what it holds, with its code on its side below where its rack holds it, its rim and its snap cap swung back on its strap."""
+    left, top, wide, tall, corner = VIAL_RIM
+    rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    left, top, wide, tall, corner = VIAL_CAP
+    lid = group(f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>', f"rotate({VIAL_SWING} {point(VIAL_HINGE)})")
+    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE) + rim + f'<path class="light" d="{VIAL_STRAP}"/>' + lid
+
+
+def pan_rack():
+    """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline."""
+    half, tall, upper, lower = PAN_RACK
+    away, wide = PAN_RACK_POSTS
+    posts = "".join(f'<rect class="ink" x="{number(side * away - wide / 2)}" y="{4 - tall}" width="{wide}" height="{tall - 6}"/>' for side in (-1, 1))
+    behind = posts + f'<rect class="ink" x="{-half}" y="{-lower}" width="{2 * half}" height="{lower}" rx="4"/>'
+    return behind, f'<rect class="mass" x="{-half}" y="{-tall}" width="{2 * half}" height="{upper}" rx="4"/>'
+
+
+def tweezers():
+    """Returns tweezers closed on a piece of the dried sample, their tips at the origin and their handle above."""
+    long, gap, prong = TWEEZERS
+    far = gap + prong
+    return f'<path class="mass" d="M{-far} 0L-7.5 {16 - long}Q-8.5 {-long} 0 {-long}Q8.5 {-long} 7.5 {16 - long}L{far} 0L{gap} 0L1 {24 - long}Q0 {20 - long} -1 {24 - long}L{-gap} 0Z"/>'
+
+
+def piece_middle(index):
+    """Returns the middle of the corners of a piece of the dried sample, where tweezers hold it, in the units of its drawing."""
+    places = corners(FRACTION_PIECES[index][0])
+    return tuple(sum(place[axis] for place in places) / len(places) for axis in (0, 1))
+
+
+def vial_foot():
+    """Returns where the foot of the vial hangs in the frame, over the pan that rests under the rack."""
+    return (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS - VIAL_HANGS)
+
+
+def hung(place):
+    """Returns where a place of the drawing of the vial lies in the frame while the vial hangs in its rack."""
+    return tuple(foot + VIAL_SIZE * (there - drawn) for foot, there, drawn in zip(vial_foot(), place, VIAL_FOOT))
+
+
+def in_vial(place):
+    """Returns where a place of the frame lies in the drawing of the vial while the vial hangs in its rack."""
+    return tuple(drawn + (there - foot) / VIAL_SIZE for foot, there, drawn in zip(vial_foot(), place, VIAL_FOOT))
+
+
+def vial_plate():
+    """Returns the code of the vial in the frame while the vial hangs in its rack, as the plate a scanner reads."""
+    left, top, side = VIAL_CODE
+    return (*hung((left, top)), VIAL_SIZE * side)
+
+
+def fraction_corner():
+    """Returns where the corner of the drawing of the filter lies in the frame while the packet rests on the pan."""
+    size = packet_size()
+    return (PAN_TOP[0] - 120 * size, PAN_TOP[1] + PAN_RESTS - PACKET_HEIGHT / 2 - (SEAL_FOLD + POCKET_FLOOR) / 2 * size)
+
+
+def unfolded(place):
+    """Returns where a place of the drawing of the filter lies in the world once the packet has unfolded beside the balance."""
+    return tuple(stands + packet_size() * (there - middle) for stands, there, middle in zip(FILTER_PLACE, place, FILTER_MIDDLE))
+
+
+def fraction_travel():
+    """Returns how far the packet travels from the pan to the place where it unfolds."""
+    return tuple(there - here for there, here in zip(unfolded((0, 0)), fraction_corner()))
+
+
+def piece_waits(index):
+    """Returns how far from its place in the vial a piece lies while it waits in the mouth of the open filter, in the units of the vial."""
+    _, lying, rests = FRACTION_PIECES[index]
+    return tuple(there - home for there, home in zip(in_vial(unfolded(lying)), rests))
+
+
+def piece_folds(index):
+    """Returns how far down a piece is pressed onto the top fold of the filter while the mouth is folded shut, in the units of the vial."""
+    return (TOP_FOLD - FRACTION_PIECES[index][1][1]) * packet_size() / VIAL_SIZE
+
+
+def piece_held(index, tips):
+    """Returns how far from its place in the vial a piece is while tweezers hold it by its middle, their tips at a place of the world, in the units of the vial."""
+    return tuple(there - home - middle for there, home, middle in zip(in_vial(tips), FRACTION_PIECES[index][2], piece_middle(index)))
+
+
+def tweezers_pick():
+    """Returns where the tips of the tweezers take the first piece in the world, at its middle in the mouth of the open filter."""
+    return tuple(lies + VIAL_SIZE * middle for lies, middle in zip(unfolded(FRACTION_PIECES[0][1]), piece_middle(0)))
+
+
+def tweezers_over():
+    """Returns where the tips of the tweezers hold a piece above the mouth of the vial."""
+    return tuple(mouth + above for mouth, above in zip(hung(VIAL_MOUTH), TWEEZERS_ABOVE))
+
+
+def fraction_stage(moved, key=""):
+    """Returns the scene that takes a fraction of the dried sample into the grinding vial, in the frame that shows the balance close. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The packet rests folded on the pan, every panel about its hinge, and leans about the place it is held by. The tweezers wait outside the frame, drawn under the rack so that the piece they hold shows whole. The rack stands on the pan with the vial hanging in it, and the pieces lie in the vial, each as far from its place as its motions hold it, behind the vial and the upper plate of the rack. The small brackets of the scanner stand at the corners of its view around the code of the vial with its line at the top of its sweep, and the check stands where it shows. The key tells the filter from another of the same document."""
+    size, plate = packet_size(), vial_plate()
+    view, hinges = freeze_view(plate), fold_hinges(size)
+    rests = (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS)
+    pan = group(moved("unload", moved("give", balance_pan())), f"translate({point(rests)})")
+    display = group(moved("level", balance_level()) + moved("swell", balance_wave()), f"translate({point(BALANCE_LINE[0])})")
+    panels = folding_pocket("accent", lambda panel, drawing: hinged(moved, hinges[panel].pivot)(fold_motion(panel), drawing), None, size, key)
+    wrapper = group(moved("lift", moved("carry", hinged(moved, (FILTER_HOLD[0] * size, FILTER_HOLD[1] * size))("lean", panels))), f"translate({point(fraction_corner())})")
+    grip = moved("reach", moved("dip", moved("slant", moved("grip", tweezers()))))
+    bits = "".join(
+        group(moved(f"fetch{index}", moved(f"lower{index}", moved(f"unfold{index}", f'<path class="{haloed("sample")}" d="{outline}"/>'))), f"translate({point(home)})")
+        for index, (outline, _, home) in enumerate(FRACTION_PIECES)
+    )
+    behind, front = pan_rack()
+    vial = scaled(group(bits + grinding_vial(), f"translate({point((-VIAL_FOOT[0], -VIAL_FOOT[1]))})"), VIAL_SIZE, (0, -VIAL_HANGS))
+    load = group(moved("show", moved("give", behind + vial + front)), f"translate({point(rests)})")
+    bar = scaled(scan_bar(freeze_reach()), balance_reach(plate) / freeze_reach())
+    beam = group(moved("sweep", moved("beam", bar)), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep(plate)[0]))})")
+    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(WEIGH_CHECK)})")
+    return moved("camera", pan + balance() + display + wrapper + grip + load + scanner_brackets(view, moved) + beam + done)
+
+
+def fraction_frames(keys):
+    """Returns the four key poses of the scene that takes a fraction into the grinding vial, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
+    return [(caption, fraction_stage(held, f"fraction-{index}-")) for index, (caption, held) in enumerate(zip(FRACTION_POSES, keys))]
 
 
 CLEAN_SIZE = 1.7

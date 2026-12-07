@@ -24,13 +24,13 @@ def swollen(seconds, values):
     return Pose(span=max(values[0], replay.UNGROWN))
 
 
-def balance(tracks):
-    """Returns the pan, the base of the balance drawn over the foot of its post, the level line of its display and the line that swings at the height it starts from, and the steps that give the pan, thin the level line to nothing and back, and swing the other."""
+def balance(tracks, stepped=tweens):
+    """Returns the pan, the base of the balance drawn over the foot of its post, the level line of its display and the line that swings at the height it starts from, and the steps that give the pan, thin the level line to nothing and back, and swing the other, written by what cuts them at the fade of their scene."""
     pan = {"id": "pan", "asset": "balance-pan", "at": list(style.PAN_TOP)}
     base = {"id": "balance", "asset": "balance", "at": list(style.BALANCE[:2])}
     level = {"id": "level", "asset": "balance-level", "at": list(style.BALANCE_LINE[0])}
     wave = {"id": "wave", "asset": "balance-wave", "at": list(style.BALANCE_LINE[0]), "pose": {"scale_x": 1.0, "scale_y": initial(tracks["swell"], swollen).span}}
-    return [pan, base, level, wave], [*tweens("pan", tracks["give"], dropped), *tweens("level", tracks["level"], swollen), *tweens("wave", tracks["swell"], swollen)]
+    return [pan, base, level, wave], [*stepped("pan", tracks["give"], dropped), *stepped("level", tracks["level"], swollen), *stepped("wave", tracks["swell"], swollen)]
 
 
 def tube(tracks):
@@ -54,19 +54,20 @@ def cap(tracks):
     return shown, [*tweens("cap", tracks["swing"], tossed), *tweens("cap", tracks["lift"], dropped)]
 
 
-def scanner(tracks):
-    """Returns the small brackets of the scanner around the code plate of the balance and its bar at the sizes they start from, and the steps that grow them, sweep the bar down the plate and shrink them. The bar is the one of the freezer, as much longer as the plate of the balance is wider."""
-    view = style.freeze_view(style.BALANCE_PLATE)
-    brackets, framing = label.viewfinder(tracks, view, "fine-bracket", proof.WEIGH_FADE)
+def scanner(tracks, plate=style.BALANCE_PLATE, fade=proof.WEIGH_FADE):
+    """Returns the small brackets of a scanner around a code at the size of the balance and its bar at the sizes they start from, and the steps that grow them, sweep the bar down the code and shrink them, cut at the fade of their scene. The code is the plate of the balance unless another is given. The bar is the one of the freezer, as much longer or shorter as the code is wider or narrower."""
+    view = style.freeze_view(plate)
+    stepped = functools.partial(replay.tweens, fade=fade)
+    brackets, framing = label.viewfinder(tracks, view, "fine-bracket", fade)
     size = initial(tracks["beam"], grown).size
     beam = {
         "id": "beam",
         "asset": "scan-bar",
-        "at": [(view[0] + view[2]) / 2, style.freeze_sweep(style.BALANCE_PLATE)[0]],
-        "scale": style.balance_reach() / style.freeze_reach(),
+        "at": [(view[0] + view[2]) / 2, style.freeze_sweep(plate)[0]],
+        "scale": style.balance_reach(plate) / style.freeze_reach(),
         "pose": {"scale_x": size, "scale_y": size},
     }
-    return [*brackets, beam], [*framing, *tweens("beam", tracks["beam"], grown), *tweens("beam", tracks["sweep"], dropped)]
+    return [*brackets, beam], [*framing, *stepped("beam", tracks["beam"], grown), *stepped("beam", tracks["sweep"], dropped)]
 
 
 def scene():
