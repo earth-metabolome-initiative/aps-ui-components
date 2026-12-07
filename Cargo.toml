@@ -15,7 +15,7 @@ sources = ["src"]
 workspace = true
 
 [workspace]
-members = ["examples/runner-demo", "xtask"]
+members = ["aps-animations", "examples/runner-demo", "xtask"]
 
 [dependencies]
 aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
