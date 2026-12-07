@@ -209,3 +209,8 @@ fn label_photo_plays_as_its_fixture() {
 fn blade_clean_plays_as_its_fixture() {
     plays_as_its_fixture("blade-clean", scenes::blade_clean, &[], &[]);
 }
+
+#[test]
+fn leaf_cut_scalpel_plays_as_its_fixture() {
+    plays_as_its_fixture("leaf-cut-scalpel", scenes::leaf_cut_scalpel, &[], &[]);
+}
