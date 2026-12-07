@@ -233,9 +233,13 @@ def packet():
     return asset(style.packet(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits)})
 
 
+CAP_TURNS = (-72, -36, 0, 36, 72)
+
+
 def vented_cap():
-    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge."""
-    return asset(style.cap(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge. Its band is the part `grip` and every ridge is a part inside it, drawn where it stands on a cylinder as wide as the band at its turn in degrees from the front, so a scene screws the cap with its ridges going round it."""
+    ridges = "".join(part(f"rib-{index}", style.cap_ridge(style.number(style.CAP_RADIUS * math.sin(math.radians(turn))))) for index, turn in enumerate(CAP_TURNS))
+    return asset(style.cap_vent() + part("grip", style.cap_band() + ridges), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def scan_bracket():

@@ -4,9 +4,14 @@ use core::time::Duration;
 
 use svgoat::{
     BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    state::PartState,
 };
 
 use super::FRAME;
+
+/// The curve of a thing that leaves fast and lands softly, the way the `easing`
+/// parameter of a step reads it.
+const ARRIVE: &str = "bezier(0.22,1,0.36,1)";
 
 /// The curve of a thing carried from one place to another, which speeds up and
 /// slows down alike, the way the `easing` parameter of a step reads it.
@@ -26,9 +31,16 @@ const MARGIN: f64 = 6.0;
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([186.0, 44.0], 0.75);
 
+/// Offset from its seat at which the cap waits hidden, and the degrees it is
+/// turned by there.
+const CAP_AWAY: ([f64; 2], f64) = ([95.0, -135.0], -14.0);
+/// Offset from its seat at which the cap ends its swing.
+const CAP_OVER: [f64; 2] = [7.0, -18.0];
+
 /// Composes the scene of the tube and scan. The camera opens on the packet
-/// above the tube and travels down with it, the packet drops in, the cap is
-/// seated, the scanner reads the code and the check confirms it.
+/// above the tube and travels down with it, the packet drops in, the cap
+/// swings over the mouth and is screwed on, the scanner reads the code and the
+/// check confirms it.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `tube`, `packet`, `vented-cap`, `scan-bracket`, `scan-line` and `check`.
@@ -49,7 +61,14 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             .instance_spec(
                 InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
             )
-            .instance_spec(InstanceSpec::new("cap", "vented-cap", MOUTH).role("second"));
+            .instance_spec(InstanceSpec::new("cap", "vented-cap", MOUTH).role("second").pose(
+                PartState {
+                    translate_x: CAP_AWAY.0[0],
+                    translate_y: CAP_AWAY.0[1],
+                    rotate: CAP_AWAY.1,
+                    ..PartState::default()
+                },
+            ));
     for (bracket, corner) in brackets.into_iter().zip(corners) {
         scene = scene.instance(bracket, "scan-bracket", corner);
     }
@@ -64,17 +83,33 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             Params::new().with("fall", FALL).with("part", "body"),
         )
         .step("camera", &["tube"], 0.75, 1.35, Params::new().with("easing", GLIDE))
+        .step("fade", &["cap"], 1.6, 1.7, Params::new().with("to", 1.0).with("easing", "linear"))
         .step(
-            "seat",
-            &["cap", "tube"],
-            1.6,
-            2.8,
+            "tween",
+            &["cap"],
+            1.7,
+            2.1,
             Params::new()
-                .with("from", [95.0, -135.0])
-                .with("hover", [7.0, -18.0])
-                .with("turn", -14.0)
-                .with("part", "body"),
+                .with("translate", [CAP_OVER[0] - CAP_AWAY.0[0], 0.0])
+                .with("easing", GLIDE),
         )
+        .step(
+            "tween",
+            &["cap"],
+            1.7,
+            2.1,
+            Params::new()
+                .with("translate", [0.0, CAP_OVER[1] - CAP_AWAY.0[1]])
+                .with("easing", ARRIVE),
+        )
+        .step(
+            "tween",
+            &["cap"],
+            2.1,
+            2.35,
+            Params::new().with("rotate", -CAP_AWAY.1).with("easing", GLIDE),
+        )
+        .step("cap-on", &["cap"], 2.1, 2.8, Params::new())
         .step(
             "read-code",
             &["beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],

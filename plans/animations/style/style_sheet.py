@@ -581,12 +581,28 @@ def packet(tone="ink"):
     return group(enlarged(folded_pocket(tone), factor), f"translate({point((-middle[0], -middle[1]))})")
 
 
+CAP_RADIUS = 35
+CAP_RIDGES = (-24, -12, 0, 12, 24)
+
+
+def cap_band(tone="ink"):
+    """Returns the band of the tube cap, which a hand grips, with its lower edge at the origin."""
+    return f'<rect class="{haloed(tone)}" x="{-CAP_RADIUS}" y="-22" width="{2 * CAP_RADIUS}" height="22" rx="5"/>'
+
+
+def cap_ridge(offset):
+    """Returns one ridge of the band of the tube cap, an offset across from the middle of the band."""
+    return f'<path class="cut" d="M{offset} -16L{offset} -6"/>'
+
+
+def cap_vent(tone="ink"):
+    """Returns the vent that stands on the band of the tube cap."""
+    return f'<rect class="{haloed(tone)}" x="-15" y="-32" width="30" height="14" rx="4"/><circle class="hole" cx="0" cy="-26.5" r="2.4"/>'
+
+
 def cap(vented=True, tone="ink"):
     """Returns the tube cap with its lower edge at the origin."""
-    body = f'<rect class="{haloed(tone)}" x="-35" y="-22" width="70" height="22" rx="5"/>'
-    ridges = "".join(f'<path class="cut" d="M{offset} -16L{offset} -6"/>' for offset in (-24, -12, 0, 12, 24))
-    vent = f'<rect class="{haloed(tone)}" x="-15" y="-32" width="30" height="14" rx="4"/><circle class="hole" cx="0" cy="-26.5" r="2.4"/>' if vented else ""
-    return vent + body + ridges
+    return (cap_vent(tone) if vented else "") + cap_band(tone) + "".join(cap_ridge(offset) for offset in CAP_RIDGES)
 
 
 TUBE_OUTLINE = "M94 54L94 172L113 199Q120 208 127 199L146 172L146 54"

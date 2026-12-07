@@ -130,11 +130,30 @@ fn plays_as_its_fixture(
 }
 
 /// The cap of the fixture, waiting outside the frame, comes back until 1.65 s
-/// from the dip it takes with the tube under the packet. The scene leaves that
-/// dip out.
+/// from the dip it takes with the tube under the packet, and the scene leaves
+/// that dip out. From 2.1 s the scene screws the cap on, its ribs going round
+/// its grip, where the fixture pushes it down onto a tube that gives under it
+/// until 2.8 s.
 #[test]
 fn tube_scan_plays_as_its_fixture() {
-    plays_as_its_fixture("tube-scan", scenes::tube_scan, &[("cap", "offset down", 0.0, 1.65)], &[]);
+    plays_as_its_fixture(
+        "tube-scan",
+        scenes::tube_scan,
+        &[
+            ("cap", "offset down", 0.0, 1.65),
+            ("cap", "offset across", 2.1, 2.8),
+            ("cap", "offset down", 2.1, 2.8),
+            ("cap", "turn", 2.1, 2.8),
+            ("tube--part-body", "offset down", 2.4, 2.8),
+        ],
+        &[
+            "cap--part-rib-0",
+            "cap--part-rib-1",
+            "cap--part-rib-2",
+            "cap--part-rib-3",
+            "cap--part-rib-4",
+        ],
+    );
 }
 
 #[test]
