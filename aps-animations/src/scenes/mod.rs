@@ -9,7 +9,9 @@ mod tube_scan;
 use svgoat::Rect;
 
 pub use self::{
-    ecosystem_photo::ecosystem_photo, sample_photo::sample_photo, tube_scan::tube_scan,
+    ecosystem_photo::ecosystem_photo,
+    sample_photo::{labelled_sample_photo, sample_photo},
+    tube_scan::tube_scan,
 };
 
 /// The frame of every scene.

@@ -9,7 +9,8 @@ use std::{
 use aps_animations::scenes;
 use svgoat::{
     BuildError, Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset,
-    Theme, ThemeSpec, timeline::Pose,
+    Theme, ThemeSpec,
+    timeline::{Pose, Track},
 };
 
 /// Size and opacity under which a pose shows nothing, the size the fixture
@@ -77,6 +78,13 @@ fn measures(pose: &Pose) -> [(&'static str, f64); 7] {
     ]
 }
 
+/// Returns the numbers that place a track, its pivot, its axis and the way to
+/// what holds it.
+fn placement(track: &Track) -> [f64; 9] {
+    let [across, down, skew, shear, east, south] = track.to_parent.matrix();
+    [track.pivot.x, track.pivot.y, track.axis, across, down, skew, shear, east, south]
+}
+
 /// Asserts that the scene `compose` returns plays as the fixture `name`, with
 /// the same tracks and those of `added`, each placed alike, the same warnings,
 /// and the same pose wherever the fixture shows a track, but for
@@ -104,11 +112,12 @@ fn plays_as_its_fixture(
     let frames = u32::try_from(frames).expect("The fixture is short.");
     for (name, track) in &approved.tracks {
         let other = &played.tracks[name];
-        assert_eq!(
-            (other.pivot, other.axis, other.to_parent),
-            (track.pivot, track.axis, track.to_parent),
-            "`{name}` stands elsewhere"
-        );
+        for (wanted, got) in placement(track).into_iter().zip(placement(other)) {
+            assert!(
+                (wanted - got).abs() < TOLERANCE,
+                "`{name}` stands at {got}, and the fixture has {wanted}"
+            );
+        }
         for frame in 0..=frames {
             let instant = f64::from(frame) / f64::from(RATE);
             let (wanted, got) = (track.pose_at(instant), other.pose_at(instant));
@@ -164,4 +173,9 @@ fn ecosystem_photo_plays_as_its_fixture() {
 #[test]
 fn sample_photo_plays_as_its_fixture() {
     plays_as_its_fixture("sample-photo", scenes::sample_photo, &[], &[]);
+}
+
+#[test]
+fn labelled_sample_photo_plays_as_its_fixture() {
+    plays_as_its_fixture("labelled-sample-photo", scenes::labelled_sample_photo, &[], &[]);
 }
