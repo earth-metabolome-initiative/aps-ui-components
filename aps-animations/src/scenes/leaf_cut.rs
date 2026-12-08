@@ -22,9 +22,11 @@ const CARRIED: [f64; 2] = [26.0, 8.0];
 /// Where the leaf stands inside the drawing of the filter as the cut frees it,
 /// which is where it hangs on the plant.
 const FREED: [f64; 2] = [-38.370_968, -80.682_258];
-/// Offset the leaf falls by inside the drawing of the filter, and the degrees
-/// it turns by on its way.
-const FALL: ([f64; 2], f64) = ([21.454_032, 37.761_29], 27.886_267);
+/// Offset the leaf falls by inside the drawing of the filter.
+const FALL: [f64; 2] = [21.454_032, 37.761_29];
+/// Degrees the leaf turns by as it falls, which it lies turned by in the
+/// filter from then on.
+pub(super) const LAID: f64 = 27.886_267;
 /// Units the filter gives by under the leaf.
 const GIVE: f64 = 5.0;
 /// Where the tip of the blade waits outside the frame, and the degrees the
@@ -140,7 +142,7 @@ pub fn leaf_cut_scalpel(
             &["leaf", "filter"],
             cut,
             cut + 0.7,
-            Params::new().with("by", FALL.0).with("turn", FALL.1).with("give", GIVE),
+            Params::new().with("by", FALL).with("turn", LAID).with("give", GIVE),
         )
         .step(
             "tween",

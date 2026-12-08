@@ -6,6 +6,7 @@ mod detail_photo;
 mod ecosystem_photo;
 mod label_photo;
 mod leaf_cut;
+mod leaf_wrap;
 mod photograph;
 mod plant;
 mod sample_photo;
@@ -21,6 +22,7 @@ pub use self::{
     ecosystem_photo::ecosystem_photo,
     label_photo::label_photo,
     leaf_cut::leaf_cut_scalpel,
+    leaf_wrap::leaf_wrap,
     sample_photo::{labelled_sample_photo, sample_photo},
     tube_scan::tube_scan,
 };
@@ -39,3 +41,7 @@ const GLIDE: &str = "bezier(0.65,0,0.35,1)";
 /// The curve of a thing that swings and comes back, the way the `easing`
 /// parameter of a step reads it.
 const SWAY: &str = "bezier(0.37,0,0.63,1)";
+
+/// The curve of a thing that falls, the way the `easing` parameter of a step
+/// reads it.
+const GRAVITY: &str = "bezier(0.333,0,0.667,0.333)";
