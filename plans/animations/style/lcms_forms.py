@@ -40,6 +40,11 @@ FEET = ((8, 22), 14, 10, 2)
 CHROMATOGRAPH = (16, 58, 96, 156, 6)
 BOTTLE = "M6 0L12 0Q14 0 14 2L14 7Q18 8 18 13L18 30.5Q18 33.5 15 33.5L3 33.5Q0 33.5 0 30.5L0 13Q0 8 4 7L4 2Q4 0 6 0Z"
 BOTTLE_SPACE = (4, 13, 10, 2)
+BOTTLE_FOOT = 31.5
+BOTTLE_LAP = 0.5
+BOTTLE_CAP = 9
+BOTTLE_TUBE = 8
+FEED_ASIDE = 5
 BOTTLES = (22, ((19, 10), (43, 6), (67, 13), (91, 8)))
 CHROMATOGRAPH_WINDOW = (28, 72, 72, 66, 3)
 CHROMATOGRAPH_GRIP = (57, 24, 5, 14, 2.5)
@@ -211,6 +216,37 @@ def solvent_bottle(space):
     return f'<path class="mass" d="{BOTTLE}"/>' + block("hole", left, top, wide, space, corner)
 
 
+def tube(start, end):
+    """Returns a tube as an ink bar of the smallest width with round ends, from one point to another on a level or on a plumb line."""
+    reach = style.CUT / 2
+    left, top = (min(start[axis], end[axis]) - reach for axis in (0, 1))
+    wide, tall = (abs(start[axis] - end[axis]) + 2 * reach for axis in (0, 1))
+    return block("ink", left, top, wide, tall, reach)
+
+
+def bottle_tube():
+    """Returns the tube that leaves the cap of a solvent bottle and rises over it, from the upper left of the drawing of the bottle."""
+    return tube((BOTTLE_CAP, 1), (BOTTLE_CAP, -BOTTLE_TUBE))
+
+
+def feed_line():
+    """Returns the line that gathers the tubes of the four solvent bottles over them, goes down the left side of the stack and enters it under its top corner."""
+    stood, bottles = BOTTLES
+    left, top, _, _, corner = CHROMATOGRAPH
+    over, side, enters = stood - BOTTLE_TUBE, left - FEED_ASIDE, top + corner
+    return tube((bottles[-1][0] + BOTTLE_CAP, over), (side, over)) + tube((side, over), (side, enters)) + tube((side, enters), (left + 1, enters))
+
+
+def standing_bottle(part=style.unmoved):
+    """Returns a solvent bottle that stands on its own, from the upper left of its drawing, full to the top of its inside, with the tube that leaves its cap. Its solvent goes through `part` as `liquid`, cut by the inside of the bottle, and a scene sets how full the bottle is by the height of that part from its foot. The cut laps under the walls and the foot, so that no paper shows between them and the solvent."""
+    left, top, wide, corner = BOTTLE_SPACE
+    right = left + wide
+    inside = f"M{left} {top + corner}Q{left} {top} {left + corner} {top}H{right - corner}Q{right} {top} {right} {top + corner}V{number(BOTTLE_FOOT)}H{left}Z"
+    room = (left - BOTTLE_LAP, top, wide + 2 * BOTTLE_LAP, BOTTLE_FOOT + BOTTLE_LAP - top)
+    cut = '<clipPath id="solvent">{}</clipPath>'.format(block("ink", *room, 0))
+    return f'<path class="mass" d="{BOTTLE}"/><path class="hole" d="{inside}"/>{cut}<g clip-path="url(#solvent)">' + part("liquid", block("ink", *room, 0)) + "</g>" + bottle_tube()
+
+
 def holder_front(filled=(), vials="second"):
     """Returns the vial holder seen from the front as it stands in the sampler, from the left end of its top, with the cap of a vial over each filled column."""
     wide, tall, corner = TRAY
@@ -347,12 +383,12 @@ def cloud(tone="ink"):
     return f'<path class="{style.haloed(tone)}" d="{flat}{"".join(discs([centre], radius) for centre, radius in rounds)}"/>'
 
 
-def stack(sampler, shut, seam, plate, lines):
-    """Returns a liquid chromatograph seen from the front, a stack under four solvent bottles, around its sampler and the door over it, with its seam, its code plate and its grille below."""
+def stack(sampler, shut, seam, plate, lines, bottled=True, fed=False):
+    """Returns a liquid chromatograph seen from the front, a stack around its sampler and the door over it, with its seam, its code plate and its grille below. Four solvent bottles stand on it when `bottled`. When `fed`, a tube leaves the cap of each bottle that stands on it, and the line that gathers the tubes goes down its left side into it."""
     top, stood = BOTTLES
-    bottles = "".join(style.group(solvent_bottle(space), f"translate({left} {top})") for left, space in stood)
+    bottles = "".join(style.group(solvent_bottle(space) + (bottle_tube() if fed else ""), f"translate({left} {top})") for left, space in stood) if bottled else ""
     below = f'<path class="cut" d="{seam}"/>' + style.code_plate(*plate) + grille(*lines)
-    return feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
+    return (feed_line() if fed else "") + feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
 
 
 def liquid_chromatograph(filled=(0,), arm=0, door=True, part=style.unmoved):
@@ -364,12 +400,12 @@ def liquid_chromatograph(filled=(0,), arm=0, door=True, part=style.unmoved):
     return stack(sampler, shut, CHROMATOGRAPH_SEAM, CHROMATOGRAPH_PLATE, CHROMATOGRAPH_GRILLE)
 
 
-def rows_chromatograph(samples=((0, 0),), blanks=(), place=(0, 0), dipped=False, door=True, vials="second", part=style.unmoved):
-    """Returns the liquid chromatograph whose sampler shows every place of its holder, seen from the front. The holder stands behind a see-through door with its rows one behind the other, a vial in the place of each sample and of each blank, and the bar stands over a place with the arm on it, its needle in the vial when dipped. The holder, each vial in it, the bar, the arm, the needle and the door go through `part` with their names, which returns each as what a scene moves on its own."""
+def rows_chromatograph(samples=((0, 0),), blanks=(), place=(0, 0), dipped=False, door=True, vials="second", part=style.unmoved, bottled=True):
+    """Returns the liquid chromatograph whose sampler shows every place of its holder, seen from the front, under its four solvent bottles when `bottled`, with the line that feeds it from them. The holder stands behind a see-through door with its rows one behind the other, a vial in the place of each sample and of each blank, and the bar stands over a place with the arm on it, its needle in the vial when dipped. The holder, each vial in it, the bar, the arm, the needle and the door go through `part` with their names, which returns each as what a scene moves on its own."""
     holder = part("holder", style.group(rows_holder(samples, blanks, vials, part), "translate({} {})".format(*map(number, ROWS_HOLDER))))
     sampler = block("hole", *ROWS_WINDOW) + holder + rows_bar(place, dipped, part)
     shut = part("door", style.group(sampler_door(ROWS_WINDOW, ROWS_GRIP), f"translate({ROWS_WINDOW[0]} {ROWS_WINDOW[1]})")) if door else ""
-    return stack(sampler, shut, ROWS_SEAM, ROWS_PLATE, ROWS_GRILLE)
+    return stack(sampler, shut, ROWS_SEAM, ROWS_PLATE, ROWS_GRILLE, bottled, fed=True)
 
 
 def mass_spectrometer(inlet=False):

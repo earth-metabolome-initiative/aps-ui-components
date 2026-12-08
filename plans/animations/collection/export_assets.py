@@ -151,13 +151,16 @@ def part(name, drawing):
     return f'<g id="part-{name}">{drawing}</g>'
 
 
+def reached_box(root):
+    """Returns the box in whole units that holds everything the elements under a root reach."""
+    reached = reach(root)
+    return (*(math.floor(min(place[axis] - place[2] for place in reached)) for axis in (0, 1)), *(math.ceil(max(place[axis] + place[2] for place in reached)) for axis in (0, 1)))
+
+
 def asset(drawing, anchors, box=None):
     """Returns the asset of a drawing with its named points, framed by what it reaches unless the box that frames it is given."""
     root = plain(drawing)
-    if box is None:
-        reached = reach(root)
-        box = (*(math.floor(min(place[axis] - place[2] for place in reached)) for axis in (0, 1)), *(math.ceil(max(place[axis] + place[2] for place in reached)) for axis in (0, 1)))
-    left, top, right, bottom = box
+    left, top, right, bottom = box or reached_box(root)
     shapes = "".join(ElementTree.tostring(child, encoding="unicode") for child in root)
     marks = "".join(mark(name, place) for name, place in anchors.items())
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}">{shapes}{marks}</svg>\n'
@@ -315,11 +318,20 @@ def liquid_chromatograph():
 
 
 def liquid_chromatograph_rows():
-    """Returns the liquid chromatograph whose sampler shows every place of its holder, placed by the top left corner of its stack, with a vial in ink at every place. Each vial is a part inside the holder, `vial-` and the name of its place as `vial-a1`, so a scene hides the places that stand empty and gives every other vial its colour. The bar, the arm on it with its needle, the holder and the door are parts as well. The bar comes down over a row, the arm slides over a column and the needle slides out of its shaft, while the door folds about its hinge and the holder tilts about its middle. The point a camera centres on is the middle of the window of the sampler."""
+    """Returns the liquid chromatograph whose sampler shows every place of its holder, placed by the top left corner of its stack, with a vial in ink at every place. Each vial is a part inside the holder, `vial-` and the name of its place as `vial-a1`, so a scene hides the places that stand empty and gives every other vial its colour. The bar, the arm on it with its needle, the holder and the door are parts as well. The bar comes down over a row, the arm slides over a column and the needle slides out of its shaft, while the door folds about its hinge and the holder tilts about its middle. The point a camera centres on is the middle of the window of the sampler. The drawing holds no solvent bottle, and the points `bottle-1` to `bottle-4` are where a scene stands one on the stack, from the left. The box that frames it holds those four bottles."""
     pivots = {f"pivot-{name}": place for name, place in forms.rows_pivots().items()}
     every = list(forms.places(*forms.HOLDER_GRID, (0, 0)))
     left, top, wide, tall, _ = forms.ROWS_WINDOW
-    return asset(forms.rows_chromatograph(samples=every, vials="ink", part=part), {"origin": forms.CHROMATOGRAPH[:2], "focus": (left + wide / 2, top + tall / 2)} | pivots)
+    stood, bottles = forms.BOTTLES
+    stands = {f"bottle-{number}": (across, stood) for number, (across, _) in enumerate(bottles, 1)}
+    whole = reached_box(plain(forms.rows_chromatograph(samples=every, vials="ink")))
+    return asset(forms.rows_chromatograph(samples=every, vials="ink", part=part, bottled=False), {"origin": forms.CHROMATOGRAPH[:2], "focus": (left + wide / 2, top + tall / 2)} | pivots | stands, whole)
+
+
+def solvent_bottle():
+    """Returns the solvent bottle that stands on the chromatograph, placed by the upper left of its drawing. Its solvent is the part `liquid`, full to the top of the inside of the bottle, which a scene sets to the height the bottle is filled to from the foot of that part."""
+    left, _, wide, _ = forms.BOTTLE_SPACE
+    return asset(forms.standing_bottle(part), {"origin": (0, 0), "pivot-liquid": (left + wide / 2, forms.BOTTLE_FOOT + forms.BOTTLE_LAP)})
 
 
 def mass_spectrometer():
@@ -606,6 +618,7 @@ ASSETS = {
     "shut-vial-box": shut_vial_box,
     "liquid-chromatograph": liquid_chromatograph,
     "liquid-chromatograph-rows": liquid_chromatograph_rows,
+    "solvent-bottle": solvent_bottle,
     "mass-spectrometer": mass_spectrometer,
     "open-vial-box": open_vial_box,
     "vial-box-empty": vial_box_empty,

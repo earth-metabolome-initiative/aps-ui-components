@@ -30,8 +30,8 @@ const CONFIRMING: (f64, f64) = (2.4, 2.72);
 /// The part `holder` of the chromatograph is hidden.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `mass-spectrometer`, `fine-bracket`, `scan-bar`
-/// and `check`.
+/// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
+/// `fine-bracket`, `scan-bar` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the

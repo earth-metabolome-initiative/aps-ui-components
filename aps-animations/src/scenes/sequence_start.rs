@@ -181,9 +181,10 @@ fn flies<'a>(scene: SceneBuilder<'a>, ion: &str, starts: &[f64]) -> SceneBuilder
 /// fragment spectrum rises and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `mass-spectrometer`, `frame`, the ion of the
-/// polarity, `ion-positive` or `ion-negative`, `survey-spectrum`,
-/// `precursor-stick`, `fragment-spectrum`, `spectrum-base` and `check`.
+/// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
+/// `frame`, the ion of the polarity, `ion-positive` or `ion-negative`,
+/// `survey-spectrum`, `precursor-stick`, `fragment-spectrum`, `spectrum-base`
+/// and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the

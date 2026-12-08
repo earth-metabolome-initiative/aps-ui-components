@@ -328,14 +328,19 @@ fn first_vial() -> Holder {
     Holder::default().with(Seat::FIRST, Content::Sample)
 }
 
-/// The starts of the names of the tracks of the sampler with places that the
-/// fixtures lack, the vial of every place and the bar.
-const SAMPLER: [&str; 2] = ["chromatograph--part-vial-", "chromatograph--part-bar"];
+/// The starts of the names of the tracks the fixtures lack, the vial of every
+/// place of the sampler, its bar and the solvent bottles on the
+/// chromatograph.
+const SAMPLER: [&str; 3] = ["chromatograph--part-vial-", "chromatograph--part-bar", "bottle-"];
 
-/// The parts of the chromatograph that the drawing with places sets
-/// otherwise.
-const SET: [&str; 3] =
-    ["chromatograph--part-holder", "chromatograph--part-arm", "chromatograph--part-needle"];
+/// The chromatograph, which the drawing with places frames with the line
+/// that feeds it, and the parts of it that this drawing sets otherwise.
+const SET: [&str; 4] = [
+    "chromatograph",
+    "chromatograph--part-holder",
+    "chromatograph--part-arm",
+    "chromatograph--part-needle",
+];
 
 /// The scene reads the chromatograph with places, whose code plate stands 14
 /// units lower, and its scanner with it.
@@ -346,7 +351,7 @@ fn system_scan_plays_as_its_fixture() {
         scenes::system_scan,
         Departures {
             added: &SAMPLER,
-            placed: &[SET[0], "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],
+            placed: &[SET[0], SET[1], "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],
             ..Departures::default()
         },
     );
@@ -488,6 +493,41 @@ fn holder_dock_shows_the_vials_of_the_record() {
     }
 }
 
+/// The solvent of every bottle on the chromatograph of `holder-dock` lies
+/// level until the door slams, climbs a wall by over a unit as the
+/// chromatograph gives, and lies level again when the scene ends.
+#[test]
+fn holder_dock_slam_moves_the_solvents() {
+    let (registry, theme) = cast();
+    let composed =
+        scenes::holder_dock(&registry, &theme, &first_vial()).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    for number in 1..=4 {
+        let surface = &tracks[&format!("bottle-{number}--surface-liquid")];
+        let top = |instant: f64| {
+            surface
+                .outline_at(instant)
+                .expect("The solvent has an outline.")
+                .iter()
+                .map(|corner| corner.y)
+                .fold(f64::INFINITY, f64::min)
+        };
+        let level = top(0.0);
+        assert!(
+            (top(2.2) - level).abs() < TOLERANCE,
+            "The solvent of bottle {number} moves before the door slams"
+        );
+        let climbed = (0..=RATE)
+            .map(|frame| level - top(2.25 + f64::from(frame) / f64::from(RATE)))
+            .fold(0.0, f64::max);
+        assert!(climbed > 1.0, "The solvent of bottle {number} climbs {climbed} units");
+        assert!(
+            (top(4.0) - level).abs() < 0.1,
+            "The solvent of bottle {number} still moves when the scene ends"
+        );
+    }
+}
+
 #[test]
 fn data_push_plays_as_its_fixture() {
     departs_from_its_fixture(
@@ -517,7 +557,7 @@ fn sequence_start_plays_as_its_fixture(name: &str, polarity: Polarity) {
                 ("camera--frame", "size across", 0.0, 1.6),
                 ("camera--frame", "size down", 0.0, 1.6),
             ],
-            added: &[SAMPLER[0], SAMPLER[1], "frame"],
+            added: &[SAMPLER[0], SAMPLER[1], SAMPLER[2], "frame"],
             placed: &SET,
             ..Departures::default()
         },

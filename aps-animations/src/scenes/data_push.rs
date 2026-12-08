@@ -41,8 +41,8 @@ const CONFIRMING: (f64, f64) = (2.4, 2.72);
 /// and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `mass-spectrometer`, `fragment-spectrum`,
-/// `spectrum-base`, `cloud` and `check`.
+/// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
+/// `fragment-spectrum`, `spectrum-base`, `cloud` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
