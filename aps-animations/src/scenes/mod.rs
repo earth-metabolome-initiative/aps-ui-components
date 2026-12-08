@@ -16,6 +16,7 @@ mod filter;
 mod fraction_weigh;
 mod freezer;
 mod label_photo;
+mod lcms;
 mod leaf_cut;
 mod leaf_wrap;
 mod packet_weigh;
@@ -23,6 +24,7 @@ mod photograph;
 mod plant;
 mod sample_photo;
 mod scanner;
+mod system_scan;
 mod tube_dried;
 mod tube_dry;
 mod tube_retrieve;
@@ -47,6 +49,7 @@ pub use self::{
     leaf_wrap::leaf_wrap,
     packet_weigh::packet_weigh,
     sample_photo::{labelled_sample_photo, sample_photo},
+    system_scan::system_scan,
     tube_dried::tube_dried,
     tube_dry::tube_dry,
     tube_retrieve::tube_retrieve,

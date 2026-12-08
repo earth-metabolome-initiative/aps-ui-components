@@ -278,3 +278,8 @@ fn balls_drop_plays_as_its_fixture() {
 fn fraction_weigh_plays_as_its_fixture() {
     plays_as_its_fixture("fraction-weigh", scenes::fraction_weigh, &[], &[]);
 }
+
+#[test]
+fn system_scan_plays_as_its_fixture() {
+    plays_as_its_fixture("system-scan", scenes::system_scan, &[], &[]);
+}
