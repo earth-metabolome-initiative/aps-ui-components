@@ -102,7 +102,7 @@ impl Animation for Unfold {
         }
         longer_than(context, SWELL)?;
         let start = context.start();
-        context.animate(
+        context.set(
             TargetPath::Part(0, part.to_owned()),
             Prop::ScaleY,
             vec![
@@ -154,7 +154,7 @@ impl Animation for Drift {
         for index in 0..context.targets().len() {
             let flake = TargetPath::Root(index);
             for prop in [Prop::ScaleX, Prop::ScaleY] {
-                context.animate(
+                context.set(
                     flake.clone(),
                     prop,
                     vec![Key::new(start, 0.0).eased(ARRIVE), Key::new(start + BLOOM, 1.0)],
@@ -165,7 +165,7 @@ impl Animation for Drift {
                 (Prop::TranslateY, via.y, to.y),
                 (Prop::Rotate, swirl, turn),
             ] {
-                context.animate(
+                context.change(
                     flake.clone(),
                     prop,
                     vec![
@@ -207,7 +207,7 @@ impl Animation for Seep {
         for index in 0..context.targets().len() {
             let bead = TargetPath::Root(index);
             for prop in [Prop::ScaleX, Prop::ScaleY] {
-                context.animate(
+                context.set(
                     bead.clone(),
                     prop,
                     vec![
@@ -221,7 +221,7 @@ impl Animation for Seep {
             for (prop, midway, last) in
                 [(Prop::TranslateX, via.x, to.x), (Prop::TranslateY, via.y, to.y)]
             {
-                context.animate(
+                context.change(
                     bead.clone(),
                     prop,
                     vec![
@@ -265,7 +265,7 @@ impl Animation for Count {
                 keys.extend([Key::new(shows + pace - SWAP, 1.0), Key::new(shows + pace, 0.0)]);
             }
             for prop in [Prop::ScaleX, Prop::ScaleY] {
-                context.animate(TargetPath::Root(index), prop, keys.clone());
+                context.set(TargetPath::Root(index), prop, keys.clone());
             }
         }
         Ok(())
@@ -324,7 +324,7 @@ impl Animation for Give {
         let depths = depths(context)?;
         let (start, end) = (context.start(), context.end());
         for index in 0..context.targets().len() {
-            context.animate(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
+            context.change(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
         }
         Ok(())
     }
@@ -355,11 +355,11 @@ impl Animation for Weigh {
         let depths = depths(context)?;
         let (start, end) = (context.start(), context.end());
         let level = struck(start, end, [1.0, 0.0, 0.0, 1.0]);
-        context.animate(TargetPath::Root(0), Prop::ScaleY, level);
+        context.change(TargetPath::Root(0), Prop::ScaleY, level);
         let swing = struck(start, end, [0.0, 1.0, EBB, 0.0]);
-        context.animate(TargetPath::Root(1), Prop::ScaleY, swing);
+        context.set(TargetPath::Root(1), Prop::ScaleY, swing);
         for index in 2..context.targets().len() {
-            context.animate(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
+            context.change(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
         }
         Ok(())
     }
@@ -388,12 +388,12 @@ impl Animation for Hop {
         let (rise, to) = (stated(context, "rise")?, offset(context, "to")?);
         let (start, end) = (context.start(), context.end());
         for index in 0..context.targets().len() {
-            context.animate(
+            context.change(
                 TargetPath::Root(index),
                 Prop::TranslateX,
                 vec![Key::new(start, 0.0).eased(SWAY), Key::new(end, to.x)],
             );
-            context.animate(
+            context.change(
                 TargetPath::Root(index),
                 Prop::TranslateY,
                 vec![

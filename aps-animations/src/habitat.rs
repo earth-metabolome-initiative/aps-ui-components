@@ -294,7 +294,7 @@ fn play<const VALUES: usize>(
 ) {
     let start = context.start();
     for (value, property) in properties.into_iter().enumerate() {
-        context.animate(
+        context.change(
             TargetPath::Part(layer, part.to_owned()),
             property,
             track.keys(value, start),
