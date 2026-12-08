@@ -7,8 +7,10 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH, balance,
-    cold::jolted_part, scanner::Scanner,
+    ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
+    balance::{self, BESIDE, CHECK, HOVER, LEAN},
+    cold::jolted_part,
+    scanner::Scanner,
 };
 
 /// The scanner on the code of the balance. Its line reaches to 4 units from
@@ -20,13 +22,8 @@ const SCANNER: Scanner = Scanner {
     line: ("scan-bar", 18.0 / 17.0),
     margin: 7.0,
 };
-/// Where the check stands, and its scale.
-const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
-/// Units the camera travels by from the tube to the balance, and the packet
-/// with it.
-const TRAVEL: f64 = 200.0;
 /// Where the mouth of the tube stands, beside the balance.
-const TUBE: [f64; 2] = [TUBE_MOUTH[0] + TRAVEL, TUBE_MOUTH[1]];
+const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
 /// Units the tube gives by, upwards, under the pull of its cap.
 const PULL: f64 = 3.0;
 /// Units the packet rises by until its foot clears the mouth of the tube.
@@ -34,10 +31,6 @@ const CLEAR: f64 = 131.5;
 /// Units above where it rests in the tube that the packet stands at on the
 /// empty pan.
 const LANDED: f64 = 39.5;
-/// Units above the pan that the packet drops from.
-const HOVER: f64 = 14.0;
-/// Degrees the packet leans forward by as it comes down over the pan.
-const LEAN: f64 = 10.0;
 
 /// Seconds at which the cap lifts off, hovers, leaves and is outside the
 /// frame.
@@ -114,7 +107,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             &["packet"],
             leaves,
             hovers,
-            Params::new().with("translate", [-TRAVEL - back, 0.0]).with("easing", GLIDE),
+            Params::new().with("translate", [-BESIDE - back, 0.0]).with("easing", GLIDE),
         )
         .step("camera", &["balance"], leaves, hovers, Params::new().with("easing", GLIDE))
         .step(
@@ -179,7 +172,7 @@ pub fn packet_weigh(
         lands,
         Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
     );
-    balance::weighed(scene, &["packet"], lands)
+    balance::weighed(scene, &["packet"], 0.0, lands)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

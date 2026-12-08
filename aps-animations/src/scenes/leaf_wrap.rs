@@ -7,7 +7,11 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{ARRIVE, FRAME, GRAVITY, SWAY, leaf_cut::LAID};
+use super::{
+    ARRIVE, FRAME, GRAVITY, SWAY,
+    filter::{self, FOLDS},
+    leaf_cut::LAID,
+};
 
 /// Where the mouth of the filter stands, and the scale of the filter.
 const FILTER: ([f64; 2], f64) = ([120.0, 91.0], 1.12);
@@ -22,18 +26,8 @@ const TAPPED: (f64, f64, f64) = (0.4, 0.5, 0.8);
 /// Offset the leaf slides by down the pocket, inside the drawing of the
 /// filter, and the seconds between which it slides.
 const SLIDE: ([f64; 2], f64, f64) = ([13.0, 26.0], 0.45, 0.85);
-/// The folds in the order they play. Each names the panels that fold flat, the
-/// panels that unfold over them and the second at which it starts.
-const FOLDS: [(&[&str], &[&str], f64); 4] = [
-    (&["mouth", "mouth-back"], &["lid"], 1.0),
-    (&["band"], &["seal", "seal-left", "seal-right"], 1.6),
-    (&["left"], &["left-over"], 2.2),
-    (&["right"], &["right-over"], 2.8),
-];
-/// Seconds a panel takes to fold flat.
-const SHUT: f64 = 0.2;
-/// Seconds a panel takes to unfold over the one that folded.
-const OPEN: f64 = 0.3;
+/// Seconds at which the folds start.
+const FOLDING: [f64; 4] = [1.0, 1.6, 2.2, 2.8];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
 
@@ -90,20 +84,8 @@ pub fn leaf_wrap(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
                 SLIDE.2,
                 Params::new().with("translate", SLIDE.0).with("easing", GRAVITY),
             );
-    for (shutting, opening, start) in FOLDS {
-        let shut = start + SHUT;
-        for &panel in shutting {
-            scene = scene.step("fold", &["filter"], start, shut, Params::new().with("part", panel));
-        }
-        for &panel in opening {
-            scene = scene.step(
-                "unfold",
-                &["filter"],
-                shut,
-                shut + OPEN,
-                Params::new().with("part", panel),
-            );
-        }
+    for ((shutting, opening), start) in FOLDS.into_iter().zip(FOLDING) {
+        scene = filter::folded(scene, shutting, opening, start);
     }
     scene.step("pop", &["check"], 3.5, 3.82, Params::new()).build()
 }

@@ -9,16 +9,11 @@ use svgoat::{
 
 use super::{
     FRAME, GLIDE, GRAVITY,
-    balance::{self, LOADED, PAN},
+    balance::{self, LOADED},
     cold::jolted,
+    vial::{self, FOOT, PIECES, SHARE, held, hung},
 };
 
-/// Size of the vial against its drawing.
-const SHARE: f64 = 0.62;
-/// Where the foot of the vial stands in its drawing.
-const FOOT: [f64; 2] = [120.0, 206.0];
-/// Units above the pan that the foot of the vial hangs at in its rack.
-const HANGS: f64 = 12.0;
 /// Where the hinge of the cap stands in the drawing of the vial.
 const HINGE: [f64; 2] = [162.0, 70.0];
 /// Degrees the open cap is swung back by.
@@ -48,40 +43,14 @@ const BALLS: [Ball; 3] = [
     Ball { id: "ball-2", rests: [126.5, 174.5], waits: [118.0, 14.0] },
 ];
 
-/// A piece of the dried sample, by how it hops over the balls.
-struct Piece {
-    /// Its name in the scene.
-    id: &'static str,
-    /// Its drawing.
-    drawing: &'static str,
-    /// Units it is tossed above the higher of where it lay and where it comes
-    /// to lie.
-    hop: f64,
-    /// Where it lies in the drawing of the vial over no ball, over one, over
-    /// two and over three.
-    lies: [[f64; 2]; 4],
-}
-
-/// The pieces of the dried sample.
-const PIECES: [Piece; 3] = [
-    Piece {
-        id: "piece-0",
-        drawing: "sample-piece-0",
-        hop: 5.0,
-        lies: [[120.0, 180.0], [121.0, 170.0], [120.0, 162.0], [118.0, 161.0]],
-    },
-    Piece {
-        id: "piece-1",
-        drawing: "sample-piece-1",
-        hop: 8.0,
-        lies: [[112.0, 168.0], [106.0, 166.0], [105.0, 158.0], [106.0, 157.0]],
-    },
-    Piece {
-        id: "piece-2",
-        drawing: "sample-piece-2",
-        hop: 6.0,
-        lies: [[124.0, 158.0], [124.0, 157.0], [124.0, 149.0], [124.0, 148.0]],
-    },
+/// How the pieces of the dried sample hop over the balls, in the order of
+/// [`PIECES`]. Each gives the units a piece is tossed above the higher of
+/// where it lay and where it comes to lie, and where it lies in the drawing of
+/// the vial over one ball, over two and over three.
+const HOPS: [(f64, [[f64; 2]; 3]); 3] = [
+    (5.0, [[121.0, 170.0], [120.0, 162.0], [118.0, 161.0]]),
+    (8.0, [[106.0, 166.0], [105.0, 158.0], [106.0, 157.0]]),
+    (6.0, [[124.0, 157.0], [124.0, 149.0], [124.0, 148.0]]),
 ];
 
 /// Seconds between which the camera closes in on the vial.
@@ -98,34 +67,11 @@ const SHUTTING: [f64; 3] = [4.5, 4.7, 4.85];
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (5.2, 5.52);
 
-/// Returns where a place of the drawing of the vial lies among what the vial
-/// holds.
-const fn held(place: [f64; 2]) -> [f64; 2] {
-    [place[0] - FOOT[0], place[1] - FOOT[1]]
-}
-
-/// Returns where a place of the drawing of the vial lies in the rack that
-/// hangs the vial.
-const fn racked(place: [f64; 2]) -> [f64; 2] {
-    let [across, down] = held(place);
-    [SHARE * across, SHARE * down - HANGS]
-}
-
-/// Returns the drawing `drawing` of the vial as `id`, hung in the rack with
-/// `place` of the drawing of the vial where the rack holds it.
-fn hung(id: &str, drawing: &str, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new(id, drawing, racked(place)).inside("rack").scale(SHARE)
-}
-
 /// Adds the rack on the pan, the vial that hangs in it, the balls where they
 /// start above the frame and the pieces inside the vial, the strap as it lies
 /// and as it bends, and the cap swung back.
-fn loaded(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    scene = scene.instance("rack", "pan-rack", [PAN[0], PAN[1] + LOADED]).instance_spec(hung(
-        "vial",
-        "vial-body",
-        FOOT,
-    ));
+fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let mut scene = vial::hanging(scene, "vial-body");
     for Ball { id, rests, waits } in BALLS {
         scene = scene.instance_spec(
             InstanceSpec::new(id, "steel-ball", held(rests)).inside("vial").pose(PartState {
@@ -135,10 +81,8 @@ fn loaded(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             }),
         );
     }
-    for Piece { id, drawing, lies: [home, ..], .. } in PIECES {
-        scene = scene.instance_spec(
-            InstanceSpec::new(id, drawing, held(home)).inside("vial").role("sample"),
-        );
+    for piece in &PIECES {
+        scene = scene.instance_spec(piece.lying());
     }
     scene
         .instance_spec(hung("strap-open", "vial-strap-open", FOOT))
@@ -178,14 +122,16 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         if !waiting.is_empty() {
             scene = balance::given(scene, &waiting, lands, -1.0 / SHARE);
         }
-        for Piece { id, hop, lies, .. } in PIECES {
-            let Some((lay, lies)) = lies.iter().zip(lies.iter().skip(1)).nth(count) else {
+        for (piece, (hop, over)) in PIECES.iter().zip(HOPS) {
+            let Some((lay, lies)) =
+                core::iter::once(&piece.home).chain(&over).zip(&over).nth(count)
+            else {
                 continue;
             };
             let to = [lies[0] - lay[0], lies[1] - lay[1]];
             scene = scene.step(
                 "hop",
-                &[id],
+                &[piece.id],
                 lands,
                 lands + FALL,
                 Params::new().with("rise", hop - to[1].min(0.0)).with("to", to),
@@ -216,14 +162,12 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// theme a role.
 pub fn balls_drop(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let [swings, bends, shut] = SHUTTING;
-    let [across, down] = racked(CHECK.0);
     let scene =
         SceneBuilder::new("balls-drop", FRAME, Duration::from_millis(6200), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = loaded(balance::level(scene, LOADED))
         .instance_spec(
-            InstanceSpec::new("check", "check", [PAN[0] + across, PAN[1] + LOADED + down])
-                .scale(SHARE * CHECK.1),
+            InstanceSpec::new("check", "check", vial::stands(CHECK.0)).scale(SHARE * CHECK.1),
         )
         .step(
             "camera",

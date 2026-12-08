@@ -15,8 +15,22 @@ const DISPLAY: [f64; 2] = [60.0, 193.0];
 const GIVING: [f64; 3] = [6.0, 1.0, 3.0];
 /// Units down from where it stands empty that the pan rests at under a load.
 pub(super) const LOADED: f64 = GIVING[2];
+/// Units down from where it rests under a load that the pan springs to once
+/// the load is lifted off, is at once it has come back the most and stands at
+/// empty.
+const SPRINGING: [f64; 3] = [-4.0, -2.5, -LOADED];
 /// Seconds the pan takes to settle under what lands on it.
 const SETTLING: f64 = 0.55;
+/// Units across from the pan to the place beside the balance, which a camera
+/// travels by with what is carried between the two.
+pub(super) const BESIDE: f64 = 200.0;
+/// Units above where it rests on the pan that a packet hovers at.
+pub(super) const HOVER: f64 = 14.0;
+/// Degrees a packet leans by on its way between the pan and the place beside
+/// the balance.
+pub(super) const LEAN: f64 = 10.0;
+/// Where the check of a scene that weighs stands, and its scale.
+pub(super) const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 
 /// Adds the pan `down` units under where it stands empty, the base, the level
 /// line of the display and `wave`, its line that swings.
@@ -42,18 +56,41 @@ pub(super) fn level(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     staged(scene, down, InstanceSpec::new("wave", "balance-wave", DISPLAY).pose(flat))
 }
 
-/// Adds the step by which the empty pan and its `load` give under what lands
-/// on the pan at the second `lands`, while the display swings and settles.
-pub(super) fn weighed<'a>(scene: SceneBuilder<'a>, load: &[&str], lands: f64) -> SceneBuilder<'a> {
-    let [gives, back, rests] = GIVING;
+/// Adds the step by which the pan and its `load` go through `depths` from the
+/// second `struck`, while the display swings and settles.
+fn swung<'a>(
+    scene: SceneBuilder<'a>,
+    load: &[&str],
+    struck: f64,
+    [gives, back, rests]: [f64; 3],
+) -> SceneBuilder<'a> {
     let targets = [&["level", "wave", "pan"], load].concat();
     scene.step(
         "weigh",
         &targets,
-        lands,
-        lands + SETTLING,
+        struck,
+        struck + SETTLING,
         Params::new().with("gives", gives).with("back", back).with("rests", rests),
     )
+}
+
+/// Adds the step by which the pan, `down` units under where it stands empty,
+/// and its `load` give under what lands on the pan at the second `lands`,
+/// while the display swings and settles.
+pub(super) fn weighed<'a>(
+    scene: SceneBuilder<'a>,
+    load: &[&str],
+    down: f64,
+    lands: f64,
+) -> SceneBuilder<'a> {
+    swung(scene, load, lands, GIVING.map(|depth| depth - down))
+}
+
+/// Adds the step by which the loaded pan springs up to where it stands empty
+/// once its load is lifted off at the second `lifts`, while the display swings
+/// and settles.
+pub(super) fn freed(scene: SceneBuilder<'_>, lifts: f64) -> SceneBuilder<'_> {
+    swung(scene, &[], lifts, SPRINGING)
 }
 
 /// Adds the step by which `things` move `share` times as far as the loaded

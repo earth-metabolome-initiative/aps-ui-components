@@ -77,9 +77,12 @@ fn stated(context: &mut AnimationContext<'_>, name: &str) -> Result<f64, AnimErr
     Ok(context.number(name, 0.0))
 }
 
-/// Unfolds a part of a thing from flat. The part `part` lies shut on the line
-/// across its pivot until the step. It opens past its size down in 0.16 s and
-/// settles at it, and the settling stretches with the step.
+/// Unfolds a thing from flat, the whole of it or its part `part`. It lies shut
+/// on the line across its pivot until the step, opens past its size down in
+/// 0.16 s and settles at it, and the settling stretches with the step.
+/// Meanwhile it goes up from where it stands, in step with its size, to
+/// `rises` units up once it is open, the way a thing does that lies shut on a
+/// fold that far under where it comes to lie.
 pub struct Unfold;
 
 impl Animation for Unfold {
@@ -92,25 +95,41 @@ impl Animation for Unfold {
     }
 
     fn params(&self) -> Vec<ParamSpec> {
-        vec![ParamSpec::new("part", ParamKind::Text, None, "Part that unfolds about its pivot.")]
+        vec![
+            ParamSpec::new(
+                "part",
+                ParamKind::Text,
+                Some("".into()),
+                "Part that unfolds about its pivot, the whole thing when empty.",
+            ),
+            ParamSpec::new(
+                "rises",
+                ParamKind::Number,
+                Some(0.0.into()),
+                "Units up a thing is at once it is open.",
+            ),
+        ]
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
-        let part = context.text("part", "");
-        if part.is_empty() {
-            return Err(AnimError("needs the text `part`".to_owned()));
-        }
         longer_than(context, SWELL)?;
-        let start = context.start();
-        context.set(
-            TargetPath::Part(0, part.to_owned()),
-            Prop::ScaleY,
+        let rises = context.number("rises", 0.0);
+        let (start, end) = (context.start(), context.end());
+        let subject = match context.text("part", "") {
+            "" => TargetPath::Root(0),
+            part => TargetPath::Part(0, part.to_owned()),
+        };
+        let opening = |open: f64| {
             vec![
                 Key::new(start, 0.0).eased(ARRIVE),
-                Key::new(start + SWELL, OVERSHOOT).eased(SWAY),
-                Key::new(context.end(), 1.0),
-            ],
-        );
+                Key::new(start + SWELL, open * OVERSHOOT).eased(SWAY),
+                Key::new(end, open),
+            ]
+        };
+        context.set(subject.clone(), Prop::ScaleY, opening(1.0));
+        if rises.abs() > f64::EPSILON {
+            context.change(subject, Prop::TranslateY, opening(-rises));
+        }
         Ok(())
     }
 }

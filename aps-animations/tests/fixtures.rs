@@ -268,3 +268,8 @@ fn packet_weigh_plays_as_its_fixture() {
 fn balls_drop_plays_as_its_fixture() {
     plays_as_its_fixture("balls-drop", scenes::balls_drop, &[], &[]);
 }
+
+#[test]
+fn fraction_weigh_plays_as_its_fixture() {
+    plays_as_its_fixture("fraction-weigh", scenes::fraction_weigh, &[], &[]);
+}

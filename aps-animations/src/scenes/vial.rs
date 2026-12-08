@@ -1,0 +1,74 @@
+//! What the scenes of the grinding vial share, the vial hung in its rack on
+//! the loaded pan and the pieces of the dried sample it holds.
+
+use svgoat::{InstanceSpec, SceneBuilder};
+
+use super::balance::{LOADED, PAN};
+
+/// Size of the vial against its drawing.
+pub(super) const SHARE: f64 = 0.62;
+/// Where the foot of the vial stands in its drawing.
+pub(super) const FOOT: [f64; 2] = [120.0, 206.0];
+/// Where the mouth of the vial stands in its drawing.
+pub(super) const MOUTH: [f64; 2] = [120.0, 70.0];
+/// Units above the pan that the foot of the vial hangs at in its rack.
+const HANGS: f64 = 12.0;
+
+/// A piece of the dried sample.
+pub(super) struct Piece {
+    /// Its name in the scene.
+    pub(super) id: &'static str,
+    /// Its drawing.
+    drawing: &'static str,
+    /// Where it lies in the foot of the empty vial, in the drawing of the
+    /// vial.
+    pub(super) home: [f64; 2],
+}
+
+/// The pieces of the dried sample.
+pub(super) const PIECES: [Piece; 3] = [
+    Piece { id: "piece-0", drawing: "sample-piece-0", home: [120.0, 180.0] },
+    Piece { id: "piece-1", drawing: "sample-piece-1", home: [112.0, 168.0] },
+    Piece { id: "piece-2", drawing: "sample-piece-2", home: [124.0, 158.0] },
+];
+
+impl Piece {
+    /// Returns the piece where it lies in the foot of the empty vial `vial`.
+    pub(super) fn lying(&self) -> InstanceSpec {
+        InstanceSpec::new(self.id, self.drawing, held(self.home)).inside("vial").role("sample")
+    }
+}
+
+/// Returns where a place of the drawing of the vial lies among what the vial
+/// holds.
+pub(super) const fn held(place: [f64; 2]) -> [f64; 2] {
+    [place[0] - FOOT[0], place[1] - FOOT[1]]
+}
+
+/// Returns where a place of the drawing of the vial lies in the rack that
+/// hangs the vial.
+const fn racked(place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = held(place);
+    [SHARE * across, SHARE * down - HANGS]
+}
+
+/// Returns where a place of the drawing of the vial stands in the frame while
+/// the vial hangs in its rack on the loaded pan.
+pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked(place);
+    [PAN[0] + across, PAN[1] + LOADED + down]
+}
+
+/// Returns the drawing `drawing` of the vial as `id`, hung in the rack with
+/// `place` of the drawing of the vial where the rack holds it.
+pub(super) fn hung(id: &str, drawing: &str, place: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::new(id, drawing, racked(place)).inside("rack").scale(SHARE)
+}
+
+/// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
+/// it, drawn by `drawing`.
+pub(super) fn hanging<'a>(scene: SceneBuilder<'a>, drawing: &str) -> SceneBuilder<'a> {
+    scene
+        .instance("rack", "pan-rack", [PAN[0], PAN[1] + LOADED])
+        .instance_spec(hung("vial", drawing, FOOT))
+}

@@ -12,6 +12,8 @@ mod detail_photo;
 mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
+mod filter;
+mod fraction_weigh;
 mod freezer;
 mod label_photo;
 mod leaf_cut;
@@ -25,6 +27,7 @@ mod tube_dried;
 mod tube_dry;
 mod tube_retrieve;
 mod tube_scan;
+mod vial;
 
 use svgoat::{InstanceSpec, Rect};
 
@@ -38,6 +41,7 @@ pub use self::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
     ecosystem_photo::ecosystem_photo,
+    fraction_weigh::fraction_weigh,
     label_photo::label_photo,
     leaf_cut::leaf_cut_scalpel,
     leaf_wrap::leaf_wrap,
