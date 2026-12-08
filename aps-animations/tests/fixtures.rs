@@ -263,3 +263,8 @@ fn tube_dried_plays_as_its_fixture() {
 fn packet_weigh_plays_as_its_fixture() {
     plays_as_its_fixture("packet-weigh", scenes::packet_weigh, &[], &[]);
 }
+
+#[test]
+fn balls_drop_plays_as_its_fixture() {
+    plays_as_its_fixture("balls-drop", scenes::balls_drop, &[], &[]);
+}

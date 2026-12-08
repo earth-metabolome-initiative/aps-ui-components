@@ -7,16 +7,10 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
+    ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH, balance,
     cold::jolted_part, scanner::Scanner,
 };
 
-/// Where the top of the empty pan stands.
-const PAN: [f64; 2] = [120.0, 144.0];
-/// Where the base of the balance stands.
-const BASE: [f64; 2] = [44.0, 166.0];
-/// Where the lines of the display start.
-const DISPLAY: [f64; 2] = [60.0, 193.0];
 /// The scanner on the code of the balance. Its line reaches to 4 units from
 /// the brackets, as the one of the freezer does around a code 2 units
 /// narrower.
@@ -44,9 +38,6 @@ const LANDED: f64 = 39.5;
 const HOVER: f64 = 14.0;
 /// Degrees the packet leans forward by as it comes down over the pan.
 const LEAN: f64 = 10.0;
-/// Units down from where it stands empty that the pan gives by under the
-/// packet, is at once it has come back the most and rests at.
-const GIVING: [f64; 3] = [6.0, 1.0, 3.0];
 
 /// Seconds at which the cap lifts off, hovers, leaves and is outside the
 /// frame.
@@ -58,8 +49,8 @@ const RISING: (f64, f64) = (0.95, 1.4);
 const CARRYING: [f64; 5] = [1.4, 1.55, 1.91, 2.18, 2.45];
 /// Seconds between which the scanner reads the code of the balance.
 const READING: (f64, f64) = (2.6, 4.05);
-/// Seconds at which the packet drops, lands on the pan and rests on it.
-const WEIGHING: [f64; 3] = [4.1, 4.25, 4.8];
+/// Seconds at which the packet drops and lands on the pan.
+const WEIGHING: (f64, f64) = (4.1, 4.25);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (4.95, 5.27);
 
@@ -167,40 +158,28 @@ pub fn packet_weigh(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let [drops, lands, rests] = WEIGHING;
-    let [gives, back, settled] = GIVING;
+    let (drops, lands) = WEIGHING;
     let scene =
         SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5950), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("tube", 1.0)
-            .instance("pan", "balance-pan", PAN)
-            .instance("balance", "balance", BASE)
-            .instance("level", "balance-level", DISPLAY)
-            .instance("wave", "balance-wave", DISPLAY)
-            .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second"))
-            .instance_spec(
-                InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
-            )
-            .instance_spec(InstanceSpec::new("cap", "vented-cap", TUBE).role("second"));
+            .camera("tube", 1.0);
+    let scene = balance::weighing(scene, 0.0)
+        .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second"))
+        .instance_spec(
+            InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
+        )
+        .instance_spec(InstanceSpec::new("cap", "vented-cap", TUBE).role("second"));
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
-    SCANNER
-        .reads(carried(uncapped(scene)), READING.0, READING.1)
-        .step(
-            "tween",
-            &["packet"],
-            drops,
-            lands,
-            Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
-        )
-        .step(
-            "weigh",
-            &["level", "wave", "pan", "packet"],
-            lands,
-            rests,
-            Params::new().with("gives", gives).with("back", back).with("rests", settled),
-        )
+    let scene = SCANNER.reads(carried(uncapped(scene)), READING.0, READING.1).step(
+        "tween",
+        &["packet"],
+        drops,
+        lands,
+        Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
+    );
+    balance::weighed(scene, &["packet"], lands)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

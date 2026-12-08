@@ -1,6 +1,7 @@
-//! Motions the scenes share. Each states the poses of its targets outright, and
-//! its beats lie a fixed number of seconds from the two ends of its step, what
-//! lies between them taking whatever the step leaves.
+//! Motions the scenes share. Each states the sizes of its targets outright and
+//! their offsets from where they stand, and its beats lie a fixed number of
+//! seconds from the two ends of its step, what lies between them taking
+//! whatever the step leaves.
 
 use svgoat::{
     AnimError, Animation, AnimationContext, ParamKind, ParamSpec, ParamValue, Params, Point,
@@ -10,14 +11,16 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `unfold`, `drift`, `seep`, `count` and `weigh`.
+/// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh` and `hop`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
         .register_animation("drift", Drift)
         .register_animation("seep", Seep)
         .register_animation("count", Count)
-        .register_animation("weigh", Weigh);
+        .register_animation("give", Give)
+        .register_animation("weigh", Weigh)
+        .register_animation("hop", Hop);
 }
 
 /// Seconds a part takes to open past its size.
@@ -45,6 +48,8 @@ const RECOIL: f64 = 0.3;
 /// Height of the line that swings on a display as its pan has come back the
 /// most, against its drawing.
 const EBB: f64 = 3.0 / 7.0;
+/// Seconds a thing that hops takes to reach its height.
+const TOSS: f64 = 0.12;
 
 /// Refuses a step that leaves no time after its `beats` seconds.
 fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
@@ -54,12 +59,14 @@ fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimErr
     Ok(())
 }
 
+/// The offset `name`, which a step must give.
+fn offset(context: &AnimationContext<'_>, name: &str) -> Result<Point, AnimError> {
+    context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
+}
+
 /// The offsets `via` and `to`, which a step must give.
 fn way(context: &AnimationContext<'_>) -> Result<[Point; 2], AnimError> {
-    let [via, to] = ["via", "to"].map(|name| {
-        context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
-    });
-    Ok([via?, to?])
+    Ok([offset(context, "via")?, offset(context, "to")?])
 }
 
 /// The number `name`, which a step must give.
@@ -265,14 +272,70 @@ impl Animation for Count {
     }
 }
 
+/// The parameters `gives`, `back` and `rests` of a pan that gives.
+fn depth_params() -> Vec<ParamSpec> {
+    vec![
+        ParamSpec::new("gives", ParamKind::Number, None, "Units down the pan gives by."),
+        ParamSpec::new(
+            "back",
+            ParamKind::Number,
+            None,
+            "Units down the pan is at once it has come back the most.",
+        ),
+        ParamSpec::new("rests", ParamKind::Number, None, "Units down the pan rests at."),
+    ]
+}
+
+/// Refuses a step no longer than a pan takes to come back, and returns the
+/// units down a pan is at before the step and at its three beats.
+fn depths(context: &mut AnimationContext<'_>) -> Result<[f64; 4], AnimError> {
+    longer_than(context, RECOIL)?;
+    Ok([0.0, stated(context, "gives")?, stated(context, "back")?, stated(context, "rests")?])
+}
+
+/// The keys of a measure of a pan struck at the second `start`, which is
+/// `before` until then, `given` 0.08 s later, `back` 0.3 s into the step and
+/// `settled` at the second `end`.
+fn struck(start: f64, end: f64, [before, given, back, settled]: [f64; 4]) -> Vec<Key> {
+    vec![
+        Key::new(start, before).eased(ARRIVE),
+        Key::new(start + GIVE, given).eased(SWAY),
+        Key::new(start + RECOIL, back).eased(SWAY),
+        Key::new(end, settled),
+    ]
+}
+
+/// Lets things give under what lands on them, the way the pan of a balance
+/// does. Each target goes `gives` units down from where it stands in 0.08 s,
+/// the way a thing lands, is `back` units down 0.3 s into the step and rests
+/// `rests` units down by its end. That settling stretches with the step.
+pub struct Give;
+
+impl Animation for Give {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("load")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        depth_params()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let depths = depths(context)?;
+        let (start, end) = (context.start(), context.end());
+        for index in 0..context.targets().len() {
+            context.animate(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
+        }
+        Ok(())
+    }
+}
+
 /// Weighs what lands on the pan of a balance. The targets are the level line
 /// of the display, its line that swings, the pan and whatever the pan carries.
-/// The line that swings is flat until the step. In 0.08 s it swells to its
-/// height while the level line thins to nothing, and the pan and its load go
-/// `gives` units down, the way a thing lands. They are `back` units down 0.3 s
-/// into the step, where the swing is at three sevenths of its height. By the
-/// end of the step they rest `rests` units down, the swing is flat and the
-/// level line is back, and that settling stretches with the step.
+/// The pan and its load give the way `give` has them. The line that swings is
+/// flat until the step. It swells to its height in 0.08 s while the level line
+/// thins to nothing, and is at three sevenths of its height 0.3 s into the
+/// step. By the end of the step it is flat and the level line is back.
 pub struct Weigh;
 
 impl Animation for Weigh {
@@ -285,35 +348,60 @@ impl Animation for Weigh {
     }
 
     fn params(&self) -> Vec<ParamSpec> {
+        depth_params()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let depths = depths(context)?;
+        let (start, end) = (context.start(), context.end());
+        let level = struck(start, end, [1.0, 0.0, 0.0, 1.0]);
+        context.animate(TargetPath::Root(0), Prop::ScaleY, level);
+        let swing = struck(start, end, [0.0, 1.0, EBB, 0.0]);
+        context.animate(TargetPath::Root(1), Prop::ScaleY, swing);
+        for index in 2..context.targets().len() {
+            context.animate(TargetPath::Root(index), Prop::TranslateY, struck(start, end, depths));
+        }
+        Ok(())
+    }
+}
+
+/// Lets things hop when something lands beside them. Each target rises `rise`
+/// units from where it lies in 0.12 s, the way a thing lands, and falls to the
+/// offset `to`, which it reaches at the end of the step. It slides across to
+/// that offset over the whole step. The fall stretches with the step.
+pub struct Hop;
+
+impl Animation for Hop {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("thing")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
         vec![
-            ParamSpec::new("gives", ParamKind::Number, None, "Units down the pan gives by."),
-            ParamSpec::new(
-                "back",
-                ParamKind::Number,
-                None,
-                "Units down the pan is at once it has come back the most.",
-            ),
-            ParamSpec::new("rests", ParamKind::Number, None, "Units down the pan rests at."),
+            ParamSpec::new("rise", ParamKind::Number, None, "Units a thing rises by."),
+            ParamSpec::new("to", ParamKind::Point, None, "Offset a thing ends at."),
         ]
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
-        longer_than(context, RECOIL)?;
-        let depths =
-            [0.0, stated(context, "gives")?, stated(context, "back")?, stated(context, "rests")?];
+        longer_than(context, TOSS)?;
+        let (rise, to) = (stated(context, "rise")?, offset(context, "to")?);
         let (start, end) = (context.start(), context.end());
-        let beats = move |[before, given, back, settled]: [f64; 4]| {
-            vec![
-                Key::new(start, before).eased(ARRIVE),
-                Key::new(start + GIVE, given).eased(SWAY),
-                Key::new(start + RECOIL, back).eased(SWAY),
-                Key::new(end, settled),
-            ]
-        };
-        context.animate(TargetPath::Root(0), Prop::ScaleY, beats([1.0, 0.0, 0.0, 1.0]));
-        context.animate(TargetPath::Root(1), Prop::ScaleY, beats([0.0, 1.0, EBB, 0.0]));
-        for index in 2..context.targets().len() {
-            context.animate(TargetPath::Root(index), Prop::TranslateY, beats(depths));
+        for index in 0..context.targets().len() {
+            context.animate(
+                TargetPath::Root(index),
+                Prop::TranslateX,
+                vec![Key::new(start, 0.0).eased(SWAY), Key::new(end, to.x)],
+            );
+            context.animate(
+                TargetPath::Root(index),
+                Prop::TranslateY,
+                vec![
+                    Key::new(start, 0.0).eased(ARRIVE),
+                    Key::new(start + TOSS, -rise).eased(GRAVITY),
+                    Key::new(end, to.y),
+                ],
+            );
         }
         Ok(())
     }

@@ -1,6 +1,8 @@
 //! The scenes of the procedures, each composed from the drawings and the
 //! animations of a registry.
 
+mod balance;
+mod balls_drop;
 mod blade_clean;
 mod box_freeze;
 mod box_preserve;
@@ -27,6 +29,7 @@ mod tube_scan;
 use svgoat::{InstanceSpec, Rect};
 
 pub use self::{
+    balls_drop::balls_drop,
     blade_clean::blade_clean,
     box_freeze::box_freeze,
     box_preserve::box_preserve,
