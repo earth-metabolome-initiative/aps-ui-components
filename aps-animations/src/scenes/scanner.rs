@@ -16,7 +16,7 @@ const MIDDLE: [f64; 2] = [120.0, 120.0];
 /// Units from the middle of a tube down to what a camera on it centres on.
 const FOCUS: f64 = 1.0;
 /// The scanner on the code of a tube, in the frame that shows the tube whole.
-const TUBE: Scanner = Scanner {
+pub(super) const TUBE: Scanner = Scanner {
     code: [62.0, 66.0, 178.0, 112.0],
     bracket: ("scan-bracket", 1.0),
     line: ("scan-line", 1.0),
@@ -45,6 +45,12 @@ pub(super) struct Scanner {
 }
 
 impl Scanner {
+    /// Returns the scanner the offset `by` from where it is.
+    pub(super) const fn shifted(self, [across, down]: [f64; 2]) -> Self {
+        let [left, top, right, bottom] = self.code;
+        Self { code: [left + across, top + down, right + across, bottom + down], ..self }
+    }
+
     /// Adds the brackets and the line over what the scene holds.
     pub(super) fn placed<'a>(&self, mut scene: SceneBuilder<'a>) -> SceneBuilder<'a> {
         let [left, top, right, bottom] = self.code;

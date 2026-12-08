@@ -15,3 +15,6 @@ pub(crate) const GRAVITY: Easing = Easing::CubicBezier(0.333, 0.0, 0.667, 0.333)
 /// A thing carried from one place to another, which speeds up and slows down
 /// alike.
 pub(crate) const GLIDE: Easing = Easing::CubicBezier(0.65, 0.0, 0.35, 1.0);
+
+/// A thing that stays as it is and changes at once at the end.
+pub(crate) const SWITCH: Easing = Easing::Steps(1);

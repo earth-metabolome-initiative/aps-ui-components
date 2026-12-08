@@ -9,9 +9,10 @@ use svgoat::{
     timeline::{Key, Prop},
 };
 
-use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
+use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY, SWITCH};
 
-/// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh` and `hop`.
+/// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop` and
+/// `flip`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -20,7 +21,8 @@ pub fn register(registry: &mut Registry) {
         .register_animation("count", Count)
         .register_animation("give", Give)
         .register_animation("weigh", Weigh)
-        .register_animation("hop", Hop);
+        .register_animation("hop", Hop)
+        .register_animation("flip", Flip);
 }
 
 /// Seconds a part takes to open past its size.
@@ -50,11 +52,21 @@ const RECOIL: f64 = 0.3;
 const EBB: f64 = 3.0 / 7.0;
 /// Seconds a thing that hops takes to reach its height.
 const TOSS: f64 = 0.12;
+/// Seconds a thing that flips takes to thin to a line, and to swell from it.
+const EDGE: f64 = 0.15;
 
 /// Refuses a step that leaves no time after its `beats` seconds.
 fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
     if context.length() < beats + SAME_INSTANT {
         return Err(AnimError(format!("needs a step longer than {beats:.2} s")));
+    }
+    Ok(())
+}
+
+/// Refuses a step shorter than `beats` seconds.
+fn long_enough(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
+    if context.length() + SAME_INSTANT < beats {
+        return Err(AnimError(format!("needs a step of at least {beats:.2} s")));
     }
     Ok(())
 }
@@ -422,6 +434,61 @@ impl Animation for Hop {
                 ],
             );
         }
+        Ok(())
+    }
+}
+
+/// Flips a thing over from one of its sides to another, each side a thing of
+/// its own at the one place. The first target thins to the line across where
+/// it stands in 0.15 s, the way a thing is carried, and is unseen from then
+/// on. The second is unseen until the last 0.15 s of the step, in which it
+/// swells from that line to its size, the way a thing lands. A side keeps its
+/// size while it is unseen, and a camera goes to it as to a side in sight.
+/// The time between the two stretches with the step.
+pub struct Flip;
+
+impl Animation for Flip {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("going"), TargetReq::new("coming")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        Vec::new()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        long_enough(context, 2.0 * EDGE)?;
+        let (start, end) = (context.start(), context.end());
+        let (thinned, swelling) = (start + EDGE, end - EDGE);
+        let (going, coming) = (TargetPath::Root(0), TargetPath::Root(1));
+        context.set(
+            going.clone(),
+            Prop::ScaleY,
+            vec![
+                Key::new(start, 1.0).eased(GLIDE),
+                Key::new(thinned, 0.0).eased(SWITCH),
+                Key::new(end, 1.0),
+            ],
+        );
+        context.set(
+            going,
+            Prop::Opacity,
+            vec![Key::new(start, 1.0).eased(SWITCH), Key::new(thinned, 0.0)],
+        );
+        context.set(
+            coming.clone(),
+            Prop::ScaleY,
+            vec![
+                Key::new(start, 1.0).eased(SWITCH),
+                Key::new(swelling, 0.0).eased(ARRIVE),
+                Key::new(end, 1.0),
+            ],
+        );
+        context.set(
+            coming,
+            Prop::Opacity,
+            vec![Key::new(start, 0.0).eased(SWITCH), Key::new(swelling, 1.0)],
+        );
         Ok(())
     }
 }

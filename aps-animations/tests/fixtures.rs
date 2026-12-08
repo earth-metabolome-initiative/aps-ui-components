@@ -283,3 +283,41 @@ fn fraction_weigh_plays_as_its_fixture() {
 fn system_scan_plays_as_its_fixture() {
     plays_as_its_fixture("system-scan", scenes::system_scan, &[], &[]);
 }
+
+/// The scene hides the vial seen from above by its opacity while the vial
+/// shows from its side, and thins it to a line on the way, where the fixture
+/// keeps it in sight at a thousandth of its height. The camera of the scene
+/// goes level to the vial seen from its side, which keeps its size before it
+/// shows. The camera of the fixture rests 65.934 units higher, on the middle
+/// of the cap of that vial, which is a thousandth of its height as the camera
+/// comes, until it has gone on to the holder at 4.35 s.
+#[test]
+fn vial_place_plays_as_its_fixture() {
+    plays_as_its_fixture(
+        "vial-place",
+        scenes::vial_place,
+        &[
+            ("cap", "size down", 1.45, 3.6),
+            ("cap", "opacity", 1.6, 3.45),
+            ("camera--frame", "offset down", 0.7, 4.35),
+        ],
+        &[],
+    );
+}
+
+/// The camera of `vial-place` goes across from the box to the vial seen from
+/// its side and on to the holder, and stays level, which shows that vial
+/// whole.
+#[test]
+fn vial_place_keeps_its_camera_level() {
+    let (registry, theme) = cast();
+    let composed = scenes::vial_place(&registry, &theme).expect("The scene builds.");
+    let frames = composed.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
+    let frames = u32::try_from(frames).expect("The scene is short.");
+    let camera = &composed.output.timeline().tracks["camera--frame"];
+    for frame in 0..=frames {
+        let instant = f64::from(frame) / f64::from(RATE);
+        let down = camera.pose_at(instant).translate_y;
+        assert!(down.abs() < TOLERANCE, "The camera is {down} units down at {instant:.3} s");
+    }
+}
