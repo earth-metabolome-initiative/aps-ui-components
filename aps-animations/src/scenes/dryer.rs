@@ -16,8 +16,6 @@ const BASE: [f64; 2] = [26.0, 152.0];
 pub(super) const TUBE: [f64; 2] = [106.0, 97.36];
 /// Offset from its rack at which the tube waits beside the freeze dryer.
 pub(super) const AWAY: [f64; 2] = [102.0, -16.0];
-/// Units the tube draws back by and degrees it tilts by before it is carried.
-pub(super) const BACK: (f64, f64) = (4.0, 3.0);
 /// Units above where it stands in its rack that the tube clears the rack at.
 pub(super) const OVER: f64 = 50.0;
 /// Units the chamber comes loose by, upwards.

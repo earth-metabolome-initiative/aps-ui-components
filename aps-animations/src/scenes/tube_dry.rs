@@ -7,9 +7,9 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY,
+    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY,
     cold::jolted,
-    dryer::{AWAY, BACK, GONE, OVER, TIMES, housed, lifted, racked},
+    dryer::{AWAY, GONE, OVER, TIMES, housed, lifted, racked},
     scanner::Scanner,
 };
 
@@ -112,8 +112,8 @@ pub fn tube_dry(registry: &Registry, theme: &Theme) -> Result<Built<StandardScen
             draws,
             carried,
             Params::new()
-                .with("translate", [BACK.0, 0.0])
-                .with("rotate", BACK.1)
+                .with("translate", [DRAW_BACK.0, 0.0])
+                .with("rotate", DRAW_BACK.1)
                 .with("easing", SWAY),
         )
         .step(
@@ -122,8 +122,8 @@ pub fn tube_dry(registry: &Registry, theme: &Theme) -> Result<Built<StandardScen
             carried,
             above,
             Params::new()
-                .with("translate", [-AWAY[0] - BACK.0, 0.0])
-                .with("rotate", -2.0 * BACK.1)
+                .with("translate", [-AWAY[0] - DRAW_BACK.0, 0.0])
+                .with("rotate", -2.0 * DRAW_BACK.1)
                 .with("easing", GLIDE),
         )
         .step(
@@ -131,7 +131,7 @@ pub fn tube_dry(registry: &Registry, theme: &Theme) -> Result<Built<StandardScen
             &["tube"],
             above,
             level,
-            Params::new().with("rotate", BACK.1).with("easing", SWAY),
+            Params::new().with("rotate", DRAW_BACK.1).with("easing", SWAY),
         )
         .step(
             "tween",

@@ -258,3 +258,8 @@ fn tube_dry_plays_as_its_fixture() {
 fn tube_dried_plays_as_its_fixture() {
     plays_as_its_fixture("tube-dried", scenes::tube_dried, &[], &[]);
 }
+
+#[test]
+fn packet_weigh_plays_as_its_fixture() {
+    plays_as_its_fixture("packet-weigh", scenes::packet_weigh, &[], &[]);
+}

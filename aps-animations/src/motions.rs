@@ -10,13 +10,14 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `unfold`, `drift`, `seep` and `count`.
+/// Registers `unfold`, `drift`, `seep`, `count` and `weigh`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
         .register_animation("drift", Drift)
         .register_animation("seep", Seep)
-        .register_animation("count", Count);
+        .register_animation("count", Count)
+        .register_animation("weigh", Weigh);
 }
 
 /// Seconds a part takes to open past its size.
@@ -37,6 +38,13 @@ const REACH: f64 = 0.3;
 const SINK: f64 = 0.04;
 /// Seconds a reading takes to show, and to go.
 const SWAP: f64 = 0.04;
+/// Seconds a pan takes to give under what lands on it.
+const GIVE: f64 = 0.08;
+/// Seconds after a thing lands on it at which a pan has come back the most.
+const RECOIL: f64 = 0.3;
+/// Height of the line that swings on a display as its pan has come back the
+/// most, against its drawing.
+const EBB: f64 = 3.0 / 7.0;
 
 /// Refuses a step that leaves no time after its `beats` seconds.
 fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
@@ -52,6 +60,14 @@ fn way(context: &AnimationContext<'_>) -> Result<[Point; 2], AnimError> {
         context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
     });
     Ok([via?, to?])
+}
+
+/// The number `name`, which a step must give.
+fn stated(context: &mut AnimationContext<'_>, name: &str) -> Result<f64, AnimError> {
+    if context.param(name).is_none() {
+        return Err(AnimError(format!("needs the number `{name}`")));
+    }
+    Ok(context.number(name, 0.0))
 }
 
 /// Unfolds a part of a thing from flat. The part `part` lies shut on the line
@@ -244,6 +260,60 @@ impl Animation for Count {
             for prop in [Prop::ScaleX, Prop::ScaleY] {
                 context.animate(TargetPath::Root(index), prop, keys.clone());
             }
+        }
+        Ok(())
+    }
+}
+
+/// Weighs what lands on the pan of a balance. The targets are the level line
+/// of the display, its line that swings, the pan and whatever the pan carries.
+/// The line that swings is flat until the step. In 0.08 s it swells to its
+/// height while the level line thins to nothing, and the pan and its load go
+/// `gives` units down, the way a thing lands. They are `back` units down 0.3 s
+/// into the step, where the swing is at three sevenths of its height. By the
+/// end of the step they rest `rests` units down, the swing is flat and the
+/// level line is back, and that settling stretches with the step.
+pub struct Weigh;
+
+impl Animation for Weigh {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![
+            TargetReq::new("level"),
+            TargetReq::new("swing"),
+            TargetReq::new("load"),
+        ])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new("gives", ParamKind::Number, None, "Units down the pan gives by."),
+            ParamSpec::new(
+                "back",
+                ParamKind::Number,
+                None,
+                "Units down the pan is at once it has come back the most.",
+            ),
+            ParamSpec::new("rests", ParamKind::Number, None, "Units down the pan rests at."),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        longer_than(context, RECOIL)?;
+        let depths =
+            [0.0, stated(context, "gives")?, stated(context, "back")?, stated(context, "rests")?];
+        let (start, end) = (context.start(), context.end());
+        let beats = move |[before, given, back, settled]: [f64; 4]| {
+            vec![
+                Key::new(start, before).eased(ARRIVE),
+                Key::new(start + GIVE, given).eased(SWAY),
+                Key::new(start + RECOIL, back).eased(SWAY),
+                Key::new(end, settled),
+            ]
+        };
+        context.animate(TargetPath::Root(0), Prop::ScaleY, beats([1.0, 0.0, 0.0, 1.0]));
+        context.animate(TargetPath::Root(1), Prop::ScaleY, beats([0.0, 1.0, EBB, 0.0]));
+        for index in 2..context.targets().len() {
+            context.animate(TargetPath::Root(index), Prop::TranslateY, beats(depths));
         }
         Ok(())
     }

@@ -40,25 +40,41 @@ pub(super) fn jolted<'a>(
     struck: f64,
     by: [f64; 2],
 ) -> SceneBuilder<'a> {
-    let (given, back) = (struck + GIVING.0, struck + GIVING.1);
     for &thing in things {
-        scene = scene
-            .step(
-                "tween",
-                &[thing],
-                struck,
-                given,
-                Params::new().with("translate", by).with("easing", ARRIVE),
-            )
-            .step(
-                "tween",
-                &[thing],
-                given,
-                back,
-                Params::new().with("translate", by.map(|offset| -offset)).with("easing", SWAY),
-            );
+        scene = jolted_part(scene, thing, "", struck, by);
     }
     scene
+}
+
+/// Adds the steps by which the part `part` of `thing`, the whole of it when
+/// `part` is empty, gives by the offset `by` under what strikes it at the
+/// second `struck`, and comes back.
+pub(super) fn jolted_part<'a>(
+    scene: SceneBuilder<'a>,
+    thing: &str,
+    part: &str,
+    struck: f64,
+    by: [f64; 2],
+) -> SceneBuilder<'a> {
+    let (given, back) = (struck + GIVING.0, struck + GIVING.1);
+    scene
+        .step(
+            "tween",
+            &[thing],
+            struck,
+            given,
+            Params::new().with("part", part).with("translate", by).with("easing", ARRIVE),
+        )
+        .step(
+            "tween",
+            &[thing],
+            given,
+            back,
+            Params::new()
+                .with("part", part)
+                .with("translate", by.map(|offset| -offset))
+                .with("easing", SWAY),
+        )
 }
 
 /// Adds the snowflakes at `places` and the check over what the scene holds.

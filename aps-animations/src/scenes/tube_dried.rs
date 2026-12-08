@@ -5,8 +5,8 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
-    GLIDE, SWAY, TUBE_SHARE,
-    dryer::{AWAY, BACK, OVER, TIMES, TUBE, housed, lifted, racked},
+    DRAW_BACK, GLIDE, SWAY, TUBE_SHARE,
+    dryer::{AWAY, OVER, TIMES, TUBE, housed, lifted, racked},
     scanner::Framing,
 };
 
@@ -58,8 +58,8 @@ pub fn tube_dried(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
             draws,
             carried,
             Params::new()
-                .with("translate", [-BACK.0, 0.0])
-                .with("rotate", -BACK.1)
+                .with("translate", [-DRAW_BACK.0, 0.0])
+                .with("rotate", -DRAW_BACK.1)
                 .with("easing", SWAY),
         )
         .step(
@@ -68,8 +68,8 @@ pub fn tube_dried(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
             carried,
             beside,
             Params::new()
-                .with("translate", [AWAY[0] + BACK.0, OVER + AWAY[1]])
-                .with("rotate", 2.0 * BACK.1)
+                .with("translate", [AWAY[0] + DRAW_BACK.0, OVER + AWAY[1]])
+                .with("rotate", 2.0 * DRAW_BACK.1)
                 .with("easing", GLIDE),
         )
         .step(
@@ -77,7 +77,7 @@ pub fn tube_dried(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
             &["tube"],
             beside,
             level,
-            Params::new().with("rotate", -BACK.1).with("easing", SWAY),
+            Params::new().with("rotate", -DRAW_BACK.1).with("easing", SWAY),
         );
     CLOSE.closes(scene).build()
 }

@@ -7,19 +7,11 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{ARRIVE, FRAME, GLIDE, scanner::Framing};
+use super::{ARRIVE, CAP_AWAY, CAP_OVER, FRAME, GLIDE, TUBE_MOUTH, scanner::Framing};
 
-/// Where the mouth of the tube stands.
-const MOUTH: [f64; 2] = [120.0, 58.0];
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
 const FALL: f64 = 160.0;
-
-/// Offset from its seat at which the cap waits hidden, and the degrees it is
-/// turned by there.
-const CAP_AWAY: ([f64; 2], f64) = ([95.0, -135.0], -14.0);
-/// Offset from its seat at which the cap ends its swing.
-const CAP_OVER: [f64; 2] = [7.0, -18.0];
 
 /// Composes the scene of the tube and scan. The camera opens on the packet
 /// above the tube and travels down with it, the packet drops in, the cap
@@ -37,11 +29,11 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
     let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
-        .instance_spec(InstanceSpec::new("tube", "tube", MOUTH).role("second"))
+        .instance_spec(InstanceSpec::new("tube", "tube", TUBE_MOUTH).role("second"))
         .instance_spec(
             InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
         )
-        .instance_spec(InstanceSpec::new("cap", "vented-cap", MOUTH).role("second").pose(
+        .instance_spec(InstanceSpec::new("cap", "vented-cap", TUBE_MOUTH).role("second").pose(
             PartState {
                 translate_x: CAP_AWAY.0[0],
                 translate_y: CAP_AWAY.0[1],

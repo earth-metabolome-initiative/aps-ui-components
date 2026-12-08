@@ -14,6 +14,7 @@ mod freezer;
 mod label_photo;
 mod leaf_cut;
 mod leaf_wrap;
+mod packet_weigh;
 mod photograph;
 mod plant;
 mod sample_photo;
@@ -37,6 +38,7 @@ pub use self::{
     label_photo::label_photo,
     leaf_cut::leaf_cut_scalpel,
     leaf_wrap::leaf_wrap,
+    packet_weigh::packet_weigh,
     sample_photo::{labelled_sample_photo, sample_photo},
     tube_dried::tube_dried,
     tube_dry::tube_dry,
@@ -49,6 +51,20 @@ const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);
 
 /// The size against its drawing of a tube that stands beside what it goes in.
 const TUBE_SHARE: f64 = 0.48;
+
+/// Where the mouth of a tube stands in the frame that shows the tube whole.
+const TUBE_MOUTH: [f64; 2] = [120.0, 58.0];
+
+/// Offset from its seat on a tube at which a cap is outside the frame, and the
+/// degrees it is turned by there.
+const CAP_AWAY: ([f64; 2], f64) = ([95.0, -135.0], -14.0);
+
+/// Offset from its seat on a tube at which a cap hovers.
+const CAP_OVER: [f64; 2] = [7.0, -18.0];
+
+/// Units a thing held from above draws back by and degrees it tilts by before
+/// it is carried.
+const DRAW_BACK: (f64, f64) = (4.0, 3.0);
 
 /// The curve of a thing that leaves fast and lands softly, the way the `easing`
 /// parameter of a step reads it.
