@@ -53,7 +53,7 @@ pub use self::{
     fraction_weigh::fraction_weigh,
     holder_dock::holder_dock,
     label_photo::label_photo,
-    leaf_cut::leaf_cut_scalpel,
+    leaf_cut::{leaf_cut_scalpel, leaf_cut_scissors},
     leaf_wrap::leaf_wrap,
     packet_weigh::packet_weigh,
     record::{Cell, Content, Holder, Place, Places, Seat, VialBox},

@@ -11,8 +11,8 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY, SWITCH};
 
-/// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop` and
-/// `flip`.
+/// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop`,
+/// `flip` and `snip`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -22,7 +22,8 @@ pub fn register(registry: &mut Registry) {
         .register_animation("give", Give)
         .register_animation("weigh", Weigh)
         .register_animation("hop", Hop)
-        .register_animation("flip", Flip);
+        .register_animation("flip", Flip)
+        .register_animation("snip", Snip);
 }
 
 /// Seconds a part takes to open past its size.
@@ -54,6 +55,21 @@ const EBB: f64 = 3.0 / 7.0;
 const TOSS: f64 = 0.12;
 /// Seconds a thing that flips takes to thin to a line, and to swell from it.
 const EDGE: f64 = 0.15;
+/// Seconds scissors take to reach what they cut.
+const APPROACH: f64 = 0.65;
+/// Seconds scissors take to poise.
+const POISE: f64 = 0.2;
+/// Seconds scissors take to go onto what they cut.
+const SET: f64 = 0.17;
+/// Seconds the blades of scissors take to shut.
+const SNAP: f64 = 0.12;
+/// Seconds scissors stay shut on what they cut.
+const HOLD: f64 = 0.1;
+/// Seconds scissors take to draw off.
+const DRAW_OFF: f64 = 0.25;
+
+/// Seconds from the start of a `snip` step to the end of its cut.
+pub const SNIP_CUT: f64 = APPROACH + POISE + SET + SNAP;
 
 /// Refuses a step that leaves no time after its `beats` seconds.
 fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
@@ -489,6 +505,123 @@ impl Animation for Flip {
             Prop::Opacity,
             vec![Key::new(start, 0.0).eased(SWITCH), Key::new(swelling, 1.0)],
         );
+        Ok(())
+    }
+}
+
+/// Cuts with scissors, the one target, whose blades are its parts `upper`
+/// and `lower`, each turning about the pivot and the lower one the other way.
+/// The scissors go from where they wait by the offset `reach`, turning by
+/// `lean` degrees, in 0.65 s, while each blade opens by `gape` degrees. They
+/// poise by the offset `poise`, turning by `tilt` degrees, in 0.2 s, while
+/// each blade opens by `wide` degrees more, and go onto what they cut by the
+/// offset `bite`, turning by `dig` degrees, in 0.17 s. The blades shut by
+/// `shut` degrees in 0.12 s, the way a thing falls, which ends the cut
+/// [`SNIP_CUT`] seconds into the step. After 0.1 s the scissors draw off by
+/// the offset `lift`, turning by `roll` degrees, in 0.25 s, while each blade
+/// springs open by `spring` degrees, and they go back to where they waited,
+/// their blades as open as at the start, by the end of the step. The way
+/// back stretches with the step.
+pub struct Snip;
+
+impl Animation for Snip {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("scissors").part("upper").part("lower")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        let offsets = [
+            ("reach", "Offset the scissors go by to what they cut."),
+            ("poise", "Offset the scissors poise by."),
+            ("bite", "Offset the scissors go onto what they cut by."),
+            ("lift", "Offset the scissors draw off by."),
+        ];
+        let turns = [
+            ("lean", "Degrees the scissors turn by on their way."),
+            ("tilt", "Degrees the scissors turn by as they poise."),
+            ("dig", "Degrees the scissors turn by as they go onto what they cut."),
+            ("roll", "Degrees the scissors turn by as they draw off."),
+        ];
+        let blades = [
+            ("gape", "Degrees each blade opens by on the way."),
+            ("wide", "Degrees each blade opens further by as the scissors poise."),
+            ("shut", "Degrees each blade shuts by in the cut."),
+            ("spring", "Degrees each blade springs open by as the scissors draw off."),
+        ];
+        let points = offsets
+            .into_iter()
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Point, None, told));
+        let leans = turns
+            .into_iter()
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Number, Some(0.0.into()), told));
+        let opens = blades
+            .into_iter()
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Number, None, told));
+        points.chain(leans).chain(opens).collect()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        longer_than(context, SNIP_CUT + HOLD + DRAW_OFF)?;
+        let [reach, poise, bite, lift] = [
+            offset(context, "reach")?,
+            offset(context, "poise")?,
+            offset(context, "bite")?,
+            offset(context, "lift")?,
+        ];
+        let turns = [
+            context.number("lean", 0.0),
+            context.number("tilt", 0.0),
+            context.number("dig", 0.0),
+            context.number("roll", 0.0),
+        ];
+        let [gape, wide, shut, spring] = [
+            stated(context, "gape")?,
+            stated(context, "wide")?,
+            stated(context, "shut")?,
+            stated(context, "spring")?,
+        ];
+        let (start, end) = (context.start(), context.end());
+        let (met, poised, set) =
+            (start + APPROACH, start + APPROACH + POISE, start + SNIP_CUT - SNAP);
+        let (cut, held) = (start + SNIP_CUT, start + SNIP_CUT + HOLD);
+        let off = held + DRAW_OFF;
+        for (prop, [reached, poising, biting, lifted]) in [
+            (Prop::TranslateX, [reach.x, poise.x, bite.x, lift.x]),
+            (Prop::TranslateY, [reach.y, poise.y, bite.y, lift.y]),
+            (Prop::Rotate, turns),
+        ] {
+            let bitten = reached + poising + biting;
+            context.change(
+                TargetPath::Root(0),
+                prop,
+                vec![
+                    Key::new(start, 0.0).eased(ARRIVE),
+                    Key::new(met, reached).eased(SWAY),
+                    Key::new(poised, reached + poising).eased(GLIDE),
+                    Key::new(set, bitten),
+                    Key::new(held, bitten).eased(SWAY),
+                    Key::new(off, bitten + lifted).eased(GLIDE),
+                    Key::new(end, 0.0),
+                ],
+            );
+        }
+        for (blade, way) in [("upper", 1.0), ("lower", -1.0)] {
+            let (open, closed) = (way * (gape + wide), way * (gape + wide - shut));
+            context.change(
+                TargetPath::Part(0, blade.to_owned()),
+                Prop::Rotate,
+                vec![
+                    Key::new(start, 0.0).eased(GLIDE),
+                    Key::new(met, way * gape).eased(SWAY),
+                    Key::new(poised, open),
+                    Key::new(set, open).eased(GRAVITY),
+                    Key::new(cut, closed),
+                    Key::new(held, closed).eased(ARRIVE),
+                    Key::new(off, closed + way * spring).eased(GLIDE),
+                    Key::new(end, 0.0),
+                ],
+            );
+        }
         Ok(())
     }
 }

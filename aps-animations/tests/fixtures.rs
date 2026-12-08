@@ -255,6 +255,11 @@ fn leaf_cut_scalpel_plays_as_its_fixture() {
 }
 
 #[test]
+fn leaf_cut_scissors_plays_as_its_fixture() {
+    plays_as_its_fixture("leaf-cut-scissors", scenes::leaf_cut_scissors, &[], &[]);
+}
+
+#[test]
 fn leaf_wrap_plays_as_its_fixture() {
     plays_as_its_fixture("leaf-wrap", scenes::leaf_wrap, &[], &[]);
 }
