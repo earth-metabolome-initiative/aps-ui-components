@@ -253,3 +253,8 @@ fn tube_retrieve_plays_as_its_fixture() {
 fn tube_dry_plays_as_its_fixture() {
     plays_as_its_fixture("tube-dry", scenes::tube_dry, &[], &[]);
 }
+
+#[test]
+fn tube_dried_plays_as_its_fixture() {
+    plays_as_its_fixture("tube-dried", scenes::tube_dried, &[], &[]);
+}

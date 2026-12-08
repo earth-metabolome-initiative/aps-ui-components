@@ -7,18 +7,13 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{
-    ARRIVE, FRAME, GLIDE,
-    scanner::{CHECK, Scanner},
-};
+use super::{ARRIVE, FRAME, GLIDE, scanner::Framing};
 
 /// Where the mouth of the tube stands.
 const MOUTH: [f64; 2] = [120.0, 58.0];
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
 const FALL: f64 = 160.0;
-/// The scanner on the code of the tube.
-const SCANNER: Scanner = Scanner::TUBE;
 
 /// Offset from its seat at which the cap waits hidden, and the degrees it is
 /// turned by there.
@@ -38,7 +33,7 @@ const CAP_OVER: [f64; 2] = [7.0, -18.0];
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
 pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
-    let (check, scale) = CHECK;
+    let framing = Framing::WHOLE;
     let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
@@ -54,9 +49,8 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
                 ..PartState::default()
             },
         ));
-    let scene = SCANNER
+    let scene = framing
         .placed(scene)
-        .instance_spec(InstanceSpec::new("check", "check", check).scale(scale))
         .step(
             "drop-in",
             &["packet", "tube"],
@@ -92,5 +86,5 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             Params::new().with("rotate", -CAP_AWAY.1).with("easing", GLIDE),
         )
         .step("cap-on", &["cap"], 2.1, 2.8, Params::new());
-    SCANNER.reads(scene, 2.9, 4.35).step("pop", &["check"], 4.4, 4.72, Params::new()).build()
+    framing.confirms(scene).build()
 }

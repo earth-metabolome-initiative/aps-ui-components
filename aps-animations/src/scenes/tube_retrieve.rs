@@ -2,31 +2,23 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
     ARRIVE, GLIDE, SWAY, TUBE_SHARE,
     cold::jolted,
     dry_ice::{DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, TUBE, staged},
-    scanner::{Close, Scanner},
+    scanner::Framing,
 };
 
 /// The frame the camera closes in on, around the tube that stands above the
 /// box.
-const CLOSE: Close = Close::on([TUBE[0], TUBE[1] - FALL], TUBE_SHARE);
-/// The scanner on the code of the tube.
-const SCANNER: Scanner = CLOSE.scanner();
+const CLOSE: Framing = Framing::on([TUBE[0], TUBE[1] - FALL], TUBE_SHARE);
 /// Seconds at which the lid lifts, hovers, leaves and is gone.
 const OPENING: [f64; 4] = [0.5, 0.7, 0.8, 1.2];
 /// Seconds at which the tube rocks, rises, is at its highest and stands
 /// upright.
 const RISING: [f64; 4] = [1.2, 1.35, 1.9, 2.1];
-/// Seconds between which the camera closes in on the tube.
-const CLOSING: (f64, f64) = (2.15, 2.85);
-/// Seconds between which the scanner reads the code.
-const READING: (f64, f64) = (2.9, 4.35);
-/// Seconds between which the check pops.
-const CONFIRMING: (f64, f64) = (4.4, 4.72);
 
 /// Composes the scene of a tube taken out of the box of dry ice. The lid lifts
 /// off the mouth, hovers and leaves by the top right, and the box comes up
@@ -51,11 +43,9 @@ pub fn tube_retrieve(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [lifts, hovers, leaves, gone] = OPENING;
     let [rocks, rises, highest, stands] = RISING;
-    let (check, scale) = CLOSE.check();
     let scene = staged("tube-retrieve", Duration::from_millis(5400), 0.0, LYING, registry, theme);
-    let scene = SCANNER
+    let scene = CLOSE
         .placed(scene)
-        .instance_spec(InstanceSpec::new("check", "check", check).scale(scale))
         .step(
             "tween",
             &["lid"],
@@ -109,16 +99,6 @@ pub fn tube_retrieve(
                 .with("translate", [0.0, LEAN.0])
                 .with("rotate", -LEAN.1)
                 .with("easing", SWAY),
-        )
-        .step(
-            "camera",
-            &["tube"],
-            CLOSING.0,
-            CLOSING.1,
-            Params::new().with("zoom", CLOSE.zoom()).with("easing", GLIDE),
         );
-    SCANNER
-        .reads(scene, READING.0, READING.1)
-        .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
-        .build()
+    CLOSE.closes(scene).build()
 }
