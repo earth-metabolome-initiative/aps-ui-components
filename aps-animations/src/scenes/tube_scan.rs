@@ -7,19 +7,16 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{ARRIVE, FRAME, GLIDE};
+use super::{ARRIVE, FRAME, GLIDE, scanner::Scanner};
 
 /// Where the mouth of the tube stands.
 const MOUTH: [f64; 2] = [120.0, 58.0];
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
 const FALL: f64 = 160.0;
-/// Left, top, right and bottom of the brackets of the scanner around the code
-/// of the tube.
-const CODE: [f64; 4] = [62.0, 66.0, 178.0, 112.0];
-/// Units between the brackets and the two ends of the way of the line of the
-/// scanner.
-const MARGIN: f64 = 6.0;
+/// The scanner on the code of the tube.
+const SCANNER: Scanner =
+    Scanner { code: [62.0, 66.0, 178.0, 112.0], bracket: "scan-bracket", margin: 6.0, inset: 10.0 };
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([186.0, 44.0], 0.75);
 
@@ -41,31 +38,24 @@ const CAP_OVER: [f64; 2] = [7.0, -18.0];
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
 pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
-    let [left, top, right, bottom] = CODE;
-    let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
-    let brackets = ["bracket-0", "bracket-1", "bracket-2", "bracket-3"];
     let (check, scale) = CHECK;
-    let mut scene =
-        SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("packet", 1.0)
-            .instance_spec(InstanceSpec::new("tube", "tube", MOUTH).role("second"))
-            .instance_spec(
-                InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
-            )
-            .instance_spec(InstanceSpec::new("cap", "vented-cap", MOUTH).role("second").pose(
-                PartState {
-                    translate_x: CAP_AWAY.0[0],
-                    translate_y: CAP_AWAY.0[1],
-                    rotate: CAP_AWAY.1,
-                    ..PartState::default()
-                },
-            ));
-    for (bracket, corner) in brackets.into_iter().zip(corners) {
-        scene = scene.instance(bracket, "scan-bracket", corner);
-    }
-    scene
-        .instance("beam", "scan-line", [f64::midpoint(left, right), top + MARGIN])
+    let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("packet", 1.0)
+        .instance_spec(InstanceSpec::new("tube", "tube", MOUTH).role("second"))
+        .instance_spec(
+            InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
+        )
+        .instance_spec(InstanceSpec::new("cap", "vented-cap", MOUTH).role("second").pose(
+            PartState {
+                translate_x: CAP_AWAY.0[0],
+                translate_y: CAP_AWAY.0[1],
+                rotate: CAP_AWAY.1,
+                ..PartState::default()
+            },
+        ));
+    let scene = SCANNER
+        .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", check).scale(scale))
         .step(
             "drop-in",
@@ -101,14 +91,6 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             2.35,
             Params::new().with("rotate", -CAP_AWAY.1).with("easing", GLIDE),
         )
-        .step("cap-on", &["cap"], 2.1, 2.8, Params::new())
-        .step(
-            "read-code",
-            &["beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],
-            2.9,
-            4.35,
-            Params::new().with("travel", bottom - top - 2.0 * MARGIN),
-        )
-        .step("pop", &["check"], 4.4, 4.72, Params::new())
-        .build()
+        .step("cap-on", &["cap"], 2.1, 2.8, Params::new());
+    SCANNER.reads(scene, 2.9, 4.35).step("pop", &["check"], 4.4, 4.72, Params::new()).build()
 }

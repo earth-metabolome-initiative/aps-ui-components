@@ -2,6 +2,7 @@
 //! animations of a registry.
 
 mod blade_clean;
+mod box_preserve;
 mod detail_photo;
 mod ecosystem_photo;
 mod label_photo;
@@ -10,12 +11,14 @@ mod leaf_wrap;
 mod photograph;
 mod plant;
 mod sample_photo;
+mod scanner;
 mod tube_scan;
 
 use svgoat::Rect;
 
 pub use self::{
     blade_clean::blade_clean,
+    box_preserve::box_preserve,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },

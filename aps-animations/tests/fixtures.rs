@@ -219,3 +219,17 @@ fn leaf_cut_scalpel_plays_as_its_fixture() {
 fn leaf_wrap_plays_as_its_fixture() {
     plays_as_its_fixture("leaf-wrap", scenes::leaf_wrap, &[], &[]);
 }
+
+/// The lid of the fixture waits outside the frame in plain sight, and dips
+/// there with the box under the tube until 3.2 s. The scene seats the lid with
+/// the standard `seat`, which keeps it hidden until 3.1 s and shows it by
+/// 3.2 s, and leaves that dip out.
+#[test]
+fn box_preserve_plays_as_its_fixture() {
+    plays_as_its_fixture(
+        "box-preserve",
+        scenes::box_preserve,
+        &[("lid", "opacity", 0.0, 3.2), ("lid", "offset down", 2.8, 3.2)],
+        &[],
+    );
+}

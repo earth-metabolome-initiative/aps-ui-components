@@ -10,9 +10,9 @@ use svgoat::{
 
 use crate::curves::{ARRIVE, SWAY};
 
-/// Registers `unfold`.
+/// Registers `unfold` and `drift`.
 pub fn register(registry: &mut Registry) {
-    registry.register_animation("unfold", Unfold);
+    registry.register_animation("unfold", Unfold).register_animation("drift", Drift);
 }
 
 /// Seconds a part takes to open past its size.
@@ -21,6 +21,10 @@ const SWELL: f64 = 0.16;
 const OVERSHOOT: f64 = 1.07;
 /// Seconds under which two instants are one.
 const SAME_INSTANT: f64 = 1e-9;
+/// Seconds a thing that drifts takes to grow to its size.
+const BLOOM: f64 = 0.5;
+/// Seconds a thing that drifts takes to sway to its first offset.
+const LEG: f64 = 0.6;
 
 /// Unfolds a part of a thing from flat. The part `part` lies shut on the line
 /// across its pivot until the step. It opens past its size down in 0.16 s and
@@ -58,6 +62,76 @@ impl Animation for Unfold {
                 Key::new(context.end(), 1.0),
             ],
         );
+        Ok(())
+    }
+}
+
+/// Lets things appear and drift, the way a snowflake comes down. Each target
+/// is hidden until the step and grows to its size in 0.5 s. Meanwhile it sways
+/// to the offset `via` in 0.6 s, turning by `swirl` degrees, and from there to
+/// the offset `to`, which it reaches turned by `turn` degrees at the end of the
+/// step. The second sway stretches with the step.
+pub struct Drift;
+
+impl Animation for Drift {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("flake")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new("via", ParamKind::Point, None, "Offset a thing sways to first."),
+            ParamSpec::new("to", ParamKind::Point, None, "Offset a thing ends at."),
+            ParamSpec::new(
+                "swirl",
+                ParamKind::Number,
+                Some(0.0.into()),
+                "Degrees a thing is turned by at `via`.",
+            ),
+            ParamSpec::new(
+                "turn",
+                ParamKind::Number,
+                Some(0.0.into()),
+                "Degrees a thing is turned by at `to`.",
+            ),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        if context.length() < LEG + SAME_INSTANT {
+            return Err(AnimError(format!("needs a step longer than {LEG:.2} s")));
+        }
+        let [via, to] = ["via", "to"].map(|name| {
+            context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
+        });
+        let (via, to) = (via?, to?);
+        let (swirl, turn) = (context.number("swirl", 0.0), context.number("turn", 0.0));
+        let (start, end) = (context.start(), context.end());
+        for index in 0..context.targets().len() {
+            let flake = TargetPath::Root(index);
+            for prop in [Prop::ScaleX, Prop::ScaleY] {
+                context.animate(
+                    flake.clone(),
+                    prop,
+                    vec![Key::new(start, 0.0).eased(ARRIVE), Key::new(start + BLOOM, 1.0)],
+                );
+            }
+            for (prop, midway, last) in [
+                (Prop::TranslateX, via.x, to.x),
+                (Prop::TranslateY, via.y, to.y),
+                (Prop::Rotate, swirl, turn),
+            ] {
+                context.animate(
+                    flake.clone(),
+                    prop,
+                    vec![
+                        Key::new(start, 0.0).eased(SWAY),
+                        Key::new(start + LEG, midway).eased(SWAY),
+                        Key::new(end, last),
+                    ],
+                );
+            }
+        }
         Ok(())
     }
 }
