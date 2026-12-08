@@ -32,30 +32,33 @@ const FLAKES: [Flake; 3] = [
     Flake { id: "flake-2", via: ([2.0, 5.0], 12.0), to: ([0.0, 10.0], 26.0) },
 ];
 
-/// Adds the steps by which `thing` gives by the offset `by` under what strikes
-/// it at the second `struck`, and comes back.
+/// Adds the steps by which each of `things` gives by the offset `by` under
+/// what strikes it at the second `struck`, and comes back.
 pub(super) fn jolted<'a>(
-    scene: SceneBuilder<'a>,
-    thing: &str,
+    mut scene: SceneBuilder<'a>,
+    things: &[&str],
     struck: f64,
     by: [f64; 2],
 ) -> SceneBuilder<'a> {
     let (given, back) = (struck + GIVING.0, struck + GIVING.1);
+    for &thing in things {
+        scene = scene
+            .step(
+                "tween",
+                &[thing],
+                struck,
+                given,
+                Params::new().with("translate", by).with("easing", ARRIVE),
+            )
+            .step(
+                "tween",
+                &[thing],
+                given,
+                back,
+                Params::new().with("translate", by.map(|offset| -offset)).with("easing", SWAY),
+            );
+    }
     scene
-        .step(
-            "tween",
-            &[thing],
-            struck,
-            given,
-            Params::new().with("translate", by).with("easing", ARRIVE),
-        )
-        .step(
-            "tween",
-            &[thing],
-            given,
-            back,
-            Params::new().with("translate", by.map(|offset| -offset)).with("easing", SWAY),
-        )
 }
 
 /// Adds the snowflakes at `places` and the check over what the scene holds.

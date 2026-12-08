@@ -243,3 +243,8 @@ fn box_freeze_plays_as_its_fixture() {
 fn box_retrieve_plays_as_its_fixture() {
     plays_as_its_fixture("box-retrieve", scenes::box_retrieve, &[], &[]);
 }
+
+#[test]
+fn tube_retrieve_plays_as_its_fixture() {
+    plays_as_its_fixture("tube-retrieve", scenes::tube_retrieve, &[], &[]);
+}

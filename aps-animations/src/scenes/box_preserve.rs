@@ -2,54 +2,30 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
-};
+use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY,
+    ARRIVE, GLIDE, GRAVITY, SWAY,
     cold::{chilled, flurried, jolted},
+    dry_ice::{DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
 };
 
-/// Where the mouth of the box stands, and the scale of the box.
-const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
-/// Where the code plate stands on the face of the box.
-const PLATE: [f64; 2] = [42.3, 140.8];
 /// The scanner on the code plate.
 const SCANNER: Scanner = Scanner {
     code: [33.3, 131.8, 80.1, 178.6],
-    bracket: "fine-bracket",
+    bracket: ("fine-bracket", 1.0),
     line: ("scan-line", 0.404_167),
     margin: 7.0,
 };
 /// Seconds between which the scanner reads the code.
 const READING: (f64, f64) = (0.5, 1.95);
-/// Where the tube lies in the box, and its scale.
-const TUBE: ([f64; 2], f64) = ([120.0, 162.4], 0.48);
-/// Units from where the tube waits upright above the box down to where it
-/// lies.
-const FALL: f64 = 105.76;
-/// Units the tube lifts by and degrees it leans back by before it falls.
-const LEAN: (f64, f64) = (5.0, -6.0);
-/// Degrees the tube is turned by where it lies.
-const LYING: f64 = 90.0;
-/// Degrees the tube rocks by on the dry ice.
-const ROCK: f64 = 6.0;
 /// Seconds at which the tube leans back, falls, lands, has rocked and lies
 /// still.
 const TIPPING: [f64; 5] = [2.1, 2.3, 2.8, 2.9, 3.1];
-/// Offset from its seat at which the lid waits, and the degrees it is turned
-/// by there.
-const LID_AWAY: ([f64; 2], f64) = ([170.0, -170.0], -12.0);
-/// Offset from its seat at which the lid hovers.
-const LID_OVER: [f64; 2] = [14.4, -36.0];
 /// Seconds at which the lid shows, is seated and has come back from the give
 /// of the box.
 const SEATING: [f64; 3] = [3.1, 3.9, 4.3];
-/// Units the box gives by under what lands on it.
-const DIP: f64 = 2.0;
 /// Where the snowflakes stand, in the order they appear.
 const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 
@@ -60,10 +36,6 @@ const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 /// mouth. The box gives under the tube and under the lid, with what it holds.
 /// Three snowflakes then appear one after the other and drift down, and the
 /// check confirms.
-///
-/// The tube and the code plate stand beside the box, since the tube lies in
-/// front of the dry ice and behind the plate, so each gives by steps of its
-/// own.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `box`, `loaded-tube`, `code-plate`,
@@ -78,24 +50,8 @@ pub fn box_preserve(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
     let [shows, seated, settled] = SEATING;
-    let scene =
-        SceneBuilder::new("box-preserve", FRAME, Duration::from_millis(5500), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .instance_spec(
-                InstanceSpec::new("box", "box", BOX.0).scale(BOX.1).part_role("wall", "accent"),
-            )
-            .instance_spec(
-                InstanceSpec::new("tube", "loaded-tube", TUBE.0)
-                    .scale(TUBE.1)
-                    .role("second")
-                    .part_role("packet", "accent")
-                    .pose(PartState { translate_y: -FALL, ..PartState::default() }),
-            )
-            .instance_spec(
-                InstanceSpec::new("plate", "code-plate", PLATE).scale(BOX.1).role("accent"),
-            )
-            .instance_spec(InstanceSpec::new("lid", "box-lid", BOX.0).scale(BOX.1).role("accent"));
-    let mut scene = SCANNER
+    let scene = staged("box-preserve", Duration::from_millis(5500), FALL, 0.0, registry, theme);
+    let scene = SCANNER
         .reads(flurried(SCANNER.placed(scene), FLAKES), READING.0, READING.1)
         .step(
             "tween",
@@ -146,10 +102,6 @@ pub fn box_preserve(
                 .with("turn", LID_AWAY.1)
                 .with("give", DIP),
         );
-    for (struck, things) in [(lands, &["box", "plate", "tube"][..]), (seated, &["plate", "tube"])] {
-        for &thing in things {
-            scene = jolted(scene, thing, struck, [0.0, DIP]);
-        }
-    }
-    chilled(scene).build()
+    let scene = jolted(scene, &["box", "plate", "tube"], lands, [0.0, DIP]);
+    chilled(jolted(scene, &["plate", "tube"], seated, [0.0, DIP])).build()
 }

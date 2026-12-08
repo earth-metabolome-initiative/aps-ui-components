@@ -7,6 +7,7 @@ mod box_preserve;
 mod box_retrieve;
 mod cold;
 mod detail_photo;
+mod dry_ice;
 mod ecosystem_photo;
 mod freezer;
 mod label_photo;
@@ -16,6 +17,7 @@ mod photograph;
 mod plant;
 mod sample_photo;
 mod scanner;
+mod tube_retrieve;
 mod tube_scan;
 
 use svgoat::Rect;
@@ -33,6 +35,7 @@ pub use self::{
     leaf_cut::leaf_cut_scalpel,
     leaf_wrap::leaf_wrap,
     sample_photo::{labelled_sample_photo, sample_photo},
+    tube_retrieve::tube_retrieve,
     tube_scan::tube_scan,
 };
 

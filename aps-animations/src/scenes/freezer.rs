@@ -17,7 +17,7 @@ const DOOR: [f64; 2] = [26.0, 50.0];
 /// The scanner on the display of the freezer.
 pub(super) const SCANNER: Scanner = Scanner {
     code: [29.0, 177.0, 71.0, 219.0],
-    bracket: "fine-bracket",
+    bracket: ("fine-bracket", 1.0),
     line: ("scan-bar", 1.0),
     margin: 7.0,
 };
@@ -65,9 +65,6 @@ pub(super) fn staged<'a>(
 
 /// Adds the steps by which the freezer, the box and the door give by `by`
 /// units across at the second `struck`, and come back.
-pub(super) fn shaken(mut scene: SceneBuilder<'_>, struck: f64, by: f64) -> SceneBuilder<'_> {
-    for thing in ["freezer", "box", "door"] {
-        scene = jolted(scene, thing, struck, [by, 0.0]);
-    }
-    scene
+pub(super) fn shaken(scene: SceneBuilder<'_>, struck: f64, by: f64) -> SceneBuilder<'_> {
+    jolted(scene, &["freezer", "box", "door"], struck, [by, 0.0])
 }
