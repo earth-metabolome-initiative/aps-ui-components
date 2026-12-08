@@ -1,4 +1,4 @@
-//! The scene of the box taken out of the freezer.
+//! The scenes of a box taken out of its freezer.
 
 use core::time::Duration;
 
@@ -6,7 +6,7 @@ use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, T
 
 use super::{
     GLIDE, SWAY,
-    freezer::{AWAY, DRAW, JOLT, OPEN, READING, SCANNER, TILT, shaken, staged},
+    freezer::{AWAY, DRAW, EXTRACTS, Freezer, JOLT, OPEN, READING, SAMPLES, SCANNER, TILT, shaken},
 };
 
 /// Seconds at which the door is pulled, is at the far end of its swing and
@@ -18,28 +18,22 @@ const SLIDING: [f64; 4] = [2.8, 3.0, 3.55, 3.75];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([196.0, 138.0], 0.75);
 
-/// Composes the scene of the box taken out of the freezer. The scanner reads
-/// the display of the freezer. The door is pulled, swings round past where it
-/// rests and comes back to it, and the freezer gives under the pull with the
-/// box. The box lifts off its shelf as it draws back, slides out and stands
-/// level beside the freezer, and the check confirms.
-///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `freezer`, `packed-box`, `freezer-door`, `fine-bracket`, `scan-bar` and
-/// `check`.
-///
-/// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn box_retrieve(
+/// Composes the scene `name` of the box of `freezer` taken out of it. The
+/// scanner reads the display of the freezer. The door is pulled, swings round
+/// past where it rests and comes back to it, and the freezer gives under the
+/// pull with the box. The box lifts off its shelf as it draws back, slides out
+/// and stands level beside the freezer, and the check confirms.
+fn retrieved(
+    name: &str,
+    freezer: &Freezer,
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [pulled, swung, rests] = OPENING;
     let [draws, slides, out, level] = SLIDING;
-    let scene =
-        staged("box-retrieve", Duration::from_millis(5000), [0.0, 0.0], 1.0, registry, theme)
-            .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+    let scene = freezer
+        .staged(name, Duration::from_millis(5000), [0.0, 0.0], 1.0, registry, theme)
+        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
     let scene = SCANNER
         .reads(scene, READING.0, READING.1)
         .step(
@@ -86,4 +80,41 @@ pub fn box_retrieve(
         )
         .step("pop", &["check"], 4.0, 4.32, Params::new())
         .build()
+}
+
+/// Composes the scene of the box of tubes taken out of the freezer. The
+/// scanner reads the display of the freezer. The door is pulled, swings round
+/// past where it rests and comes back to it, and the freezer gives under the
+/// pull with the box. The box lifts off its shelf as it draws back, slides out
+/// and stands level beside the freezer, and the check confirms.
+///
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `freezer`, `packed-box`, `freezer-door`, `fine-bracket`, `scan-bar` and
+/// `check`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn box_retrieve(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    retrieved("box-retrieve", &SAMPLES, registry, theme)
+}
+
+/// Composes the scene of the box of vials taken out of the deep freezer, on
+/// every beat of [`box_retrieve`].
+///
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `deep-freezer`, `shut-vial-box`, `freezer-door`, `fine-bracket`, `scan-bar`
+/// and `check`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn vial_box_retrieve(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    retrieved("vial-box-retrieve", &EXTRACTS, registry, theme)
 }

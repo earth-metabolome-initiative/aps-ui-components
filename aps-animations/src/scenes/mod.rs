@@ -36,7 +36,7 @@ pub use self::{
     blade_clean::blade_clean,
     box_freeze::box_freeze,
     box_preserve::box_preserve,
-    box_retrieve::box_retrieve,
+    box_retrieve::{box_retrieve, vial_box_retrieve},
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },

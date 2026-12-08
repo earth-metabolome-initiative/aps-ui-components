@@ -7,7 +7,7 @@ use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 use super::{
     GLIDE, GRAVITY, SWAY,
     cold::{chilled, flurried},
-    freezer::{AWAY, DRAW, JOLT, OPEN, READING, SCANNER, TILT, shaken, staged},
+    freezer::{AWAY, DRAW, JOLT, OPEN, READING, SAMPLES, SCANNER, TILT, shaken},
 };
 
 /// Seconds at which the box draws back, slides, drops onto the shelf, is in
@@ -34,7 +34,8 @@ const FLAKES: [[f64; 2]; 3] = [[192.0, 104.0], [216.0, 158.0], [186.0, 204.0]];
 pub fn box_freeze(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let [draws, slides, drops, stands, level] = SLIDING;
     let [swings, comes, slams] = SHUTTING;
-    let scene = staged("box-freeze", Duration::from_millis(5500), AWAY, OPEN.0, registry, theme);
+    let scene =
+        SAMPLES.staged("box-freeze", Duration::from_millis(5500), AWAY, OPEN.0, registry, theme);
     let scene = SCANNER
         .reads(flurried(scene, FLAKES), READING.0, READING.1)
         .step(

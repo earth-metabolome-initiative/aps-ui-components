@@ -1,4 +1,4 @@
-//! What the scenes of the freezer share, the freezer with its door, the box
+//! What the scenes of a freezer share, the freezer with its door, the box
 //! that goes on its shelf and the scanner on its display.
 
 use core::time::Duration;
@@ -7,14 +7,30 @@ use svgoat::{InstanceSpec, Registry, SceneBuilder, Theme, state::PartState};
 
 use super::{FRAME, cold::jolted, scanner::Scanner};
 
-/// Where the freezer stands.
-const FREEZER: [f64; 2] = [26.0, 22.0];
-/// Where the box stands in the freezer, and its size there against its
-/// drawing.
-const BOX: ([f64; 2], f64) = ([88.0, 82.5], 0.4167);
+/// A freezer, by the box it keeps.
+pub(super) struct Freezer {
+    /// Its drawing.
+    drawing: &'static str,
+    /// The drawing of the box on its shelf.
+    keeps: &'static str,
+    /// Where the box stands on the shelf.
+    shelf: [f64; 2],
+    /// Size of the box there against its drawing.
+    share: f64,
+}
+
+/// The freezer that keeps the box of tubes.
+pub(super) const SAMPLES: Freezer =
+    Freezer { drawing: "freezer", keeps: "packed-box", shelf: [88.0, 82.5], share: 0.4167 };
+/// The deep freezer that keeps the box of vials.
+pub(super) const EXTRACTS: Freezer =
+    Freezer { drawing: "deep-freezer", keeps: "shut-vial-box", shelf: [88.0, 102.08], share: 1.0 };
+
+/// Where a freezer stands.
+const STANDS: [f64; 2] = [26.0, 22.0];
 /// Where the hinge of the door stands.
 const DOOR: [f64; 2] = [26.0, 50.0];
-/// The scanner on the display of the freezer.
+/// The scanner on the display of a freezer.
 pub(super) const SCANNER: Scanner = Scanner {
     code: [29.0, 177.0, 71.0, 219.0],
     bracket: ("fine-bracket", 1.0),
@@ -35,32 +51,35 @@ pub(super) const OPEN: (f64, f64) = (-0.11, -0.2);
 /// Units the freezer gives by, across, when its door is pulled or slams.
 pub(super) const JOLT: f64 = 2.0;
 
-/// Returns the scene `name` of `length` with the freezer, the box at the
-/// offset `waiting` from its place on the shelf, the door at `width` of its
-/// drawing and the scanner.
-pub(super) fn staged<'a>(
-    name: &str,
-    length: Duration,
-    waiting: [f64; 2],
-    width: f64,
-    registry: &'a Registry,
-    theme: &'a Theme,
-) -> SceneBuilder<'a> {
-    let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
-        .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance("freezer", "freezer", FREEZER)
-        .instance_spec(InstanceSpec::new("box", "packed-box", BOX.0).pose(PartState {
-            translate_x: waiting[0],
-            translate_y: waiting[1],
-            scale_x: BOX.1,
-            scale_y: BOX.1,
-            ..PartState::default()
-        }))
-        .instance_spec(
-            InstanceSpec::new("door", "freezer-door", DOOR)
-                .pose(PartState { scale_x: width, ..PartState::default() }),
-        );
-    SCANNER.placed(scene)
+impl Freezer {
+    /// Returns the scene `name` of `length` with the freezer, its box at the
+    /// offset `waiting` from its place on the shelf, the door at `width` of
+    /// its drawing and the scanner.
+    pub(super) fn staged<'a>(
+        &self,
+        name: &str,
+        length: Duration,
+        waiting: [f64; 2],
+        width: f64,
+        registry: &'a Registry,
+        theme: &'a Theme,
+    ) -> SceneBuilder<'a> {
+        let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
+            .seam(Duration::ZERO, Duration::from_millis(200))
+            .instance("freezer", self.drawing, STANDS)
+            .instance_spec(InstanceSpec::new("box", self.keeps, self.shelf).pose(PartState {
+                translate_x: waiting[0],
+                translate_y: waiting[1],
+                scale_x: self.share,
+                scale_y: self.share,
+                ..PartState::default()
+            }))
+            .instance_spec(
+                InstanceSpec::new("door", "freezer-door", DOOR)
+                    .pose(PartState { scale_x: width, ..PartState::default() }),
+            );
+        SCANNER.placed(scene)
+    }
 }
 
 /// Adds the steps by which the freezer, the box and the door give by `by`
