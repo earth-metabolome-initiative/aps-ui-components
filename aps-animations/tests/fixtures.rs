@@ -233,3 +233,8 @@ fn box_preserve_plays_as_its_fixture() {
         &[],
     );
 }
+
+#[test]
+fn box_freeze_plays_as_its_fixture() {
+    plays_as_its_fixture("box-freeze", scenes::box_freeze, &[], &[]);
+}

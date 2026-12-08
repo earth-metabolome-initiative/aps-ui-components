@@ -7,15 +7,23 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, scanner::Scanner};
+use super::{
+    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY,
+    cold::{chilled, flurried, jolted},
+    scanner::Scanner,
+};
 
 /// Where the mouth of the box stands, and the scale of the box.
 const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
 /// Where the code plate stands on the face of the box.
 const PLATE: [f64; 2] = [42.3, 140.8];
 /// The scanner on the code plate.
-const SCANNER: Scanner =
-    Scanner { code: [33.3, 131.8, 80.1, 178.6], bracket: "fine-bracket", margin: 7.0, inset: 4.0 };
+const SCANNER: Scanner = Scanner {
+    code: [33.3, 131.8, 80.1, 178.6],
+    bracket: "fine-bracket",
+    line: ("scan-line", 0.404_167),
+    margin: 7.0,
+};
 /// Seconds between which the scanner reads the code.
 const READING: (f64, f64) = (0.5, 1.95);
 /// Where the tube lies in the box, and its scale.
@@ -37,57 +45,13 @@ const TIPPING: [f64; 5] = [2.1, 2.3, 2.8, 2.9, 3.1];
 const LID_AWAY: ([f64; 2], f64) = ([170.0, -170.0], -12.0);
 /// Offset from its seat at which the lid hovers.
 const LID_OVER: [f64; 2] = [14.4, -36.0];
-/// Seconds between which the lid is seated.
-const SEATING: (f64, f64) = (3.1, 4.3);
+/// Seconds at which the lid shows, is seated and has come back from the give
+/// of the box.
+const SEATING: [f64; 3] = [3.1, 3.9, 4.3];
 /// Units the box gives by under what lands on it.
 const DIP: f64 = 2.0;
-/// Seconds the box takes to give under what lands on it, and to be back.
-const GIVING: (f64, f64) = (0.08, 0.4);
-
-/// A snowflake, by where it stands and by how it drifts.
-struct Flake {
-    /// Its name in the scene.
-    id: &'static str,
-    /// Where it stands.
-    at: [f64; 2],
-    /// Offset it sways to first, and the degrees it is turned by there.
-    via: ([f64; 2], f64),
-    /// Offset it ends at, and the degrees it is turned by there.
-    to: ([f64; 2], f64),
-}
-
-/// The snowflakes in the order they appear.
-const FLAKES: [Flake; 3] = [
-    Flake { id: "flake-0", at: [52.0, 62.0], via: ([3.0, 5.0], 14.0), to: ([-2.0, 11.0], 30.0) },
-    Flake { id: "flake-1", at: [124.0, 54.0], via: ([-3.0, 4.0], -12.0), to: ([2.0, 10.0], -28.0) },
-    Flake { id: "flake-2", at: [210.0, 162.0], via: ([2.0, 5.0], 12.0), to: ([0.0, 10.0], 26.0) },
-];
-/// Second at which the first snowflake appears, seconds from a snowflake to
-/// the next and seconds a snowflake drifts for.
-const COLD: (f64, f64, f64) = (4.0, 0.15, 1.15);
-/// Where the check stands, and its scale.
-const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
-
-/// Adds the steps by which `thing` gives with the box under what lands on it
-/// at the second `landing`.
-fn given<'a>(scene: SceneBuilder<'a>, thing: &str, landing: f64) -> SceneBuilder<'a> {
-    let (sunk, back) = (landing + GIVING.0, landing + GIVING.1);
-    scene
-        .step(
-            "tween",
-            &[thing],
-            landing,
-            sunk,
-            Params::new().with("translate", [0.0, DIP]).with("easing", ARRIVE),
-        )
-        .step(
-            "tween",
-            &[thing],
-            sunk,
-            back,
-            Params::new().with("translate", [0.0, -DIP]).with("easing", SWAY),
-        )
-}
+/// Where the snowflakes stand, in the order they appear.
+const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 
 /// Composes the scene of a tube laid in the box of dry ice. The scanner reads
 /// the code of the box while the tube waits upright above it. The tube leans
@@ -113,7 +77,7 @@ pub fn box_preserve(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
-    let seated = SEATING.1 - GIVING.1;
+    let [shows, seated, settled] = SEATING;
     let scene =
         SceneBuilder::new("box-preserve", FRAME, Duration::from_millis(5500), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
@@ -131,16 +95,8 @@ pub fn box_preserve(
                 InstanceSpec::new("plate", "code-plate", PLATE).scale(BOX.1).role("accent"),
             )
             .instance_spec(InstanceSpec::new("lid", "box-lid", BOX.0).scale(BOX.1).role("accent"));
-    let mut scene = SCANNER.placed(scene);
-    for flake in &FLAKES {
-        scene = scene.instance(flake.id, "snowflake", flake.at);
-    }
-    scene = SCANNER
-        .reads(
-            scene.instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1)),
-            READING.0,
-            READING.1,
-        )
+    let mut scene = SCANNER
+        .reads(flurried(SCANNER.placed(scene), FLAKES), READING.0, READING.1)
         .step(
             "tween",
             &["tube"],
@@ -182,30 +138,18 @@ pub fn box_preserve(
         .step(
             "seat",
             &["lid", "box"],
-            SEATING.0,
-            SEATING.1,
+            shows,
+            settled,
             Params::new()
                 .with("from", LID_AWAY.0)
                 .with("hover", LID_OVER)
                 .with("turn", LID_AWAY.1)
                 .with("give", DIP),
         );
-    for (landing, things) in [(lands, &["box", "plate", "tube"][..]), (seated, &["plate", "tube"])]
-    {
+    for (struck, things) in [(lands, &["box", "plate", "tube"][..]), (seated, &["plate", "tube"])] {
         for &thing in things {
-            scene = given(scene, thing, landing);
+            scene = jolted(scene, thing, struck, [0.0, DIP]);
         }
     }
-    let mut start = COLD.0;
-    for Flake { id, via: (via, swirl), to: (to, turn), .. } in FLAKES {
-        scene = scene.step(
-            "drift",
-            &[id],
-            start,
-            start + COLD.2,
-            Params::new().with("via", via).with("to", to).with("swirl", swirl).with("turn", turn),
-        );
-        start += COLD.1;
-    }
-    scene.step("pop", &["check"], 4.5, 4.82, Params::new()).build()
+    chilled(scene).build()
 }

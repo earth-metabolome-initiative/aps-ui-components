@@ -15,8 +15,12 @@ const MOUTH: [f64; 2] = [120.0, 58.0];
 /// it.
 const FALL: f64 = 160.0;
 /// The scanner on the code of the tube.
-const SCANNER: Scanner =
-    Scanner { code: [62.0, 66.0, 178.0, 112.0], bracket: "scan-bracket", margin: 6.0, inset: 10.0 };
+const SCANNER: Scanner = Scanner {
+    code: [62.0, 66.0, 178.0, 112.0],
+    bracket: "scan-bracket",
+    line: ("scan-line", 1.0),
+    margin: 6.0,
+};
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([186.0, 44.0], 0.75);
 

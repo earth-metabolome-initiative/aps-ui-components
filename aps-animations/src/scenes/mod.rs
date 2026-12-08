@@ -2,7 +2,9 @@
 //! animations of a registry.
 
 mod blade_clean;
+mod box_freeze;
 mod box_preserve;
+mod cold;
 mod detail_photo;
 mod ecosystem_photo;
 mod label_photo;
@@ -18,6 +20,7 @@ use svgoat::Rect;
 
 pub use self::{
     blade_clean::blade_clean,
+    box_freeze::box_freeze,
     box_preserve::box_preserve,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
