@@ -6,7 +6,8 @@ use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, T
 
 use super::{
     GLIDE, SWAY,
-    freezer::{AWAY, DRAW, EXTRACTS, Freezer, JOLT, OPEN, READING, SAMPLES, SCANNER, TILT, shaken},
+    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SAMPLES, SCANNER, shaken},
+    housing::{DRAW, JOLT, TILT},
 };
 
 /// Seconds at which the door is pulled, is at the far end of its swing and

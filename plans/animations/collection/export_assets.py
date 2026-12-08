@@ -204,6 +204,11 @@ def check():
     return asset(style.check((0, 0)), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def frame():
+    """Returns the frame of a scene, which draws nothing, placed by its top left corner. A camera that closed in on a thing centres on its middle to show the whole scene again."""
+    return asset("", {"origin": (0, 0)}, (0, 0, style.TILE, style.TILE))
+
+
 def bracket():
     """Returns the top left bracket of a viewfinder, placed and turned by its corner."""
     corner = (0, 0)
@@ -309,6 +314,14 @@ def liquid_chromatograph():
     return asset(forms.liquid_chromatograph(part=part), {"origin": forms.CHROMATOGRAPH[:2]} | pivots)
 
 
+def liquid_chromatograph_rows():
+    """Returns the liquid chromatograph whose sampler shows every place of its holder, placed by the top left corner of its stack, with a vial in ink at every place. Each vial is a part inside the holder, `vial-` and the name of its place as `vial-a1`, so a scene hides the places that stand empty and gives every other vial its colour. The bar, the arm on it with its needle, the holder and the door are parts as well. The bar comes down over a row, the arm slides over a column and the needle slides out of its shaft, while the door folds about its hinge and the holder tilts about its middle. The point a camera centres on is the middle of the window of the sampler."""
+    pivots = {f"pivot-{name}": place for name, place in forms.rows_pivots().items()}
+    every = list(forms.places(*forms.HOLDER_GRID, (0, 0)))
+    left, top, wide, tall, _ = forms.ROWS_WINDOW
+    return asset(forms.rows_chromatograph(samples=every, vials="ink", part=part), {"origin": forms.CHROMATOGRAPH[:2], "focus": (left + wide / 2, top + tall / 2)} | pivots)
+
+
 def mass_spectrometer():
     """Returns the mass spectrometer with its inlet, placed by the top left corner of its body."""
     return asset(forms.mass_spectrometer(inlet=True), {"origin": forms.SPECTROMETER[:2]})
@@ -318,6 +331,11 @@ def open_vial_box():
     """Returns the open vial box seen from above with its first cell empty, placed by the corner of its frame. The point a camera centres on is the middle of that frame."""
     spots = forms.places(*forms.BOX_GRID, forms.VIAL_BOX_FIRST)
     return asset(forms.vial_box([place for place in spots if place != (0, 0)]), {"origin": (0, 0), "focus": (style.TILE / 2, style.TILE / 2)})
+
+
+def vial_box_empty():
+    """Returns the open vial box seen from above with every cell empty, placed by the corner of its frame. The point a camera centres on is the middle of that frame."""
+    return asset(forms.vial_box(()), {"origin": (0, 0), "focus": (style.TILE / 2, style.TILE / 2)})
 
 
 def vial_top():
@@ -555,6 +573,7 @@ def detail_picture(name):
 
 ASSETS = {
     "plant": plant,
+    "frame": frame,
     "filter": coffee_filter,
     "folding-filter": folding_filter,
     "scissors": scissors,
@@ -586,8 +605,10 @@ ASSETS = {
     "deep-freezer": deep_freezer,
     "shut-vial-box": shut_vial_box,
     "liquid-chromatograph": liquid_chromatograph,
+    "liquid-chromatograph-rows": liquid_chromatograph_rows,
     "mass-spectrometer": mass_spectrometer,
     "open-vial-box": open_vial_box,
+    "vial-box-empty": vial_box_empty,
     "vial-top": vial_top,
     "aliquot-vial": aliquot_vial,
     "vial-holder": vial_holder,

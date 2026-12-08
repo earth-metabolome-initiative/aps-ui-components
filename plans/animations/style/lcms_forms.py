@@ -55,6 +55,22 @@ TRAY_VIAL = (3.5, 10, 1, 1.5)
 CHROMATOGRAPH_SEAM = "M22 150H106"
 CHROMATOGRAPH_PLATE = (26, 166, 24)
 CHROMATOGRAPH_GRILLE = (62, 100, (172, 180, 188))
+BLANK = "bloom"
+ROWS_WINDOW = (28, 72, 72, 80, 3)
+ROWS_GRIP = (57, 19.5, 5, 11, 2.5)
+ROWS_HOLDER = (35, 106.6)
+ROWS_BLOCK = (58, 38.4, 2)
+ROWS_PLACES = ((5, 3.8), (6, 5.2))
+ROWS_FRONT = (3.6, 2.4)
+ROWS_WELL = (1.75, 1.4)
+ROWS_VIAL = (3.2, 5, 1.2)
+ROWS_BAR = (38, 90, 84)
+ROWS_SHAFT = (5, 14, 16, 1.3)
+ROWS_NEEDLE = (1, 9)
+ROWS_OUTLINE = 1
+ROWS_SEAM = "M22 164H106"
+ROWS_PLATE = (26, 180, 24)
+ROWS_GRILLE = (62, 100, (186, 194, 202))
 SPECTROMETER = (122, 120, 108, 94, 6)
 SPECTROMETER_WINDOW = (132, 132, 88, 44, 3)
 SPECTROMETER_SOURCE = "M131 144L142 149Q150 154 142 159L131 164Z"
@@ -210,16 +226,75 @@ def sampler_arm(part=style.unmoved):
     return block("mass", *ARM_CARRIAGE) + part("needle", f'<path class="light" d="M0 {top}L0 {tip}"/>')
 
 
-def sampler_door():
-    """Returns the see-through door of the sampler from the upper left corner of its window, a frame with a grip."""
-    _, _, wide, tall, corner = CHROMATOGRAPH_WINDOW
-    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *CHROMATOGRAPH_GRIP)
+def sampler_door(window=CHROMATOGRAPH_WINDOW, grip=CHROMATOGRAPH_GRIP):
+    """Returns the see-through door of a sampler from the upper left corner of its window, a frame with a grip."""
+    _, _, wide, tall, corner = window
+    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *grip)
 
 
 def sampler_pivots():
     """Returns the points the parts of the sampler turn or stretch about, in the drawing of the chromatograph. The door folds about a hinge on the left wall of the stack, so that the open door stands clear of it, the holder tilts about its middle where it stands in the sampler, and the needle stretches from its top under the carriage."""
     wide, tall, _ = TRAY
     return {"door": (CHROMATOGRAPH_HINGE, CHROMATOGRAPH_WINDOW[1]), "holder": (CHROMATOGRAPH_TRAY[0] + wide / 2, CHROMATOGRAPH_TRAY[1] + tall / 2), "needle": (CHROMATOGRAPH_ARM[0], CHROMATOGRAPH_ARM[1] + ARM_NEEDLE[0])}
+
+
+def rows_pivots():
+    """Returns the points the parts of the sampler with rows turn about, in the drawing of its chromatograph. The door folds about a hinge on the left wall of the stack, so that the open door stands clear of it, and the holder tilts about its middle where it stands in the sampler. The bar, the arm and the needle only slide."""
+    wide, tall, _ = ROWS_BLOCK
+    return {"door": (CHROMATOGRAPH_HINGE, ROWS_WINDOW[1]), "holder": (ROWS_HOLDER[0] + wide / 2, ROWS_HOLDER[1] + tall / 2)}
+
+
+def place_name(column, row):
+    """Returns the name of a place as its headings read it, the letter of its row before the numeral of its column, in lower case."""
+    return f"{ROWS[row]}{COLUMNS[column]}".lower()
+
+
+def rows_place(column, row):
+    """Returns the middle of the well of a place of the holder with rows, from the upper left corner of its top."""
+    (across, down), (wide, deep) = ROWS_PLACES
+    return (across + wide * column, down + deep * row)
+
+
+def rows_vial(tone="second"):
+    """Returns a vial that stands in a well of the holder with rows, about the middle of that well. It ends flat there, so that the near half of the well shows in front of it."""
+    broad, high, bend = ROWS_VIAL
+    half = broad / 2
+    return f'<path class="{tone}" d="M{number(-half)} 0V{number(bend - high)}Q{number(-half)} {number(-high)} {number(bend - half)} {number(-high)}H{number(half - bend)}Q{number(half)} {number(-high)} {number(half)} {number(bend - high)}V0Z"/>'
+
+
+def rows_holder(samples=(), blanks=(), vials="second", part=style.unmoved):
+    """Returns the vial holder as it stands in the sampler, seen from the front and a little from above, from the upper left corner of its top. Its rows lie one behind the other, the first at the back, over a line and its front face, with a well for every place. A vial stands in the place of each sample and a vial of the colour of the blanks in the place of each blank, both given by column and row. Each vial goes through `part` as `vial-` and the name of its place, which returns it as what a scene shows, hides and colours on its own."""
+    wide, tall, corner = ROWS_BLOCK
+    face, line = ROWS_FRONT
+    reach, depth = ROWS_WELL
+    columns, rows = HOLDER_GRID
+    wells = "".join(f'<ellipse class="hole" cx="{number(across)}" cy="{number(down)}" rx="{reach}" ry="{depth}"/>' for across, down in (rows_place(column, row) for row in range(rows) for column in range(columns)))
+    tones = {place: vials for place in samples} | {place: BLANK for place in blanks}
+    standing = "".join(part(f"vial-{place_name(*place)}", style.group(rows_vial(tone), "translate({} {})".format(*map(number, rows_place(*place))))) for place, tone in sorted(tones.items(), key=lambda stood: stood[0][::-1]))
+    return block("ink", 0, 0, wide, tall, corner) + block("hole", 0, tall - face - line / 2, wide, line, 0) + wells + standing
+
+
+def rows_arm(dipped=False, part=style.unmoved):
+    """Returns the arm of the sampler with rows about the point where it rides its bar, a carriage over a shaft that tapers, both over a paper outline that sets them apart from the holder. The needle goes through `part` as what a scene slides out of the shaft, and stands inside the shaft unless it is dipped."""
+    top, straight, end, half = ROWS_SHAFT
+    wide, reach = ROWS_NEEDLE
+    thin = wide / 2
+    around = block("hole", -half - ROWS_OUTLINE, top, 2 * (half + ROWS_OUTLINE), end - top + ROWS_OUTLINE, half + ROWS_OUTLINE)
+    needle = part("needle", block("ink", -thin, end - (0 if dipped else reach), wide, reach, thin))
+    shaft = f'<path class="ink" d="M{-half} {top}V{straight}L{-thin} {end}H{thin}L{half} {straight}V{top}Z"/>'
+    left, upper, wide, tall, corner = ARM_CARRIAGE
+    carriage = block("hole", left - ROWS_OUTLINE, upper - ROWS_OUTLINE, wide + 2 * ROWS_OUTLINE, tall + 2 * ROWS_OUTLINE, corner + ROWS_OUTLINE) + block("ink", *ARM_CARRIAGE)
+    return around + needle + shaft + carriage
+
+
+def rows_bar(place=(0, 0), dipped=False, part=style.unmoved):
+    """Returns the bar of the sampler with rows over a place of the holder, given by column and row, over a paper outline that sets it apart from the holder, with the arm on it. The bar goes through `part` as what a scene brings down over a row, and the arm as what it slides over a column."""
+    left, right, rest = ROWS_BAR
+    reach = style.LIGHT / 2 + ROWS_OUTLINE
+    across, down = rows_place(*place)
+    around = block("hole", left - reach, -reach, right - left + 2 * reach, 2 * reach, reach)
+    arm = part("arm", style.group(rows_arm(dipped, part), f"translate({number(ROWS_HOLDER[0] + across)} 0)"))
+    return part("bar", style.group(around + f'<path class="light" d="M{left} 0L{right} 0"/>' + arm, f"translate(0 {number(rest + down - ROWS_PLACES[0][1])})"))
 
 
 def ion(polarity="positive", tone="sample"):
@@ -272,16 +347,29 @@ def cloud(tone="ink"):
     return f'<path class="{style.haloed(tone)}" d="{flat}{"".join(discs([centre], radius) for centre, radius in rounds)}"/>'
 
 
-def liquid_chromatograph(filled=(0,), arm=0, door=True, part=style.unmoved):
-    """Returns the liquid chromatograph seen from the front, a stack under four solvent bottles. Its sampler shows behind a see-through door, the arm on its rail over a column of the holder and the holder with a vial in each filled column. Its code plate and its grille stand below. The arm, the holder and the door go through `part` with their names, which returns each as what a scene moves on its own."""
+def stack(sampler, shut, seam, plate, lines):
+    """Returns a liquid chromatograph seen from the front, a stack under four solvent bottles, around its sampler and the door over it, with its seam, its code plate and its grille below."""
     top, stood = BOTTLES
     bottles = "".join(style.group(solvent_bottle(space), f"translate({left} {top})") for left, space in stood)
+    below = f'<path class="cut" d="{seam}"/>' + style.code_plate(*plate) + grille(*lines)
+    return feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
+
+
+def liquid_chromatograph(filled=(0,), arm=0, door=True, part=style.unmoved):
+    """Returns the liquid chromatograph seen from the front, a stack under four solvent bottles. Its sampler shows behind a see-through door, the arm on its rail over a column of the holder and the holder with a vial in each filled column. Its code plate and its grille stand below. The arm, the holder and the door go through `part` with their names, which returns each as what a scene moves on its own."""
     carrier = part("arm", style.group(sampler_arm(part), f"translate({number(CHROMATOGRAPH_ARM[0] + TRAY_PLACES[1] * arm)} {CHROMATOGRAPH_ARM[1]})"))
     holder = part("holder", style.group(holder_front(filled), f"translate({style.point(CHROMATOGRAPH_TRAY)})"))
     sampler = block("hole", *CHROMATOGRAPH_WINDOW) + f'<path class="light" d="{CHROMATOGRAPH_RAIL}"/>' + carrier + holder
     shut = part("door", style.group(sampler_door(), f"translate({CHROMATOGRAPH_WINDOW[0]} {CHROMATOGRAPH_WINDOW[1]})")) if door else ""
-    below = f'<path class="cut" d="{CHROMATOGRAPH_SEAM}"/>' + style.code_plate(*CHROMATOGRAPH_PLATE) + grille(*CHROMATOGRAPH_GRILLE)
-    return feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
+    return stack(sampler, shut, CHROMATOGRAPH_SEAM, CHROMATOGRAPH_PLATE, CHROMATOGRAPH_GRILLE)
+
+
+def rows_chromatograph(samples=((0, 0),), blanks=(), place=(0, 0), dipped=False, door=True, vials="second", part=style.unmoved):
+    """Returns the liquid chromatograph whose sampler shows every place of its holder, seen from the front. The holder stands behind a see-through door with its rows one behind the other, a vial in the place of each sample and of each blank, and the bar stands over a place with the arm on it, its needle in the vial when dipped. The holder, each vial in it, the bar, the arm, the needle and the door go through `part` with their names, which returns each as what a scene moves on its own."""
+    holder = part("holder", style.group(rows_holder(samples, blanks, vials, part), "translate({} {})".format(*map(number, ROWS_HOLDER))))
+    sampler = block("hole", *ROWS_WINDOW) + holder + rows_bar(place, dipped, part)
+    shut = part("door", style.group(sampler_door(ROWS_WINDOW, ROWS_GRIP), f"translate({ROWS_WINDOW[0]} {ROWS_WINDOW[1]})")) if door else ""
+    return stack(sampler, shut, ROWS_SEAM, ROWS_PLATE, ROWS_GRILLE)
 
 
 def mass_spectrometer(inlet=False):
@@ -318,9 +406,11 @@ def cold_store():
 FORMS = {
     "aliquot-vial": aliquot_vial,
     "vial-box": vial_box,
+    "vial-box-empty": lambda: vial_box(filled=()),
     "vial-box-shut": vial_box_shut,
     "vial-holder": lambda: vial_holder([(0, 0)]),
     "liquid-chromatograph": liquid_chromatograph,
+    "liquid-chromatograph-rows": rows_chromatograph,
     "mass-spectrometer": mass_spectrometer,
     "lcms-system": lcms_system,
     "ion-positive": lambda: mass_spectrometer(inlet=True) + style.group(ion("positive"), f"translate({number(ION_WAY[0][0] + ION_WAY[1] / 2)} {ION_WAY[0][1]})"),
@@ -330,5 +420,8 @@ FORMS = {
     "cloud": lambda: style.group(cloud(), f"translate({style.TILE // 2} {style.TILE // 2})"),
     "place-mark": lambda: style.group(place_mark(), f"translate({style.TILE // 2} {style.TILE // 2})"),
     "vial-top": lambda: style.group(caps([(0, 0)]), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "vial-top-blank": lambda: style.group(caps([(0, 0)], BLANK), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "vial-standing": lambda: style.group(rows_vial(), f"translate({style.TILE // 2} {style.TILE // 2})"),
+    "vial-standing-blank": lambda: style.group(rows_vial(BLANK), f"translate({style.TILE // 2} {style.TILE // 2})"),
     "cold-store": cold_store,
 }

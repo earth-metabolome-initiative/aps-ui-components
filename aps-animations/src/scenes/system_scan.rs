@@ -7,11 +7,11 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{FRAME, lcms, scanner::Scanner};
+use super::{FRAME, lcms, record::Holder, scanner::Scanner};
 
 /// The scanner on the code plate of the chromatograph.
 const SCANNER: Scanner = Scanner {
-    code: [17.0, 157.0, 59.0, 199.0],
+    code: [17.0, 171.0, 59.0, 213.0],
     bracket: ("fine-bracket", 1.0),
     line: ("scan-bar", 1.0),
     margin: 7.0,
@@ -30,15 +30,15 @@ const CONFIRMING: (f64, f64) = (2.4, 2.72);
 /// The part `holder` of the chromatograph is hidden.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph`, `mass-spectrometer`, `fine-bracket`, `scan-bar` and
-/// `check`.
+/// `liquid-chromatograph-rows`, `mass-spectrometer`, `fine-bracket`, `scan-bar`
+/// and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
 pub fn system_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
-    let empty =
-        lcms::chromatograph().part("holder", PartState { opacity: 0.0, ..PartState::default() });
+    let empty = lcms::chromatograph(&Holder::default())
+        .part("holder", PartState { opacity: 0.0, ..PartState::default() });
     let scene = SceneBuilder::new("system-scan", FRAME, Duration::from_secs(4), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = SCANNER

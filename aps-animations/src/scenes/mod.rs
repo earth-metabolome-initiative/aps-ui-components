@@ -8,6 +8,7 @@ mod box_freeze;
 mod box_preserve;
 mod box_retrieve;
 mod cold;
+mod data_push;
 mod detail_photo;
 mod dry_ice;
 mod dryer;
@@ -15,6 +16,8 @@ mod ecosystem_photo;
 mod filter;
 mod fraction_weigh;
 mod freezer;
+mod holder_dock;
+mod housing;
 mod label_photo;
 mod lcms;
 mod leaf_cut;
@@ -22,8 +25,10 @@ mod leaf_wrap;
 mod packet_weigh;
 mod photograph;
 mod plant;
+mod record;
 mod sample_photo;
 mod scanner;
+mod sequence_start;
 mod system_scan;
 mod tube_dried;
 mod tube_dry;
@@ -32,7 +37,7 @@ mod tube_scan;
 mod vial;
 mod vial_place;
 
-use svgoat::{InstanceSpec, Rect};
+use svgoat::{InstanceSpec, Params, Rect, SceneBuilder};
 
 pub use self::{
     balls_drop::balls_drop,
@@ -40,22 +45,26 @@ pub use self::{
     box_freeze::box_freeze,
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
+    data_push::data_push,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
     ecosystem_photo::ecosystem_photo,
     fraction_weigh::fraction_weigh,
+    holder_dock::holder_dock,
     label_photo::label_photo,
     leaf_cut::leaf_cut_scalpel,
     leaf_wrap::leaf_wrap,
     packet_weigh::packet_weigh,
+    record::{Cell, Content, Holder, Place, Places, Seat, VialBox},
     sample_photo::{labelled_sample_photo, sample_photo},
+    sequence_start::{Polarity, sequence_start},
     system_scan::system_scan,
     tube_dried::tube_dried,
     tube_dry::tube_dry,
     tube_retrieve::tube_retrieve,
     tube_scan::tube_scan,
-    vial_place::vial_place,
+    vial_place::{Carried, vial_place},
 };
 
 /// The frame of every scene.
@@ -93,6 +102,31 @@ const SWAY: &str = "bezier(0.37,0,0.63,1)";
 /// The curve of a thing that falls, the way the `easing` parameter of a step
 /// reads it.
 const GRAVITY: &str = "bezier(0.333,0,0.667,0.333)";
+
+/// Returns the second `beat` seconds after `start`, to the thousandth of a
+/// second the way a scene file writes it.
+fn after(start: f64, beat: f64) -> f64 {
+    ((start + beat) * 1000.0).round() / 1000.0
+}
+
+/// Adds the step that takes `thing` from the size `sizes[0]` to the size
+/// `sizes[1]` between the seconds `span.0` and `span.1`.
+fn sized<'a>(
+    scene: SceneBuilder<'a>,
+    thing: &str,
+    span: (f64, f64),
+    sizes: [f64; 2],
+    easing: &str,
+) -> SceneBuilder<'a> {
+    let grows = sizes[1] / sizes[0];
+    scene.step(
+        "tween",
+        &[thing],
+        span.0,
+        span.1,
+        Params::new().with("scale", [grows, grows]).with("easing", easing),
+    )
+}
 
 /// Returns the tube `tube` with its packet, at [`TUBE_SHARE`] of its drawing
 /// and its middle at `place`.

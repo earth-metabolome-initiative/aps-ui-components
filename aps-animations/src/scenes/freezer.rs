@@ -41,15 +41,9 @@ pub(super) const SCANNER: Scanner = Scanner {
 pub(super) const READING: (f64, f64) = (0.5, 1.95);
 /// Offset from its place in the freezer at which the box stands outside it.
 pub(super) const AWAY: [f64; 2] = [108.0, -4.0];
-/// Units the box draws back by before it slides.
-pub(super) const DRAW: f64 = 4.0;
-/// Degrees the box tilts by, back as it draws back and forward as it slides.
-pub(super) const TILT: f64 = 2.0;
 /// Width of the open door against its drawing, seen from behind, where it
 /// rests and at the far end of its swing.
 pub(super) const OPEN: (f64, f64) = (-0.11, -0.2);
-/// Units the freezer gives by, across, when its door is pulled or slams.
-pub(super) const JOLT: f64 = 2.0;
 
 impl Freezer {
     /// Returns the scene `name` of `length` with the freezer, its box at the

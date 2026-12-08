@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use aps_animations::scenes;
+use aps_animations::scenes::{self, Carried, Cell, Content, Holder, Polarity, Seat, VialBox};
 use svgoat::{
     BuildError, Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset,
     Theme, ThemeSpec,
@@ -85,15 +85,46 @@ fn placement(track: &Track) -> [f64; 9] {
     [track.pivot.x, track.pivot.y, track.axis, across, down, skew, shear, east, south]
 }
 
+/// Where a scene departs from its fixture.
+#[derive(Clone, Copy, Default)]
+struct Departures<'a> {
+    /// The measures the scene plays otherwise.
+    differences: &'a [Difference],
+    /// The tracks the fixture lacks, each by the start of its name.
+    added: &'a [&'a str],
+    /// The tracks that stand otherwise, their drawing being another.
+    placed: &'a [&'a str],
+    /// How many warnings of a code the scene raises over those of the
+    /// fixture.
+    warned: &'a [(&'a str, usize)],
+}
+
 /// Asserts that the scene `compose` returns plays as the fixture `name`, with
 /// the same tracks and those of `added`, each placed alike, the same warnings,
 /// and the same pose wherever the fixture shows a track, but for
 /// `differences`.
 fn plays_as_its_fixture(
     name: &str,
-    compose: fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
     differences: &[Difference],
     added: &[&str],
+) {
+    departs_from_its_fixture(
+        name,
+        compose,
+        Departures { differences, added, ..Departures::default() },
+    );
+}
+
+/// Asserts that the scene `compose` returns plays as the fixture `name` but
+/// for `departures`. It has the tracks of the fixture and those added, each
+/// placed alike unless it is listed as placed otherwise, the warnings of the
+/// fixture and those listed, and the same pose wherever the fixture shows a
+/// track, but for the differences.
+fn departs_from_its_fixture(
+    name: &str,
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    Departures { differences, added, placed, warned }: Departures<'_>,
 ) {
     let (registry, theme) = cast();
     let fixture = std::fs::read_to_string(collection().join(format!("scenes/{name}.toml")))
@@ -102,10 +133,18 @@ fn plays_as_its_fixture(
     let fixture =
         SceneBuilder::from_spec(fixture, &registry, &theme).build().expect("The fixture builds.");
     let composed = compose(&registry, &theme).expect("The scene builds.");
-    assert_eq!(warnings(&composed), warnings(&fixture));
+    let mut raised = warnings(&fixture);
+    for &(code, count) in warned {
+        *raised.entry(code.to_owned()).or_default() += count;
+    }
+    assert_eq!(warnings(&composed), raised);
     let (approved, played) = (fixture.output.timeline(), composed.output.timeline());
     assert_eq!(
-        played.tracks.keys().filter(|track| !added.contains(&track.as_str())).collect::<Vec<_>>(),
+        played
+            .tracks
+            .keys()
+            .filter(|track| !added.iter().any(|start| track.starts_with(start)))
+            .collect::<Vec<_>>(),
         approved.tracks.keys().collect::<Vec<_>>()
     );
     let frames = fixture.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
@@ -114,7 +153,7 @@ fn plays_as_its_fixture(
         let other = &played.tracks[name];
         for (wanted, got) in placement(track).into_iter().zip(placement(other)) {
             assert!(
-                (wanted - got).abs() < TOLERANCE,
+                placed.contains(&name.as_str()) || (wanted - got).abs() < TOLERANCE,
                 "`{name}` stands at {got}, and the fixture has {wanted}"
             );
         }
@@ -279,9 +318,33 @@ fn fraction_weigh_plays_as_its_fixture() {
     plays_as_its_fixture("fraction-weigh", scenes::fraction_weigh, &[], &[]);
 }
 
+/// Returns the holder of the fixtures, one sample at its first place.
+fn first_vial() -> Holder {
+    Holder::default().with(Seat::FIRST, Content::Sample)
+}
+
+/// The starts of the names of the tracks of the sampler with places that the
+/// fixtures lack, the vial of every place and the bar.
+const SAMPLER: [&str; 2] = ["chromatograph--part-vial-", "chromatograph--part-bar"];
+
+/// The parts of the chromatograph that the drawing with places sets
+/// otherwise.
+const SET: [&str; 3] =
+    ["chromatograph--part-holder", "chromatograph--part-arm", "chromatograph--part-needle"];
+
+/// The scene reads the chromatograph with places, whose code plate stands 14
+/// units lower, and its scanner with it.
 #[test]
 fn system_scan_plays_as_its_fixture() {
-    plays_as_its_fixture("system-scan", scenes::system_scan, &[], &[]);
+    departs_from_its_fixture(
+        "system-scan",
+        scenes::system_scan,
+        Departures {
+            added: &SAMPLER,
+            placed: &[SET[0], "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],
+            ..Departures::default()
+        },
+    );
 }
 
 /// The scene hides the vial seen from above by its opacity while the vial
@@ -291,17 +354,35 @@ fn system_scan_plays_as_its_fixture() {
 /// shows. The camera of the fixture rests 65.934 units higher, on the middle
 /// of the cap of that vial, which is a thousandth of its height as the camera
 /// comes, until it has gone on to the holder at 4.35 s.
+/// The 80 vials that stay in the box of the scene stand outside the frame
+/// as the box does, and each raises the warning the box raises.
 #[test]
 fn vial_place_plays_as_its_fixture() {
-    plays_as_its_fixture(
+    let boxed = (0..9)
+        .flat_map(|row| (0..9).filter_map(move |column| Cell::new(column, row)))
+        .filter(|&cell| cell != Cell::FIRST)
+        .fold(VialBox::default(), |boxed, cell| boxed.with(cell, Content::Sample));
+    departs_from_its_fixture(
         "vial-place",
-        scenes::vial_place,
-        &[
-            ("cap", "size down", 1.45, 3.6),
-            ("cap", "opacity", 1.6, 3.45),
-            ("camera--frame", "offset down", 0.7, 4.35),
-        ],
-        &[],
+        |registry, theme| {
+            scenes::vial_place(
+                registry,
+                theme,
+                &boxed,
+                &Holder::default(),
+                Carried { from: Cell::FIRST, to: Seat::FIRST, content: Content::Sample },
+            )
+        },
+        Departures {
+            differences: &[
+                ("cap", "size down", 1.45, 3.6),
+                ("cap", "opacity", 1.6, 3.45),
+                ("camera--frame", "offset down", 0.7, 4.35),
+            ],
+            added: &["boxed-"],
+            warned: &[("OutOfBounds", 80)],
+            ..Departures::default()
+        },
     );
 }
 
@@ -311,7 +392,18 @@ fn vial_place_plays_as_its_fixture() {
 #[test]
 fn vial_place_keeps_its_camera_level() {
     let (registry, theme) = cast();
-    let composed = scenes::vial_place(&registry, &theme).expect("The scene builds.");
+    let composed = scenes::vial_place(
+        &registry,
+        &theme,
+        &VialBox::default(),
+        &first_vial(),
+        Carried {
+            from: Cell::new(4, 3).expect("The box has the cell."),
+            to: Seat::new(4, 2).expect("The holder has the place."),
+            content: Content::Blank,
+        },
+    )
+    .expect("The scene builds.");
     let frames = composed.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
     let frames = u32::try_from(frames).expect("The scene is short.");
     let camera = &composed.output.timeline().tracks["camera--frame"];
@@ -319,5 +411,147 @@ fn vial_place_keeps_its_camera_level() {
         let instant = f64::from(frame) / f64::from(RATE);
         let down = camera.pose_at(instant).translate_y;
         assert!(down.abs() < TOLERANCE, "The camera is {down} units down at {instant:.3} s");
+    }
+}
+
+/// The vial of `vial-place` leaves from where a vial of its cell stands in
+/// the box and ends where a vial of its place stands in the holder.
+#[test]
+fn vial_place_takes_a_vial_from_its_cell_to_its_place() {
+    let (registry, theme) = cast();
+    let cell = Cell::new(4, 3).expect("The box has the cell.");
+    let seat = Seat::new(4, 2).expect("The holder has the place.");
+    let carried = scenes::vial_place(
+        &registry,
+        &theme,
+        &VialBox::default(),
+        &first_vial(),
+        Carried { from: cell, to: seat, content: Content::Sample },
+    )
+    .expect("The scene builds.");
+    let standing = scenes::vial_place(
+        &registry,
+        &theme,
+        &VialBox::default().with(cell, Content::Sample),
+        &Holder::default().with(seat, Content::Sample),
+        Carried { from: Cell::FIRST, to: Seat::FIRST, content: Content::Sample },
+    )
+    .expect("The scene builds.");
+    let stands = |scene: &Built<StandardScene>, vial: &str| {
+        let spec = scene.output.spec();
+        spec.instances.iter().find(|instance| instance.id == vial).expect("The vial stands.").at
+    };
+    let left = stands(&carried, "cap");
+    let landed = carried.output.timeline().tracks["cap"].pose_at(6.0);
+    for (got, wanted) in [
+        (left, stands(&standing, "boxed-d5")),
+        (
+            [left[0] + landed.translate_x, left[1] + landed.translate_y],
+            stands(&standing, "held-c5"),
+        ),
+    ] {
+        assert!(
+            (got[0] - wanted[0]).abs() < TOLERANCE && (got[1] - wanted[1]).abs() < TOLERANCE,
+            "The vial is at {got:?}, and a vial stands at {wanted:?}"
+        );
+    }
+}
+
+#[test]
+fn holder_dock_plays_as_its_fixture() {
+    departs_from_its_fixture(
+        "holder-dock",
+        |registry, theme| scenes::holder_dock(registry, theme, &first_vial()),
+        Departures { added: &SAMPLER, placed: &SET, ..Departures::default() },
+    );
+}
+
+/// The sampler shows the vial of every place the record fills and none in a
+/// place it leaves empty.
+#[test]
+fn holder_dock_shows_the_vials_of_the_record() {
+    let (registry, theme) = cast();
+    let held =
+        first_vial().with(Seat::new(4, 2).expect("The holder has the place."), Content::Blank);
+    let composed = scenes::holder_dock(&registry, &theme, &held).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    for (vial, shows) in [("a1", true), ("c5", true), ("a2", false), ("d4", false), ("f9", false)] {
+        let opacity = tracks
+            .get(&format!("chromatograph--part-vial-{vial}"))
+            .map_or(1.0, |track| track.pose_at(2.0).opacity);
+        assert!((opacity > 0.5) == shows, "The vial at {vial} has the opacity {opacity}");
+    }
+}
+
+#[test]
+fn data_push_plays_as_its_fixture() {
+    departs_from_its_fixture(
+        "data-push",
+        |registry, theme| scenes::data_push(registry, theme, &first_vial()),
+        Departures { added: &SAMPLER, placed: &SET, ..Departures::default() },
+    );
+}
+
+/// Asserts that `sequence-start` in `polarity` plays as its fixture but for
+/// its sampler. The needle of the scene slides 9 units out of its shaft and
+/// back between 0.5 s and 1.2 s, where the needle of the fixture stretches,
+/// and the camera of the scene opens close on the sampler and draws back to
+/// the whole system, which the fixture shows throughout.
+fn sequence_start_plays_as_its_fixture(name: &str, polarity: Polarity) {
+    departs_from_its_fixture(
+        name,
+        |registry, theme| {
+            scenes::sequence_start(registry, theme, polarity, &first_vial(), Seat::FIRST)
+        },
+        Departures {
+            differences: &[
+                ("chromatograph--part-needle", "size down", 0.5, 1.2),
+                ("chromatograph--part-needle", "offset down", 0.5, 1.2),
+                ("camera--frame", "offset across", 0.0, 1.6),
+                ("camera--frame", "offset down", 0.0, 1.6),
+                ("camera--frame", "size across", 0.0, 1.6),
+                ("camera--frame", "size down", 0.0, 1.6),
+            ],
+            added: &[SAMPLER[0], SAMPLER[1], "frame"],
+            placed: &SET,
+            ..Departures::default()
+        },
+    );
+}
+
+#[test]
+fn sequence_start_positive_plays_as_its_fixture() {
+    sequence_start_plays_as_its_fixture("sequence-start-positive", Polarity::Positive);
+}
+
+#[test]
+fn sequence_start_negative_plays_as_its_fixture() {
+    sequence_start_plays_as_its_fixture("sequence-start-negative", Polarity::Negative);
+}
+
+/// The arm of `sequence-start` stands over the vial it injects while its
+/// needle is in it, and is back at its rest once the camera has drawn back.
+#[test]
+fn sequence_start_reaches_the_vial_it_injects() {
+    let (registry, theme) = cast();
+    let injected = Seat::new(4, 2).expect("The holder has the place.");
+    let held = first_vial().with(injected, Content::Sample);
+    let composed = scenes::sequence_start(&registry, &theme, Polarity::Positive, &held, injected)
+        .expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let offsets = |instant: f64| {
+        [
+            tracks["chromatograph--part-arm"].pose_at(instant).translate_x,
+            tracks["chromatograph--part-bar"].pose_at(instant).translate_y,
+            tracks["chromatograph--part-needle"].pose_at(instant).translate_y,
+        ]
+    };
+    for (instant, wanted) in [(0.85, [24.0, 10.4, 9.0]), (2.0, [0.0, 0.0, 0.0])] {
+        for (got, wanted) in offsets(instant).into_iter().zip(wanted) {
+            assert!(
+                (got - wanted).abs() < TOLERANCE,
+                "A part of the arm is {got} units off at {instant} s, and {wanted} is where it stands"
+            );
+        }
     }
 }
