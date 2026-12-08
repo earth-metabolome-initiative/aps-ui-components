@@ -4,9 +4,11 @@
 mod blade_clean;
 mod box_freeze;
 mod box_preserve;
+mod box_retrieve;
 mod cold;
 mod detail_photo;
 mod ecosystem_photo;
+mod freezer;
 mod label_photo;
 mod leaf_cut;
 mod leaf_wrap;
@@ -22,6 +24,7 @@ pub use self::{
     blade_clean::blade_clean,
     box_freeze::box_freeze,
     box_preserve::box_preserve,
+    box_retrieve::box_retrieve,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
