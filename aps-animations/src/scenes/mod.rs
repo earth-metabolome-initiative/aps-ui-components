@@ -17,10 +17,11 @@ mod photograph;
 mod plant;
 mod sample_photo;
 mod scanner;
+mod tube_dry;
 mod tube_retrieve;
 mod tube_scan;
 
-use svgoat::Rect;
+use svgoat::{InstanceSpec, Rect};
 
 pub use self::{
     blade_clean::blade_clean,
@@ -35,12 +36,16 @@ pub use self::{
     leaf_cut::leaf_cut_scalpel,
     leaf_wrap::leaf_wrap,
     sample_photo::{labelled_sample_photo, sample_photo},
+    tube_dry::tube_dry,
     tube_retrieve::tube_retrieve,
     tube_scan::tube_scan,
 };
 
 /// The frame of every scene.
 const FRAME: Rect = Rect::new(0.0, 0.0, 240.0, 240.0);
+
+/// The size against its drawing of a tube that stands beside what it goes in.
+const TUBE_SHARE: f64 = 0.48;
 
 /// The curve of a thing that leaves fast and lands softly, the way the `easing`
 /// parameter of a step reads it.
@@ -57,3 +62,12 @@ const SWAY: &str = "bezier(0.37,0,0.63,1)";
 /// The curve of a thing that falls, the way the `easing` parameter of a step
 /// reads it.
 const GRAVITY: &str = "bezier(0.333,0,0.667,0.333)";
+
+/// Returns the tube `tube` with its packet, at [`TUBE_SHARE`] of its drawing
+/// and its middle at `place`.
+fn loaded_tube(place: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::new("tube", "loaded-tube", place)
+        .scale(TUBE_SHARE)
+        .role("second")
+        .part_role("packet", "accent")
+}

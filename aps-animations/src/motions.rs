@@ -1,18 +1,22 @@
 //! Motions the scenes share. Each states the poses of its targets outright, and
-//! its beats lie a fixed number of seconds from the two ends of its step, one
-//! stretch between them taking whatever the step leaves.
+//! its beats lie a fixed number of seconds from the two ends of its step, what
+//! lies between them taking whatever the step leaves.
 
 use svgoat::{
-    AnimError, Animation, AnimationContext, ParamKind, ParamSpec, ParamValue, Params, Registry,
-    Requirements, TargetPath, TargetReq,
+    AnimError, Animation, AnimationContext, ParamKind, ParamSpec, ParamValue, Params, Point,
+    Registry, Requirements, TargetPath, TargetReq,
     timeline::{Key, Prop},
 };
 
-use crate::curves::{ARRIVE, SWAY};
+use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY};
 
-/// Registers `unfold` and `drift`.
+/// Registers `unfold`, `drift`, `seep` and `count`.
 pub fn register(registry: &mut Registry) {
-    registry.register_animation("unfold", Unfold).register_animation("drift", Drift);
+    registry
+        .register_animation("unfold", Unfold)
+        .register_animation("drift", Drift)
+        .register_animation("seep", Seep)
+        .register_animation("count", Count);
 }
 
 /// Seconds a part takes to open past its size.
@@ -25,6 +29,30 @@ const SAME_INSTANT: f64 = 1e-9;
 const BLOOM: f64 = 0.5;
 /// Seconds a thing that drifts takes to sway to its first offset.
 const LEG: f64 = 0.6;
+/// Seconds a drop that seeps takes to grow to its size.
+const BEAD: f64 = 0.12;
+/// Seconds a drop that seeps takes to reach its first offset.
+const REACH: f64 = 0.3;
+/// Seconds a drop that seeps takes to shrink to nothing.
+const SINK: f64 = 0.04;
+/// Seconds a reading takes to show, and to go.
+const SWAP: f64 = 0.04;
+
+/// Refuses a step that leaves no time after its `beats` seconds.
+fn longer_than(context: &AnimationContext<'_>, beats: f64) -> Result<(), AnimError> {
+    if context.length() < beats + SAME_INSTANT {
+        return Err(AnimError(format!("needs a step longer than {beats:.2} s")));
+    }
+    Ok(())
+}
+
+/// The offsets `via` and `to`, which a step must give.
+fn way(context: &AnimationContext<'_>) -> Result<[Point; 2], AnimError> {
+    let [via, to] = ["via", "to"].map(|name| {
+        context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
+    });
+    Ok([via?, to?])
+}
 
 /// Unfolds a part of a thing from flat. The part `part` lies shut on the line
 /// across its pivot until the step. It opens past its size down in 0.16 s and
@@ -49,9 +77,7 @@ impl Animation for Unfold {
         if part.is_empty() {
             return Err(AnimError("needs the text `part`".to_owned()));
         }
-        if context.length() < SWELL + SAME_INSTANT {
-            return Err(AnimError(format!("needs a step longer than {SWELL:.2} s")));
-        }
+        longer_than(context, SWELL)?;
         let start = context.start();
         context.animate(
             TargetPath::Part(0, part.to_owned()),
@@ -98,13 +124,8 @@ impl Animation for Drift {
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
-        if context.length() < LEG + SAME_INSTANT {
-            return Err(AnimError(format!("needs a step longer than {LEG:.2} s")));
-        }
-        let [via, to] = ["via", "to"].map(|name| {
-            context.point(name).ok_or_else(|| AnimError(format!("needs the point `{name}`")))
-        });
-        let (via, to) = (via?, to?);
+        longer_than(context, LEG)?;
+        let [via, to] = way(context)?;
         let (swirl, turn) = (context.number("swirl", 0.0), context.number("turn", 0.0));
         let (start, end) = (context.start(), context.end());
         for index in 0..context.targets().len() {
@@ -130,6 +151,98 @@ impl Animation for Drift {
                         Key::new(end, last),
                     ],
                 );
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Lets drops seep out of a thing and run down it. Each target is hidden until
+/// the step and grows to its size in 0.12 s. Meanwhile it goes to the offset
+/// `via` in 0.3 s, the way a thing lands, and from there to the offset `to`
+/// the way a thing falls, which it reaches at the end of the step. It shrinks
+/// to nothing in the last 0.04 s. The way from `via` to `to` stretches with
+/// the step.
+pub struct Seep;
+
+impl Animation for Seep {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("drop")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new("via", ParamKind::Point, None, "Offset a drop goes to first."),
+            ParamSpec::new("to", ParamKind::Point, None, "Offset a drop ends at."),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        longer_than(context, REACH + SINK)?;
+        let [via, to] = way(context)?;
+        let (start, end) = (context.start(), context.end());
+        for index in 0..context.targets().len() {
+            let bead = TargetPath::Root(index);
+            for prop in [Prop::ScaleX, Prop::ScaleY] {
+                context.animate(
+                    bead.clone(),
+                    prop,
+                    vec![
+                        Key::new(start, 0.0).eased(ARRIVE),
+                        Key::new(start + BEAD, 1.0),
+                        Key::new(end - SINK, 1.0).eased(GLIDE),
+                        Key::new(end, 0.0),
+                    ],
+                );
+            }
+            for (prop, midway, last) in
+                [(Prop::TranslateX, via.x, to.x), (Prop::TranslateY, via.y, to.y)]
+            {
+                context.animate(
+                    bead.clone(),
+                    prop,
+                    vec![
+                        Key::new(start, 0.0).eased(ARRIVE),
+                        Key::new(start + REACH, midway).eased(GRAVITY),
+                        Key::new(end, last),
+                    ],
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Counts through the readings of a display. Each target is hidden until its
+/// turn. The first shows at the start of the step and the last by its end,
+/// each growing to its size in 0.04 s once the one before it has shrunk to
+/// nothing in as long, and the last stays. The readings before it stay as long
+/// as one another, and that time stretches with the step.
+pub struct Count;
+
+impl Animation for Count {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("first"), TargetReq::new("reading")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        Vec::new()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let swaps = u32::try_from(context.targets().len() - 1)
+            .map_err(|_| AnimError("needs fewer readings".to_owned()))?;
+        longer_than(context, SWAP * (1.0 + 2.0 * f64::from(swaps)))?;
+        let pace = (context.length() - SWAP) / f64::from(swaps);
+        let start = context.start();
+        for (index, turn) in (0..=swaps).enumerate() {
+            let shows = start + pace * f64::from(turn);
+            let mut keys = vec![Key::new(shows, 0.0), Key::new(shows + SWAP, 1.0)];
+            if turn < swaps {
+                keys.extend([Key::new(shows + pace - SWAP, 1.0), Key::new(shows + pace, 0.0)]);
+            }
+            for prop in [Prop::ScaleX, Prop::ScaleY] {
+                context.animate(TargetPath::Root(index), prop, keys.clone());
             }
         }
         Ok(())

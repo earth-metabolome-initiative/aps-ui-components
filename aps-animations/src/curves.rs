@@ -11,3 +11,7 @@ pub(crate) const SWAY: Easing = Easing::CubicBezier(0.37, 0.0, 0.63, 1.0);
 
 /// A thing that falls.
 pub(crate) const GRAVITY: Easing = Easing::CubicBezier(0.333, 0.0, 0.667, 0.333);
+
+/// A thing carried from one place to another, which speeds up and slows down
+/// alike.
+pub(crate) const GLIDE: Easing = Easing::CubicBezier(0.65, 0.0, 0.35, 1.0);

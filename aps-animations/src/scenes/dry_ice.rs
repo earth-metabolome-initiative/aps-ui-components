@@ -5,14 +5,14 @@ use core::time::Duration;
 
 use svgoat::{InstanceSpec, Registry, SceneBuilder, Theme, state::PartState};
 
-use super::FRAME;
+use super::{FRAME, loaded_tube};
 
 /// Where the mouth of the box stands, and the scale of the box.
 const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
 /// Where the code plate stands on the face of the box.
 const PLATE: [f64; 2] = [42.3, 140.8];
-/// Where the tube lies in the box, and its scale.
-pub(super) const TUBE: ([f64; 2], f64) = ([120.0, 162.4], 0.48);
+/// Where the middle of the tube lies in the box.
+pub(super) const TUBE: [f64; 2] = [120.0, 162.4];
 /// Units from where the tube stands upright above the box down to where it
 /// lies.
 pub(super) const FALL: f64 = 105.76;
@@ -51,13 +51,11 @@ pub(super) fn staged<'a>(
         .instance_spec(
             InstanceSpec::new("box", "box", BOX.0).scale(BOX.1).part_role("wall", "accent"),
         )
-        .instance_spec(
-            InstanceSpec::new("tube", "loaded-tube", TUBE.0)
-                .scale(TUBE.1)
-                .role("second")
-                .part_role("packet", "accent")
-                .pose(PartState { translate_y: -above, rotate: turned, ..PartState::default() }),
-        )
+        .instance_spec(loaded_tube(TUBE).pose(PartState {
+            translate_y: -above,
+            rotate: turned,
+            ..PartState::default()
+        }))
         .instance_spec(InstanceSpec::new("plate", "code-plate", PLATE).scale(BOX.1).role("accent"))
         .instance_spec(InstanceSpec::new("lid", "box-lid", BOX.0).scale(BOX.1).role("accent"))
 }

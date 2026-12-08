@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
 
 use super::{
-    ARRIVE, GLIDE, SWAY,
+    ARRIVE, GLIDE, SWAY, TUBE_SHARE,
     cold::jolted,
     dry_ice::{DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, TUBE, staged},
     scanner::{Close, Scanner},
@@ -13,7 +13,7 @@ use super::{
 
 /// The frame the camera closes in on, around the tube that stands above the
 /// box.
-const CLOSE: Close = Close::on([TUBE.0[0], TUBE.0[1] - FALL], TUBE.1);
+const CLOSE: Close = Close::on([TUBE[0], TUBE[1] - FALL], TUBE_SHARE);
 /// The scanner on the code of the tube.
 const SCANNER: Scanner = CLOSE.scanner();
 /// Seconds at which the lid lifts, hovers, leaves and is gone.
