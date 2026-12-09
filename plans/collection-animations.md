@@ -577,7 +577,7 @@ The worst frames are those of the bottle as it comes in, from 0.63 s to 0.8 s, a
 | `check-mark`, `snowflake`, `loop-arrow` | all | `svgoat` | indicators | none |
 | `scissors` | 8, 9 | new, generic | parts `blade-a`, `blade-b`, anchors `pivot`, `bite` | probe draft uses two states |
 | `scalpel` | 8, 9 | new, generic | one rigid part, anchor `bite` | none |
-| `gouge` | 8, 9 | new, generic | one rigid part, anchor `bite` at the edge of the blade | `gouge()` in `plans/animations/style/style_sheet.py`, approved by Luca, held 45° off the trunk and pushed down the flank |
+| `gouge` | 8, 9 | new, generic | one rigid part, anchor `bite` at the edge of the blade, origin and pivot at that edge | `gouge()` in `plans/animations/style/style_sheet.py`, approved by Luca, held 45° off the trunk and pushed down the flank. Asset `gouge` written by `export_assets.py` |
 | `pin` | 3 | new, generic | anchor `origin` at the tip | none |
 | `signal-rings` | 3 | new, generic indicator | three rings | none |
 | `vented-cap`, `solid-cap` | 11 | new, generic | anchor `origin` at the seat | depends on gap 4 |
@@ -585,7 +585,7 @@ The worst frames are those of the bottle as it comes in, from 0.63 s to 0.8 s, a
 | `sun`, `storm-cloud` | C4, later | new, generic | none | deferred (D4) |
 | `plant` | 5 to 11 | new, APS | parts `stem`, `leaf`, `flower`, `fruit`, `root`, a `cut` anchor on every part that can be collected, states `planted`, `lifted` | every staging approved by Luca, the motion of the root cut is approved by Luca with a scalpel in `plans/animations/style/root-cut-motion.svg` and with scissors in `plans/animations/style/root-scissors-cut-motion.svg`, the motion of the fruit cut with scissors in `plans/animations/style/fruit-scissors-cut-motion.svg` and with a scalpel in `plans/animations/style/fruit-scalpel-cut-motion.svg`, and the motion of the leaf cut with a scalpel in `plans/animations/style/leaf-scalpel-cut-motion.svg` |
 | `sapling` | 5 to 11 | new, APS | one whole piece, states `planted`, `lifted` | scene 9 plays without a tool, the sapling lifts out unaided |
-| `tree` | 5 to 11 | new, APS | part `bark`, with a `cut` anchor at its upper end | `tree()` in `plans/animations/style/style_sheet.py`, approved by Luca with the staging and the motion of its cut (`bark-cut-motion.svg`) |
+| `tree` | 5 to 11 | new, APS | parts `top`, the trunk that bends about its foot, `crown` in it, and `bark`, the strip that turns on the far end of its cut, with the points `cut` at its upper end, `end` at its far end and `bark` at its middle | `tree()` in `plans/animations/style/style_sheet.py`, approved by Luca with its staging, and with the motion of its cut in the clip `plans/animations/collection/proof/bark-cut-gouge-model-comparison.mp4`. Asset `tree` written by `export_assets.py` |
 | `filter` | 10, 11 | new, APS | parts per fold panel, states `open`, `folded` | asset `folding-filter` with eleven parts, written by `export_assets.py`. Luca approved its fold |
 | generic drawing of the root asset model | slot rows of the template graph | new, generic | none | `asset_model()` in `plans/animations/style/kind_icons.py`, approved by Luca |
 | kind icons | cards of the template graph | new, generic | one per typed template table, on a grid of 24 units | `plans/animations/style/kind_icons.py`, all eighteen approved by Luca |

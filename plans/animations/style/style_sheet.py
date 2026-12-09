@@ -416,11 +416,11 @@ def scoop(top, bottom, depth):
     return f"Q{number(TREE_FLANK - 2 * depth)} {number((top + bottom) / 2)} {TREE_FLANK} {number(bottom)}"
 
 
-def bark_piece(tone):
-    """Returns the strip of bark a gouge lifts, placed where it grows on the flank of the tree, in its own colour and set off from the wood by a halo as a subject."""
+def bark_piece(tone, outlined=False):
+    """Returns the strip of bark a gouge lifts, placed where it grows on the flank of the tree, in its own colour and set off from the wood by a halo as a subject. An ink strip carries the halo as well when it is `outlined`, for a scene that gives it its colour."""
     top, bottom = BARK_ENDS
     shade = natural(tone, "bark")
-    return f'<path class="{shade if shade == "ink" else haloed(shade)}" d="M{TREE_FLANK} {top}{scoop(top, bottom, BARK_DEPTH)}Z"/>'
+    return f'<path class="{haloed(shade) if outlined or shade != "ink" else shade}" d="M{TREE_FLANK} {top}{scoop(top, bottom, BARK_DEPTH)}Z"/>'
 
 
 @dataclass(frozen=True)

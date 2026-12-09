@@ -1,4 +1,5 @@
-//! The scenes of a part cut off the plant, with a scalpel and with scissors.
+//! The scenes of a part cut off the plant or the tree, with a scalpel, with
+//! scissors and with a gouge.
 
 use core::time::Duration;
 
@@ -8,10 +9,10 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, SWAY, after,
+    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, after,
     plant::{self, PLANT, SCALE},
 };
-use crate::motions::SNIP_CUT;
+use crate::motions::{GOUGE_CUT, GOUGE_SET, SNIP_CUT};
 
 /// Where the mouth of the open filter stands under the part, and the scale of
 /// the filter.
@@ -60,11 +61,18 @@ const SCISSORS: ([f64; 2], f64, f64) = ([312.0, -84.0], -30.0, 4.0);
 const BLADES: [f64; 4] = [13.0, 4.0, 20.0, 11.0];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
+/// Share of the damping that would stop a swing of the tree without
+/// overshoot.
+const TRUNK: f64 = 0.12;
+/// Swings a second of the strip of bark on the far end of its cut.
+const BARK_RING: f64 = 12.0;
 
 /// A part of the plant that a cut takes.
 struct Taken {
     /// Name of the drawing of the plant the part grows on.
     plant: &'static str,
+    /// How that plant answers the wind and what it bears.
+    answers: fn() -> Mechanics,
     /// Name of the part in the drawing of the plant.
     part: &'static str,
     /// Parts of it that stand in a role of their own, each with that role.
@@ -116,6 +124,7 @@ struct Lifted {
 /// The right leaf of the plant.
 const LEAF: Taken = Taken {
     plant: "plant",
+    answers: plant::mechanics,
     part: "leaf",
     roles: &[],
     stands: PLANT,
@@ -130,6 +139,7 @@ const LEAF: Taken = Taken {
 /// The flower of the plant, with the stem above the cut.
 const FLOWER: Taken = Taken {
     plant: "plant",
+    answers: plant::mechanics,
     part: "flower",
     roles: &[("halo", "bloom"), ("head", "bloom")],
     stands: PLANT,
@@ -144,6 +154,7 @@ const FLOWER: Taken = Taken {
 /// The root that hangs to the right of the lifted plant, beyond its cut.
 const ROOT: Taken = Taken {
     plant: "lifted-plant",
+    answers: plant::mechanics,
     part: "root",
     roles: &[],
     stands: [57.0, 135.0],
@@ -159,6 +170,7 @@ const ROOT: Taken = Taken {
 /// bears them, with the stalk beyond the cut.
 const FRUIT: Taken = Taken {
     plant: "fruiting-plant",
+    answers: plant::mechanics,
     part: "fruit",
     roles: &[("berries", "berry")],
     stands: [72.0, 148.4],
@@ -170,6 +182,28 @@ const FRUIT: Taken = Taken {
     stalk: Some(6.0e9),
 };
 
+/// The strip of bark on the flank of the tree, which turns on the far end of
+/// its cut.
+const BARK: Taken = Taken {
+    plant: "tree",
+    answers: tree,
+    part: "bark",
+    roles: &[("bark", "bark")],
+    stands: [79.425, 153.1],
+    pulled: None,
+    depth: Depth::Behind,
+    lowered: 0.0,
+    lifted: None,
+    swings: Some(BARK_RING),
+    stalk: None,
+};
+
+/// Returns how the tree answers the wind and the gouge. Its trunk bends, far
+/// less than a stem by its width.
+fn tree() -> Mechanics {
+    Mechanics::default().damping(TRUNK)
+}
+
 impl Taken {
     /// Returns the filter and the plant as bodies, in the order they are
     /// drawn in. The plant bears the part, which stands in the role of the
@@ -177,7 +211,7 @@ impl Taken {
     /// in front of the ground alone, and then stands as an instance of its
     /// own.
     fn grown(&self, filter: InstanceSpec) -> Vec<InstanceSpec> {
-        let mut mechanics = plant::mechanics();
+        let mut mechanics = (self.answers)();
         if let Some(stiffness) = self.stalk {
             mechanics = mechanics.part_modulus("stalk", stiffness);
         }
@@ -290,6 +324,71 @@ const FRUIT_STROKE: Stroke = Stroke {
     lift: ([52.963_081, -24.065_785], 2.0),
 };
 
+/// The way a gouge goes under a strip.
+struct Prying {
+    /// Where the edge of the blade waits outside the frame, and the degrees
+    /// the gouge is turned by there.
+    waits: ([f64; 2], f64),
+    /// Offset the gouge goes by to the strip, and the degrees it turns by on
+    /// its way.
+    reach: ([f64; 2], f64),
+    /// Offset the edge goes onto the cut by, and the degrees the gouge turns
+    /// by.
+    set: ([f64; 2], f64),
+    /// Offset the edge pushes under the strip by, to the far end of the cut.
+    push: [f64; 2],
+    /// Offset the gouge runs on by after the cut.
+    run: [f64; 2],
+}
+
+/// The way the gouge goes under the strip of bark, down the flank of the
+/// tree.
+const BARK_PRYING: Prying = Prying {
+    waits: ([203.187_085, -21.237_085], -39.0),
+    reach: ([-106.773_124, 106.773_124], -2.0),
+    set: ([-6.363_961, 6.363_961], -4.0),
+    push: [0.0, 28.9],
+    run: [0.0, 3.5],
+};
+
+/// A stretch of the way of a tool over which its blade carries a named point
+/// of the part along.
+struct Carry {
+    /// Name of the point.
+    point: &'static str,
+    /// Offset the blade carries the point by.
+    by: [f64; 2],
+    /// Seconds into the animation of the tool between which it does.
+    span: (f64, f64),
+    /// The curve the point goes by.
+    easing: &'static str,
+}
+
+/// Seconds into the animation of the gouge at which it has turned the strip
+/// of bark out by half, since it pushes the way a thing falls.
+const HALF_OUT: f64 = GOUGE_SET + (GOUGE_CUT - GOUGE_SET) * core::f64::consts::FRAC_1_SQRT_2;
+/// The curve of a thing that falls, over the half of its way it covers last.
+const FALLEN: &str = "bezier(0.333,0.276,0.667,0.609)";
+/// Seconds the gouge takes to flick the strip of bark off.
+const FLICK: f64 = 0.12;
+
+/// The stretches over which the blade of the gouge carries the strip of bark
+/// along. As it pushes under the strip it lifts the upper end, which turns
+/// the strip out on its far end by 14 degrees. The two offsets follow the
+/// arc that end goes by, 7 degrees each, which keeps the strip on its far
+/// end. Once it has cut the strip it flicks it by its middle, up and towards
+/// the filter.
+const BARK_CARRIES: [Carry; 3] = [
+    Carry { point: "cut", by: [3.522_02, 0.215_415], span: (GOUGE_SET, HALF_OUT), easing: GRAVITY },
+    Carry { point: "cut", by: [3.469_52, 0.643_039], span: (HALF_OUT, GOUGE_CUT), easing: FALLEN },
+    Carry {
+        point: "bark",
+        by: [10.0, -8.0],
+        span: (GOUGE_CUT, GOUGE_CUT + FLICK),
+        easing: GRAVITY,
+    },
+];
+
 /// A tool that cuts a part off the plant.
 struct Tool {
     /// The tool where it waits outside the frame.
@@ -301,6 +400,11 @@ struct Tool {
     params: Params,
     /// Seconds into that animation at which the part is cut.
     cut: f64,
+    /// Whether the tool is drawn behind the plant, as one that goes under
+    /// the part it lifts.
+    under: bool,
+    /// The stretches of its way over which its blade carries the part along.
+    carries: &'static [Carry],
 }
 
 /// The way scissors close on a stalk.
@@ -359,6 +463,8 @@ impl Tool {
                 .with("lift", stroke.lift.0)
                 .with("roll", stroke.lift.1),
             cut: SLICE_CUT,
+            under: false,
+            carries: &[],
         }
     }
 
@@ -386,6 +492,28 @@ impl Tool {
                 .with("shut", shut)
                 .with("spring", spring),
             cut: SNIP_CUT,
+            under: false,
+            carries: &[],
+        }
+    }
+
+    /// Returns the gouge that goes under a strip by `prying` and carries it
+    /// along over `carries`.
+    fn gouge(prying: &Prying, carries: &'static [Carry]) -> Self {
+        Self {
+            held: InstanceSpec::new("gouge", "gouge", prying.waits.0)
+                .pose(PartState { rotate: prying.waits.1, ..PartState::default() }),
+            animation: "gouge",
+            params: Params::new()
+                .with("reach", prying.reach.0)
+                .with("lean", prying.reach.1)
+                .with("set", prying.set.0)
+                .with("dig", prying.set.1)
+                .with("push", prying.push)
+                .with("run", prying.run),
+            cut: GOUGE_CUT,
+            under: true,
+            carries,
         }
     }
 }
@@ -418,7 +546,10 @@ fn cut(
         .mechanics(Mechanics::default().hold(Hold::new(HELD.0, HELD.1)));
     let check = InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1);
     let mut cast = taken.grown(filter);
-    cast.extend([tool.held, check]);
+    let over =
+        cast.iter().position(|grown| tool.under && grown.id == "plant").unwrap_or(cast.len());
+    cast.insert(over, tool.held);
+    cast.push(check);
     let scene = cast.into_iter().fold(
         SceneBuilder::new(name, FRAME, Duration::from_millis(4600) + wait, registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200)),
@@ -453,6 +584,18 @@ fn cut(
         }
         None => scene,
     };
+    let scene = tool.carries.iter().fold(scene, |scene, carry| {
+        scene.step(
+            "pull",
+            &["plant"],
+            late(CUTTING.0 + carry.span.0),
+            late(CUTTING.0 + carry.span.1),
+            Params::new()
+                .with("point", carry.point)
+                .with("by", carry.by)
+                .with("easing", carry.easing),
+        )
+    });
     scene
         .step(
             "tween",
@@ -626,4 +769,26 @@ pub fn fruit_cut_scalpel(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     cut(registry, theme, &FRUIT, Tool::scalpel(&FRUIT_STROKE))
+}
+
+/// Composes the scene of a strip of bark cut off the tree with a gouge. The
+/// tree sways, far less than a plant does, the open filter comes beside its
+/// trunk and the gouge reaches the flank, sets its edge on the upper end of
+/// the strip and pushes under it, which turns the strip out on its far end.
+/// There the gouge cuts the strip free and flicks it into the filter, which
+/// gives under it, while the gouge runs on a little and leaves. The filter
+/// carries the strip aside and the check confirms.
+///
+/// The registry holds the standard animations of `svgoat`, the animation
+/// `gouge` of the crate and the drawings `tree`, `filter`, `gouge` and
+/// `check`. The theme holds the role `bark`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn bark_cut_gouge(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    cut(registry, theme, &BARK, Tool::gouge(&BARK_PRYING, &BARK_CARRIES))
 }

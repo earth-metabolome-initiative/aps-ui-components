@@ -20,3 +20,6 @@ color = "#EBB500"
 
 [roles.berry]
 color = "#A6004C"
+
+[roles.bark]
+color = "#A86A2C"

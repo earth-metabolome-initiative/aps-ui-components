@@ -12,7 +12,7 @@ sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 import lcms_forms as forms
 import style_sheet as style
 
-THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom", "berry")
+THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom", "berry", "bark")
 MIN_DELTA_E = 8.0
 PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
 RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
@@ -222,6 +222,18 @@ def filter_room():
     return f'<defs><path id="inside" d="{style.polygon(walls + [(style.pocket_side("right", floor), floor), (style.pocket_side("left", floor), floor)])}"/></defs>'
 
 
+TRUNK_TOP = (122.5, 84)
+
+
+def tree():
+    """Returns the tree in its mound, placed by its foot. Everything above the foot is a part that leans about the foot and bends along the trunk, up to the middle of its upper end. In it the bough and the crown are a part that rides that end, and the strip of bark a gouge lifts is a part that turns about the far end of its cut, with the point `cut` at its upper end, the point `end` at the far one and the point `bark` at its middle. The strip carries its halo, and the trunk the scar the strip leaves."""
+    taken = style.PARTS["bark"]
+    strip = part("bark", style.bark_piece("ink", outlined=True) + "".join(mark(name, place) for name, place in (("cut", taken.cut), ("end", taken.end), ("bark", taken.center))))
+    trunk = spine("top", f"M{style.point(style.TREE_FOOT)}L{style.point(TRUNK_TOP)}")
+    top = part("top", style.trunk() + part("crown", style.tree_boughs()) + trunk + strip)
+    return asset(style.tree_mound() + top, {"origin": style.TREE_FOOT, "pivot-top": style.TREE_FOOT, "pivot-crown": TRUNK_TOP, "pivot-bark": taken.end})
+
+
 def coffee_filter():
     """Returns the open coffee filter, its back outlined the way a thing that stands before another is, its front layer drawn over what it holds, placed by the middle of its mouth. What falls into its room is held between the two layers."""
     back, front = style.pocket(before=True)
@@ -249,6 +261,12 @@ def scalpel():
     """Returns a scalpel pointing left, placed by the tip of its blade with its edge below, with the point of the edge that sits on a cut."""
     tip = (0, 0)
     return asset(style.scalpel(), {"origin": tip, "pivot": tip, "bite": style.TOOL_BITES["scalpel"]})
+
+
+def gouge():
+    """Returns a gouge pointing left, placed by the edge of its blade with its bevel above, with the point of the edge that sits on a cut."""
+    edge = (0, 0)
+    return asset(style.gouge(), {"origin": edge, "pivot": edge, "bite": style.TOOL_BITES["gouge"]})
 
 
 def check():
@@ -643,11 +661,13 @@ ASSETS = {
     "plant": plant,
     "fruiting-plant": fruiting_plant,
     "lifted-plant": lifted_plant,
+    "tree": tree,
     "frame": frame,
     "filter": coffee_filter,
     "folding-filter": folding_filter,
     "scissors": scissors,
     "scalpel": scalpel,
+    "gouge": gouge,
     "check": check,
     "bracket": bracket,
     "glint": glint,

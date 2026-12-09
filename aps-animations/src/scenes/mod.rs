@@ -45,8 +45,8 @@ pub use self::{
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
     cut::{
-        flower_cut_scalpel, fruit_cut_scalpel, fruit_cut_scissors, leaf_cut_scalpel,
-        leaf_cut_scissors, root_cut_scalpel, root_cut_scissors,
+        bark_cut_gouge, flower_cut_scalpel, fruit_cut_scalpel, fruit_cut_scissors,
+        leaf_cut_scalpel, leaf_cut_scissors, root_cut_scalpel, root_cut_scissors,
     },
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,

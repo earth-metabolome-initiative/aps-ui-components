@@ -351,6 +351,22 @@ fn leaf_cut_scissors_plays_as_its_fixture() {
     cuts_the_leaf_as_its_fixture("leaf-cut-scissors", scenes::leaf_cut_scissors);
 }
 
+/// Returns the scene `compose` composes, whose cut frees the part `part` of
+/// the plant. Asserts that the part lies inside the filter and that every
+/// body is at rest as the scene ends.
+fn lands_its_part_in_the_filter(
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    part: &str,
+) -> Built<StandardScene> {
+    let (registry, theme) = cast();
+    let composed = compose(&registry, &theme).expect("The scene builds.");
+    assert_eq!(warnings(&composed).get("Settling"), None, "A body moves as the scene ends");
+    let exit = composed.output.exit_state();
+    let holder = exit.instances.get(part).and_then(|freed| freed.inside.as_deref());
+    assert_eq!(holder, Some("filter"), "The {part} ends inside the filter");
+    composed
+}
+
 /// Asserts that the cut of the scene `compose` returns frees the part `part`
 /// of the plant, which lies inside the filter as the scene ends, that the
 /// part `sprung` of the plant, which hung or was bent over with it, ends
@@ -362,12 +378,7 @@ fn drops_its_part_into_the_filter(
     sprung: &str,
     hung: f64,
 ) {
-    let (registry, theme) = cast();
-    let composed = compose(&registry, &theme).expect("The scene builds.");
-    assert_eq!(warnings(&composed).get("Settling"), None, "A body moves as the scene ends");
-    let exit = composed.output.exit_state();
-    let holder = exit.instances.get(part).and_then(|freed| freed.inside.as_deref());
-    assert_eq!(holder, Some("filter"), "The {part} ends inside the filter");
+    let composed = lands_its_part_in_the_filter(compose, part);
     let springs = &composed.output.timeline().tracks[&format!("plant--part-{sprung}")];
     let instants = instants(&composed);
     let (bent, risen) =
@@ -401,6 +412,22 @@ fn root_cut_scissors_drops_the_root_into_the_filter() {
 #[test]
 fn root_cut_scalpel_drops_the_root_into_the_filter() {
     drops_its_part_into_the_filter(scenes::root_cut_scalpel, "root", "roots", 2.4);
+}
+
+/// The gouge of `bark-cut-gouge` sets its edge on the upper end of the strip
+/// of bark by 1.95 s and reaches the far end at 2.24 s, where it cuts the
+/// strip free. Until then the strip turns out of the trunk on its far end,
+/// by more than 10 degrees, and once free it ends inside the filter that
+/// stands beside the trunk.
+#[test]
+fn bark_cut_gouge_levers_the_bark_into_the_filter() {
+    let composed = lands_its_part_in_the_filter(scenes::bark_cut_gouge, "bark");
+    let strip = &composed.output.timeline().tracks["plant--part-bark"];
+    let (grown, levered) = (strip.pose_at(1.94).rotate, strip.pose_at(2.23).rotate);
+    assert!(
+        levered > grown + 10.0,
+        "The strip is turned {grown} degrees as it grows and {levered} as the gouge cuts it"
+    );
 }
 
 /// The lifted plant of `root-cut-scalpel` opens upright and turns on its way

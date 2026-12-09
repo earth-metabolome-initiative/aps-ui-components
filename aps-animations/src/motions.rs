@@ -12,7 +12,7 @@ use svgoat::{
 use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY, SWITCH};
 
 /// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop`,
-/// `flip` and `snip`.
+/// `flip`, `snip` and `gouge`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -23,7 +23,8 @@ pub fn register(registry: &mut Registry) {
         .register_animation("weigh", Weigh)
         .register_animation("hop", Hop)
         .register_animation("flip", Flip)
-        .register_animation("snip", Snip);
+        .register_animation("snip", Snip)
+        .register_animation("gouge", Gouge);
 }
 
 /// Seconds a part takes to open past its size.
@@ -55,7 +56,7 @@ const EBB: f64 = 3.0 / 7.0;
 const TOSS: f64 = 0.12;
 /// Seconds a thing that flips takes to thin to a line, and to swell from it.
 const EDGE: f64 = 0.15;
-/// Seconds scissors take to reach what they cut.
+/// Seconds scissors and a gouge take to reach what they cut.
 const APPROACH: f64 = 0.65;
 /// Seconds scissors take to poise.
 const POISE: f64 = 0.2;
@@ -67,6 +68,17 @@ const SNAP: f64 = 0.12;
 const HOLD: f64 = 0.1;
 /// Seconds scissors take to draw off.
 const DRAW_OFF: f64 = 0.25;
+/// Seconds a gouge takes to set its edge on what it cuts.
+const EDGE_SET: f64 = 0.2;
+/// Seconds a gouge takes to push through what it cuts.
+const PUSH: f64 = 0.29;
+/// Seconds a gouge runs on for after its cut.
+const RUN_ON: f64 = 0.16;
+
+/// Seconds from the start of a `gouge` step to the start of its push.
+pub const GOUGE_SET: f64 = APPROACH + EDGE_SET;
+/// Seconds from the start of a `gouge` step to the end of its cut.
+pub const GOUGE_CUT: f64 = GOUGE_SET + PUSH;
 
 /// Seconds from the start of a `snip` step to the end of its cut.
 pub const SNIP_CUT: f64 = APPROACH + POISE + SET + SNAP;
@@ -618,6 +630,76 @@ impl Animation for Snip {
                     Key::new(cut, closed),
                     Key::new(held, closed).eased(ARRIVE),
                     Key::new(off, closed + way * spring).eased(GLIDE),
+                    Key::new(end, 0.0),
+                ],
+            );
+        }
+        Ok(())
+    }
+}
+
+/// Cuts with a gouge, the one target, which pushes its edge under what it
+/// cuts off. The gouge goes from where it waits by the offset `reach`,
+/// turning by `lean` degrees, in 0.65 s, and sets its edge on what it cuts
+/// by the offset `set`, turning by `dig` degrees, in 0.2 s, which ends
+/// [`GOUGE_SET`] seconds into the step. It pushes through by the offset
+/// `push` in 0.29 s, the way a thing falls, which ends the cut
+/// [`GOUGE_CUT`] seconds into the step. It runs on by the offset `run` in
+/// 0.16 s and goes back to where it waited by the end of the step. The way
+/// back stretches with the step.
+pub struct Gouge;
+
+impl Animation for Gouge {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("gouge")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        let offsets = [
+            ("reach", "Offset the gouge goes by to what it cuts."),
+            ("set", "Offset the gouge sets its edge on what it cuts by."),
+            ("push", "Offset the gouge pushes through what it cuts by."),
+            ("run", "Offset the gouge runs on by after the cut."),
+        ];
+        let turns = [
+            ("lean", "Degrees the gouge turns by on its way."),
+            ("dig", "Degrees the gouge turns by as it sets its edge."),
+        ];
+        let points = offsets
+            .into_iter()
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Point, None, told));
+        let leans = turns
+            .into_iter()
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Number, Some(0.0.into()), told));
+        points.chain(leans).collect()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        longer_than(context, GOUGE_CUT + RUN_ON)?;
+        let [reach, set, push, run] = [
+            offset(context, "reach")?,
+            offset(context, "set")?,
+            offset(context, "push")?,
+            offset(context, "run")?,
+        ];
+        let (lean, dig) = (context.number("lean", 0.0), context.number("dig", 0.0));
+        let (start, end) = (context.start(), context.end());
+        let (met, edged, cut) = (start + APPROACH, start + GOUGE_SET, start + GOUGE_CUT);
+        for (prop, [reached, setting, pushed, ran]) in [
+            (Prop::TranslateX, [reach.x, set.x, push.x, run.x]),
+            (Prop::TranslateY, [reach.y, set.y, push.y, run.y]),
+            (Prop::Rotate, [lean, dig, 0.0, 0.0]),
+        ] {
+            let through = reached + setting + pushed;
+            context.change(
+                TargetPath::Root(0),
+                prop,
+                vec![
+                    Key::new(start, 0.0).eased(ARRIVE),
+                    Key::new(met, reached).eased(SWAY),
+                    Key::new(edged, reached + setting).eased(GRAVITY),
+                    Key::new(cut, through).eased(ARRIVE),
+                    Key::new(cut + RUN_ON, through + ran).eased(GLIDE),
                     Key::new(end, 0.0),
                 ],
             );
