@@ -12,7 +12,7 @@ sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 import lcms_forms as forms
 import style_sheet as style
 
-THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom")
+THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom", "berry")
 MIN_DELTA_E = 8.0
 PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
 RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
@@ -22,6 +22,7 @@ ROUND_STEPS = 24
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 FILTER_MOUTH = (120, 84)
 FILTER_INSIDE = (120, 141)
+FILTER_ROOM = 164
 AXIS_REACH = 10
 HABITAT_LAYERS = {"habitat-back": ("grasses", "tree", "woodpecker", "boletes"), "habitat-plant": ("plant",), "habitat-front": ("bee", "butterfly", "dragonfly", "ground")}
 PART_NAME = re.compile(r'id="part-([\w-]+)"')
@@ -118,8 +119,8 @@ def rounded(center, across, upright):
 
 
 def reach(element, frame=IDENTITY):
-    """Returns the points an element and everything inside it reach, each with half the width of its stroke. A clip path reaches nothing, and what it cuts counts whole."""
-    if element.tag == "clipPath":
+    """Returns the points an element and everything inside it reach, each with half the width of its stroke. A clip path and what a drawing only defines reach nothing, and what a clip path cuts counts whole."""
+    if element.tag in ("clipPath", "defs"):
         return []
     frame = combined(frame, matrix(element.get("transform", "")))
     if element.tag == "path":
@@ -166,17 +167,65 @@ def asset(drawing, anchors, box=None):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}">{shapes}{marks}</svg>\n'
 
 
+def spine(name, outline):
+    """Returns the centre line a part bends along, which no scene draws."""
+    return f'<path id="spine-{name}" d="{outline}" fill="none"/>'
+
+
+def plant_top(borne="leaf"):
+    """Returns everything above the foot of the plant as a part that leans about the foot and bends along the stem. In it the left leaf is a part that turns about its base, the right stalk a part that bends along its length up to its cut, and the flower and what the stalk bears, the leaf or the berries, each a part that a cut takes, with the points all of them turn about. The berries hang from the cut of their stalk. The halo of the head of the flower and the head are parts of the flower, and the berries a part of the fruit. A thing rides the flower at the point `bloom`, the left leaf in front of it at `left`, and behind it at `under`, which the part `under` holds below the leaf."""
+    flower, taken = style.PARTS["flower"].center, style.PARTS[borne].center
+    hung = style.PARTS[borne].cut if borne == "fruit" else taken
+    bloom = part("flower", style.flower_piece("ink", part) + mark("bloom", flower)) + mark("flower", flower)
+    piece = style.fruit_piece("ink", part) if borne == "fruit" else style.leaf_piece("ink")
+    kept = style.FRUIT_STALK_KEPT if borne == "fruit" else style.STALK_KEPT
+    along = spine("stalk", f"M{style.point(kept[0])}C{' '.join(style.point(corner) for corner in kept[1:])}")
+
+    middle = tuple((base + tip) / 2 for base, tip in zip(*style.LEFT_LEAF[:2]))
+
+    def rigged(name, drawing):
+        if name == "left":
+            return part(name, part("under", mark("under", middle)) + drawing + mark("left", middle))
+        return part(name, drawing + along + part(borne, piece) + mark(borne, taken))
+
+    stem = spine("top", f"M{style.point(style.PLANT_FOOT)}L{style.point(style.STEM_TOP)}")
+    top = style.plant_top(borne, (borne, "flower"), part=rigged) + stem + bloom
+    pivots = {"pivot-top": style.PLANT_FOOT, "pivot-left": style.LEFT_LEAF[0], "pivot-under": middle, "pivot-stalk": kept[0], f"pivot-{borne}": hung, "pivot-flower": flower, "pivot-halo": flower, "pivot-head": flower}
+    return part("top", top), pivots | ({"pivot-berries": taken} if borne == "fruit" else {})
+
+
 def plant():
-    """Returns the plant in the ground, everything above its foot as a part that leans about the foot, and in it the right leaf as a part that a cut takes."""
-    leaf = style.PARTS["leaf"].center
-    top = style.plant_top(missing=("leaf",)) + part("leaf", style.leaf_piece("ink")) + mark("leaf", leaf)
-    return asset(style.mound() + part("top", top), {"origin": style.PLANT_FOOT, "pivot-top": style.PLANT_FOOT, "pivot-leaf": leaf})
+    """Returns the plant in the ground, placed by its foot, under the top that leans about the foot."""
+    top, pivots = plant_top()
+    return asset(style.mound() + top, {"origin": style.PLANT_FOOT} | pivots)
+
+
+def fruiting_plant():
+    """Returns the plant in the ground whose right stalk bears the berries, placed by its foot. The ground is a part, which a scene stands behind a thing that the rest of the plant stands in front of."""
+    top, pivots = plant_top("fruit")
+    return asset(part("ground", style.mound()) + top, {"origin": style.PLANT_FOOT, "pivot-ground": style.PLANT_FOOT} | pivots)
+
+
+def lifted_plant():
+    """Returns the plant lifted out of the ground, placed by its foot, which turns as a whole about its flower. Its roots are a part that turns about the foot, in it they are a bundle that swings about the foot, and in the bundle the root a cut takes is a part."""
+    top, pivots = plant_top()
+    root = style.PARTS["root"].center
+    roots = style.roots(missing=("root",)) + part("root", style.root_piece("ink")) + mark("root", root)
+    feet = {"pivot-roots": style.PLANT_FOOT, "pivot-bundle": style.PLANT_FOOT, "pivot-root": root}
+    return asset(part("roots", part("bundle", roots)) + top, {"origin": style.PLANT_FOOT, "pivot": style.FLOWER} | feet | pivots)
+
+
+def filter_room():
+    """Returns the room of the open filter, which a scene never draws. It reaches above the mouth, and what falls into the filter rests on its floor, level with the point `inside`."""
+    mouth, floor = FILTER_MOUTH[1], FILTER_INSIDE[1]
+    walls = [(style.pocket_side(side, mouth), level) for side, level in (("left", mouth), ("left", mouth - FILTER_ROOM), ("right", mouth - FILTER_ROOM), ("right", mouth))]
+    return f'<defs><path id="inside" d="{style.polygon(walls + [(style.pocket_side("right", floor), floor), (style.pocket_side("left", floor), floor)])}"/></defs>'
 
 
 def coffee_filter():
-    """Returns the open coffee filter, its front layer drawn over what it holds, placed by the middle of its mouth."""
-    back, front = style.pocket()
-    return asset(back + f'<g id="front">{front}</g>', {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH, "inside": FILTER_INSIDE})
+    """Returns the open coffee filter, its back outlined the way a thing that stands before another is, its front layer drawn over what it holds, placed by the middle of its mouth. What falls into its room is held between the two layers."""
+    back, front = style.pocket(before=True)
+    return asset(back + filter_room() + f'<g id="front">{front}</g>', {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH, "inside": FILTER_INSIDE})
 
 
 def folding_filter():
@@ -592,6 +641,8 @@ def detail_picture(name):
 
 ASSETS = {
     "plant": plant,
+    "fruiting-plant": fruiting_plant,
+    "lifted-plant": lifted_plant,
     "frame": frame,
     "filter": coffee_filter,
     "folding-filter": folding_filter,

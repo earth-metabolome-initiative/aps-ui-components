@@ -22,7 +22,7 @@ TOKENS = {
 }
 PENDING_TOKENS = {
     "bloom": ((0.80, 0.17, 88), (0.87, 0.17, 95)),
-    "berry": ((0.60, 0.21, 2), (0.74, 0.17, 358)),
+    "berry": ((0.45, 0.21, 2), (0.74, 0.17, 358)),
     "bark": ((0.58, 0.11, 62), (0.72, 0.11, 68)),
     "second": ((0.50, 0.22, 293), (0.60, 0.22, 293)),
 }
@@ -203,6 +203,39 @@ def ribbon(samples, start_width, end_width, classes):
     return f'<path class="{classes}" d="{outline}"/>'
 
 
+# The curves each side of a solid drawn along a cubic curve is made of.
+SWEEP_PIECES = 8
+
+
+def swept(curve, start_width, end_width, classes):
+    """Returns a tapering solid drawn along a cubic curve, each of its sides a run of curves that follow it."""
+    def heading(start, *corners):
+        along = next((corner[0] - start[0], corner[1] - start[1]) for corner in corners if corner != start)
+        length = math.hypot(*along)
+        return along[0] / length, along[1] / length
+
+    def side(piece, sign, halves):
+        start, first, second, end = piece
+        leaves, back = heading(start, first, second, end), heading(end, second, first, start)
+        arrives = (-back[0], -back[1])
+        begun = (start[0] - sign * leaves[1] * halves[0], start[1] + sign * leaves[0] * halves[0])
+        ended = (end[0] - sign * arrives[1] * halves[1], end[1] + sign * arrives[0] * halves[1])
+        share = math.hypot(ended[0] - begun[0], ended[1] - begun[1]) / math.hypot(end[0] - start[0], end[1] - start[1])
+        return begun, tuple(begun[axis] + (first[axis] - start[axis]) * share for axis in (0, 1)), tuple(ended[axis] + (second[axis] - end[axis]) * share for axis in (0, 1)), ended
+
+    pieces, rest = [], curve
+    for index in range(SWEEP_PIECES):
+        piece, rest = split(rest, 1 / (SWEEP_PIECES - index))
+        pieces.append((piece, tuple((start_width + (end_width - start_width) * (index + step) / SWEEP_PIECES) / 2 for step in (0, 1))))
+
+    def run(sides):
+        return point(sides[0][0]) + "".join(f"C{point(first)} {point(second)} {point(end)}" for _, first, second, end in sides)
+
+    left = [side(piece, 1, halves) for piece, halves in pieces]
+    right = [side(piece, -1, halves)[::-1] for piece, halves in pieces[::-1]]
+    return f'<path class="{classes}" d="M{run(left)}L{run(right)}Z"/>'
+
+
 # The bends of the outline of a leaf on each side of its midrib, each as its share of the way from the base to the tip and its share of the width.
 LEAF_BENDS = ((0.18, 1.0), (0.68, 0.8))
 
@@ -266,7 +299,7 @@ def band(left, right):
 
 LEAF_BASE, LEAF_TIP, LEAF_WIDTH = (154, 147), (204, 176), 16
 STALK = ((121, 152), (132, 145), (144, 144), (157, 148))
-STALK_TAKEN = split(STALK, 0.65)[1]
+STALK_KEPT, STALK_TAKEN = split(STALK, 0.65)
 STALK_WIDTHS = (6, 4.4, 3.5)
 FLOWER = (120, 76)
 FLOWER_CUT = 116
@@ -276,7 +309,7 @@ ROOT = ((122, 204), (138, 205), (154, 216), (168, 240))
 ROOT_TAKEN = split(ROOT, 0.28)[1]
 ROOT_WIDTHS = (7.5, 6.3, 3.5)
 FRUIT_STALK = ((121, 152), (130, 114), (158, 100), (175, 130))
-FRUIT_STALK_TAKEN = split(FRUIT_STALK, 0.72)[1]
+FRUIT_STALK_KEPT, FRUIT_STALK_TAKEN = split(FRUIT_STALK, 0.72)
 FRUIT_STALK_STUMP = split(FRUIT_STALK, 0.75)[0]
 FRUIT_STALK_WIDTHS = (6, 3.8, 3.2)
 RACHIS = ((175, 130), (182, 142), (184, 158), (180, 186))
@@ -285,6 +318,8 @@ PEDICEL = 5
 # A stump runs a little past its cut, under the part, so no seam shows between the two.
 STALK_STUMP = split(STALK, 0.69)[0]
 STEM_STUMP = band(*(split(side, crossing(side, FLOWER_CUT - 1.5))[0] for side in STEM_SIDES))
+# Where the middle of the stem ends under the flower.
+STEM_TOP = tuple(sum(split(side, crossing(side, FLOWER_CUT - 1.5))[0][3][axis] for side in STEM_SIDES) / 2 for axis in (0, 1))
 ROOTS = (
     (split(ROOT, 0.32)[0], ROOT_WIDTHS[0], ROOT_WIDTHS[1]),
     (((120, 200), (122, 214), (116, 230), (119, 248)), 9, 4),
@@ -318,7 +353,7 @@ def mound_top(across):
 
 def leaf_piece(tone):
     """Returns the leaf and the stalk beyond the cut, placed where they grow."""
-    stub = ribbon(cubic(*STALK_TAKEN, 6), STALK_WIDTHS[1], STALK_WIDTHS[2], tone)
+    stub = swept(STALK_TAKEN, STALK_WIDTHS[1], STALK_WIDTHS[2], tone)
     return leaf(LEAF_BASE, LEAF_TIP, LEAF_WIDTH, haloed(tone)) + stub
 
 
@@ -334,8 +369,9 @@ def flower_discs():
     return discs
 
 
-def flower_piece(tone):
-    """Returns the flower and the stem above the cut, placed where they grow, the head in its own colour."""
+def flower_piece(tone, part=None):
+    """Returns the flower and the stem above the cut, placed where they grow, the head in its own colour. The halo of the head and the head go through `part` as `halo` and `head`, each a part a scene colours, when it is given."""
+    part = part or unmoved
     head = natural(tone, "bloom")
 
     def drawn(classes):
@@ -343,13 +379,14 @@ def flower_piece(tone):
 
     stub = f'<path class="{tone}" d="{STEM_TAKEN}"/>'
     eye = f'<circle class="hole" cx="{FLOWER[0]}" cy="{FLOWER[1]}" r="{FLOWER_EYE}"/>'
-    return drawn(haloed(head)) + stub + drawn(head) + eye
+    return part("halo", drawn(haloed(head))) + stub + part("head", drawn(head)) + eye
 
 
-def fruit_piece(tone):
-    """Returns the hanging cluster of berries and the stalk beyond the cut, placed where they grow, every berry on a pedicel and in its own colour."""
-    stub = ribbon(cubic(*FRUIT_STALK_TAKEN, 6), FRUIT_STALK_WIDTHS[1], FRUIT_STALK_WIDTHS[2], tone)
-    rachis = ribbon(cubic(*RACHIS), FRUIT_STALK_WIDTHS[2], 2.5, tone)
+def fruit_piece(tone, part=None):
+    """Returns the hanging cluster of berries and the stalk beyond the cut, placed where they grow, every berry on a pedicel and in its own colour. The berries go through `part` as `berries`, a part a scene colours, when it is given."""
+    part = part or unmoved
+    stub = swept(FRUIT_STALK_TAKEN, FRUIT_STALK_WIDTHS[1], FRUIT_STALK_WIDTHS[2], tone)
+    rachis = swept(RACHIS, FRUIT_STALK_WIDTHS[2], 2.5, tone)
     berries = pedicels = ""
     for share, side, radius in BERRIES:
         before = split(RACHIS, share)[0]
@@ -364,14 +401,14 @@ def fruit_piece(tone):
         berries += f'<circle class="{haloed(natural(tone, "berry"))}" cx="{number(center[0])}" cy="{number(center[1])}" r="{radius}"/>'
         berries += f'<circle class="hole" cx="{number(eye[0])}" cy="{number(eye[1])}" r="1.3"/>'
         pedicels += ribbon([before[3], (center[0] - hang[0] * (radius - 1), center[1] - hang[1] * (radius - 1))], 2.6, 2.5, tone)
-    return stub + rachis + berries + pedicels
+    return stub + rachis + part("berries", berries) + pedicels
 
 
 def root_piece(tone):
     """Returns one root beyond its cut with its rootlet, placed where they grow."""
     fork = split(ROOT_TAKEN, 0.45)[0][3]
     rootlet = (fork, (fork[0] - 1.5, fork[1] + 8), (fork[0] + 2.5, fork[1] + 16), (fork[0] + 0.5, fork[1] + 24))
-    return ribbon(cubic(*ROOT_TAKEN), ROOT_WIDTHS[1], ROOT_WIDTHS[2], tone) + ribbon(cubic(*rootlet, 8), 4.5, 3.2, tone)
+    return swept(ROOT_TAKEN, ROOT_WIDTHS[1], ROOT_WIDTHS[2], tone) + swept(rootlet, 4.5, 3.2, tone)
 
 
 def scoop(top, bottom, depth):
@@ -417,14 +454,15 @@ def pieces(names, sample, missing, tone):
 LEFT_LEAF = ((119, 150), (60, 110), 17)
 
 
-def plant_top(sample=None, missing=(), tone="sample"):
-    """Returns everything that leans on the foot of the plant with the round crown it turns in, one part or the whole of it as the sample, the right stalk arching and bearing the berries when they are the sample."""
+def plant_top(sample=None, missing=(), tone="sample", part=None):
+    """Returns everything that leans on the foot of the plant with the round crown it turns in, one part or the whole of it as the sample, the right stalk arching and bearing the berries when they are the sample. The left leaf and the right stalk up to its cut go through `part` as `left` and `stalk`, each a part that moves on its own, when it is given."""
+    part = part or unmoved
     body = tone if sample == "whole" else "ink"
     stem = f'<path class="{body}" d="{STEM_STUMP}"/>'
-    left = leaf(*LEFT_LEAF, body)
+    left = part("left", leaf(*LEFT_LEAF, body))
     borne = "fruit" if sample == "fruit" else "leaf"
     stalk, widths = (FRUIT_STALK_STUMP, FRUIT_STALK_WIDTHS) if borne == "fruit" else (STALK_STUMP, STALK_WIDTHS)
-    stump = ribbon(cubic(*stalk, 8), widths[0], widths[1], body)
+    stump = part("stalk", swept(stalk, widths[0], widths[1], body))
     crown = f'<circle class="{body}" cx="{PLANT_FOOT[0]}" cy="{PLANT_FOOT[1]}" r="{CROWN}"/>'
     return stem + crown + left + stump + pieces((borne, "flower"), sample, missing, tone)
 
@@ -432,7 +470,7 @@ def plant_top(sample=None, missing=(), tone="sample"):
 def roots(sample=None, missing=(), tone="sample"):
     """Returns the roots of the lifted plant, which hang from its foot and never lean with the stem."""
     body = tone if sample == "whole" else "ink"
-    kept = "".join(ribbon(cubic(*curve), start, end, body) for curve, start, end in ROOTS)
+    kept = "".join(swept(curve, start, end, body) for curve, start, end in ROOTS)
     return kept + pieces(HANGING, sample, missing, tone)
 
 
@@ -461,7 +499,7 @@ def tree_stem(sample=None, missing=(), tone="sample"):
 def tree_boughs(tone="ink"):
     """Returns what of the tree the wind moves, its bough and its crown."""
     crown = "".join(f'<circle class="{tone}" cx="{left}" cy="{top}" r="{radius}"/>' for left, top, radius in TREE_CROWN)
-    return ribbon(cubic(*TREE_BOUGH, 8), 8, 6, tone) + crown
+    return swept(TREE_BOUGH, 8, 6, tone) + crown
 
 
 def tree_top(sample=None, missing=(), tone="sample"):
@@ -491,10 +529,10 @@ SAPLING_MOUND = '<path class="ink" d="M-30 5C-22 -10 22 -10 30 5Z"/>'
 
 def sapling(tone="sample", lifted=False):
     """Returns a plant too small to cut, drawn about its foot, in the ground or lifted with its roots."""
-    shoot = ribbon(cubic(*SAPLING_STEM, 8), 5, 3.5, tone) + "".join(leaf(base, tip, width, tone, midrib="fine" if width > 8 else None) for base, tip, width in SAPLING_LEAVES)
+    shoot = swept(SAPLING_STEM, 5, 3.5, tone) + "".join(leaf(base, tip, width, tone, midrib="fine" if width > 8 else None) for base, tip, width in SAPLING_LEAVES)
     if not lifted:
         return shoot + SAPLING_MOUND
-    return "".join(ribbon(cubic(*curve, 8), start, end, tone) for curve, start, end in SAPLING_ROOTS) + shoot
+    return "".join(swept(curve, start, end, tone) for curve, start, end in SAPLING_ROOTS) + shoot
 
 
 def loose(part, center, turn, tone="sample"):
@@ -2280,7 +2318,7 @@ def monarch(moving=unmoved):
         return f'<circle class="{classes}" cx="{number(middle[0])}" cy="{number(middle[1])}" r="{number(radius)}"/>'
 
     def filament(root, bends, width):
-        return ribbon(cubic(*(stood(root + forward, BODY_LIFT + out) for forward, out in bends), 8), width, FILAMENT_WIDTHS[2], "ink")
+        return swept(tuple(stood(root + forward, BODY_LIFT + out) for forward, out in bends), width, FILAMENT_WIDTHS[2], "ink")
 
     def leg(across, width):
         ends = ((across - width / 2, BODY_LIFT), (across + width / 2, BODY_LIFT), (across + width / 2, -LEG_SUNK), (across - width / 2, -LEG_SUNK))
@@ -2455,7 +2493,7 @@ def blade(foot, reach, height, width=4.2):
     """Returns one blade of grass that rises from its foot and bends towards its tip."""
     tip = (foot[0] + reach, foot[1] - height)
     curve = (foot, (foot[0] + 0.05 * reach, foot[1] - 0.5 * height), (foot[0] + 0.5 * reach, foot[1] - 0.92 * height), tip)
-    return ribbon(cubic(*curve, 10), width, 0.6, "ink")
+    return swept(curve, width, 0.6, "ink")
 
 
 def mound_curve(left, right, floor, rise):
@@ -2504,7 +2542,7 @@ def ear(across, reach, height):
     along = ((top[0] - before[0]) / span, (top[1] - before[1]) / span)
     tip = (top[0] + 15 * along[0], top[1] + 15 * along[1])
     start = (top[0] - 2 * along[0], top[1] - 2 * along[1])
-    return ribbon(samples, 2.8, 2.5, "ink") + leaf(start, tip, 3.6, "ink", midrib=None)
+    return swept(curve, 2.8, 2.5, "ink") + leaf(start, tip, 3.6, "ink", midrib=None)
 
 
 def bolete(spread):
@@ -2617,16 +2655,16 @@ def small_stem(width):
 
 def small_leaf_piece(tone="sample"):
     """Returns the leaf to collect of the plant of the habitat with the stalk beyond its cut, in the units of the plant. At that size the leaf is too narrow for a midrib."""
-    stub = ribbon(cubic(*STALK_TAKEN, 4), small_stem(STALK_WIDTHS[1]), small_stem(STALK_WIDTHS[2]), tone)
+    stub = swept(STALK_TAKEN, small_stem(STALK_WIDTHS[1]), small_stem(STALK_WIDTHS[2]), tone)
     return stub + leaf(LEAF_BASE, LEAF_TIP, LEAF_WIDTH, tone, midrib=None)
 
 
 def small_plant_stand():
     """Returns what the plant of the habitat keeps when its leaf is collected, in the units of the plant, drawn for its size with every stem as thick as the smallest feature of the frame at the least."""
     middle = tuple(((near[0] + far[0]) / 2, (near[1] + far[1]) / 2) for near, far in zip(*STEM_SIDES))
-    stem = ribbon(cubic(*middle, 10), small_stem(9), small_stem(5), "ink")
+    stem = swept(middle, small_stem(9), small_stem(5), "ink")
     left = leaf((119, 150), (60, 110), 17, "ink", midrib=None)
-    stalk = ribbon(cubic(*split(STALK, 0.65)[0], 6), small_stem(STALK_WIDTHS[0]), small_stem(STALK_WIDTHS[1]), "ink")
+    stalk = swept(split(STALK, 0.65)[0], small_stem(STALK_WIDTHS[0]), small_stem(STALK_WIDTHS[1]), "ink")
     discs = [(FLOWER, 10)]
     for index in range(6):
         turn = math.radians(60 * index + 30)

@@ -18,7 +18,7 @@ const MIDDLE: f64 = 18.0;
 /// Composes the scene of the label photo. The plant sways by its name plate,
 /// the fine brackets of a viewfinder appear around the plate and shut, a glint
 /// pops at the shot, and a photograph of the plate falls to its place. The
-/// brackets shrink away, the check confirms and the plant sways again.
+/// brackets shrink away and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `plant`, `name-plate`, `fine-bracket`, `fine-glint`, `card` and `check`.
@@ -30,9 +30,9 @@ pub fn label_photo(registry: &Registry, theme: &Theme) -> Result<Built<StandardS
     let viewfinder = Viewfinder::fine(VIEW);
     let scene = photograph::opened("label-photo", registry, theme)
         .instance("plate", "name-plate", PLATE)
-        .instance_spec(plant::standing("plant", PLANT));
+        .instance_spec(plant::growing("plant", PLANT));
     let picture = InstanceSpec::new("picture", "name-plate", [0.0, SIZE * MIDDLE]);
     let scene =
         photograph::marked(scene, &viewfinder).instance_spec(photograph::held(picture, SIZE));
-    photograph::shot(plant::swayed(scene, &[]), &viewfinder, &[]).build()
+    photograph::shot(plant::swayed(scene), &viewfinder, &[]).build()
 }

@@ -264,7 +264,7 @@ Open points, none of which the first composite needs before its storyboards.
 1. What the cut scene shows when a template names no tool, as the built basic template does.
 2. How a box that holds liquid nitrogen is drawn, and what part the dewar plays beside it.
 3. The storyboard of C10. C5 takes the four key poses of C6 around the habitat.
-4. Which colours `berry`, `note` and the dark `sample` and `accent` take where the colour-blind check of the engine refuses the palette. The measures stand under "Colour-blind check" below, with the colour of the tube, which is settled.
+4. Which colours `note` and the dark `sample`, `accent` and `berry` take where the colour-blind check of the engine refuses the palette. The measures stand under "Colour-blind check" below, with the colours of the tube and of the light `berry`, which are settled.
 5. The joins into and out of C10 Pairing photo, which has no scene yet. They follow the handover of the other scenes of the `plant` framing, and what C10 ends on and what it needs from C8 are open until its storyboard exists.
 6. Where Retrieve stands in a playlist. Freeze closes both playlists of the project on Luca's word, and the pull-back that joins it to C14, under "The playlists of the project", awaits his review.
 7. What Clean the blade shows when the tool is a pair of scissors or a gouge, and which procedure carries its data, since `asset-procedure-schema` holds none for cleaning a tool. It stands right before the cut, on Luca's word.
@@ -285,12 +285,14 @@ Colour-blind check. A theme refuses two roles that lie closer than `min_delta_e`
 
 | Roles | Light scheme | Dark scheme |
 | --- | --- | --- |
-| `sample` and `berry` | 2.6, deuteranopia | 9.3, deuteranopia |
-| `berry` and `note` | 7.1, protanopia | 4.4, protanopia |
+| `sample` and `berry` | 14.0, deuteranopia | 9.3, deuteranopia |
+| `berry` and `note` | 19.6, protanopia | 4.4, protanopia |
 | `sample` and `accent` | 8.3, tritanopia | 7.8, tritanopia |
-| `berry` and `bark` | 11.6, tritanopia | 9.2, tritanopia |
+| `berry` and `bark` | 14.2, tritanopia | 9.2, tritanopia |
 
-`theme.toml` holds the light colours of the six roles the scenes paint (`ink`, `paper`, `sample`, `accent`, `second`, `bloom`) with `min_delta_e = 8.0`. A built scene paints with `var(--svgoat-sample, #009966)` and its like, so the dark scheme arrives through the custom properties of the app and no check of the engine sees it. The dark colours fail at 8.0, since `sample` and `accent` lie 7.8 apart there. The fruit cut adds `berry`, which lies 2.6 from `sample` in the light scheme.
+`theme.toml` holds the light colours of the seven roles the scenes paint (`ink`, `paper`, `sample`, `accent`, `second`, `bloom`, `berry`) with `min_delta_e = 8.0`. A built scene paints with `var(--svgoat-sample, #009966)` and its like, so the dark scheme arrives through the custom properties of the app and no check of the engine sees it. The dark colours fail at 8.0, since `sample` and `accent` lie 7.8 apart there.
+
+The berry. The fruit cut shows the berries on their green stalk, `berry` beside `sample`. The light `--color-berry` is `oklch(45% 0.21 2)` (`#A6004C`), which Luca chose on 2026-12-09 on the sheet `plans/animations/collection/proof/berry-colours.png`, which shows each choice as drawn and as a deuteranope sees it. At the hue and the chroma of the token, 45 % of lightness lies farthest from the roles of the theme, 13.0 from `ink` under protanopia and 14.0 from `sample` under deuteranopia. At 60 % it lies 2.6 from `sample` under deuteranopia, and a theme that holds both is refused. A redder berry stands near `--color-situation-aborted` and `--color-role-consumed` of the app. The proofs of the rig in `plans/animations/style` paint the berries `#DC3176`, the colour they were written in, and stay so on Luca's word.
 
 The tube. C13 shows the tube beside the packet, `second` beside `accent`. `second` reads a token of its own, `--color-second`, `oklch(50% 0.22 293)` in the light scheme (`#6E37D2`) and `oklch(60% 0.22 293)` in the dark one (`#8A5AF4`), which `style_sheet.py` holds in `PENDING_TOKENS`. The check measures it 10.3 from `accent` in the light scheme and 15.9 in the dark one, both under deuteranopia, and no other role of the palette lies closer to it. Luca chose it on a still of the four tones under typical vision and under simulated deuteranopia, `plans/animations/style/options/tube-tones.png`.
 

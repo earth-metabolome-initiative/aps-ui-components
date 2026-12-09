@@ -8,6 +8,7 @@ mod box_freeze;
 mod box_preserve;
 mod box_retrieve;
 mod cold;
+mod cut;
 mod detail_photo;
 mod dry_ice;
 mod dryer;
@@ -19,7 +20,6 @@ mod holder_dock;
 mod housing;
 mod label_photo;
 mod lcms;
-mod leaf_cut;
 mod leaf_wrap;
 mod packet_weigh;
 mod photograph;
@@ -44,6 +44,10 @@ pub use self::{
     box_freeze::box_freeze,
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
+    cut::{
+        flower_cut_scalpel, fruit_cut_scalpel, fruit_cut_scissors, leaf_cut_scalpel,
+        leaf_cut_scissors, root_cut_scalpel, root_cut_scissors,
+    },
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
@@ -51,7 +55,6 @@ pub use self::{
     fraction_weigh::fraction_weigh,
     holder_dock::holder_dock,
     label_photo::label_photo,
-    leaf_cut::{leaf_cut_scalpel, leaf_cut_scissors},
     leaf_wrap::leaf_wrap,
     packet_weigh::packet_weigh,
     record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},

@@ -10,7 +10,6 @@ use svgoat::{
 use super::{
     ARRIVE, FRAME, GRAVITY, SWAY,
     filter::{self, FOLDS},
-    leaf_cut::LAID,
 };
 
 /// Where the mouth of the filter stands, and the scale of the filter.
@@ -18,6 +17,8 @@ const FILTER: ([f64; 2], f64) = ([120.0, 91.0], 1.12);
 /// Where the leaf lies between the layers of the mouth, inside the drawing of
 /// the filter, and its scale there.
 const LEAF: ([f64; 2], f64) = ([-17.0, -43.0], 1.369_863);
+/// Degrees the leaf lies turned by in the mouth of the filter.
+const LAID: f64 = 27.886_267;
 /// Units the filter gives by under a tap.
 const TAP: f64 = 5.0;
 /// Seconds between which the filter gives under the tap, and the second at

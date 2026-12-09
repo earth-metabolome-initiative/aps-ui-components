@@ -22,7 +22,7 @@
 
   /* The flowers and berries the procedure animations collect. */
   --color-bloom: oklch(80% 0.17 88);
-  --color-berry: oklch(60% 0.21 2);
+  --color-berry: oklch(45% 0.21 2);
 
   /* The editor palette, a default an application recolours by redefining
      these tokens, light and dark, after importing this theme. */

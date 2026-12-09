@@ -17,12 +17,24 @@ struct Detail {
     view: [f64; 4],
     /// The drawing of the picture inside the card.
     picture: &'static str,
-    /// The drawing of what the top of the plant bears as the detail, when the
-    /// detail is no part of the plant.
-    feature: Option<&'static str>,
-    /// Whether the feature stands behind the plant.
-    behind: bool,
+    /// What the plant bears as the detail, when the detail is no part of the
+    /// plant.
+    feature: Option<Feature>,
 }
+
+/// A thing the plant bears.
+struct Feature {
+    /// Its drawing, which stands on the foot of the plant.
+    drawing: &'static str,
+    /// The named point of the plant it moves with, which says whether it
+    /// stands before or behind what bears it.
+    bearer: &'static str,
+    /// Where that point lies in the drawing of the plant.
+    point: [f64; 2],
+}
+
+/// The middle of the left leaf in the drawing of the plant.
+const LEFT_LEAF: [f64; 2] = [89.5, 130.0];
 
 /// The leaf to collect.
 const LEAF: Detail = Detail {
@@ -30,31 +42,27 @@ const LEAF: Detail = Detail {
     view: [80.5, 95.0, 140.5, 132.75],
     picture: "detail-leaf",
     feature: None,
-    behind: false,
 };
 /// The flower head.
 const FLOWER: Detail = Detail {
     scene: "detail-photo-flower",
     view: [41.15, 19.75, 86.85, 65.45],
     picture: "detail-flower",
-    feature: Some("flower-head"),
-    behind: false,
+    feature: Some(Feature { drawing: "flower-head", bearer: "bloom", point: [120.0, 76.0] }),
 };
 /// The caterpillar.
 const HERBIVORY: Detail = Detail {
     scene: "detail-photo-herbivory",
     view: [12.25, 54.25, 68.75, 93.5],
     picture: "detail-herbivory",
-    feature: Some("monarch"),
-    behind: false,
+    feature: Some(Feature { drawing: "monarch", bearer: "left", point: LEFT_LEAF }),
 };
 /// The clutch of eggs.
 const REFUGE: Detail = Detail {
     scene: "detail-photo-refuge",
     view: [13.25, 74.75, 58.75, 115.5],
     picture: "detail-refuge",
-    feature: Some("eggs"),
-    behind: true,
+    feature: Some(Feature { drawing: "eggs", bearer: "under", point: LEFT_LEAF }),
 };
 
 /// The feature among the instances.
@@ -70,23 +78,24 @@ const DIP: f64 = -34.0;
 const HEAD: [&str; 2] = ["head-under", "head-over"];
 
 impl Detail {
-    /// Returns the scene with the plant, the feature it bears, the viewfinder
-    /// on the detail, the card with its picture, and the steps that sway the
-    /// plant and the feature.
+    /// Returns the scene with the plant in the wind, the feature it bears, the
+    /// viewfinder on the detail and the card with its picture.
     fn staged<'a>(&self, registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
-        let plant = plant::standing("plant", plant::PLANT);
+        let plant = plant::growing("plant", plant::PLANT);
         let mut scene = photograph::opened(self.scene, registry, theme);
-        scene = match self.feature {
-            Some(feature) if self.behind => {
-                scene.instance(FEATURE, feature, plant::PLANT).instance_spec(plant)
-            }
-            Some(feature) => scene.instance_spec(plant).instance(FEATURE, feature, plant::PLANT),
-            None => scene.instance_spec(plant),
-        };
+        scene = scene.instance_spec(plant);
+        if let Some(feature) = &self.feature {
+            scene = scene.instance_spec(plant::borne(
+                FEATURE,
+                feature.drawing,
+                feature.bearer,
+                feature.point,
+            ));
+        }
         scene = photograph::marked(scene, &Viewfinder::fine(self.view)).instance_spec(
             InstanceSpec::new("picture", self.picture, [0.0, 0.0]).inside(photograph::CARD),
         );
-        plant::swayed(scene, if self.feature.is_some() { &[FEATURE] } else { &[] })
+        plant::swayed(scene)
     }
 
     /// Adds the photograph of the detail to `scene` and builds it.
@@ -98,7 +107,7 @@ impl Detail {
 /// Composes the scene of the detail photo of the leaf to collect. The plant
 /// sways, the fine brackets of a viewfinder appear around the leaf and shut, a
 /// glint pops at the shot, and a photograph of the leaf falls to its place.
-/// The brackets shrink away, the check confirms and the plant sways again.
+/// The brackets shrink away and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `plant`, `fine-bracket`, `fine-glint`, `card`, `detail-leaf` and `check`.

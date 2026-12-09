@@ -17,3 +17,6 @@ color = "#6E37D2"
 
 [roles.bloom]
 color = "#EBB500"
+
+[roles.berry]
+color = "#A6004C"

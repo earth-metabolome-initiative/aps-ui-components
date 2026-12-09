@@ -40,11 +40,11 @@ A scene carries no colour of its own. Each role reads a token of `style/theme.cs
 | `accent` | `--color-accent` | a made thing the step acts on (coffee filter open and folded, pin) |
 | `sample` | proposed, `--color-role-produced` | collected plant material that is green or has no famous colour (leaf, stem, root, sapling) |
 | `bloom` | new token `--color-bloom`, `oklch(80% 0.17 88)` light and `oklch(87% 0.17 95)` dark | the head of a flower that is collected or photographed, the yellow bands of the monarch caterpillar, the eggs of the ladybird |
-| `berry` | new token `--color-berry`, `oklch(60% 0.21 2)` light and `oklch(74% 0.17 358)` dark | collected berries |
+| `berry` | new token `--color-berry`, `oklch(45% 0.21 2)` light and `oklch(74% 0.17 358)` dark | collected berries |
 | `bark` | new token `--color-bark`, `oklch(58% 0.11 62)` light and `oklch(72% 0.11 68)` dark | a collected strip of bark |
 | `second` | new token `--color-second`, `oklch(50% 0.22 293)` light and `oklch(60% 0.22 293)` dark | a made thing that meets an `accent` thing in one scene (tube with its cap and label) |
 
-Luca decided that `bloom`, `berry` and `bark` get tokens of their own and approved their values. Until `style/theme.css` defines one of them, `style_sheet.py` reads it from `PENDING_TOKENS`. The berry stays a pink red, because Luca reads an orange red as blood.
+Luca decided that `bloom`, `berry` and `bark` get tokens of their own and approved their values. Until `style/theme.css` defines one of them, `style_sheet.py` reads it from `PENDING_TOKENS`. The berry stays a pink red, because Luca reads an orange red as blood. The light berry is as dark as 45 % because a scene of svgoat holds it as a role beside the green `sample`, and its theme asks for a CIEDE2000 distance of 8 between any two roles under every simulated vision. At 45 % a deuteranope sees the two 14.0 apart, and the nearest role under any vision is `ink` at 13.0 for a protanope.
 
 `second` has a token of its own too, a violet of the hue of `--color-role-intermediate` and darker than `accent`, which Luca chose on a still, `plans/animations/style/options/tube-tones.png`. The colour-blind check of the engine refuses `--color-role-intermediate` beside `accent`, since both have one lightness and a red-green blind eye sees two blues. The measures and the alternatives stand under "Colour-blind check" in `plans/collection-animations.md`. The name of the token is mine and waits for Luca's word.
 

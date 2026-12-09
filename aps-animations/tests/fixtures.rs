@@ -98,6 +98,9 @@ struct Departures<'a> {
     left: &'a [&'a str],
     /// The tracks that stand otherwise, their drawing being another.
     placed: &'a [&'a str],
+    /// The tracks that bodies move, or what bears them, which are not held
+    /// against the fixture.
+    moved: &'a [&'a str],
     /// How many warnings of a code the scene raises over those of the
     /// fixture.
     warned: &'a [(&'a str, usize)],
@@ -128,7 +131,7 @@ fn plays_as_its_fixture(
 fn departs_from_its_fixture(
     name: &str,
     compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
-    Departures { differences, added, left, placed, warned }: Departures<'_>,
+    Departures { differences, added, left, placed, moved, warned }: Departures<'_>,
 ) {
     let (registry, theme) = cast();
     let fixture = std::fs::read_to_string(collection().join(format!("scenes/{name}.toml")))
@@ -154,7 +157,7 @@ fn departs_from_its_fixture(
     );
     let frames = fixture.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
     let frames = u32::try_from(frames).expect("The fixture is short.");
-    for (name, track) in kept() {
+    for (name, track) in kept().filter(|(track, _)| !moved.contains(&track.as_str())) {
         let other = &played.tracks[name];
         for (wanted, got) in placement(track).into_iter().zip(placement(other)) {
             assert!(
@@ -214,39 +217,92 @@ fn ecosystem_photo_plays_as_its_fixture() {
     plays_as_its_fixture("ecosystem-photo", scenes::ecosystem_photo, &[], &[]);
 }
 
+/// The tracks of the bodies of the plant that the fixture, which keys its top
+/// alone, lacks.
+const PLANT_BODIES: [&str; 6] = [
+    "plant--bend-",
+    "plant--part-flower",
+    "plant--part-leaf",
+    "plant--part-left",
+    "plant--part-stalk",
+    "plant--part-under",
+];
+/// Second at which the breath of wind pushes the plant hardest.
+const GUST: f64 = 0.55;
+/// Units of its drawing the flower goes aside by in the gust, at least.
+const LEAN: f64 = 2.0;
+/// Units and degrees a part of the plant may stand from its drawing when the
+/// scene ends.
+const AT_REST: f64 = 0.1;
+
+/// Asserts that the scene `compose` returns plays as the fixture `name` around
+/// a plant of bodies, which the wind moves in place of the keys of the fixture
+/// on its top, with each thing of `borne` riding it. The flower leans aside in
+/// the gust, and the flower and the left leaf stand as drawn when the scene
+/// ends.
+fn photographs_as_its_fixture(
+    name: &str,
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    borne: &[&str],
+) {
+    let moved = [&["plant--part-top"], borne].concat();
+    departs_from_its_fixture(
+        name,
+        &compose,
+        Departures { added: &PLANT_BODIES, moved: &moved, ..Departures::default() },
+    );
+    let (registry, theme) = cast();
+    let built = compose(&registry, &theme).expect("The scene builds.");
+    let timeline = built.output.timeline();
+    let end = built.output.spec().duration.as_secs_f64();
+    let flower = &timeline.tracks["plant--part-flower"];
+    let aside = flower.pose_at(GUST).translate_x;
+    assert!(aside > LEAN, "the flower goes {aside} aside in the gust");
+    for track in [flower, &timeline.tracks["plant--part-left"]] {
+        let pose = track.pose_at(end);
+        for (measure, value) in [("across", pose.translate_x), ("turned", pose.rotate)] {
+            assert!(value.abs() < AT_REST, "a part of the plant ends {value} {measure}");
+        }
+    }
+}
+
 #[test]
 fn sample_photo_plays_as_its_fixture() {
-    plays_as_its_fixture("sample-photo", scenes::sample_photo, &[], &[]);
+    photographs_as_its_fixture("sample-photo", scenes::sample_photo, &[]);
 }
 
 #[test]
 fn labelled_sample_photo_plays_as_its_fixture() {
-    plays_as_its_fixture("labelled-sample-photo", scenes::labelled_sample_photo, &[], &[]);
+    photographs_as_its_fixture("labelled-sample-photo", scenes::labelled_sample_photo, &[]);
 }
 
 #[test]
 fn detail_photo_flower_plays_as_its_fixture() {
-    plays_as_its_fixture("detail-photo-flower", scenes::detail_photo_flower, &[], &[]);
+    photographs_as_its_fixture("detail-photo-flower", scenes::detail_photo_flower, &["feature"]);
 }
 
 #[test]
 fn detail_photo_herbivory_plays_as_its_fixture() {
-    plays_as_its_fixture("detail-photo-herbivory", scenes::detail_photo_herbivory, &[], &[]);
+    photographs_as_its_fixture(
+        "detail-photo-herbivory",
+        scenes::detail_photo_herbivory,
+        &["feature"],
+    );
 }
 
 #[test]
 fn detail_photo_leaf_plays_as_its_fixture() {
-    plays_as_its_fixture("detail-photo-leaf", scenes::detail_photo_leaf, &[], &[]);
+    photographs_as_its_fixture("detail-photo-leaf", scenes::detail_photo_leaf, &[]);
 }
 
 #[test]
 fn detail_photo_refuge_plays_as_its_fixture() {
-    plays_as_its_fixture("detail-photo-refuge", scenes::detail_photo_refuge, &[], &[]);
+    photographs_as_its_fixture("detail-photo-refuge", scenes::detail_photo_refuge, &["feature"]);
 }
 
 #[test]
 fn label_photo_plays_as_its_fixture() {
-    plays_as_its_fixture("label-photo", scenes::label_photo, &[], &[]);
+    photographs_as_its_fixture("label-photo", scenes::label_photo, &[]);
 }
 
 #[test]
@@ -254,14 +310,182 @@ fn blade_clean_plays_as_its_fixture() {
     plays_as_its_fixture("blade-clean", scenes::blade_clean, &[], &[]);
 }
 
+/// The starts of the names of the tracks of a leaf cut that its fixture
+/// lacks, the bodies of the plant, the stump the cut leaves on it and what
+/// holds the freed leaf.
+const CUT_BODIES: [&str; 5] =
+    ["leaf--held", "plant--bend-", "plant--part-flower", "plant--part-left", "plant--stump-"];
+/// The tracks of a leaf cut that bodies move.
+const CUT_MOVED: [&str; 5] =
+    ["filter", "leaf", "plant--part-leaf", "plant--part-stalk", "plant--part-top"];
+
+/// Asserts that the leaf cut `compose` returns plays as the fixture `name`
+/// around a plant and a filter of bodies. The fixture keeps a second leaf on
+/// the plant until the cut, and the scene leaves it out, since its cut frees
+/// the leaf of the plant itself. The leaf ends inside the filter and its
+/// stalk rises without it.
+fn cuts_the_leaf_as_its_fixture(
+    name: &str,
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+) {
+    departs_from_its_fixture(
+        name,
+        &compose,
+        Departures {
+            added: &CUT_BODIES,
+            left: &["leaf-held"],
+            moved: &CUT_MOVED,
+            ..Departures::default()
+        },
+    );
+    drops_its_part_into_the_filter(compose, "leaf", "stalk", 2.0);
+}
+
 #[test]
 fn leaf_cut_scalpel_plays_as_its_fixture() {
-    plays_as_its_fixture("leaf-cut-scalpel", scenes::leaf_cut_scalpel, &[], &[]);
+    cuts_the_leaf_as_its_fixture("leaf-cut-scalpel", scenes::leaf_cut_scalpel);
 }
 
 #[test]
 fn leaf_cut_scissors_plays_as_its_fixture() {
-    plays_as_its_fixture("leaf-cut-scissors", scenes::leaf_cut_scissors, &[], &[]);
+    cuts_the_leaf_as_its_fixture("leaf-cut-scissors", scenes::leaf_cut_scissors);
+}
+
+/// Asserts that the cut of the scene `compose` returns frees the part `part`
+/// of the plant, which lies inside the filter as the scene ends, that the
+/// part `sprung` of the plant, which hung or was bent over with it, ends
+/// turned back by more than a degree from where it was at `hung` seconds, and
+/// that every body is at rest as the scene ends.
+fn drops_its_part_into_the_filter(
+    compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
+    part: &str,
+    sprung: &str,
+    hung: f64,
+) {
+    let (registry, theme) = cast();
+    let composed = compose(&registry, &theme).expect("The scene builds.");
+    assert_eq!(warnings(&composed).get("Settling"), None, "A body moves as the scene ends");
+    let exit = composed.output.exit_state();
+    let holder = exit.instances.get(part).and_then(|freed| freed.inside.as_deref());
+    assert_eq!(holder, Some("filter"), "The {part} ends inside the filter");
+    let springs = &composed.output.timeline().tracks[&format!("plant--part-{sprung}")];
+    let instants = instants(&composed);
+    let (bent, risen) =
+        (springs.pose_at(hung).rotate, springs.pose_at(instants[instants.len() - 1]).rotate);
+    assert!(
+        risen < bent - 1.0,
+        "The {sprung} is turned {bent} degrees with the {part} and {risen} without it"
+    );
+}
+
+#[test]
+fn flower_cut_scalpel_drops_the_flower_into_the_filter() {
+    drops_its_part_into_the_filter(scenes::flower_cut_scalpel, "flower", "stalk", 2.0);
+}
+
+#[test]
+fn fruit_cut_scissors_drops_the_fruit_into_the_filter() {
+    drops_its_part_into_the_filter(scenes::fruit_cut_scissors, "fruit", "stalk", 2.0);
+}
+
+#[test]
+fn fruit_cut_scalpel_drops_the_fruit_into_the_filter() {
+    drops_its_part_into_the_filter(scenes::fruit_cut_scalpel, "fruit", "stalk", 2.0);
+}
+
+#[test]
+fn root_cut_scissors_drops_the_root_into_the_filter() {
+    drops_its_part_into_the_filter(scenes::root_cut_scissors, "root", "roots", 2.4);
+}
+
+#[test]
+fn root_cut_scalpel_drops_the_root_into_the_filter() {
+    drops_its_part_into_the_filter(scenes::root_cut_scalpel, "root", "roots", 2.4);
+}
+
+/// The lifted plant of `root-cut-scalpel` opens upright and turns on its way
+/// to the cut while its roots trail it. Through the 0.9 s before the cut the
+/// plant stays where it is and the roots hang still by their weight, the way
+/// they are drawn.
+#[test]
+fn root_cut_scalpel_keeps_the_roots_hanging() {
+    /// Degrees the roots may hang off the way they are drawn.
+    const OFF: f64 = 3.0;
+    /// Degrees the roots may turn by while they hang.
+    const STILL: f64 = 0.5;
+    let (registry, theme) = cast();
+    let composed = scenes::root_cut_scalpel(&registry, &theme).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let (plant, roots, grown) =
+        (&tracks["plant"], &tracks["plant--part-roots"], &tracks["plant--part-root"]);
+    let instants = instants(&composed);
+    let upright = plant.pose_at(instants[0]).rotate;
+    assert!(upright.abs() < TOLERANCE, "The plant is turned {upright} degrees as the scene starts");
+    let cut = instants
+        .iter()
+        .copied()
+        .find(|&instant| hidden(&grown.pose_at(instant)))
+        .expect("The root leaves the plant.");
+    let placed = measures(&plant.pose_at(cut));
+    let tilted = plant.pose_at(cut).rotate;
+    assert!(tilted.abs() > 45.0, "The plant is turned {tilted} degrees at the cut");
+    let hung = tilted + roots.pose_at(cut - 0.9).rotate;
+    assert!(hung.abs() < OFF, "The roots hang {hung} degrees off before the cut");
+    for &instant in instants.iter().filter(|&&instant| cut - 0.9 <= instant && instant < cut) {
+        let hangs = tilted + roots.pose_at(instant).rotate;
+        assert!(
+            (hangs - hung).abs() < STILL,
+            "The roots hang {hangs} degrees off at {instant:.3} s, and {hung} before"
+        );
+        for ((measure, got), (_, wanted)) in
+            measures(&plant.pose_at(instant)).into_iter().zip(placed)
+        {
+            assert!(
+                (got - wanted).abs() < TOLERANCE,
+                "The {measure} of the plant is {got} at {instant:.3} s, and {wanted} at the cut"
+            );
+        }
+    }
+}
+
+/// The flower of `flower-cut-scalpel` is bent over, and held there, while the
+/// scalpel is on the stem, and the scalpel is back where it waits by the time
+/// the filter carries the flower away.
+#[test]
+fn flower_cut_scalpel_bends_the_plant_under_the_scalpel() {
+    /// Degrees the flower may turn by while it is held.
+    const HELD: f64 = 1.0;
+    let (registry, theme) = cast();
+    let composed = scenes::flower_cut_scalpel(&registry, &theme).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let (grown, scalpel) = (&tracks["plant--part-flower"], &tracks["scalpel"]);
+    let instants = instants(&composed);
+    let cut = instants
+        .iter()
+        .copied()
+        .find(|&instant| hidden(&grown.pose_at(instant)))
+        .expect("The flower leaves the plant.");
+    let met = cut - 0.45;
+    let bent = grown.pose_at(met).rotate;
+    assert!(bent > 20.0, "The flower is turned {bent} degrees as the scalpel meets the stem");
+    for &instant in instants.iter().filter(|&&instant| met <= instant && instant < cut) {
+        let turned = grown.pose_at(instant).rotate;
+        assert!(
+            (turned - bent).abs() < HELD,
+            "The flower is turned {turned} degrees at {instant:.3} s, and {bent} as the scalpel meets the stem"
+        );
+    }
+    let waits = scalpel.pose_at(0.0);
+    for &instant in instants.iter().filter(|&&instant| (3.5..=3.7).contains(&instant)) {
+        for ((measure, got), (_, wanted)) in
+            measures(&scalpel.pose_at(instant)).into_iter().zip(measures(&waits))
+        {
+            assert!(
+                (got - wanted).abs() < TOLERANCE,
+                "The {measure} of the scalpel is {got} at {instant:.3} s, and {wanted} where it waits"
+            );
+        }
+    }
 }
 
 #[test]
