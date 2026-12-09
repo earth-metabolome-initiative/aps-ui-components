@@ -38,6 +38,9 @@ const FLIGHTS: (f64, f64, u32) = (1.3, 0.3, 10);
 /// Seconds after it leaves at which an ion is at its size, has gathered its
 /// speed, starts to shrink and is in the detector.
 const FLIGHT: [f64; 4] = [0.12, 0.2, 0.7, 0.8];
+/// The peak each flight raises as it lands, counted from the left of the
+/// spectrum, none beside the one before it.
+const RAISED: [u32; 10] = [4, 8, 2, 6, 10, 1, 5, 9, 3, 7];
 /// Units an ion goes while it gathers its speed, and from the source to the
 /// detector.
 const WAY: (f64, f64) = (7.419_023, 52.0);
@@ -186,7 +189,8 @@ fn flies<'a>(scene: SceneBuilder<'a>, ion: &str, starts: &[f64]) -> SceneBuilder
 /// other, each swelling and gathering speed as it leaves, flying steadily to
 /// the detector and shrinking into it. The baseline of the spectrum spreads
 /// over the mass spectrometer, and each ion that lands raises one peak on it,
-/// from the left. From the needle back in its shaft to the cloud, the level
+/// none beside the one before it. From the needle back in its shaft to the
+/// cloud, the level
 /// of every bottle sinks to what [`Solvents::after_sequence`] gives. The
 /// cloud pops, the spectrum leaves its place, rises behind the cloud while it
 /// shrinks, and is gone. The cloud swells once as it takes the spectrum in,
@@ -218,7 +222,8 @@ pub fn sequence_start(
         })
         .collect();
     let peaks: Vec<(String, f64)> = (0..flights)
-        .map(|flight| (format!("peak-{}", flight + 1), after(leaves(flight), FLIGHT[3])))
+        .zip(RAISED)
+        .map(|(flight, peak)| (format!("peak-{peak}"), after(leaves(flight), FLIGHT[3])))
         .collect();
     let flat = PartState { scale_y: GONE, ..PartState::default() };
     let scene = SceneBuilder::new(

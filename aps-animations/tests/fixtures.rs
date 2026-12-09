@@ -590,6 +590,14 @@ fn sequence_start_negative_plays_as_its_fixture() {
     sequence_start_plays_as_its_fixture("sequence-start-negative", Polarity::Negative);
 }
 
+/// Returns the instants of `composed` that the tests compare, from its start
+/// to its end.
+fn instants(composed: &Built<StandardScene>) -> Vec<f64> {
+    let frames = composed.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
+    let frames = u32::try_from(frames).expect("The scene is short.");
+    (0..=frames).map(|frame| f64::from(frame) / f64::from(RATE)).collect()
+}
+
 /// Every ion of `sequence-start` that goes into the detector leaves one more
 /// peak standing on the baseline, and no peak stands before its ion is in.
 /// Once every peak stands the cloud shows, the spectrum goes into it, and the
@@ -607,9 +615,7 @@ fn sequence_start_gathers_a_peak_for_each_ion() {
     )
     .expect("The scene builds.");
     let tracks = &composed.output.timeline().tracks;
-    let frames = composed.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
-    let frames = u32::try_from(frames).expect("The scene is short.");
-    let instants: Vec<f64> = (0..=frames).map(|frame| f64::from(frame) / f64::from(RATE)).collect();
+    let instants = instants(&composed);
     let named = |start: &'static str| {
         tracks.iter().filter(move |(name, _)| name.starts_with(start)).map(|(_, track)| track)
     };
@@ -657,6 +663,44 @@ fn sequence_start_gathers_a_peak_for_each_ion() {
         "The peaks all stand at frame {gathered}, the cloud shows at {clouded}, the spectrum \
          is gone at {taken} and the check shows at {confirmed}"
     );
+}
+
+/// The peaks of `sequence-start` rise scattered over the baseline, none
+/// beside the one that rose before it.
+#[test]
+fn sequence_start_scatters_its_peaks() {
+    let (registry, theme) = cast();
+    let composed = scenes::sequence_start(
+        &registry,
+        &theme,
+        Polarity::Positive,
+        &first_vial(),
+        Solvents::STOCKED,
+        Seat::FIRST,
+    )
+    .expect("The scene builds.");
+    let instants = instants(&composed);
+    let mut risen: Vec<(f64, u32)> = composed
+        .output
+        .timeline()
+        .tracks
+        .iter()
+        .filter_map(|(name, peak)| {
+            let place = name.strip_prefix("peaks--part-peak-")?.parse().ok()?;
+            let rises = instants.iter().find(|&&instant| peak.pose_at(instant).scale_y > 0.5)?;
+            Some((*rises, place))
+        })
+        .collect();
+    risen.sort_by(|one, other| one.0.total_cmp(&other.0));
+    assert!(risen.len() > 2, "{} peaks rise", risen.len());
+    for pair in risen.windows(2) {
+        assert!(
+            pair[0].1.abs_diff(pair[1].1) > 1,
+            "The peak {} rises right after the peak {} beside it",
+            pair[1].1,
+            pair[0].1
+        );
+    }
 }
 
 /// The solvent of every bottle of `sequence-start` stands as given until the
