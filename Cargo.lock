@@ -3861,6 +3861,7 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "aps",
+ "aps-animations",
  "aps-test-utils",
  "aps-traits",
  "aps-ui-components",
@@ -3872,7 +3873,9 @@ dependencies = [
  "rosetta-uuid",
  "serde",
  "serde_json",
+ "svgoat",
  "thiserror 2.0.21",
+ "toml",
  "ureq",
 ]
 

@@ -13,8 +13,6 @@ sys.path[:0] = [str(STYLE), str(STYLE.parent), str(STYLE.parent / "collection")]
 
 import export_assets
 import lcms_forms as forms
-import lcms_motion as rigs
-import motion_proof as proof
 import style_sheet as style
 
 OPTIONS = STYLE / "options" / "lcms"
@@ -33,12 +31,6 @@ STILLS = {
     "cloud": lambda: [forms.FORMS["cloud"]()],
     "ions": lambda: [style.group(forms.FORMS[name](), "translate(-56 -50)") for name in ("ion-positive", "ion-negative")],
     "spectra": lambda: [style.group(forms.FORMS[name](), "translate(-56 39)") for name in ("survey-spectrum", "fragment-spectrum")],
-    "vial-box-retrieve": lambda: [style.retrieve_stage(held, forms.cold_box(), forms.COLD_READING) for held in proof.retrieve_keys()],
-    "system-scan": lambda: [rigs.system_scan_stage(held) for held in rigs.system_scan_keys()],
-    "vial-place": lambda: [rigs.vial_place_stage(held) for held in rigs.vial_place_keys()],
-    "holder-dock": lambda: [rigs.holder_dock_stage(held) for held in rigs.holder_dock_keys()],
-    "sequence-start": lambda: [rigs.sequence_stage(held) for held in rigs.sequence_keys()],
-    "data-push": lambda: [rigs.data_push_stage(held) for held in rigs.data_push_keys()],
 }
 
 

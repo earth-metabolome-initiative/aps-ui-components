@@ -13,7 +13,6 @@ LIGHT = 4
 CUT = 2.5
 ROUND = "stroke-linecap:round;stroke-linejoin:round"
 USED_SCALES = set()
-USED_ZOOMS = set()
 
 THEME = Path(__file__).resolve().parents[3] / "style" / "theme.css"
 TOKENS = {
@@ -81,7 +80,7 @@ def stroked(palette):
 
 
 def stylesheet(palette):
-    """Returns the rules of a palette, with the stroke widths of every scale and of every zoom drawn so far."""
+    """Returns the rules of a palette, with the stroke widths of every scale drawn so far."""
     rules = (
         f".ink{{fill:{palette['ink']}}}"
         + "".join(f".{accent}{{fill:{palette[accent]}}}" for accent in ACCENTS)
@@ -96,11 +95,6 @@ def stylesheet(palette):
         rules += f".{name}{{{declarations};stroke-width:{number(width)}}}"
         for factor in sorted(USED_SCALES):
             rules += f".{scale_class(factor)} .{name}{{stroke-width:{number(width / factor)}}}"
-    for zoom in sorted(USED_ZOOMS):
-        for name, (_, width) in stroked(palette).items():
-            rules += f".{zoom_class(zoom)} .{name}{{stroke-width:{number(width / zoom)}}}"
-            for factor in sorted(USED_SCALES):
-                rules += f".{zoom_class(zoom)} .{scale_class(factor)} .{name}{{stroke-width:{number(width / factor / zoom)}}}"
     return rules
 
 
@@ -126,17 +120,6 @@ def scaled(content, factor, corner=(0, 0)):
     factor = round(factor, 3)
     USED_SCALES.add(factor)
     return f'<g class="{scale_class(factor)}" transform="translate({point(corner)}) scale({factor})">{content}</g>'
-
-
-def zoom_class(zoom):
-    return f"z{round(zoom * 1000)}"
-
-
-def zoomed(content, zoom, corner=(0, 0)):
-    """Returns the content as a camera shows it at a zoom, shifted in the frame, with every stroke kept at its constant whatever sizes the content holds."""
-    zoom = round(zoom, 3)
-    USED_ZOOMS.add(zoom)
-    return f'<g class="{zoom_class(zoom)}" transform="translate({point(corner)}) scale({zoom})">{content}</g>'
 
 
 def resized(outline, factor):
@@ -661,7 +644,6 @@ def loaded_tube(capped=True, tone="ink", content="ink", coded=True):
 POCKET_SIDES = "L146 192Q144 198 138 198L102 198Q96 198 94 192Z"
 POCKET_PER_PLANT = 0.73
 LEAF_IN_POCKET = ((103, 98), 58)
-LEAF_SETTLED = ((116, 124), 58)
 FLOWER_IN_POCKET = ((118, 86), -72)
 FRUIT_IN_POCKET = ((118, 110), 85)
 ROOT_IN_POCKET = ((146, 80), 60)
@@ -713,9 +695,6 @@ FOLD_TRIM = 1
 FOLD_REACH = 400
 FOLDED_SEAM = 0.86
 PACKET_HEIGHT = 51
-WRAP_SIZE = 1.12
-WRAP_CORNER = (-14.4, -3.08)
-WRAP_POSES = ("filter with the leaf from the cut", "a tap settles the leaf inside", "top folds down twice", "sides fold in, rest and confirm")
 
 
 def enlarged(drawing, factor):
@@ -760,11 +739,6 @@ def fold_hinges(size=1.0):
     return hinges
 
 
-def fold_motion(panel):
-    """Returns the name of the motion that folds a panel of the filter, one for the two layers of the mouth and one for the three pieces of the seal."""
-    return next((name for name in ("mouth", "seal") if panel.startswith(name)), panel)
-
-
 def fold_zones():
     """Returns the box of every panel the fold lines cut the filter into, by its name. A panel that folds laps over the one that stays, so no gap opens between them, and the pieces of the seal are cut at the side folds alone."""
     left, right = SIDE_FOLDS.values()
@@ -801,23 +775,6 @@ def folding_pocket(tone="ink", moving=None, layered=None, size=1.0, key=""):
     sides = "".join(moving(side, cut(side, POCKET_FRONT, seam) + moving(f"seal-{side}", cut(f"seal-{side}", seal_outline()))) for side in SIDE_FOLDS)
     turned = "".join(moving(f"{side}-over", enlarged(f'<path class="{haloed(tone)}" d="{side_flap(side)}"/>', size)) for side in SIDE_FOLDS)
     return mouth + cut("middle", POCKET_FRONT, seam) + sides + band + moving("seal", cut("seal", seal_outline())) + turned
-
-
-def wrap_leaf():
-    """Returns the leaf of the cut where it lies in the filter when the wrap opens, in the frame of the filter of the wrap."""
-    (across, down), turn = LEAF_IN_POCKET
-    return scaled(loose("leaf", (0, 0), turn, "sample"), WRAP_SIZE / POCKET_PER_PLANT, (across * WRAP_SIZE, down * WRAP_SIZE))
-
-
-def wrap_slide():
-    """Returns how far in the frame the leaf slides down the filter of the wrap when a tap settles it."""
-    return tuple((settled - lying) * WRAP_SIZE for lying, settled in zip(LEAF_IN_POCKET[0], LEAF_SETTLED[0]))
-
-
-def wrap_filter(moving=None, sliding=None, key=""):
-    """Returns the filter of the wrap in the frame with the leaf of the cut under the front layer of its mouth, its panels wrapped by `moving` and the leaf by `sliding`, under a key that tells it from another filter of the same document."""
-    sliding = sliding or (lambda leaf: leaf)
-    return group(folding_pocket("accent", moving, lambda front: sliding(wrap_leaf()) + front, WRAP_SIZE, key), f"translate({point(WRAP_CORNER)})")
 
 
 BOX_OUTLINE = (
@@ -985,7 +942,6 @@ def tree_frames():
 CUT_SCALE = 0.85
 CUT_POCKET_SCALE = CUT_SCALE * POCKET_PER_PLANT
 CUT_CATCH = (138 - 120 * CUT_POCKET_SCALE, 130 - 84 * CUT_POCKET_SCALE)
-CUT_WAIT = (46, 18)
 CUT_CARRY = (26, 8)
 BLADE = 64
 TOOL_BITES = {"scissors": (-0.8 * BLADE, 0), "scalpel": (12, 4.5), "gouge": (0, 0)}
@@ -1116,59 +1072,17 @@ def slot_frames():
     return [(f"{part}, {tool}", cut_pose(part, tool, False, STAGINGS[part].lean, None, (0, 0), 0, 2)) for part in STAGINGS for tool in PARTS[part].tools]
 
 
-def wrap_frames(keys):
-    """Returns the four key poses of the wrap scene, given the pose every panel of the filter holds at each and how far the leaf has slid."""
-    hinges = fold_hinges(WRAP_SIZE)
-    frames = [
-        wrap_filter(holding(held, hinges), lambda leaf, slid=slid: group(leaf, f"translate({point(slid)})"), f"pose-{index}-") for index, (held, slid) in enumerate(keys)
-    ]
-    frames[-1] += check(CHECK_MARK, CHECK_SIZE)
-    return list(zip(WRAP_POSES, frames))
-
-
 TUBE_PLACE = 4
 TUBE_MOUTH = (120, 54)
 TUBE_FALL = 160
 TUBE_TRAVEL = 58
-TUBE_POSES = ("camera follows the packet into the tube", "cap comes down", "code is read", "rest and confirm")
-SCAN_VIEW = (62, 66, 178, 112)
 SCAN_ARM = 12
 SCAN_REACH = 48
-SCAN_SWEEP = (72, 106)
-SCAN_CHECK = (186, 44)
 
 
 def scan_line(reach=SCAN_REACH):
     """Returns the line of light of a scanner about its middle, as long as the scanner of the tube draws it unless its reach to either side is given."""
     return f'<path class="light" d="M{number(-reach)} 0L{number(reach)} 0"/>'
-
-
-def tube_finder(moved):
-    """Returns the scanner of the tube in the frame that shows the tube whole. Its brackets stand at the corners of its view and its line at the top of its sweep, each in the groups of its motions."""
-    finder = "".join(
-        group(moved(f"corner{index}", moved("focus", group(bracket(SCAN_ARM), f"rotate({90 * index})"))), f"translate({point(corner)})")
-        for index, corner in enumerate(view_corners(SCAN_VIEW))
-    )
-    return finder + group(moved("sweep", moved("beam", scan_line())), f"translate({point((TILE // 2, SCAN_SWEEP[0]))})")
-
-
-def tube_marks(moved):
-    """Returns the scanner of the tube and the check in the frame that shows the tube whole, the check where it shows in the group of its motion."""
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(SCAN_CHECK)})")
-    return tube_finder(moved) + done
-
-
-def tube_stage(moved):
-    """Returns the tube and scan scene in the frame it ends on. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The packet hangs above its place in the tube as far as it falls, the cap stands on the mouth, the brackets of the scanner stand at the corners of its view and its line at the top of its sweep, and the camera holds them all."""
-    load = group(moved("drop", moved("aim", packet("accent"))), f"translate({point((TUBE_REST[0], TUBE_REST[1] - TUBE_FALL))})")
-    lid = group(moved("lower", moved("swing", cap(tone="second"))), f"translate({point(TUBE_MOUTH)})")
-    standing = moved("catch", group(tube(load, False, "second") + lid, f"translate(0 {TUBE_PLACE})"))
-    return moved("camera", standing + tube_marks(moved))
-
-
-def tube_frames(keys):
-    """Returns the four key poses of the tube and scan scene, given what holds everything that moves in the pose of each."""
-    return [(caption, tube_stage(held)) for caption, held in zip(TUBE_POSES, keys)]
 
 
 BOX_SIZE = 1.2
@@ -1181,37 +1095,13 @@ BOX_PLATE = (70, 124, 24)
 BOX_CORNER = (TILE / 2 - BOX_SIZE * BOX_LAID[0], BOX_STANDS - BOX_SIZE * BOX_BOTTOM)
 BOX_VIEW_MARGIN = 9
 BOX_SCAN_INSET = 4
-BOX_SWEEP_PAST = 2
-BOX_WAIT = 12
-BOX_CHECK = (214, 40)
-BOX_POSES = ("the code of the box is read", "the tube tips over as it drops", "the lid comes down", "cold, rest and confirm")
 TUBE_MIDDLE = (120, 115)
-TUBE_SPAN = 186
-PRESERVE_FLAKES = ((52, 62), (124, 54), (210, 162))
 FLAKE_SIZE = 14
 
 
 def boxed(place):
     """Returns where a place of the box lies in the frame of the scene that puts a tube into it."""
     return (BOX_CORNER[0] + BOX_SIZE * place[0], BOX_CORNER[1] + BOX_SIZE * place[1])
-
-
-def box_view():
-    """Returns the box the small viewfinder of a scanner closes on around the code plate of the box, in the frame."""
-    left, top, side = BOX_PLATE
-    middle, reach = boxed((left + side / 2, top + side / 2)), BOX_SIZE * side / 2 + BOX_VIEW_MARGIN
-    return (middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach)
-
-
-def box_sweep():
-    """Returns the heights between which the line of the scanner sweeps the code plate of the box, a little past either edge of it."""
-    _, top, side = BOX_PLATE
-    return (boxed((0, top))[1] - BOX_SWEEP_PAST, boxed((0, top + side))[1] + BOX_SWEEP_PAST)
-
-
-def box_wait():
-    """Returns where the middle of the tube waits upright above the open box, on the line it lies on once it is laid in."""
-    return (boxed(BOX_LAID)[0], BOX_WAIT + TUBE_SPAN / 2 * BOX_SIZE * BOX_TUBE)
 
 
 def box_parts(moved):
@@ -1230,77 +1120,7 @@ def box_cast(moved):
     return "".join(box_parts(moved))
 
 
-def scanner_brackets(view, moved):
-    """Returns the four small brackets of a scanner at the corners of its view, each in the groups of its motions."""
-    return "".join(
-        group(moved(f"corner{index}", moved("focus", group(fine_bracket(), f"rotate({90 * index})"))), f"translate({point(corner)})")
-        for index, corner in enumerate(view_corners(view))
-    )
-
-
-def drifting_flakes(places, moved):
-    """Returns the snowflakes of a scene that ends in the cold where they show, each in the groups of its motions."""
-    return "".join(
-        group(moved(f"drift{index}", moved(f"bloom{index}", snowflake((0, 0), FLAKE_SIZE))), f"translate({point(place)})") for index, place in enumerate(places)
-    )
-
-
-def box_stage(moved):
-    """Returns the scene that lays the tube in the box of dry ice. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The small brackets of the scanner stand at the corners of its view around the code plate and its line at the top of its sweep, and the snowflakes and the check stand where they show."""
-    view = box_view()
-    line = scan_line((view[2] - view[0]) / 2 - BOX_SCAN_INSET)
-    beam = group(moved("sweep", moved("beam", line)), f"translate({point(((view[0] + view[2]) / 2, box_sweep()[0]))})")
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(BOX_CHECK)})")
-    return moved("catch", box_cast(moved)) + scanner_brackets(view, moved) + beam + drifting_flakes(PRESERVE_FLAKES, moved) + done
-
-
-def box_frames(keys):
-    """Returns the four key poses of the scene that lays the tube in the box, given what holds everything that moves in the pose of each."""
-    return [(caption, box_stage(held)) for caption, held in zip(BOX_POSES, keys)]
-
-
 TUBE_FOCUS = (TILE / 2, TILE / 2 - TUBE_PLACE)
-UNBOX_POSES = ("the lid lifts off", "the tube rises and turns upright", "the camera closes in, the code is read", "rest and confirm")
-
-
-def close_on(waits):
-    """Returns the framing that shows a tube whose middle stands at a place of the world, at the size it has above the open box, as the frame of its own scan shows it, as the place of the world in the middle of the frame and how many times closer the camera stands."""
-    share = BOX_SIZE * BOX_TUBE
-    return (waits[0] + share * (TUBE_FOCUS[0] - TUBE_MIDDLE[0]), waits[1] + share * (TUBE_FOCUS[1] - TUBE_MIDDLE[1])), 1 / share
-
-
-def shown_close(framing, place):
-    """Returns where a place of the frame lies in the world once the camera stands at a framing."""
-    middle, zoom = framing
-    return (middle[0] + (place[0] - TILE / 2) / zoom, middle[1] + (place[1] - TILE / 2) / zoom)
-
-
-def box_close():
-    """Returns the framing that shows the tube standing above the open box as the frame of its own scan shows it, as the place of the world in the middle of the frame and how many times closer the camera stands."""
-    return close_on(box_wait())
-
-
-def closed_in(place):
-    """Returns where a place of the frame that shows the tube whole lies in the world of the box, once the camera has closed in on the tube above it."""
-    return shown_close(box_close(), place)
-
-
-def unbox_stage(moved):
-    """Returns the scene that takes the tube out of the box of dry ice, in the world of the box. Everything that moves goes with the name of its motion through `moved`. The tube lies on the pile under the lid, which is drawn outside what gives with the box, since the pull that moves the box is the one that lifts the lid. The scanner of the tube and the check stand where the camera shows them once it has closed in on the tube above the box, at the share of their size that the camera undoes."""
-    *held, lid = box_parts(moved)
-    marks = scaled(tube_marks(moved), BOX_SIZE * BOX_TUBE, closed_in((0, 0)))
-    return moved("camera", moved("catch", "".join(held)) + lid + marks)
-
-
-def unbox_close(moved):
-    """Returns the frame that the camera of the scene that takes the tube out of the box closes in on, the tube alone as its own scan shows it, with the scanner and the check."""
-    return group(loaded_tube(True, "second", "accent"), f"translate(0 {TUBE_PLACE})") + tube_marks(moved)
-
-
-def unbox_frames(keys):
-    """Returns the four key poses of the scene that takes the tube out of the box, the first two in the shot of the box and the last two in the frame the camera closes in on, given what holds everything that moves in the pose of each."""
-    shots = (unbox_stage, unbox_stage, unbox_close, unbox_close)
-    return [(caption, shot(held)) for caption, shot, held in zip(UNBOX_POSES, shots, keys)]
 
 
 BOX_MIDDLE = (120, 145)
@@ -1311,15 +1131,7 @@ FREEZER_GRILLE = (100, 138, (190, 198, 206))
 FREEZER_DOOR = (50, 126)
 FREEZER_GRIP = (5, 42)
 FREEZER_READING = ("−70°", (98, 28), 14)
-FREEZE_BOX = 0.5
-FREEZE_SHARE = round(FREEZE_BOX / BOX_SIZE, 4)
 FREEZE_SHELF = (88, 82.5)
-FREEZE_WAIT = (196, 78.5)
-FREEZE_FLAKES = ((192, 104), (216, 158), (186, 204))
-FREEZE_CHECK = (214, 40)
-FREEZE_POSES = ("the code of the freezer is read", "the box goes onto a shelf", "the door swings shut", "cold, rest and confirm")
-RETRIEVE_CHECK = (196, 138)
-RETRIEVE_POSES = ("the code of the freezer is read", "the door swings open", "the box slides out", "rest and confirm")
 READING_GAP = 0.25
 
 
@@ -1412,48 +1224,10 @@ def freeze_view(plate=FREEZER_PLATE):
     return (left + side / 2 - reach, top + side / 2 - reach, left + side / 2 + reach, top + side / 2 + reach)
 
 
-def freeze_sweep(plate=FREEZER_PLATE):
-    """Returns the heights between which the line of the scanner sweeps the code plate of an instrument, a little past either edge of it, the freezer unless the plate of another is given."""
-    _, top, side = plate
-    return (top - BOX_SWEEP_PAST, top + side + BOX_SWEEP_PAST)
-
-
 def freeze_reach():
     """Returns how far the line of the scanner of the freezer reaches to either side of its middle."""
     view = freeze_view()
     return (view[2] - view[0]) / 2 - BOX_SCAN_INSET
-
-
-def freezer_cast(moved, load=None, temperature=FREEZER_READING[0]):
-    """Returns what the scenes of the freezer share. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The box stands on the upper shelf as a miniature of the scene that packs it, shrunk with its strokes, unless another load is given as its drawing about its middle and the place of that middle. The display reads the temperature, the door is shut over the load, and the small brackets of the scanner stand at the corners of its view around the code plate with its line at the top of its sweep."""
-    view = freeze_view()
-    drawing, place = (group(packed_box(), f"scale({FREEZE_SHARE})"), FREEZE_SHELF) if load is None else load
-    crate = group(moved("lower", moved("slide", drawing)), f"translate({point(place)})")
-    door = group(moved("swing", freezer_door()), f"translate({point((FREEZER[0], FREEZER_DOOR[0]))})")
-    beam = group(moved("sweep", moved("beam", scan_bar(freeze_reach()))), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep()[0]))})")
-    return moved("slam", freezer(temperature=temperature) + crate + door) + scanner_brackets(view, moved) + beam
-
-
-def freeze_stage(moved):
-    """Returns the scene that puts the box into the freezer, given what poses everything that moves. The snowflakes and the check stand where they show."""
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(FREEZE_CHECK)})")
-    return freezer_cast(moved) + drifting_flakes(FREEZE_FLAKES, moved) + done
-
-
-def freeze_frames(keys):
-    """Returns the four key poses of the scene that puts the box into the freezer, given what holds everything that moves in the pose of each."""
-    return [(caption, freeze_stage(held)) for caption, held in zip(FREEZE_POSES, keys)]
-
-
-def retrieve_stage(moved, load=None, temperature=FREEZER_READING[0]):
-    """Returns the scene that takes a load out of the freezer, the packed box unless another is given, given what poses everything that moves. The check stands under the place the load comes to rest at."""
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(RETRIEVE_CHECK)})")
-    return freezer_cast(moved, load, temperature) + done
-
-
-def retrieve_frames(keys):
-    """Returns the four key poses of the scene that takes the box out of the freezer, given what holds everything that moves in the pose of each."""
-    return [(caption, retrieve_stage(held)) for caption, held in zip(RETRIEVE_POSES, keys)]
 
 
 DRYER = (26, 152, 160, 66)
@@ -1462,18 +1236,9 @@ DRYER_COLD = ("−70°", (112, 163), 14)
 DRYER_TIME = ((112, 188), 14)
 DRYER_HOURS = 24
 DRYER_SHARES = (0, 0.25, 0.5, 0.75, 1)
-DRYER_MOUTH = (106, 152)
 BELL = (50, 112, 18)
 RACK = (28, 54, 7, 30)
 RACK_POSTS = (20, 5)
-DRYER_REST = (106, 142)
-DRYER_WAIT = (208, 126)
-DRYER_VENT = (106, 55)
-DRYER_DROPS = 3
-DROP_SIZE = 0.85
-DRYER_CHECK = (214, 40)
-DRY_POSES = ("the code of the freeze dryer is read", "the chamber lifts off, the tube goes in", "the chamber comes down", "cold, the time is up, confirm")
-DRIED_POSES = ("the time is up, the chamber lifts off", "the tube rises out of its rack", "the camera closes in, the code is read", "rest and confirm")
 
 
 def freeze_dryer(tone="ink"):
@@ -1515,75 +1280,6 @@ def time_reading(text):
     return group(reading(text, (0, 0), height), f"translate({point((-reading_width(text, height) / 2, -height / 2))})")
 
 
-def time_place(text):
-    """Returns where the middle of a reading of the time stands on the display of the freeze dryer, every reading starting at the same left edge."""
-    (left, top), height = DRYER_TIME
-    return (left + reading_width(text, height) / 2, top + height / 2)
-
-
-def dryer_tube(tip):
-    """Returns where the middle of the tube is while its tip is at a place, at the size it has beside the freeze dryer."""
-    return (tip[0], tip[1] - BOX_SIZE * BOX_TUBE * TUBE_SPAN / 2)
-
-
-def dryer_load(moved):
-    """Returns the tube where it stands in the rack of the freeze dryer, inside the groups of the motions that carry it."""
-    drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
-    return group(moved("lower", moved("carry", scaled(drawn, BOX_SIZE * BOX_TUBE))), f"translate({point(dryer_tube(DRYER_REST))})")
-
-
-def dryer_rack():
-    """Returns the rack of the tube where it stands on the base of the freeze dryer."""
-    return group(tube_rack(), f"translate({point(DRYER_MOUTH)})")
-
-
-def dryer_bell(moved):
-    """Returns the chamber where it stands shut on the base of the freeze dryer, inside the group of the motion that lifts it."""
-    return group(moved("raise", dryer_chamber()), f"translate({point(DRYER_MOUTH)})")
-
-
-def dry_stage(moved):
-    """Returns the scene that puts the tube into the freeze dryer. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The tube stands in its rack under the shut chamber, the water that leaves it stands at the vent of its cap, every reading of the time stands on the lower line of the display, the small brackets of the scanner stand at the corners of its view around the code plate with its line at the top of its sweep, and the check stands where it shows. The rack is drawn over the tube, the water over both, and the base last, so the water sinks behind it."""
-    view = freeze_view(DRYER_PLATE)
-    load = dryer_load(moved)
-    rack = dryer_rack()
-    water = "".join(group(moved(f"leave{index}", moved(f"seep{index}", scaled(drop(), DROP_SIZE))), f"translate({point(DRYER_VENT)})") for index in range(DRYER_DROPS))
-    bell = dryer_bell(moved)
-    times = "".join(group(moved(f"time{index}", time_reading(text)), f"translate({point(time_place(text))})") for index, text in enumerate(dry_times()))
-    beam = group(moved("sweep", moved("beam", scan_bar(freeze_reach()))), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep(DRYER_PLATE)[0]))})")
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(DRYER_CHECK)})")
-    return moved("settle", load + rack) + water + moved("settle", bell + freeze_dryer()) + times + scanner_brackets(view, moved) + beam + done
-
-
-def dry_frames(keys):
-    """Returns the four key poses of the scene that puts the tube into the freeze dryer, given what holds everything that moves in the pose of each."""
-    return [(caption, dry_stage(held)) for caption, held in zip(DRY_POSES, keys)]
-
-
-def dried_close():
-    """Returns the framing that shows the tube waiting beside the freeze dryer as the frame of its own scan shows it, as the place of the world in the middle of the frame and how many times closer the camera stands."""
-    return close_on(dryer_tube(DRYER_WAIT))
-
-
-def dried_in(place):
-    """Returns where a place of the frame that shows the tube whole lies in the world of the freeze dryer, once the camera has closed in on the tube beside it."""
-    return shown_close(dried_close(), place)
-
-
-def dried_stage(moved):
-    """Returns the scene that takes the tube out of the freeze dryer, in the world of the freeze dryer. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The tube stands in its rack under the shut chamber and the reading of the whole duration stands on the lower line of the display. The scanner of the tube and the check stand where the camera shows them once it has closed in on the tube beside the freeze dryer, at the share of their size that the camera undoes. The rack is drawn over the tube."""
-    text = dry_times()[-1]
-    time = group(time_reading(text), f"translate({point(time_place(text))})")
-    marks = scaled(tube_marks(moved), BOX_SIZE * BOX_TUBE, dried_in((0, 0)))
-    return moved("camera", dryer_load(moved) + dryer_rack() + dryer_bell(moved) + freeze_dryer() + time + marks)
-
-
-def dried_frames(keys):
-    """Returns the four key poses of the scene that takes the tube out of the freeze dryer, the first two in the shot of the freeze dryer and the last two in the frame the camera closes in on, given what holds everything that moves in the pose of each."""
-    shots = (dried_stage, dried_stage, unbox_close, unbox_close)
-    return [(caption, shot(held)) for caption, shot, held in zip(DRIED_POSES, shots, keys)]
-
-
 BALANCE = (44, 166, 152, 54)
 BALANCE_KEYS = ((134, 193), (149, 193))
 BALANCE_PLATE = (164, 180, 26)
@@ -1593,14 +1289,7 @@ BALANCE_BUMPS = 6
 PAN_TOP = (120, 144)
 PAN_PLATE = (62, 10, 5)
 PAN_POST = (12, 16)
-PAN_GIVES = 6
-PAN_BACK = 1
 PAN_RESTS = 3
-WEIGH_TRAVEL = 200
-WEIGH_CLEAR = 6
-WEIGH_HOVER = 14
-WEIGH_CHECK = (214, 40)
-WEIGH_POSES = ("the cap comes off, the packet rises", "the camera follows the packet to the balance", "the code of the balance is read", "the packet lands, the balance settles, confirm")
 
 
 def balance(tone="ink"):
@@ -1632,44 +1321,8 @@ def balance_wave():
     return f'<path class="cut" d="M0 0{bumps}"/>'
 
 
-def balance_reach(plate=BALANCE_PLATE):
-    """Returns how far the line of a scanner that reads a code at the size of the balance reaches to either side of its middle, the code of the balance unless the plate of another is given."""
-    view = freeze_view(plate)
-    return (view[2] - view[0]) / 2 - BOX_SCAN_INSET
-
-
-def weigh_clear():
-    """Returns how far the packet rises from where it rests in the tube until its foot clears the mouth."""
-    return TUBE_MOUTH[1] - WEIGH_CLEAR - PACKET_HEIGHT / 2 - TUBE_REST[1]
-
-
-def weigh_landed():
-    """Returns how far the packet stands on the empty pan from where it rests in the tube beside the balance."""
-    return (PAN_TOP[0] - TUBE_REST[0] - WEIGH_TRAVEL, PAN_TOP[1] - PACKET_HEIGHT / 2 - TUBE_REST[1] - TUBE_PLACE)
-
-
-def weigh_stage(moved):
-    """Returns the scene that weighs the packet, in the frame that shows the balance close. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The tube stands capped beside the balance as far as the camera travels, where the frame of its own scan shows it, with the packet at rest inside it. The pan stands empty behind the base, the display shows its level line over the line that swings, the small brackets of the scanner stand at the corners of its view around the code plate with its line at the top of its sweep, and the check stands where it shows. The cap is drawn outside what gives with the tube, since the pull that moves the tube is the one that lifts the cap."""
-    view = freeze_view(BALANCE_PLATE)
-    pan = group(moved("give", balance_pan()), f"translate({point(PAN_TOP)})")
-    display = group(moved("level", balance_level()) + moved("swell", balance_wave()), f"translate({point(BALANCE_LINE[0])})")
-    load = group(moved("give", moved("rise", moved("carry", moved("lean", packet("accent"))))), f"translate({point(TUBE_REST)})")
-    lid = group(moved("lift", moved("swing", cap(tone="second"))), f"translate({point(TUBE_MOUTH)})")
-    standing = group(moved("pull", tube(load, False, "second")) + lid, f"translate({WEIGH_TRAVEL} {TUBE_PLACE})")
-    bar = scaled(scan_bar(freeze_reach()), balance_reach() / freeze_reach())
-    beam = group(moved("sweep", moved("beam", bar)), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep(BALANCE_PLATE)[0]))})")
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(WEIGH_CHECK)})")
-    return moved("camera", pan + balance() + display + standing + scanner_brackets(view, moved) + beam + done)
-
-
-def weigh_frames(keys):
-    """Returns the four key poses of the scene that weighs the packet, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
-    return [(caption, weigh_stage(held)) for caption, held in zip(WEIGH_POSES, keys)]
-
-
 VIAL_OUTLINE = "M92 72L92 138L112 200Q120 212 128 200L148 138L148 72"
 VIAL_FOOT = (120, 206)
-VIAL_MOUTH = (120, 70)
 VIAL_RIM = (86, 78, 68, 9, 3)
 VIAL_CAP = (84, 54, 72, 14, 5)
 VIAL_HINGE = (162, 70)
@@ -1683,21 +1336,12 @@ VIAL_HANGS = 12
 PAN_RACK = (54, 84, 9, 8)
 PAN_RACK_POSTS = (48, 8)
 TWEEZERS = (74, 2.6, 2.6)
-TWEEZERS_OPEN = 1.35
-TWEEZERS_TURNS = (14.0, -14.0, -56.0)
-TWEEZERS_WAITS = ((339, -8), (262, 24))
-TWEEZERS_ABOVE = (-2, -12)
-TWEEZERS_LIFT = 16
-TWEEZERS_ARC = 14
 FILTER_MIDDLE = (120, 134)
-FILTER_HOLD = (120, 135.5)
-FILTER_PLACE = (PAN_TOP[0] + WEIGH_TRAVEL, 128)
 FRACTION_PIECES = (
     ("M0 0L6 3L4 10L-3 6Z", (113, 85), (120, 180)),
     ("M0 0L8 -3L12 3L5 7Z", (92, 86), (112, 168)),
     ("M0 0L9 1L6 8L0 6Z", (134, 84), (124, 158)),
 )
-FRACTION_POSES = ("the packet leaves the pan and unfolds", "tweezers take a piece, the camera follows", "the code of the vial is read", "piece by piece, it settles, confirm")
 
 
 def vial_body():
@@ -1739,12 +1383,6 @@ def tweezers():
     return f'<path class="mass" d="M{-far} 0L-7.5 {16 - long}Q-8.5 {-long} 0 {-long}Q8.5 {-long} 7.5 {16 - long}L{far} 0L{gap} 0L1 {24 - long}Q0 {20 - long} -1 {24 - long}L{-gap} 0Z"/>'
 
 
-def piece_middle(index):
-    """Returns the middle of the corners of a piece of the dried sample, where tweezers hold it, in the units of its drawing."""
-    places = corners(FRACTION_PIECES[index][0])
-    return tuple(sum(place[axis] for place in places) / len(places) for axis in (0, 1))
-
-
 def vial_foot():
     """Returns where the foot of the vial hangs in the frame, over the pan that rests under the rack."""
     return (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS - VIAL_HANGS)
@@ -1755,100 +1393,8 @@ def hung(place):
     return tuple(foot + VIAL_SIZE * (there - drawn) for foot, there, drawn in zip(vial_foot(), place, VIAL_FOOT))
 
 
-def in_vial(place):
-    """Returns where a place of the frame lies in the drawing of the vial while the vial hangs in its rack."""
-    return tuple(drawn + (there - foot) / VIAL_SIZE for foot, there, drawn in zip(vial_foot(), place, VIAL_FOOT))
-
-
-def vial_plate():
-    """Returns the code of the vial in the frame while the vial hangs in its rack, as the plate a scanner reads."""
-    left, top, side = VIAL_CODE
-    return (*hung((left, top)), VIAL_SIZE * side)
-
-
-def fraction_corner():
-    """Returns where the corner of the drawing of the filter lies in the frame while the packet rests on the pan."""
-    size = packet_size()
-    return (PAN_TOP[0] - 120 * size, PAN_TOP[1] + PAN_RESTS - PACKET_HEIGHT / 2 - (SEAL_FOLD + POCKET_FLOOR) / 2 * size)
-
-
-def unfolded(place):
-    """Returns where a place of the drawing of the filter lies in the world once the packet has unfolded beside the balance."""
-    return tuple(stands + packet_size() * (there - middle) for stands, there, middle in zip(FILTER_PLACE, place, FILTER_MIDDLE))
-
-
-def fraction_travel():
-    """Returns how far the packet travels from the pan to the place where it unfolds."""
-    return tuple(there - here for there, here in zip(unfolded((0, 0)), fraction_corner()))
-
-
-def piece_waits(index):
-    """Returns how far from its place in the vial a piece lies while it waits in the mouth of the open filter, in the units of the vial."""
-    _, lying, rests = FRACTION_PIECES[index]
-    return tuple(there - home for there, home in zip(in_vial(unfolded(lying)), rests))
-
-
-def piece_folds(index):
-    """Returns how far down a piece is pressed onto the top fold of the filter while the mouth is folded shut, in the units of the vial."""
-    return (TOP_FOLD - FRACTION_PIECES[index][1][1]) * packet_size() / VIAL_SIZE
-
-
-def piece_held(index, tips):
-    """Returns how far from its place in the vial a piece is while tweezers hold it by its middle, their tips at a place of the world, in the units of the vial."""
-    return tuple(there - home - middle for there, home, middle in zip(in_vial(tips), FRACTION_PIECES[index][2], piece_middle(index)))
-
-
-def tweezers_pick():
-    """Returns where the tips of the tweezers take the first piece in the world, at its middle in the mouth of the open filter."""
-    return tuple(lies + VIAL_SIZE * middle for lies, middle in zip(unfolded(FRACTION_PIECES[0][1]), piece_middle(0)))
-
-
-def tweezers_over():
-    """Returns where the tips of the tweezers hold a piece above the mouth of the vial."""
-    return tuple(mouth + above for mouth, above in zip(hung(VIAL_MOUTH), TWEEZERS_ABOVE))
-
-
-def fraction_stage(moved, key=""):
-    """Returns the scene that takes a fraction of the dried sample into the grinding vial, in the frame that shows the balance close. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The packet rests folded on the pan, every panel about its hinge, and leans about the place it is held by. The tweezers wait outside the frame, drawn under the rack so that the piece they hold shows whole. The rack stands on the pan with the vial hanging in it, and the pieces lie in the vial, each as far from its place as its motions hold it, behind the vial and the upper plate of the rack. The small brackets of the scanner stand at the corners of its view around the code of the vial with its line at the top of its sweep, and the check stands where it shows. The key tells the filter from another of the same document."""
-    size, plate = packet_size(), vial_plate()
-    view, hinges = freeze_view(plate), fold_hinges(size)
-    rests = (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS)
-    pan = group(moved("unload", moved("give", balance_pan())), f"translate({point(rests)})")
-    display = group(moved("level", balance_level()) + moved("swell", balance_wave()), f"translate({point(BALANCE_LINE[0])})")
-    panels = folding_pocket("accent", lambda panel, drawing: hinged(moved, hinges[panel].pivot)(fold_motion(panel), drawing), None, size, key)
-    wrapper = group(moved("lift", moved("carry", hinged(moved, (FILTER_HOLD[0] * size, FILTER_HOLD[1] * size))("lean", panels))), f"translate({point(fraction_corner())})")
-    grip = moved("reach", moved("dip", moved("slant", moved("grip", tweezers()))))
-    bits = "".join(
-        group(moved(f"fetch{index}", moved(f"lower{index}", moved(f"unfold{index}", f'<path class="{haloed("sample")}" d="{outline}"/>'))), f"translate({point(home)})")
-        for index, (outline, _, home) in enumerate(FRACTION_PIECES)
-    )
-    behind, front = pan_rack()
-    vial = scaled(group(bits + grinding_vial(), f"translate({point((-VIAL_FOOT[0], -VIAL_FOOT[1]))})"), VIAL_SIZE, (0, -VIAL_HANGS))
-    load = group(moved("show", moved("give", behind + vial + front)), f"translate({point(rests)})")
-    bar = scaled(scan_bar(freeze_reach()), balance_reach(plate) / freeze_reach())
-    beam = group(moved("sweep", moved("beam", bar)), f"translate({point(((view[0] + view[2]) / 2, freeze_sweep(plate)[0]))})")
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(WEIGH_CHECK)})")
-    return moved("camera", pan + balance() + display + wrapper + grip + load + scanner_brackets(view, moved) + beam + done)
-
-
-def fraction_frames(keys):
-    """Returns the four key poses of the scene that takes a fraction into the grinding vial, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
-    return [(caption, fraction_stage(held, f"fraction-{index}-")) for index, (caption, held) in enumerate(zip(FRACTION_POSES, keys))]
-
-
 BALL = 6
 BALL_GLINT = "M-3 -0.9Q-2.4 -3.2 0 -3.3"
-BALL_RESTS = ((120, 188), (113.5, 175.5), (126.5, 174.5))
-BALL_WAITS = ((118, 50), (118, 32), (118, 14))
-BALL_ENTERS = 76
-BALL_PIECES = (
-    ((121, 170), (120, 162), (118, 161)),
-    ((106, 166), (105, 158), (106, 157)),
-    ((124, 157), (124, 149), (124, 148)),
-)
-BALL_HOPS = (5, 8, 6)
-BALLS_CHECK = (214, 40)
-BALLS_POSES = ("the camera closes in, three balls wait", "the first ball drops in", "one after the other", "the cap swings shut, confirm")
 
 
 def steel_ball():
@@ -1856,48 +1402,6 @@ def steel_ball():
     return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/><path class="fine" d="{BALL_GLINT}"/>'
 
 
-def ball_waits(index):
-    """Returns how far from its place in the vial a steel ball waits in the row above the mouth, in the units of the vial."""
-    return tuple(waits - rests for waits, rests in zip(BALL_WAITS[index], BALL_RESTS[index]))
-
-
-def piece_settles(index, count):
-    """Returns how far from its place in the vial a piece of the dried sample lies over a number of steel balls, in the units of the vial."""
-    return tuple(lies - home for lies, home in zip(BALL_PIECES[index][count - 1], FRACTION_PIECES[index][2]))
-
-
-def balls_stage(moved):
-    """Returns the scene that drops three steel balls into the grinding vial and shuts its cap, in the world of the balance as the scene that takes the fraction leaves it. Everything that moves goes with the name of its motion through `moved`, which returns it inside whatever gives it its pose. The rack stands on the pan with the vial hanging in it. The balls lie in the foot of the vial, each as far from its place as its motions hold it, behind the pieces of the dried sample, which lie behind the vial. The strap is drawn as it lies and as it bends, and the cap turns about its hinge. The camera closes in until the frame shows the vial at the size of its drawing, every place of the drawing at the same place of the frame, and the check stands where that frame shows it, at the share of its size that the camera undoes. The lines of the display lie still, out of that frame."""
-    rests = (PAN_TOP[0], PAN_TOP[1] + PAN_RESTS)
-    pan = group(moved("give", balance_pan()), f"translate({point(rests)})")
-    display = group(moved("level", balance_level()) + moved("swell", balance_wave()), f"translate({point(BALANCE_LINE[0])})")
-    balls = "".join(group(moved(f"roll{index}", moved(f"fall{index}", steel_ball())), f"translate({point(place)})") for index, place in enumerate(BALL_RESTS))
-    bits = "".join(
-        group(moved(f"shove{index}", moved(f"toss{index}", f'<path class="{haloed("sample")}" d="{outline}"/>')), f"translate({point(home)})")
-        for index, (outline, _, home) in enumerate(FRACTION_PIECES)
-    )
-    capped = vial_body() + moved("slack", vial_strap()) + moved("bent", vial_strap(True)) + hinged(moved, VIAL_HINGE)("swing", vial_cap())
-    behind, front = pan_rack()
-    vial = scaled(group(balls + bits + capped, f"translate({point((-VIAL_FOOT[0], -VIAL_FOOT[1]))})"), VIAL_SIZE, (0, -VIAL_HANGS))
-    load = group(moved("give", behind + vial + front), f"translate({point(rests)})")
-    done = scaled(group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(BALLS_CHECK)})"), VIAL_SIZE, hung((0, 0)))
-    return moved("camera", pan + balance() + display + load + done)
-
-
-def balls_frames(keys):
-    """Returns the four key poses of the scene that drops three steel balls into the grinding vial, each in the frame its camera shows, given what holds everything that moves in the pose of each."""
-    return [(caption, balls_stage(held)) for caption, held in zip(BALLS_POSES, keys)]
-
-
-CLEAN_SIZE = 1.7
-CLEAN_TIP = (20, 172)
-CLEAN_SHEET = (64, 125)
-CLEAN_SPOUT = (72, 62)
-CLEAN_TILT = -18.0
-CLEAN_REACH = (28, 80)
-CLEAN_SPARKLES = ((52, 150, 9), (80, 140, 6), (30, 198, 5))
-CLEAN_CHECK = (214, 40)
-CLEAN_POSES = ("the bottle wets the paper", "the paper wipes the blade", "the paper is thrown away", "the blade is clean, check")
 WIPE_SHEET = "M-10 -33L18 -33Q22 -33 22 -29L22 7Q22 11 18 11L-18 11Q-22 11 -22 7L-22 -21Z"
 WIPE_EAR = "M-10 -33L-10 -21L-22 -21"
 WIPE_FOLDED = (44, 22)
@@ -1906,7 +1410,6 @@ WASH_BODY = "M-20 -25L-12 -37L12 -37L20 -25L20 31Q20 37 14 37L-14 37Q-20 37 -20 
 WASH_SPOUT = "M0 -47L0 -57Q0 -63 -6 -63L-42 -56"
 WASH_MOUTH = (-42, -56)
 DROP = "M0 -7C3 -2 5 0 5 3C5 5.76 2.76 8 0 8C-2.76 8 -5 5.76 -5 3C-5 0 -3 -2 0 -7Z"
-DROP_TOP = 7
 
 
 def wipe_fold():
@@ -1931,11 +1434,6 @@ def wipe(moving=None, key=""):
     return folded + moving("flap", under + over)
 
 
-def hinged(moved, place):
-    """Returns what poses a drawing by its name about a place, given what poses one about the origin."""
-    return lambda name, drawing: group(moved(name, group(drawing, f"translate({point((-place[0], -place[1]))})")), f"translate({point(place)})")
-
-
 def wash_bottle():
     """Returns a wash bottle about the middle of its body, a squeezable body under a cap with a bent spout that points down to the left, and its level cut across the body."""
     spout = f'<path class="shell-halo" d="{WASH_SPOUT}"/><path class="shell" d="{WASH_SPOUT}"/>'
@@ -1946,39 +1444,6 @@ def wash_bottle():
 def drop():
     """Returns a drop of a liquid about its middle, its point above."""
     return f'<path class="mass" d="{DROP}"/>'
-
-
-def clean_bottle():
-    """Returns where the middle of the wash bottle stands while it is tilted over the paper, so that the mouth of its spout stands where the drops leave it."""
-    turn = math.radians(CLEAN_TILT)
-    across, down = WASH_MOUTH
-    return (CLEAN_SPOUT[0] - across * math.cos(turn) + down * math.sin(turn), CLEAN_SPOUT[1] - across * math.sin(turn) - down * math.cos(turn))
-
-
-def clean_drop():
-    """Returns where a drop hangs from the mouth of the spout before it falls."""
-    return (CLEAN_SPOUT[0], CLEAN_SPOUT[1] + DROP_TOP + CUT)
-
-
-def clean_heel():
-    """Returns where the middle of the lower half of the paper comes to rest before a wipe, the fold line of the paper on the back of the blade near the handle."""
-    return (CLEAN_REACH[1], CLEAN_TIP[1] - wipe_fold()[1])
-
-
-def clean_stage(moved, drops, key=""):
-    """Returns the scene that cleans the blade of the scalpel before a cut, given what poses everything that moves, how many drops fall and the key of its sheet of paper. The scalpel lies across the frame with its blade to the left, the sheet of paper waits open above the blade, the wash bottle stands tilted over it with every drop at the mouth of its spout, and the sparkles around the blade and the check stand where they show."""
-    knife = moved("give", scaled(scalpel(), CLEAN_SIZE, CLEAN_TIP))
-    sheet = group(moved("carry", moved("dip", moved("hop", moved("wipe", wipe(hinged(moved, wipe_fold()), key))))), f"translate({point(CLEAN_SHEET)})")
-    beads = "".join(group(moved(f"fall{index}", moved(f"bead{index}", drop())), f"translate({point(clean_drop())})") for index in range(drops))
-    bottle = group(moved("rise", moved("pour", moved("squeeze", wash_bottle()))), f"translate({point(clean_bottle())})")
-    shine = "".join(group(moved(f"shine{index}", glint(radius)), f"translate({point((across, down))})") for index, (across, down, radius) in enumerate(CLEAN_SPARKLES))
-    done = group(moved("confirm", check((0, 0), CHECK_SIZE)), f"translate({point(CLEAN_CHECK)})")
-    return knife + sheet + beads + bottle + shine + done
-
-
-def clean_frames(keys, drops):
-    """Returns the four key poses of the scene that cleans the blade, given what holds everything that moves in the pose of each and how many drops fall."""
-    return [(caption, clean_stage(held, drops, f"pose-{index}-")) for index, (caption, held) in enumerate(zip(CLEAN_POSES, keys))]
 
 
 SAPLING_SCALE = 0.85
@@ -2474,16 +1939,6 @@ class Hinge:
     axis: float = 0.0
 
 
-@dataclass(frozen=True)
-class Held:
-    """The pose a part of the habitat holds, its shift, its turn about its hinge and the share of its span it keeps."""
-
-    across: float = 0.0
-    down: float = 0.0
-    turn: float = 0.0
-    span: float = 1.0
-
-
 HABITAT_INSECTS = {"bee": Flier((116, 81), -18, mirrored=True, bobs=True), "butterfly": Flier((124, 108), -150, bobs=True), "dragonfly": Flier((27, 66), -84)}
 HABITAT_WOODPECKER = (46, 108)
 WOODPECKER_SIZE = 1.25
@@ -2744,33 +2199,3 @@ def habitat_things(tone="sample", moving=None):
     return things | {"ground": habitat_ground()}
 
 
-def habitat(tone="sample", moving=None):
-    """Returns the habitat of the ecosystem photo, its parts moved by `moving` as `habitat_things` tells."""
-    return "".join(habitat_things(tone, moving).values())
-
-
-def holding(poses, hinges=None):
-    """Returns the `moving` of a drawing that holds parts in poses, given by the name of the part, each a shift of its hinge, a turn about it and a fold of its span onto the line of the hinge. The hinges are those of the habitat unless others are given."""
-    hinges = hinges or habitat_hinges()
-
-    def moving(name, drawing):
-        if name not in poses:
-            return drawing
-        (across, down), axis, held = hinges[name].pivot, hinges[name].axis, poses[name]
-        fold = f"rotate({axis}) scale(1 {held.span:.5f}) rotate({-axis})"
-        return group(drawing, f"translate({across + held.across:.4f} {down + held.down:.4f}) rotate({held.turn:.4f}) {fold} translate({-across:.4f} {-down:.4f})")
-
-    return moving
-
-
-def habitat_picture(tone="sample", moving=None):
-    """Returns the picture of the ecosystem photo about the origin, the habitat as the viewfinder holds it, shrunk with its strokes."""
-    center = tuple(-PICTURE / CUT_SCALE * (HABITAT_BOX[axis] + HABITAT_BOX[axis + 2]) / 2 for axis in (0, 1))
-    return group(habitat(tone, moving), f"translate({point(center)}) scale({PICTURE / CUT_SCALE:.5f})")
-
-
-def habitat_frames(held=None):
-    """Returns the four key poses of the ecosystem photo. `held` gives the poses the parts of the habitat hold at each of the four and then at the shot, which the picture keeps, and the habitat stands as drawn without it."""
-    if not held:
-        return photograph_frames([habitat()] * 4, habitat_picture(), "habitat")
-    return photograph_frames([habitat(moving=holding(poses)) for poses in held[:4]], habitat_picture(moving=holding(held[4])), "habitat")

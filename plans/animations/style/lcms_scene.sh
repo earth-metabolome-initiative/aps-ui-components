@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds one scene of the injection on the LC-MS for review. It writes the still of its key poses, the drawings and the scenes of the
-# collection project, the diagnostics of the engine for the scene, its clip, and a strip of the frames named after the scene.
+# Builds one scene of the injection on the LC-MS for review. It writes the drawings of the collection project, the diagnostics of the
+# engine for the scene, its clip, and a strip of the frames named after the scene.
 # Usage: SVGOAT=<path of svgoat> lcms_scene.sh <scene> [frame ...]
 set -euo pipefail
 
@@ -11,8 +11,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 project="$here/../collection"
 frames="${TMPDIR:-/tmp}/aps-lcms-clips/$scene"
 
-(cd "$here" && python3 lcms_stills.py "$scene" >/dev/null)
-(cd "$project" && python3 export_assets.py >/dev/null && python3 replay_injection.py >/dev/null)
+(cd "$project" && python3 export_assets.py >/dev/null)
 "$engine" check "$project/project.toml" 2>&1 | grep -E "\] $scene |^done" || true
 "$here/lcms_clip.sh" "$scene"
 if [ "$#" -gt 0 ]; then

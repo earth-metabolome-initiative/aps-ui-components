@@ -589,11 +589,6 @@ def habitat_drawing(layer):
     return "".join(things[name] for name in HABITAT_LAYERS[layer])
 
 
-def habitat_parts():
-    """Returns the names of the parts every layer of the habitat holds, by the name of the layer, back to front."""
-    return {layer: set(PART_NAME.findall(habitat_drawing(layer))) for layer in HABITAT_LAYERS}
-
-
 def habitat_layer(layer):
     """Returns what draws one layer of the habitat of the ecosystem photo. The habitat is three assets that a scene stacks back to front, what stands behind the plant, the plant, and the insects with the ground, so that a scene can fade everything but the plant. Each is placed and scaled by the middle of the box a viewfinder holds. Everything of it that moves is a part about its hinge, the sets of wings parts of their insect that fold onto the line of its body, and the leaf to collect is a part of the plant that a scene gives a role. The marker of a line sits on the side where the engine reads a heading above zero, since `svgoat` at `9fa35d6` writes a heading below zero as a transform no browser reads."""
 
