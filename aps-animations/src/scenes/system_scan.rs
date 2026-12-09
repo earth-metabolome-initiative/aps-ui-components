@@ -7,7 +7,11 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{FRAME, lcms, record::Holder, scanner::Scanner};
+use super::{
+    FRAME, lcms,
+    record::{Holder, Solvents},
+    scanner::Scanner,
+};
 
 /// The scanner on the code plate of the chromatograph.
 const SCANNER: Scanner = Scanner {
@@ -24,7 +28,8 @@ const CHECK: ([f64; 2], f64) = ([176.0, 76.0], 0.75);
 const CONFIRMING: (f64, f64) = (2.4, 2.72);
 
 /// Composes the scene of the code of the LC-MS system read. The chromatograph
-/// stands beside the mass spectrometer, its sampler empty. The scanner reads
+/// stands beside the mass spectrometer, its sampler empty and its bottles as
+/// full as `solvents` says. The scanner reads
 /// the code plate of the chromatograph and the check confirms.
 ///
 /// The part `holder` of the chromatograph is hidden.
@@ -36,13 +41,17 @@ const CONFIRMING: (f64, f64) = (2.4, 2.72);
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn system_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+pub fn system_scan(
+    registry: &Registry,
+    theme: &Theme,
+    solvents: Solvents,
+) -> Result<Built<StandardScene>, BuildError> {
     let empty = lcms::chromatograph(&Holder::default())
         .part("holder", PartState { opacity: 0.0, ..PartState::default() });
     let scene = SceneBuilder::new("system-scan", FRAME, Duration::from_secs(4), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = SCANNER
-        .placed(lcms::paired(scene, empty))
+        .placed(lcms::paired(scene, empty, solvents))
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
     SCANNER
         .reads(scene, READING.0, READING.1)

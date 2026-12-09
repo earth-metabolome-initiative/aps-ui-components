@@ -1,5 +1,5 @@
-//! What a record says of the vials of a vial box and of a holder, which the
-//! scenes of the injection show.
+//! What a record says of the vials of a vial box and of a holder, and of the
+//! solvents on the chromatograph, which the scenes of the injection show.
 
 use std::collections::BTreeMap;
 
@@ -11,6 +11,40 @@ pub type Seat = Place<9, 6>;
 pub type VialBox = Places<9, 9>;
 /// A cell of a vial box.
 pub type Cell = Place<9, 9>;
+
+/// Share of a full solvent bottle one sequence draws, 4 units of the 19 its
+/// inside is deep.
+const DRAWN: f64 = 4.0 / 19.0;
+
+/// How full each of the four solvent bottles on the chromatograph is, from
+/// the left, as shares of a full bottle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Solvents([f64; 4]);
+
+impl Solvents {
+    /// The bottles 9, 13, 6 and 11 parts of 19 full, as the drawing
+    /// `liquid-chromatograph` shows them.
+    pub const STOCKED: Self = Self([9.0 / 19.0, 13.0 / 19.0, 6.0 / 19.0, 11.0 / 19.0]);
+
+    /// Returns the bottles filled to `shares` of a full bottle, from the
+    /// left, when every share lies from 0 to 1.
+    #[must_use]
+    pub fn new(shares: [f64; 4]) -> Option<Self> {
+        shares.iter().all(|share| (0.0..=1.0).contains(share)).then_some(Self(shares))
+    }
+
+    /// Returns the bottles after one sequence has drawn from each, an empty
+    /// one staying empty.
+    #[must_use]
+    pub fn after_sequence(self) -> Self {
+        Self(self.0.map(|share| (share - DRAWN).max(0.0)))
+    }
+
+    /// Returns how full each bottle is, from the left.
+    pub(super) const fn shares(self) -> [f64; 4] {
+        self.0
+    }
+}
 
 /// What a vial holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

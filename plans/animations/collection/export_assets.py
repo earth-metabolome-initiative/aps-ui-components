@@ -391,6 +391,13 @@ def spectrum(drawing):
     return drawn
 
 
+def peak_spectrum():
+    """Returns the spectrum that gathers one peak for each ion that lands, placed and sent about the middle of its baseline. Each stick is a part, `peak-1` from the left, that a scene raises from that line."""
+    foot = forms.spectrum_foot()
+    feet = {f"pivot-peak-{count}": foot for count in range(1, len(forms.PEAKS) + 1)}
+    return asset(forms.peak_spectrum(part), {"origin": foot, "pivot": foot} | feet)
+
+
 def cloud():
     """Returns the cloud that takes the data in, placed and sized about its middle."""
     return asset(forms.cloud(), {"origin": (0, 0), "pivot": (0, 0)})
@@ -632,6 +639,7 @@ ASSETS = {
     "survey-spectrum": spectrum(forms.survey_spectrum),
     "precursor-stick": spectrum(forms.precursor_stick),
     "fragment-spectrum": spectrum(forms.fragment_spectrum),
+    "peak-spectrum": peak_spectrum,
     "cloud": cloud,
     "scan-bar": scan_bar,
     "wipe": wipe,

@@ -6,7 +6,7 @@ use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
 use super::{
     GLIDE,
-    record::{Holder, Seat},
+    record::{Holder, Seat, Solvents},
 };
 
 /// Where the chromatograph stands beside the mass spectrometer.
@@ -21,10 +21,6 @@ const ROOM: f64 = 40.0;
 const PITCH: [f64; 2] = [6.0, 5.2];
 /// Units the needle slides out of its shaft into a vial.
 const REACH: f64 = 9.0;
-/// Units the inside of a solvent bottle is deep.
-const DEEP: f64 = 19.0;
-/// Units of solvent in each bottle on the chromatograph, from the left.
-const SOLVENTS: [f64; 4] = [9.0, 13.0, 6.0, 11.0];
 
 /// Returns the chromatograph `chromatograph` at `place` with the vials of
 /// `held` in its sampler, each in the colour of what it holds, and its arm at
@@ -57,25 +53,60 @@ pub(super) fn alone(held: &Holder) -> InstanceSpec {
 }
 
 /// Adds `chromatograph` and the solvent bottles `bottle-1` to `bottle-4` that
-/// stand on it and go where it goes, each with its solvent.
-pub(super) fn stood(scene: SceneBuilder<'_>, chromatograph: InstanceSpec) -> SceneBuilder<'_> {
-    SOLVENTS.into_iter().zip(1..).fold(
+/// stand on it and go where it goes, as full as `solvents` says.
+pub(super) fn stood(
+    scene: SceneBuilder<'_>,
+    chromatograph: InstanceSpec,
+    solvents: Solvents,
+) -> SceneBuilder<'_> {
+    solvents.shares().into_iter().zip(1..).fold(
         scene.instance_spec(chromatograph),
-        |scene, (solvent, number): (f64, u8)| {
+        |scene, (share, number): (f64, u8)| {
             let bottle = format!("bottle-{number}");
             scene.instance_spec(
                 InstanceSpec::new(bottle.clone(), "solvent-bottle", [0.0; 2])
                     .attach("chromatograph", bottle)
-                    .part("liquid", PartState { scale_y: solvent / DEEP, ..PartState::default() }),
+                    .part("liquid", PartState { scale_y: share, ..PartState::default() }),
             )
         },
     )
 }
 
-/// Adds `chromatograph` under its solvent bottles and the mass spectrometer
-/// `spectrometer` beside it.
-pub(super) fn paired(scene: SceneBuilder<'_>, chromatograph: InstanceSpec) -> SceneBuilder<'_> {
-    stood(scene, chromatograph).instance("spectrometer", "mass-spectrometer", SPECTROMETER)
+/// Adds `chromatograph` under its solvent bottles, as full as `solvents`
+/// says, and the mass spectrometer `spectrometer` beside it.
+pub(super) fn paired(
+    scene: SceneBuilder<'_>,
+    chromatograph: InstanceSpec,
+    solvents: Solvents,
+) -> SceneBuilder<'_> {
+    stood(scene, chromatograph, solvents).instance(
+        "spectrometer",
+        "mass-spectrometer",
+        SPECTROMETER,
+    )
+}
+
+/// Adds the steps by which every bottle on the chromatograph goes from as
+/// full as `solvents` says to what one sequence leaves of it, between the
+/// seconds `span.0` and `span.1`.
+pub(super) fn draws(
+    scene: SceneBuilder<'_>,
+    solvents: Solvents,
+    span: (f64, f64),
+) -> SceneBuilder<'_> {
+    let left = solvents.after_sequence().shares();
+    solvents.shares().into_iter().zip(left).zip(1..).fold(
+        scene,
+        |scene, ((from, to), number): ((f64, f64), u8)| {
+            scene.step(
+                "drain",
+                &[format!("bottle-{number}").as_str()],
+                span.0,
+                span.1,
+                Params::new().with("from", from).with("to", to),
+            )
+        },
+    )
 }
 
 /// Adds the steps that take the arm of `chromatograph` from over `from` to

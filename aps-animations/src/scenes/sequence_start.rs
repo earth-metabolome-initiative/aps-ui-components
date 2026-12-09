@@ -1,4 +1,5 @@
-//! The scenes of the injection sequence started, one for each polarity.
+//! The scenes of the injection sequence started and its data pushed to the
+//! cloud, one for each polarity.
 
 use core::time::Duration;
 
@@ -9,7 +10,8 @@ use svgoat::{
 
 use super::{
     ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, after, lcms,
-    record::{Holder, Seat},
+    record::{Holder, Seat, Solvents},
+    sized,
 };
 
 /// How close the camera is on the sampler, against the whole frame.
@@ -23,6 +25,9 @@ const LEAVING: (f64, f64) = (0.95, 1.2);
 /// Seconds between which the arm goes back to its rest and the camera draws
 /// back to the whole system.
 const DRAWING_BACK: (f64, f64) = (1.2, 1.6);
+/// Seconds between which the sequence draws the solvents, from the needle
+/// back in its shaft to the cloud.
+const RUNNING: (f64, f64) = (1.2, 5.2);
 /// Where an ion leaves the source of the mass spectrometer.
 const SOURCE: [f64; 2] = [154.0, 154.0];
 /// How many ions fly.
@@ -43,29 +48,32 @@ const GONE: f64 = 0.001;
 const SPECTRUM: [f64; 2] = [176.0, 104.0];
 /// Seconds between which the baseline spreads.
 const SPREADING: (f64, f64) = (1.8, 2.1);
-/// Second at which the survey spectrum rises.
-const SURVEYED: f64 = 2.1;
-/// Seconds after it starts at which a spectrum that rises is past its height
-/// and at it.
+/// Seconds after it starts at which a peak that rises is past its height and
+/// at it.
 const RISING: (f64, f64) = (0.18, 0.32);
-/// The height of a spectrum at its tallest as it rises, against its drawing.
+/// The height of a peak at its tallest as it rises, against its drawing.
 const OVER: f64 = 1.18;
-/// Seconds at which the stick of the precursor swells, is at its tallest and
-/// back at its height.
-const PICKING: [f64; 3] = [3.0, 3.15, 3.3];
-/// The height of the stick of the precursor at its tallest, against its
-/// drawing.
-const TALLER: f64 = 1.15;
-/// Seconds between which the survey spectrum drops.
-const DROPPING: (f64, f64) = (3.5, 3.7);
-/// Second at which the fragment spectrum rises.
-const BROKEN: f64 = 3.75;
-/// Seconds a spectrum takes to show, and to hide.
+/// Seconds the baseline takes to show.
 const SHOWING: f64 = 0.05;
+/// Where the cloud stands.
+const CLOUD: [f64; 2] = [166.0, 28.0];
+/// Seconds between which the cloud pops.
+const APPEARING: (f64, f64) = (5.2, 5.52);
+/// Offset from its place at which the spectrum is behind the cloud.
+const SENT: [f64; 2] = [-10.0, -70.0];
+/// Seconds between which the spectrum goes to the cloud.
+const SENDING: (f64, f64) = (5.7, 6.5);
+/// The size of the spectrum as it reaches the cloud, against its drawing.
+const KEPT: f64 = 0.3;
+/// Seconds at which the cloud, as it takes the spectrum in, is at its
+/// largest and back at its size.
+const TAKING: (f64, f64) = (6.65, 6.85);
+/// The size of the cloud at its largest, against its drawing.
+const SWELL: f64 = 1.14;
 /// Where the check stands, and its scale.
-const CHECK: ([f64; 2], f64) = ([214.0, 30.0], 0.75);
+const CHECK: ([f64; 2], f64) = ([214.0, 28.0], 0.75);
 /// Seconds between which the check pops.
-const CONFIRMING: (f64, f64) = (4.9, 5.22);
+const CONFIRMING: (f64, f64) = (7.2, 7.52);
 
 /// The polarity of the method of an injection sequence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,30 +94,30 @@ impl Polarity {
     }
 }
 
-/// Adds the step that takes `thing` to `height` times its height between the
-/// seconds `span.0` and `span.1`.
+/// Adds the step that takes the peak `peak` of the spectrum `peaks` to
+/// `height` times its height between the seconds `span.0` and `span.1`.
 fn raised<'a>(
     scene: SceneBuilder<'a>,
-    thing: &str,
+    peak: &str,
     span: (f64, f64),
     height: f64,
     easing: &str,
 ) -> SceneBuilder<'a> {
     scene.step(
         "tween",
-        &[thing],
+        &["peaks"],
         span.0,
         span.1,
-        Params::new().with("scale", [1.0, height]).with("easing", easing),
+        Params::new().with("part", peak).with("scale", [1.0, height]).with("easing", easing),
     )
 }
 
-/// Adds the steps by which `thing`, flat on the baseline, rises past its
-/// height at the second `start` and settles at it.
-fn rises<'a>(scene: SceneBuilder<'a>, thing: &str, start: f64) -> SceneBuilder<'a> {
+/// Adds the steps by which the peak `peak`, flat on the baseline, rises past
+/// its height at the second `start` and settles at it.
+fn rises<'a>(scene: SceneBuilder<'a>, peak: &str, start: f64) -> SceneBuilder<'a> {
     let (past, settled) = (after(start, RISING.0), after(start, RISING.1));
-    let scene = raised(scene, thing, (start, past), OVER / GONE, ARRIVE);
-    raised(scene, thing, (past, settled), 1.0 / OVER, SWAY)
+    let scene = raised(scene, peak, (start, past), OVER / GONE, ARRIVE);
+    raised(scene, peak, (past, settled), 1.0 / OVER, SWAY)
 }
 
 /// Adds the step by which `thing` goes from the opacity `opacities.0` to the
@@ -168,23 +176,27 @@ fn flies<'a>(scene: SceneBuilder<'a>, ion: &str, starts: &[f64]) -> SceneBuilder
     })
 }
 
-/// Composes the scene of the injection sequence started in `polarity`. The
-/// camera opens close on the sampler of the chromatograph, with the vials of
-/// `held`. The bar comes down over the row of `injected` and the arm slides
-/// over its column, the needle goes into the vial there and comes back. The
-/// arm goes back to its rest while the camera draws back to the whole system.
-/// Ions leave the source of the mass spectrometer one after the other, each
-/// swelling and gathering speed as it leaves, flying steadily to the detector
-/// and shrinking into it. The baseline of the spectrum spreads over the mass
-/// spectrometer and the survey spectrum rises as the first ion lands. The
-/// stick of the precursor swells once, the survey spectrum drops, the
-/// fragment spectrum rises and the check confirms.
+/// Composes the scene of the injection sequence started in `polarity` and of
+/// its data pushed to the cloud. The camera opens close on the sampler of the
+/// chromatograph, with the vials of `held`, and the bottles as full as
+/// `solvents` says. The bar comes down over the row of `injected` and the arm
+/// slides over its column, the needle goes into the vial there and comes
+/// back. The arm goes back to its rest while the camera draws back to the
+/// whole system. Ions leave the source of the mass spectrometer one after the
+/// other, each swelling and gathering speed as it leaves, flying steadily to
+/// the detector and shrinking into it. The baseline of the spectrum spreads
+/// over the mass spectrometer, and each ion that lands raises one peak on it,
+/// from the left. From the needle back in its shaft to the cloud, the level
+/// of every bottle sinks to what [`Solvents::after_sequence`] gives. The
+/// cloud pops, the spectrum leaves its place, rises behind the cloud while it
+/// shrinks, and is gone. The cloud swells once as it takes the spectrum in,
+/// and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
 /// `frame`, the ion of the polarity, `ion-positive` or `ion-negative`,
-/// `survey-spectrum`, `precursor-stick`, `fragment-spectrum`, `spectrum-base`
-/// and `check`.
+/// `peak-spectrum`, which has a peak for each flight, `spectrum-base`,
+/// `cloud` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
@@ -194,48 +206,55 @@ pub fn sequence_start(
     theme: &Theme,
     polarity: Polarity,
     held: &Holder,
+    solvents: Solvents,
     injected: Seat,
 ) -> Result<Built<StandardScene>, BuildError> {
     let (first, gap, flights) = FLIGHTS;
+    let leaves = |flight: u32| after(first, gap * f64::from(flight));
     let ions: Vec<(String, Vec<f64>)> = (0..IONS)
         .map(|ion| {
-            let starts = (0..flights)
-                .filter(|flight| flight % IONS == ion)
-                .map(|flight| after(first, gap * f64::from(flight)))
-                .collect();
+            let starts = (0..flights).filter(|flight| flight % IONS == ion).map(leaves).collect();
             (format!("ion-{ion}"), starts)
         })
+        .collect();
+    let peaks: Vec<(String, f64)> = (0..flights)
+        .map(|flight| (format!("peak-{}", flight + 1), after(leaves(flight), FLIGHT[3])))
         .collect();
     let flat = PartState { scale_y: GONE, ..PartState::default() };
     let scene = SceneBuilder::new(
         format!("sequence-start-{}", polarity.name()),
         FRAME,
-        Duration::from_millis(5900),
+        Duration::from_millis(8200),
         registry,
         theme,
     )
     .seam(Duration::ZERO, Duration::from_millis(200))
     .camera("chromatograph", CLOSE)
     .instance("frame", "frame", [0.0, 0.0]);
-    let scene =
-        ions.iter().fold(lcms::paired(scene, lcms::chromatograph(held)), |scene, (ion, _)| {
+    let scene = ions.iter().fold(
+        lcms::paired(scene, lcms::chromatograph(held), solvents),
+        |scene, (ion, _)| {
             scene.instance_spec(
                 InstanceSpec::new(ion, format!("ion-{}", polarity.name()), SOURCE)
                     .role("sample")
                     .pose(PartState { scale_x: GONE, scale_y: GONE, ..PartState::default() }),
             )
-        });
-    let scene = scene
-        .instance_spec(InstanceSpec::new("survey", "survey-spectrum", SPECTRUM).pose(flat))
-        .instance_spec(InstanceSpec::new("precursor", "precursor-stick", SPECTRUM).pose(flat))
-        .instance_spec(InstanceSpec::new("fragments", "fragment-spectrum", SPECTRUM).pose(flat))
-        .instance_spec(
-            InstanceSpec::new("baseline", "spectrum-base", SPECTRUM)
-                .pose(PartState { scale_x: GONE, ..PartState::default() }),
-        )
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        },
+    );
+    let scene =
+        scene
+            .instance_spec(peaks.iter().fold(
+                InstanceSpec::new("peaks", "peak-spectrum", SPECTRUM),
+                |spectrum, (peak, _)| spectrum.part(peak, flat),
+            ))
+            .instance_spec(
+                InstanceSpec::new("baseline", "spectrum-base", SPECTRUM)
+                    .pose(PartState { scale_x: GONE, ..PartState::default() }),
+            )
+            .instance("cloud", "cloud", CLOUD)
+            .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
     let scene = lcms::reaches(scene, REACHING, Seat::FIRST, injected);
-    let scene = lcms::dips(scene, DIPPING, LEAVING);
+    let scene = lcms::draws(lcms::dips(scene, DIPPING, LEAVING), solvents, RUNNING);
     let scene = lcms::reaches(scene, DRAWING_BACK, injected, Seat::FIRST).step(
         "camera",
         &["frame"],
@@ -251,14 +270,25 @@ pub fn sequence_start(
         SPREADING.1,
         Params::new().with("scale", [1.0 / GONE, 1.0]).with("easing", ARRIVE),
     );
-    let scene = ["survey", "precursor"].into_iter().fold(scene, |scene, thing| {
-        let scene = rises(lit(scene, thing, SURVEYED, (0.0, 1.0)), thing, SURVEYED);
-        let scene = raised(scene, thing, DROPPING, GONE, GLIDE);
-        lit(scene, thing, after(DROPPING.1, SHOWING), (1.0, 0.0))
+    let scene = peaks.iter().fold(scene, |scene, (peak, lands)| rises(scene, peak, *lands)).step(
+        "pop",
+        &["cloud"],
+        APPEARING.0,
+        APPEARING.1,
+        Params::new(),
+    );
+    let scene = ["peaks", "baseline"].into_iter().fold(scene, |scene, thing| {
+        let scene = scene.step(
+            "tween",
+            &[thing],
+            SENDING.0,
+            SENDING.1,
+            Params::new().with("translate", SENT).with("scale", [KEPT, KEPT]).with("easing", GLIDE),
+        );
+        sized(scene, thing, (SENDING.1, TAKING.0), [KEPT, GONE], GLIDE)
     });
-    let scene = raised(scene, "precursor", (PICKING[0], PICKING[1]), TALLER, SWAY);
-    let scene = raised(scene, "precursor", (PICKING[1], PICKING[2]), 1.0 / TALLER, SWAY);
-    rises(lit(scene, "fragments", BROKEN, (0.0, 1.0)), "fragments", BROKEN)
+    let scene = sized(scene, "cloud", (SENDING.1, TAKING.0), [1.0, SWELL], SWAY);
+    sized(scene, "cloud", TAKING, [SWELL, 1.0], SWAY)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

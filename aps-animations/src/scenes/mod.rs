@@ -8,7 +8,6 @@ mod box_freeze;
 mod box_preserve;
 mod box_retrieve;
 mod cold;
-mod data_push;
 mod detail_photo;
 mod dry_ice;
 mod dryer;
@@ -45,7 +44,6 @@ pub use self::{
     box_freeze::box_freeze,
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
-    data_push::data_push,
     detail_photo::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
@@ -56,7 +54,7 @@ pub use self::{
     leaf_cut::{leaf_cut_scalpel, leaf_cut_scissors},
     leaf_wrap::leaf_wrap,
     packet_weigh::packet_weigh,
-    record::{Cell, Content, Holder, Place, Places, Seat, VialBox},
+    record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
     system_scan::system_scan,

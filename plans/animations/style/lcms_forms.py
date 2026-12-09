@@ -91,6 +91,8 @@ SPECTRUM_STICKS = (140, 12)
 SURVEY = (16, 34, 12, 48, 24, 10, 28)
 PRECURSOR = 3
 FRAGMENTS = (28, 10, 40, 14)
+PEAK_STICKS = (140, 8)
+PEAKS = (12, 26, 8, 18, 40, 10, 30, 14, 22, 9)
 CLOUD_BASE = (19, 2, 16)
 CLOUD_LOBES = (((-11, 0), 10), ((6, -4), 13))
 
@@ -350,13 +352,23 @@ def spectrum_base():
     return f'<path class="light" d="M{left} {floor}L{right} {floor}"/>'
 
 
-def sticks(heights, kept=None):
-    """Returns the sticks of a spectrum, one as tall as each height that is not nothing, all of them unless the ones to keep are given by their place. Each stands on the upper edge of the baseline, so that its round foot stays inside that line however tall the stick is drawn."""
-    first, step = SPECTRUM_STICKS
+def stick(across, height):
+    """Returns one stick of a spectrum at a place across, as tall as a height. It stands on the upper edge of the baseline, so that its round foot stays inside that line however tall the stick is drawn."""
     _, floor = SPECTRUM_BASE
-    foot = number(floor - style.LIGHT / 2)
+    return f'<path class="light" d="M{across} {number(floor - style.LIGHT / 2)}L{across} {floor - height}"/>'
+
+
+def sticks(heights, kept=None):
+    """Returns the sticks of a spectrum, one as tall as each height that is not nothing, all of them unless the ones to keep are given by their place."""
+    first, step = SPECTRUM_STICKS
     places = range(len(heights)) if kept is None else kept
-    return "".join(f'<path class="light" d="M{first + step * place} {foot}L{first + step * place} {floor - heights[place]}"/>' for place in places if heights[place])
+    return "".join(stick(first + step * place, heights[place]) for place in places if heights[place])
+
+
+def peak_spectrum(part=style.unmoved):
+    """Returns the sticks of the spectrum that gathers one peak for each ion that lands. Each goes through `part` as `peak-` and its count from the left, from 1, and a scene raises it from the baseline."""
+    first, step = PEAK_STICKS
+    return "".join(part(f"peak-{place + 1}", stick(first + step * place, height)) for place, height in enumerate(PEAKS))
 
 
 def survey_spectrum():
@@ -453,6 +465,7 @@ FORMS = {
     "ion-negative": lambda: mass_spectrometer(inlet=True) + style.group(ion("negative"), f"translate({number(ION_WAY[0][0] + ION_WAY[1] / 2)} {ION_WAY[0][1]})"),
     "survey-spectrum": lambda: spectrum_base() + survey_spectrum() + precursor_stick(),
     "fragment-spectrum": lambda: spectrum_base() + fragment_spectrum(),
+    "peak-spectrum": lambda: spectrum_base() + peak_spectrum(),
     "cloud": lambda: style.group(cloud(), f"translate({style.TILE // 2} {style.TILE // 2})"),
     "place-mark": lambda: style.group(place_mark(), f"translate({style.TILE // 2} {style.TILE // 2})"),
     "vial-top": lambda: style.group(caps([(0, 0)]), f"translate({style.TILE // 2} {style.TILE // 2})"),

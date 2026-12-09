@@ -6,7 +6,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use aps_animations::scenes::{self, Carried, Cell, Content, Holder, Polarity, Seat, VialBox};
+use aps_animations::scenes::{
+    self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox,
+};
 use svgoat::{
     BuildError, Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset,
     Theme, ThemeSpec,
@@ -92,6 +94,8 @@ struct Departures<'a> {
     differences: &'a [Difference],
     /// The tracks the fixture lacks, each by the start of its name.
     added: &'a [&'a str],
+    /// The tracks of the fixture the scene leaves out.
+    left: &'a [&'a str],
     /// The tracks that stand otherwise, their drawing being another.
     placed: &'a [&'a str],
     /// How many warnings of a code the scene raises over those of the
@@ -117,14 +121,14 @@ fn plays_as_its_fixture(
 }
 
 /// Asserts that the scene `compose` returns plays as the fixture `name` but
-/// for `departures`. It has the tracks of the fixture and those added, each
-/// placed alike unless it is listed as placed otherwise, the warnings of the
-/// fixture and those listed, and the same pose wherever the fixture shows a
-/// track, but for the differences.
+/// for `departures`. It has the tracks of the fixture but those left out, and
+/// those added, each placed alike unless it is listed as placed otherwise,
+/// the warnings of the fixture and those listed, and the same pose wherever
+/// the fixture shows a track, but for the differences.
 fn departs_from_its_fixture(
     name: &str,
     compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
-    Departures { differences, added, placed, warned }: Departures<'_>,
+    Departures { differences, added, left, placed, warned }: Departures<'_>,
 ) {
     let (registry, theme) = cast();
     let fixture = std::fs::read_to_string(collection().join(format!("scenes/{name}.toml")))
@@ -139,17 +143,18 @@ fn departs_from_its_fixture(
     }
     assert_eq!(warnings(&composed), raised);
     let (approved, played) = (fixture.output.timeline(), composed.output.timeline());
+    let kept = || approved.tracks.iter().filter(|(track, _)| !left.contains(&track.as_str()));
     assert_eq!(
         played
             .tracks
             .keys()
             .filter(|track| !added.iter().any(|start| track.starts_with(start)))
             .collect::<Vec<_>>(),
-        approved.tracks.keys().collect::<Vec<_>>()
+        kept().map(|(track, _)| track).collect::<Vec<_>>()
     );
     let frames = fixture.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
     let frames = u32::try_from(frames).expect("The fixture is short.");
-    for (name, track) in &approved.tracks {
+    for (name, track) in kept() {
         let other = &played.tracks[name];
         for (wanted, got) in placement(track).into_iter().zip(placement(other)) {
             assert!(
@@ -348,7 +353,7 @@ const SET: [&str; 4] = [
 fn system_scan_plays_as_its_fixture() {
     departs_from_its_fixture(
         "system-scan",
-        scenes::system_scan,
+        |registry, theme| scenes::system_scan(registry, theme, Solvents::STOCKED),
         Departures {
             added: &SAMPLER,
             placed: &[SET[0], SET[1], "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"],
@@ -471,7 +476,7 @@ fn vial_place_takes_a_vial_from_its_cell_to_its_place() {
 fn holder_dock_plays_as_its_fixture() {
     departs_from_its_fixture(
         "holder-dock",
-        |registry, theme| scenes::holder_dock(registry, theme, &first_vial()),
+        |registry, theme| scenes::holder_dock(registry, theme, &first_vial(), Solvents::STOCKED),
         Departures { added: &SAMPLER, placed: &SET, ..Departures::default() },
     );
 }
@@ -483,7 +488,8 @@ fn holder_dock_shows_the_vials_of_the_record() {
     let (registry, theme) = cast();
     let held =
         first_vial().with(Seat::new(4, 2).expect("The holder has the place."), Content::Blank);
-    let composed = scenes::holder_dock(&registry, &theme, &held).expect("The scene builds.");
+    let composed = scenes::holder_dock(&registry, &theme, &held, Solvents::STOCKED)
+        .expect("The scene builds.");
     let tracks = &composed.output.timeline().tracks;
     for (vial, shows) in [("a1", true), ("c5", true), ("a2", false), ("d4", false), ("f9", false)] {
         let opacity = tracks
@@ -499,8 +505,8 @@ fn holder_dock_shows_the_vials_of_the_record() {
 #[test]
 fn holder_dock_slam_moves_the_solvents() {
     let (registry, theme) = cast();
-    let composed =
-        scenes::holder_dock(&registry, &theme, &first_vial()).expect("The scene builds.");
+    let composed = scenes::holder_dock(&registry, &theme, &first_vial(), Solvents::STOCKED)
+        .expect("The scene builds.");
     let tracks = &composed.output.timeline().tracks;
     for number in 1..=4 {
         let surface = &tracks[&format!("bottle-{number}--surface-liquid")];
@@ -528,25 +534,27 @@ fn holder_dock_slam_moves_the_solvents() {
     }
 }
 
-#[test]
-fn data_push_plays_as_its_fixture() {
-    departs_from_its_fixture(
-        "data-push",
-        |registry, theme| scenes::data_push(registry, theme, &first_vial()),
-        Departures { added: &SAMPLER, placed: &SET, ..Departures::default() },
-    );
-}
-
 /// Asserts that `sequence-start` in `polarity` plays as its fixture but for
-/// its sampler. The needle of the scene slides 9 units out of its shaft and
-/// back between 0.5 s and 1.2 s, where the needle of the fixture stretches,
-/// and the camera of the scene opens close on the sampler and draws back to
-/// the whole system, which the fixture shows throughout.
+/// its sampler, its spectrum and its end. The needle of the scene slides 9
+/// units out of its shaft and back between 0.5 s and 1.2 s, where the needle
+/// of the fixture stretches, and the camera of the scene opens close on the
+/// sampler and draws back to the whole system, which the fixture shows
+/// throughout. The scene gathers peaks where the fixture shows a survey
+/// spectrum, a precursor and a fragment spectrum, sends its baseline to the
+/// cloud from 5.7 s, and confirms beside the cloud once the spectrum is in
+/// it, where the fixture confirms at 4.9 s.
 fn sequence_start_plays_as_its_fixture(name: &str, polarity: Polarity) {
     departs_from_its_fixture(
         name,
         |registry, theme| {
-            scenes::sequence_start(registry, theme, polarity, &first_vial(), Seat::FIRST)
+            scenes::sequence_start(
+                registry,
+                theme,
+                polarity,
+                &first_vial(),
+                Solvents::STOCKED,
+                Seat::FIRST,
+            )
         },
         Departures {
             differences: &[
@@ -556,9 +564,17 @@ fn sequence_start_plays_as_its_fixture(name: &str, polarity: Polarity) {
                 ("camera--frame", "offset down", 0.0, 1.6),
                 ("camera--frame", "size across", 0.0, 1.6),
                 ("camera--frame", "size down", 0.0, 1.6),
+                ("baseline", "offset across", 5.7, 6.0),
+                ("baseline", "offset down", 5.7, 6.0),
+                ("baseline", "size across", 5.7, 6.0),
+                ("baseline", "size down", 5.7, 6.0),
+                ("check", "size across", 4.9, 6.0),
+                ("check", "size down", 4.9, 6.0),
+                ("check", "opacity", 4.9, 6.0),
             ],
-            added: &[SAMPLER[0], SAMPLER[1], SAMPLER[2], "frame"],
-            placed: &SET,
+            added: &[SAMPLER[0], SAMPLER[1], SAMPLER[2], "frame", "peaks", "cloud"],
+            left: &["survey", "precursor", "fragments"],
+            placed: &[SET[0], SET[1], SET[2], SET[3], "check"],
             ..Departures::default()
         },
     );
@@ -574,6 +590,131 @@ fn sequence_start_negative_plays_as_its_fixture() {
     sequence_start_plays_as_its_fixture("sequence-start-negative", Polarity::Negative);
 }
 
+/// Every ion of `sequence-start` that goes into the detector leaves one more
+/// peak standing on the baseline, and no peak stands before its ion is in.
+/// Once every peak stands the cloud shows, the spectrum goes into it, and the
+/// check shows only when the spectrum is gone.
+#[test]
+fn sequence_start_gathers_a_peak_for_each_ion() {
+    let (registry, theme) = cast();
+    let composed = scenes::sequence_start(
+        &registry,
+        &theme,
+        Polarity::Positive,
+        &first_vial(),
+        Solvents::STOCKED,
+        Seat::FIRST,
+    )
+    .expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let frames = composed.output.spec().duration.as_millis() * u128::from(RATE) / 1000;
+    let frames = u32::try_from(frames).expect("The scene is short.");
+    let instants: Vec<f64> = (0..=frames).map(|frame| f64::from(frame) / f64::from(RATE)).collect();
+    let named = |start: &'static str| {
+        tracks.iter().filter(move |(name, _)| name.starts_with(start)).map(|(_, track)| track)
+    };
+    let standing: Vec<usize> = instants
+        .iter()
+        .map(|&instant| {
+            named("peaks--part-peak-").filter(|peak| peak.pose_at(instant).scale_y > 0.5).count()
+        })
+        .collect();
+    let mut landed = vec![0_usize; instants.len()];
+    for ion in named("ion-") {
+        let mut landings = 0;
+        for (frame, pair) in instants.windows(2).enumerate() {
+            if !hidden(&ion.pose_at(pair[0])) && hidden(&ion.pose_at(pair[1])) {
+                landings += 1;
+            }
+            landed[frame + 1] += landings;
+        }
+    }
+    let (slack, risen, last) = (3, 24, instants.len() - 1);
+    for (frame, ((&stand, &inside), instant)) in
+        standing.iter().zip(&landed).zip(&instants).enumerate()
+    {
+        let soon = landed[(frame + slack).min(last)];
+        assert!(stand <= soon, "{stand} peaks stand at {instant:.3} s, when {soon} ions are in");
+        let later = standing[(frame + risen).min(last)];
+        assert!(
+            inside <= later,
+            "{inside} ions are in at {instant:.3} s, and {later} peaks stand 0.4 s later"
+        );
+    }
+    let peaks = named("peaks--part-peak-").count();
+    assert!(peaks > 1 && standing.last() == Some(&peaks) && landed.last() == Some(&peaks));
+    let first = |happens: &dyn Fn(usize) -> bool| {
+        (0..instants.len()).find(|&frame| happens(frame)).expect("It happens in the scene.")
+    };
+    let shows = |name: &str, frame: usize| !hidden(&tracks[name].pose_at(instants[frame]));
+    let gathered = first(&|frame| standing[frame] == peaks);
+    let clouded = first(&|frame| shows("cloud", frame));
+    let taken =
+        first(&|frame| frame > clouded && !shows("peaks", frame) && !shows("baseline", frame));
+    let confirmed = first(&|frame| shows("check", frame));
+    assert!(
+        gathered <= clouded && clouded < taken && taken <= confirmed,
+        "The peaks all stand at frame {gathered}, the cloud shows at {clouded}, the spectrum \
+         is gone at {taken} and the check shows at {confirmed}"
+    );
+}
+
+/// The solvent of every bottle of `sequence-start` stands as given until the
+/// needle has left the vial and lower when the scene ends, which is where the
+/// sequence given the solvents after a sequence opens. A bottle with less
+/// than a sequence draws ends empty, and an empty one stays so.
+#[test]
+fn sequence_start_draws_the_solvents() {
+    let (registry, theme) = cast();
+    let shares = [0.5, 1.0, 0.0, 0.01];
+    let solvents = Solvents::new(shares).expect("The shares are of a bottle.");
+    let levels = |composed: &Built<StandardScene>, instant: f64| {
+        [1, 2, 3, 4].map(|number| {
+            composed.output.timeline().tracks[&format!("bottle-{number}--part-liquid")]
+                .pose_at(instant)
+                .scale_y
+        })
+    };
+    let sequence = |polarity: Polarity, solvents: Solvents| {
+        scenes::sequence_start(&registry, &theme, polarity, &first_vial(), solvents, Seat::FIRST)
+            .expect("The scene builds.")
+    };
+    let running = sequence(Polarity::Positive, solvents);
+    let following = sequence(Polarity::Negative, solvents.after_sequence());
+    let end = running.output.spec().duration.as_secs_f64();
+    let (opening, waiting, left) =
+        (levels(&running, 0.0), levels(&running, 1.2), levels(&running, end));
+    let carried = levels(&following, 0.0);
+    for bottle in 0..4 {
+        assert!(
+            (opening[bottle] - shares[bottle]).abs() < TOLERANCE
+                && (waiting[bottle] - shares[bottle]).abs() < TOLERANCE,
+            "Bottle {bottle} stands at {} then {} before the sequence runs, given {}",
+            opening[bottle],
+            waiting[bottle],
+            shares[bottle]
+        );
+        assert!(
+            (left[bottle] - carried[bottle]).abs() < TOLERANCE,
+            "Bottle {bottle} ends at {} and the sequence that follows opens at {}",
+            left[bottle],
+            carried[bottle]
+        );
+    }
+    assert!(left[0] < shares[0] - 0.05 && left[1] < shares[1] - 0.05, "The levels end at {left:?}");
+    assert!(left[2].abs() < TOLERANCE && left[3].abs() < TOLERANCE, "The levels end at {left:?}");
+}
+
+/// Solvents are shares of a full bottle, so no bottle holds less than nothing
+/// or more than itself.
+#[test]
+fn solvents_are_shares_of_a_bottle() {
+    assert!(Solvents::new([0.0, 1.0, 0.5, 0.5]).is_some());
+    for share in [-0.1, 1.1, f64::NAN] {
+        assert!(Solvents::new([0.5, share, 0.5, 0.5]).is_none(), "A bottle holds {share}");
+    }
+}
+
 /// The arm of `sequence-start` stands over the vial it injects while its
 /// needle is in it, and is back at its rest once the camera has drawn back.
 #[test]
@@ -581,8 +722,15 @@ fn sequence_start_reaches_the_vial_it_injects() {
     let (registry, theme) = cast();
     let injected = Seat::new(4, 2).expect("The holder has the place.");
     let held = first_vial().with(injected, Content::Sample);
-    let composed = scenes::sequence_start(&registry, &theme, Polarity::Positive, &held, injected)
-        .expect("The scene builds.");
+    let composed = scenes::sequence_start(
+        &registry,
+        &theme,
+        Polarity::Positive,
+        &held,
+        Solvents::STOCKED,
+        injected,
+    )
+    .expect("The scene builds.");
     let tracks = &composed.output.timeline().tracks;
     let offsets = |instant: f64| {
         [
