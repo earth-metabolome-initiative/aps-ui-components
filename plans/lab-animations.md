@@ -26,7 +26,7 @@ The shot of every scene is `bench`, containers and instruments only, unless its 
 | # | Step | Procedure kind of the schema | Cast | Beats, a draft |
 | --- | --- | --- | --- | --- |
 | L1 | Box out of the freezer | retrieval | `freezer`, `packed-box` | the scene `box-retrieve` |
-| L2 | Tube out of the box | retrieval | `box`, `box-lid`, `loaded-tube`, the marks of the scanner | the scene `tube-retrieve`. The lid lifts off, the tube rises from the dry ice and turns upright, the camera closes in on it, a line of light sweeps its code, check |
+| L2 | Tube out of the box | retrieval | `box`, `box-lid`, `loaded-tube`, the marks of the scanner | the scene `tube-retrieve`. The lid lifts off a box that holds no dry ice, the tube rises from its floor and turns upright, the camera closes in on it, a line of light sweeps its code, check |
 | L3 | Tube into the freeze dryer | freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, `drop`, the readings `time-0h` to `time-24h`, the marks of the scanner | the scene `tube-dry`. A line of light sweeps the code of the freeze dryer while the tube waits beside it, the chamber lifts off, the tube drops into the rack on the base, the chamber comes down, the display reads the cold and counts the time through five readings up to the duration of the step while three drops leave the tube, check |
 | L4 | Tube out of the freeze dryer | none of its own, the end of the freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, the reading `time-24h`, the marks of the scanner | the scene `tube-dried`. The chamber lifts off, the tube rises out of its rack and comes out to the right, the camera closes in on it, a line of light sweeps its code, check |
 | L5 | Weigh the packet | weighing | the balance B2 with a code plate, `tube` with `vented-cap`, `packet`, the marks of the scanner | the storyboard of "L5, the packet on the balance". The cap lifts off and leaves by the top, the packet rises out of the tube, the camera follows it to the balance, a line of light sweeps the code of the balance while the packet waits above the pan, the packet lands and stands alone on the pan, the pan gives and comes back, the line of the display swings and lies level, check (S1) |
@@ -90,7 +90,7 @@ S1 and S5 make each weighing one scene with one thing on the balance. The subtra
 
 Luca chose the storyboard on stills, row C of `plans/animations/style/options/tube-out-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/tube_out.py`. Every pose is a pose of the stages of `box-preserve` and `tube-scan` in `style_sheet.py`, so the scene needs no new drawing.
 
-The scene opens on the shut box as `box-preserve` leaves it, the tube lying on the dry ice under the lid, with no snowflake and no check. The lid lifts off and leaves by the top right corner. The tube rises from the pile and turns upright, its cap leading, until it stands above the open box where it waits at the start of `box-preserve`. The camera closes in 2.08 times on the tube, which brings it to the size and the place it has at the end of `tube-scan` and takes the box out of the frame, its rim 14 units below the bottom edge. A line of light sweeps the code of the tube and the check shows where `tube-scan` shows it. No snowflake falls, as in `box-retrieve`.
+The scene opens on the shut box as `box-freeze` puts it in the freezer, with no dry ice in it, the tube lying on its floor under the lid, with no snowflake and no check. The lid lifts off and leaves by the top right corner. The tube tilts on the edge of its cap, rises and turns upright, its cap leading, until it stands above the open box where it waits at the start of `box-preserve`. The camera closes in 2.08 times on the tube, which brings it to the size and the place it has at the end of `tube-scan` and takes the box out of the frame, its rim 14 units below the bottom edge. A line of light sweeps the code of the tube and the check shows where `tube-scan` shows it. No snowflake falls, as in `box-retrieve`.
 
 | Alternative on the sheet | What the scene keeps instead |
 | --- | --- |
@@ -106,7 +106,7 @@ The scene. `tube-retrieve` plays L2 on the engine of D13. Luca approved it on `p
 | --- | --- | --- |
 | rest | 0 to 0.5 | the shut box |
 | lid | 0.5 to 1.2 | lifts 36 units to a hover while it turns 12 degrees and the box gives 2 units under the pull, then leaves by the top right |
-| tube | 1.2 to 2.1 | rocks 6 degrees on the pile, rises on `GLIDE` as it turns upright, 5 units past its place, and settles |
+| tube | 1.2 to 2.1 | rocks 6 degrees on the edge of its cap as it lifts 4.5 units off the floor of the box, rises on `GLIDE` as it turns upright, 5 units past its place, and settles |
 | camera | 2.15 to 2.85 | closes in 2.083333 times on the tube on `GLIDE` |
 | scan | 2.9 to 4.35 | the scanner of `tube-scan` at its beats |
 | check | 4.4 | pops where `tube-scan` shows it |
@@ -519,11 +519,13 @@ Approved by Luca on 2026-12-10, on `plans/animations/collection/proof/fraction-w
 
 Luca's words. "The dry ice blocks should be modelled as discreet grains, which we can now actually model completely in svgoat I believe, maybe be smaller, and I do not believe it makes any sense to expect the dry ice to be in the box when it is taken out of the fridge. Most likely, the dry ice has almost completely evaporated by the time the box is placed in the fridge and I doubt it is good practice to show it as present in the box at that point."
 
-What the scenes play. The drawing `box` draws fifteen blocks of 16 by 10 units in three rows, and `packed-box` draws them shrunk. `box-preserve` lays the tube on them, `box-freeze` and `box-retrieve` show them in the packed box, and `tube-retrieve` lifts the tube off them.
+Approved by Luca on 2026-12-10, on `plans/animations/collection/proof/box-preserve-dry-ice-grains.mp4`, `tube-retrieve-no-dry-ice.mp4`, `site-to-box-dry-ice-gone-in-the-join.mp4` and `freezer-to-balance-box-with-no-dry-ice.mp4`.
 
-What changes. In `box-preserve` the dry ice is one instance that states `Grains`, `inside` a box that states `Mechanics`, each grain smaller than a block and no smaller than 2 units in radius, under which the engine draws grains as one powder. The tube lands on the grains, which give way under it. `box-retrieve` and `tube-retrieve` show a box with no dry ice, the tube lying on its floor.
+The dry ice. In `box-preserve` the dry ice is the instance `ice`, a mass of 100 grains `inside` the box, each drawn by the asset `dry-ice-grain`, a disc of radius 3 in ink with a paper edge of 1.6 units, at 0.86 to 1.14 of that size. Luca chose the grain on `plans/animations/style/options/dry-ice-grain-sizes.png`, row D. A grain is 3.6 units in radius in the frame, and under 2 units there the engine draws grains as one powder. The asset `box` states its room as `inside`, the box and the tube state `Mechanics`, and the tube, moved by its keys, pushes aside the grains it lands on. `HEAP` of `aps-animations/src/scenes/dry_ice.rs` states where each grain lies at rest, so the grains lie still until the tube lands, which the test `box_preserve_lays_the_tube_on_dry_ice_at_rest` holds. The cast tile of the style sheet draws the grains from the scene file.
 
-Settled on 2026-12-10. The packed box of `box-freeze` shows no dry ice, the tube lying on its floor, and `box-retrieve` shows the same drawing. In the playlist `site-to-box` the grains fade out in the join from `box-preserve`, which stands for the way from the field to the lab.
+After the field. `box-freeze`, `box-retrieve` and `tube-retrieve` show a box with no dry ice. The tube lies on the floor of the box, 33.5 units under where it lies on the grains, the paper edge of its cap on the floor. In `tube-retrieve` the tube lifts 4.5 units as it rocks, which keeps the edge of its cap on the floor, and rises 33.5 units more than it falls in `box-preserve`.
+
+The join. In the playlists `site-to-box` and `site-to-box-labelled` the join into `box-freeze` stands for the way from the field to the lab. Over the first 0.2 s of its camera move the grains and the tube fade out while the box of `box-freeze` fades in with the tube on its floor, and the box, the plate and the lid of `box-preserve` fade out from 0.2 s to 0.4 s. A join fades and moves the camera and moves no instance, so the tube dissolves onto the floor.
 
 ### C3, the wall of the Falcon tube as thick as the tube is shown large
 
