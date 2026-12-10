@@ -598,6 +598,58 @@ Two findings of these probes are answered in `svgoat`. `upstream/svgoat-veil-lev
 
 Open for the storyboards of L9 and L10, Luca's to choose. How far the ethanol stands over the powder, which sets how green the liquid ends and how much of the vial stays empty over it. The paint of the ethanol, `accent` on the probes, and the paint of the extract. Whether the vial of L10 states a sedimentation, or the liquid stays veiled to its top until the centrifuge of L11. How long the powder takes to go in. Whether the shake of the wet grind is as hard as the shake of the dry grind.
 
+### The storyboard of L10, a draft on stills
+
+Luca asked for it on 2026-12-10 and chose the same day, row A with P2, Q1, R1, S1 and a shake of 2 s. Four storyboards stand on `plans/animations/style/options/wet-storyboards.png` and the points they leave open on `wet-point-stills.png` beside it. `/mnt/nvme/scratch/luca/collection-engine/lab/wet.py` writes both. The stills of the storyboards are drawn by hand in the forms of L8 and L9. The stills of the points are frames of the probe of the vial in the mill at `5117edd`, with 157 grains drawn at radius 1 under ethanol at 0.45 of the depth.
+
+Every storyboard ends close on the vial in the shut mill, as the dry grind does. The plate shakes, the ethanol takes the powder up and turns cloudy green, the balls sink to the foot, the plate comes back and the check shows beside the vial. The seconds stand for a shake of 2 s, the shake of the dry grind.
+
+| Row | Storyboard | Seconds, about |
+| --- | --- | --- |
+| A, chosen | the way back whole, the way of L9 the other way round. The camera draws back onto the dispenser, the rack slides out from under the spout, the shut vial rises out of the frame, travels to the mill, which L9 left open, and comes down into its seat. The bar comes down, then the hood, and the camera closes in | 10 |
+| B | as A, and the scanner reads the code of the mill while the vial waits over its seat, as in `vial-clamp` | 11.5 |
+| C | the join between the scenes carries the vial. The scene opens on the open mill as the vial comes down, then the bar, the hood and the camera | 7 |
+| D | the join carries the vial into the shut mill. The scene is the grind alone, close on the vial from its first frame | 4 |
+
+| Point | Stills |
+| --- | --- |
+| P, the paint of what the ethanol takes out of the sample | P1, `#E17100`, an amber no role of the theme holds. P2, chosen, `bloom`. P3, `bark`. P4, none, the powder alone clouds the ethanol. A second row shows the four once the powder has settled, on a sedimentation of 0.02 over 9 s, which stands for the look a centrifuge leaves. Over `accent`, P1 clears to a khaki brown, P2 to an olive green, P3 to a grey brown, and P4 stays the blue of the ethanol |
+| Q, whether the powder starts to settle before the scene ends | Q1, chosen, a sedimentation of 0, the ethanol stays cloudy to its top. Q2, `1.0e-4`, a thin clear layer shows at the top once the vial rests |
+| R, how fast the ethanol takes the powder, `Uptake.seconds` | R1, chosen, 0.045, nine tenths in 0.9 s into the shake. R2, 0.09, 1.8 s. R3, 0.18, 3.5 s, with 2 grains left after a shake of 4 s |
+| S, how far the plate shakes | S1, chosen, 5 units each way, as the dry grind, which throws the ethanol up one wall to the cap. S2, 2.5 units, which takes all the powder up as well, nine tenths in 1.7 s into the shake |
+| T, how long the mill shakes | T1, 2 s as the dry grind, which leaves 8 grains of 157 at R2. T2, chosen, 2 s at R1, which leaves none. T3, 4 s at R2, which leaves none |
+
+Read on the runs of the sheet. With a sedimentation of 0 and a shake of 4 s the veil ends at an opacity of 0.56. The runs warn `Settling` for up to four balls, which `upstream/svgoat-bodies-at-rest-keep-turning.md` describes.
+
+### `wet-grind`, its beats and what is open
+
+The scene opens on the pose `ethanol-dose` ends on and carries L10 from the bench back into the mill and to the check, row A of the storyboard. `wet_grind` of `aps-animations/src/scenes/wet_grind.rs` composes it, 10.5 s long, with no scene file. It reads where the dose leaves the balls and the 157 grains of the powder from the table of `aps-animations/src/scenes/dosed.rs`, which the scratch binary `dose_table` prints from the end of `ethanol-dose`, so the table is read again whenever the dose changes.
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.4 | the pose `ethanol-dose` ends on without its check, close on the shut vial in the rack under the spout |
+| back | 0.4 to 1.3 | the camera draws back on `GLIDE`, onto the dispenser |
+| aside | 1.4 to 1.85 | the rack and the vial slide 30 units right on `GLIDE`, out from under the spout |
+| lift | 1.95 to 2.6 | the shut vial rises 183 units out of the rack on `GLIDE` |
+| travel | 2.6 to 3.5 | the vial goes 185 units right on `GLIDE`, and the camera goes to the mill on the same curve |
+| down | 3.5 to 4.1 | the vial comes down 105 units on `SWAY` into its seat in the open mill, and the plate gives under it |
+| bar | 4.3 to 4.6 | the bar comes down onto the cap |
+| hood | 4.8 to 5.55 | the hood comes back, hovers from 5.2 s to 5.3 s and sits on the base |
+| close | 5.8 to 6.7 | the camera closes in 1.613 times on `GLIDE`, onto the vial |
+| shake | 6.9 to 8.9 | the plate goes 5 units up and down 16 times, 8 times a second, with the rack, the bar, the vial and its cap. The ethanol takes the powder up and turns a cloudy green. The veil of the powder shows from 6.97 s, stands at half its end at 7.2 s and at nine tenths at 8.27 s |
+| check | 9.5 to 9.82 | the check pops beside the vial, between the posts of the rack |
+| hold | to 10.5 | the ethanol carries all the powder and the balls lie in the foot. The seam fades in over 0.2 s |
+
+What stirs the ethanol. Its `Uptake` states 0.045 s a layer, a `shaking` of 2.0 and a `stirring` of 300. With the `gravity` of 4000 the slide of the rack peaks at 0.47 of it, the lift at 1.38, the travel at 0.73 and the seating at 0.36, and a stroke of the shake at 3.1, so the way to the mill stays under the `shaking` and the shake passes it. The balls roll on the powder while the vial is carried. With a `stirring` of 50 they cloud the ethanol from 2.4 s, and with 150 nothing shows before the shake. The ethanol carries the powder in `sample` with a sedimentation of 0 and is tinted in `bloom`. The scene ends with no grain, the ethanol carrying a share of 0.342 under a veil of 0.58.
+
+What shuts the vial. The cap is a body the balls meet, and `svgoat` lets no body ride another, so the cap cannot be the closure of the vessel. The shut strap is. Its drawing `vial-strap-shut` carries the tag `closure`, and this scene hangs it from the `mouth` of the vessel. A vial with no closure loses ethanol in the shake while the powder still lies in it as a heap. The level ends at 0.32 of the depth and the build warns `Spilled`. `ethanol-dose` hangs its straps from the foot of the vial, where the tag does nothing.
+
+Three tests of `aps-animations/tests/fixtures.rs` hold the scene. `wet_grind_opens_as_ethanol_dose_ends` compares the state `ethanol-dose` ends in with the state this scene opens in, and holds that the ethanol opens carrying nothing. `wet_grind_takes_the_powder_up_in_the_shake` holds that the veil of the powder shows nothing up to 6.9 s and shows as the scene ends. `wet_grind_ends_with_the_powder_in_the_ethanol` holds that no grain is left, that nothing is reported `Spilled`, that the vial ends as full as it opened in the rack of the shut mill with the balls at rest to the eye, and that the check shows between the posts of the rack. The style sheet shows the scene in the row "The ground sample ground wet in the ethanol, four key poses", held at 2.3 s, 4.7 s, 7.6 s and 10.3 s.
+
+Measures at `2438e20`, which holds pull request 110 of `svgoat`, the answer to `upstream/svgoat-liquid-takes-powder-up-while-carried.md`. The scene writes 774 KB in 216 steps. The build raises no `Settling` and no `Spilled`. `vial-grind` and `ethanol-dose` compose there to the bytes they compose to at `5117edd`.
+
+Luca approved the scene on 2026-12-10 with the clip `plans/animations/collection/proof/wet-grind-shake-takes-the-powder.mp4`, three loops of 10.9 s, under the name `wet-grind`, with its pace, its weight and the shut strap as what shuts the vial.
+
 ## Three changes Luca asked for on 2026-12-10
 
 Luca asked for them on the playlist clip `freezer-to-balance-with-balls-pose-of-rest.mp4`. Each is composed, shown on a clip and approved before the next.
