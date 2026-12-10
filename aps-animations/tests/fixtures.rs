@@ -555,6 +555,58 @@ fn tube_retrieve_plays_as_its_fixture() {
     plays_as_its_fixture("tube-retrieve", scenes::tube_retrieve, &[], &[]);
 }
 
+/// The dry ice of `box-preserve` lies still until the tube falls onto it, and
+/// gives way under the tube.
+#[test]
+fn box_preserve_lays_the_tube_on_dry_ice_at_rest() {
+    /// Second at which the tube falls.
+    const FALLS: f64 = 2.3;
+    /// Units a grain that lies still may be drawn from where it lies.
+    const STILL: f64 = 0.1;
+    /// Units a grain is pushed by, at least, where it gives way.
+    const GIVEN: f64 = 3.0;
+    let (registry, theme) = cast();
+    let composed = scenes::box_preserve(&registry, &theme).expect("The scene builds.");
+    let timeline = composed.output.timeline();
+    let grains: Vec<(&String, &Track)> =
+        timeline.tracks.iter().filter(|(track, _)| track.starts_with("ice--grain-")).collect();
+    assert!(!grains.is_empty(), "The box holds no grain of dry ice");
+    let instants = instants(&composed);
+    let last = *instants.last().expect("The scene lasts.");
+    let mut given = 0;
+    for (name, grain) in grains {
+        let lies = grain.pose_at(0.0);
+        for &instant in instants.iter().filter(|&&instant| instant <= FALLS) {
+            let pose = grain.pose_at(instant);
+            assert!(
+                (pose.translate_x - lies.translate_x).hypot(pose.translate_y - lies.translate_y)
+                    <= STILL,
+                "{name} moves at {instant:.3} s, before the tube falls"
+            );
+        }
+        let ends = grain.pose_at(last);
+        let pushed =
+            (ends.translate_x - lies.translate_x).hypot(ends.translate_y - lies.translate_y);
+        given += usize::from(pushed >= GIVEN);
+    }
+    assert!(given > 0, "No grain gives way under the tube");
+}
+
+/// The box of `tube-retrieve` holds no dry ice, and its tube lies on the floor
+/// of the box, under where `box-preserve` leaves it on the dry ice.
+#[test]
+fn tube_retrieve_lifts_the_tube_off_the_floor_of_a_box_with_no_dry_ice() {
+    /// Units the tube lies lower by, at least, once the dry ice is gone.
+    const SUNK: f64 = 20.0;
+    let (registry, theme) = cast();
+    let before = scenes::box_preserve(&registry, &theme).expect("The scene builds.");
+    let after = scenes::tube_retrieve(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    assert!(!opens.instances.contains_key("ice"), "The box still holds dry ice");
+    let sunk = offset(opens, "tube", "box")[1] - offset(ends, "tube", "box")[1];
+    assert!(sunk >= SUNK, "The tube lies {sunk} units under where the dry ice held it");
+}
+
 #[test]
 fn tube_dry_plays_as_its_fixture() {
     plays_as_its_fixture("tube-dry", scenes::tube_dry, &[], &[]);

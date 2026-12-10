@@ -10,7 +10,7 @@ scenes = [
     { scene = "leaf-wrap", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 163.93, y = 154.032, zoom = 1.806452 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
     { scene = "tube-scan", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = -32.668, zoom = 1.756863 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
     { scene = "box-preserve", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = 57.11, zoom = 2.083333 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
-    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.19, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["box", "tube", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["ice", "tube"], start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["box", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
 ]
 
 [[playlist]]
@@ -26,7 +26,7 @@ scenes = [
     { scene = "leaf-wrap", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 163.93, y = 154.032, zoom = 1.806452 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
     { scene = "tube-scan", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = -32.668, zoom = 1.756863 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
     { scene = "box-preserve", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = 57.11, zoom = 2.083333 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
-    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.19, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["box", "tube", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["ice", "tube"], start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["box", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
 ]
 
 [[playlist]]

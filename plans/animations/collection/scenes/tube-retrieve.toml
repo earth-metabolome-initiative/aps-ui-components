@@ -13,7 +13,7 @@ part_roles = { wall = "accent" }
 [[instances]]
 id = "tube"
 asset = "loaded-tube"
-at = [120.0, 162.4]
+at = [120.0, 195.9]
 scale = 0.48
 role = "second"
 part_roles = { packet = "accent" }
@@ -109,7 +109,7 @@ animation = "tween"
 targets = ["tube"]
 start = 1.35
 end = 1.9
-params = { translate = [0.0, -110.76], easing = "bezier(0.65,0,0.35,1)" }
+params = { translate = [0.0, -139.76], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
@@ -123,7 +123,7 @@ animation = "tween"
 targets = ["tube"]
 start = 1.2
 end = 1.35
-params = { rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+params = { translate = [0.0, -4.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"

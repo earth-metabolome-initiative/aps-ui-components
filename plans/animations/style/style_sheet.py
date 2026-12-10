@@ -3,6 +3,7 @@
 import math
 import re
 import sys
+import tomllib
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -11,6 +12,7 @@ TILE = 240
 STROKE = 8
 LIGHT = 4
 CUT = 2.5
+GRAIN_EDGE = 1.6
 ROUND = "stroke-linecap:round;stroke-linejoin:round"
 USED_SCALES = set()
 
@@ -67,6 +69,7 @@ def stroked(palette):
     halo = f"stroke:{paper};stroke-linejoin:round;paint-order:stroke fill"
     classes = {
         "mass": (f"fill:{ink};{halo}", 2 * CUT),
+        "grain": (f"fill:{ink};{halo}", GRAIN_EDGE),
         "shell": (f"fill:none;stroke:{ink};{ROUND}", STROKE),
         "shell-halo": (f"fill:none;stroke:{paper};{ROUND}", STROKE + 2 * CUT),
         "light": (f"fill:none;stroke:{ink};{ROUND}", LIGHT),
@@ -781,21 +784,27 @@ BOX_OUTLINE = (
     "M50 111Q50 108 53 108L61 108Q64 108 64 111L64 180Q64 186 70 186L170 186Q176 186 176 180L176 111"
     "Q176 108 179 108L187 108Q190 108 190 111L190 190Q190 200 180 200L60 200Q50 200 50 190Z"
 )
+BOX_ROOM = "M64 108L64 180Q64 186 70 186L170 186Q176 186 176 180L176 108Z"
+BOX_FLOOR = (120, 186)
 LID_OUTLINE = "M-74 -12Q-74 -18 -68 -18L68 -18Q74 -18 74 -12L74 -3Q74 0 71 0L56 0L56 5Q56 9 52 9L-52 9Q-56 9 -56 5L-56 0L-71 0Q-74 0 -74 -3Z"
 BOX_FLAKES = ((34, 62, 15), (128, 48, 17), (214, 132, 13))
 DEWAR_FLAKES = ((38, 67, 14), (92, 33, 14), (211, 97, 13))
 
 
-def pellets():
-    places = (
-        (76, 180, 6), (94, 180, -5), (112, 180, 4), (130, 180, -7), (148, 180, 5), (165, 180, -3),
-        (85, 169, -8), (103, 169, 6), (121, 169, -4), (139, 169, 9), (157, 169, -6),
-        (112, 158, 5), (130, 158, -9),
-    )
-    return "".join(
-        f'<rect class="mass" x="{left - 8}" y="{top - 5}" width="16" height="10" rx="5" transform="rotate({turn} {left} {top})"/>'
-        for left, top, turn in places
-    )
+GRAIN = 3
+SCENES = Path(__file__).resolve().parent.parent / "collection" / "scenes"
+
+
+def ice_grain(centre=(0, 0), size=1):
+    """Returns a grain of dry ice about its centre, at a share of its size."""
+    return f'<circle class="grain" cx="{number(centre[0])}" cy="{number(centre[1])}" r="{number(GRAIN * size)}"/>'
+
+
+def dry_ice():
+    """Returns the grains of dry ice at rest in the box, each where the scene that lays the tube on them states it from the middle of the floor."""
+    scene = tomllib.loads((SCENES / "box-preserve.toml").read_text())
+    heap = next(instance["heap"]["grains"] for instance in scene["instances"] if instance["id"] == "ice")
+    return "".join(ice_grain((BOX_FLOOR[0] + grain["at"][0], BOX_FLOOR[1] + grain["at"][1]), grain["size"]) for grain in heap)
 
 
 def box(content="", lid_pose="translate(120 108)", coded=True):
@@ -909,7 +918,7 @@ def cast():
         ("tube, vented cap, code", loaded_tube()),
         ("vented cap, folded filter", group(cap(), "translate(84 136)") + group(packet(), "translate(172 124)")),
         ("coffee filter with the sample", filled_pocket(1, (0, 0), content="ink")),
-        ("transport box with dry ice, cold", box(pellets()) + flakes(BOX_FLAKES)),
+        ("transport box with dry ice, cold", box(dry_ice()) + flakes(BOX_FLAKES)),
         ("dewar with liquid nitrogen, cold", dewar(symbol="N₂") + flakes(DEWAR_FLAKES)),
         ("photograph", brackets(56, 52, 184, 200, 20) + scaled(plant(), 0.7, (36, 50))),
         ("position", pin()),
@@ -1090,7 +1099,7 @@ BOX_TUBE = 0.4
 BOX_BOTTOM = 200
 BOX_STANDS = 232
 BOX_MOUTH = (120, 108)
-BOX_LAID = (134.75, 142)
+BOX_LAID = (134.75, BOX_FLOOR[1] - CAP_RADIUS * BOX_TUBE - CUT / BOX_SIZE)
 BOX_PLATE = (70, 124, 24)
 BOX_CORNER = (TILE / 2 - BOX_SIZE * BOX_LAID[0], BOX_STANDS - BOX_SIZE * BOX_BOTTOM)
 BOX_VIEW_MARGIN = 9
@@ -1102,22 +1111,6 @@ FLAKE_SIZE = 14
 def boxed(place):
     """Returns where a place of the box lies in the frame of the scene that puts a tube into it."""
     return (BOX_CORNER[0] + BOX_SIZE * place[0], BOX_CORNER[1] + BOX_SIZE * place[1])
-
-
-def box_parts(moved):
-    """Returns the box of dry ice with what it holds as (box, tube, code plate, lid), in the order they are drawn. The tube lies on the pile about its middle, the code plate goes over the tube, since it sits on the face of the box, and the lid sits on the mouth. The tube and the lid go with the names of their motions through `moved`."""
-    wall = scaled(f'<path class="accent" d="{BOX_OUTLINE}"/>' + pellets(), BOX_SIZE, BOX_CORNER)
-    drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
-    load = group(moved("fall", moved("tip", scaled(drawn, BOX_SIZE * BOX_TUBE))), f"translate({point(boxed(BOX_LAID))})")
-    plate = scaled(code_plate(*BOX_PLATE, "accent"), BOX_SIZE, BOX_CORNER)
-    cover = scaled(f'<path class="{haloed("accent")}" d="{LID_OUTLINE}"/>', BOX_SIZE)
-    lid = group(moved("lower", moved("swing", cover)), f"translate({point(boxed(BOX_MOUTH))})")
-    return wall, load, plate, lid
-
-
-def box_cast(moved):
-    """Returns the box of dry ice with what it holds and its lid, as one drawing."""
-    return "".join(box_parts(moved))
 
 
 TUBE_FOCUS = (TILE / 2, TILE / 2 - TUBE_PLACE)
@@ -1209,12 +1202,16 @@ BOX_CAVITY = (62, 106, 116, 82)
 
 
 def packed_box():
-    """Returns the box as the scene that lays the tube in it leaves it, the tube lying on the dry ice under the seated lid, about the middle of the box and in the units of that scene. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
+    """Returns the shut box with no dry ice in it, the tube lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
     middle = boxed(BOX_MIDDLE)
     left, top, wide, tall = BOX_CAVITY
     back = scaled(f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}"/>', BOX_SIZE, BOX_CORNER)
-    cast = box_cast(lambda name, drawing: group(drawing, "rotate(90)") if name == "tip" else drawing)
-    return group(back + cast, f"translate({point((-middle[0], -middle[1]))})")
+    wall = scaled(f'<path class="accent" d="{BOX_OUTLINE}"/>', BOX_SIZE, BOX_CORNER)
+    drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
+    load = group(group(scaled(drawn, BOX_SIZE * BOX_TUBE), "rotate(90)"), f"translate({point(boxed(BOX_LAID))})")
+    plate = scaled(code_plate(*BOX_PLATE, "accent"), BOX_SIZE, BOX_CORNER)
+    lid = group(scaled(f'<path class="{haloed("accent")}" d="{LID_OUTLINE}"/>', BOX_SIZE), f"translate({point(boxed(BOX_MOUTH))})")
+    return group(back + wall + load + plate + lid, f"translate({point((-middle[0], -middle[1]))})")
 
 
 def freeze_view(plate=FREEZER_PLATE):

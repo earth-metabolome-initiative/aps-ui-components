@@ -7,7 +7,7 @@ use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 use super::{
     ARRIVE, GLIDE, GRAVITY, SWAY,
     cold::{chilled, flurried, jolted},
-    dry_ice::{DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
+    dry_ice::{Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
 };
 
@@ -32,14 +32,15 @@ const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 /// Composes the scene of a tube laid in the box of dry ice. The scanner reads
 /// the code of the box while the tube waits upright above it. The tube leans
 /// back and lifts a little, tips over as it falls and rocks once on the dry
-/// ice. The lid comes in from the top right and comes down level onto the
-/// mouth. The box gives under the tube and under the lid, with what it holds.
-/// Three snowflakes then appear one after the other and drift down, and the
-/// check confirms.
+/// ice, whose grains give way under it. The lid comes in from the top right
+/// and comes down level onto the mouth. The box gives under the tube and under
+/// the lid, with what it holds. Three snowflakes then appear one after the
+/// other and drift down, and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `box`, `loaded-tube`, `code-plate`,
-/// `box-lid`, `fine-bracket`, `scan-line`, `snowflake` and `check`.
+/// [`crate::register`] and the drawings `box`, `dry-ice-grain`, `loaded-tube`,
+/// `code-plate`, `box-lid`, `fine-bracket`, `scan-line`, `snowflake` and
+/// `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
@@ -50,7 +51,15 @@ pub fn box_preserve(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
     let [shows, seated, settled] = SEATING;
-    let scene = staged("box-preserve", Duration::from_millis(5500), FALL, 0.0, registry, theme);
+    let scene = staged(
+        "box-preserve",
+        Duration::from_millis(5500),
+        Bed::DryIce,
+        FALL,
+        0.0,
+        registry,
+        theme,
+    );
     let scene = SCANNER
         .reads(flurried(SCANNER.placed(scene), FLAKES), READING.0, READING.1)
         .step(

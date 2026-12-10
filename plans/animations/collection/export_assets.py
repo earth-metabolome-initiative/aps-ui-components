@@ -327,9 +327,16 @@ def scan_line():
     return asset(style.scan_line(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
-def dry_ice_box():
-    """Returns the insulated box with its pellets of dry ice and no lid, placed by the middle of its mouth. The wall is a part, so a scene gives it a colour of its own."""
-    return asset(part("wall", f'<path class="ink" d="{style.BOX_OUTLINE}"/>') + style.pellets(), {"origin": style.BOX_MOUTH})
+def transport_box():
+    """Returns the insulated box with no lid, placed by the middle of its mouth. The wall is a part, so a scene gives it a colour of its own. What a scene puts inside it lies in its room, on the floor at the point `inside`, in front of the wall."""
+    room = f'<defs><path id="inside" d="{style.BOX_ROOM}"/></defs>'
+    wall = part("wall", f'<path class="ink" d="{style.BOX_OUTLINE}"/>')
+    return asset(wall + room + '<g id="front"></g>', {"origin": style.BOX_MOUTH, "mouth": style.BOX_MOUTH, "inside": style.BOX_FLOOR})
+
+
+def ice_grain():
+    """Returns a grain of dry ice about its centre."""
+    return asset(style.ice_grain(), {"origin": (0, 0)})
 
 
 def box_lid():
@@ -705,7 +712,8 @@ ASSETS = {
     "vented-cap": vented_cap,
     "scan-bracket": scan_bracket,
     "scan-line": scan_line,
-    "box": dry_ice_box,
+    "box": transport_box,
+    "dry-ice-grain": ice_grain,
     "box-lid": box_lid,
     "code-plate": code_plate,
     "loaded-tube": loaded_tube,
