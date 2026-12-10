@@ -404,6 +404,16 @@ The scene. `vial_clamp` of `aps-animations/src/scenes/vial_clamp.rs` composes it
 
 Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. The last pose of `balls-drop` and the first frame of this scene differ outside the check in 139 pixels, all along the edges of the three pieces. The build warns `OutOfBounds` 34 times and notes `NeverVisible` 23 times, for what stands or moves outside the view box of the scene, which the camera leaves for the mill. The scene writes 76 KB. In the wide view of the mill the wall of the vial is 8 units thick, since the engine keeps strokes at their width on the screen, and it hides part of the balls and of the pieces until the camera closes in.
 
+## L9, the ethanol, what the engine does with it
+
+Probed on 2026-12-10 at `b8ec383`, ahead of its storyboard, with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/dose_probe.rs`. The standard `dispenser` stands on the standard `bottle`, draws its cylinder full with `draw` and lets it out with `expel` over the tube of the probe of L8, which holds 143 grains and the three balls. Its frames are `plans/animations/style/options/dose-probe-frames.png` and `dose-plain-tube-frames.png` beside it.
+
+- The engine doses. `draw` fills the see-through cylinder from the bottle and raises the plunger, `expel` lets the dose out at the tip as a stream, and a tube that states no `Mechanics` takes it and ends 0.243 full.
+- The dose falls through a tube that states `Mechanics`, which the tube needs to hold the balls and the powder. The stream is drawn through the powder and the foot of the tube to the edge of the view, the tube ends empty and `Spilled` is reported. The step `pour` misses such a container the same way. `upstream/svgoat-stream-misses-a-modelled-container.md` holds the finding, and L9 waits for it.
+- A tube with no `Mechanics` is no way around it. The balls fall through its walls and the powder inside it is refused with `UnmodelledContainer`.
+- The drawing of the vial needs what `vial-body` lacks. A `liquid` part under a clip of the inside, the anchor `pivot-liquid` at its foot, and the anchor `mouth` inside that clip. A mouth on the edge of the clip is no opening and nothing falls in through it.
+- The dose sets the size of the cylinder of the dispenser. The cylinder of the standard `dispenser` holds 504 square units, which stand 0.243 of the depth of the tube of the probe. The level of 0.45 of the probe of L10 takes 1,452 square units, close to three such cylinders.
+
 ## L10, the wet grind, what the engine does with it
 
 Luca asked on 2026-12-10 for the wet grind to be set up before the dry grind is composed, to find what it lacks. The probe is `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/wet_probe.rs` at `b8ec383`, the tube of the probe of L8 with a `liquid` part to 0.45 of its depth, `Liquid::default()`, 143 grains and the three balls, shaken 5 units each way at 8 Hz from 0.5 s to 3 s of 4 s. Its frames are `plans/animations/style/options/wet-grind-probe-frames.png` and `liquid-alone-shaken-frames.png` beside it.
