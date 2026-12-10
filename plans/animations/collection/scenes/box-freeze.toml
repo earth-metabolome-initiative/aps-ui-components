@@ -12,6 +12,7 @@ at = [26.0, 22.0]
 id = "box"
 asset = "packed-box"
 at = [88.0, 82.5]
+strokes_follow_size = true
 pose = { translate_x = 108.0, translate_y = -4.0, rotate = 0.0, scale_x = 0.4167, scale_y = 0.4167 }
 
 [[instances]]

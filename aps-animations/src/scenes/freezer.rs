@@ -17,14 +17,26 @@ pub(super) struct Freezer {
     shelf: [f64; 2],
     /// Size of the box there against its drawing.
     share: f64,
+    /// Whether the lines of the box follow the size it is shown at.
+    sized: bool,
 }
 
 /// The freezer that keeps the box of tubes.
-pub(super) const SAMPLES: Freezer =
-    Freezer { drawing: "freezer", keeps: "packed-box", shelf: [88.0, 82.5], share: 0.4167 };
+pub(super) const SAMPLES: Freezer = Freezer {
+    drawing: "freezer",
+    keeps: "packed-box",
+    shelf: [88.0, 82.5],
+    share: 0.4167,
+    sized: true,
+};
 /// The deep freezer that keeps the box of vials.
-pub(super) const EXTRACTS: Freezer =
-    Freezer { drawing: "deep-freezer", keeps: "shut-vial-box", shelf: [88.0, 102.08], share: 1.0 };
+pub(super) const EXTRACTS: Freezer = Freezer {
+    drawing: "deep-freezer",
+    keeps: "shut-vial-box",
+    shelf: [88.0, 102.08],
+    share: 1.0,
+    sized: false,
+};
 
 /// Where a freezer stands.
 const STANDS: [f64; 2] = [26.0, 22.0];
@@ -58,16 +70,17 @@ impl Freezer {
         registry: &'a Registry,
         theme: &'a Theme,
     ) -> SceneBuilder<'a> {
+        let kept = InstanceSpec::new("box", self.keeps, self.shelf).pose(PartState {
+            translate_x: waiting[0],
+            translate_y: waiting[1],
+            scale_x: self.share,
+            scale_y: self.share,
+            ..PartState::default()
+        });
         let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .instance("freezer", self.drawing, STANDS)
-            .instance_spec(InstanceSpec::new("box", self.keeps, self.shelf).pose(PartState {
-                translate_x: waiting[0],
-                translate_y: waiting[1],
-                scale_x: self.share,
-                scale_y: self.share,
-                ..PartState::default()
-            }))
+            .instance_spec(if self.sized { kept.strokes_follow_size() } else { kept })
             .instance_spec(
                 InstanceSpec::new("door", "freezer-door", DOOR)
                     .pose(PartState { scale_x: width, ..PartState::default() }),

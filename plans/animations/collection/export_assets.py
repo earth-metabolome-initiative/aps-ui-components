@@ -371,7 +371,7 @@ def freezer_door():
 
 
 def packed_box():
-    """Returns the box as the scene that lays the tube in it leaves it, placed, turned and shrunk by its middle. Its strokes have the widths of that scene, so a scene that shows it smaller shrinks them with it."""
+    """Returns the box as the scene that lays the tube in it leaves it, placed, turned and shrunk by its middle. Its strokes have the widths of that scene, those of the tube shrunk with the tube, so a scene that shows it smaller shrinks them with it."""
     return asset(style.packed_box(), {"origin": (0, 0), "pivot": (0, 0)})
 
 

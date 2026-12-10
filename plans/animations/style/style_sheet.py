@@ -1202,13 +1202,13 @@ BOX_CAVITY = (62, 106, 116, 82)
 
 
 def packed_box():
-    """Returns the shut box with no dry ice in it, the tube lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
+    """Returns the shut box with no dry ice in it, the tube lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The tube is shrunk with its strokes, as the scenes draw it at that size. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
     middle = boxed(BOX_MIDDLE)
     left, top, wide, tall = BOX_CAVITY
     back = scaled(f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}"/>', BOX_SIZE, BOX_CORNER)
     wall = scaled(f'<path class="accent" d="{BOX_OUTLINE}"/>', BOX_SIZE, BOX_CORNER)
     drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
-    load = group(group(scaled(drawn, BOX_SIZE * BOX_TUBE), "rotate(90)"), f"translate({point(boxed(BOX_LAID))})")
+    load = group(group(group(drawn, f"scale({number(BOX_SIZE * BOX_TUBE)})"), "rotate(90)"), f"translate({point(boxed(BOX_LAID))})")
     plate = scaled(code_plate(*BOX_PLATE, "accent"), BOX_SIZE, BOX_CORNER)
     lid = group(scaled(f'<path class="{haloed("accent")}" d="{LID_OUTLINE}"/>', BOX_SIZE), f"translate({point(boxed(BOX_MOUTH))})")
     return group(back + wall + load + plate + lid, f"translate({point((-middle[0], -middle[1]))})")
