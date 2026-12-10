@@ -10,6 +10,7 @@ mod box_retrieve;
 mod cold;
 mod cut;
 mod detail_photo;
+mod dosed;
 mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
@@ -39,6 +40,7 @@ mod vial;
 mod vial_clamp;
 mod vial_grind;
 mod vial_place;
+mod wet_grind;
 
 use svgoat::{InstanceSpec, Params, Rect, SceneBuilder};
 
@@ -73,6 +75,7 @@ pub use self::{
     vial_clamp::vial_clamp,
     vial_grind::vial_grind,
     vial_place::{Carried, vial_place},
+    wet_grind::wet_grind,
 };
 
 /// The frame of every scene.

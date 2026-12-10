@@ -182,14 +182,21 @@ const HEAP: [[f64; 3]; 157] = [
 /// Returns the powder `powder` at rest in the foot of the vial `vial`, a mass
 /// of grains that give way under what meets them.
 pub(super) fn powder() -> InstanceSpec {
-    let grains = HEAP
+    heaped(GRAINS, &HEAP)
+}
+
+/// Returns the powder `powder` in the vial `vial` as `count` grains at rest,
+/// each row of `heap` stating where one lies from the foot of the vial and
+/// its size against the drawing of a grain.
+pub(super) fn heaped(count: u32, heap: &[[f64; 3]]) -> InstanceSpec {
+    let grains = heap
         .iter()
         .map(|&[across, down, size]| {
             GrainState { at: [across, down], size, resting: true, ..GrainState::default() }
         })
         .collect();
     InstanceSpec::new("powder", "powder-grain", [0.0, 0.0])
-        .grains(Grains::new(GRAINS))
+        .grains(Grains::new(count))
         .heap(Heap { grains })
         .inside("vial")
         .role("sample")

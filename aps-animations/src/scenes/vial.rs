@@ -11,6 +11,9 @@ pub(super) const SHARE: f64 = 0.62;
 pub(super) const FOOT: [f64; 2] = [120.0, 206.0];
 /// Where the mouth of the vial stands in its drawing.
 pub(super) const MOUTH: [f64; 2] = [120.0, 70.0];
+/// Where the room of the vessel opens under the shut cap in the drawing of
+/// the vial, the mouth a liquid leaves by.
+pub(super) const LIP: [f64; 2] = [120.0, 68.0];
 /// Where the hinge of the cap stands in the drawing of the vial.
 pub(super) const HINGE: [f64; 2] = [162.0, 70.0];
 /// Units above the pan that the foot of the vial hangs at in its rack.

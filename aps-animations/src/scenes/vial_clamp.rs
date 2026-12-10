@@ -65,7 +65,7 @@ const SHUTTING: [f64; 4] = [5.75, 6.15, 6.25, 6.5];
 const CLOSING: (f64, f64) = (7.0, 7.9);
 
 /// Returns `drawing` of the mill as `id` at `place`, `raised` units above it.
-fn raised(id: &str, drawing: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
+pub(super) fn raised(id: &str, drawing: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
     InstanceSpec::new(id, drawing, place)
         .pose(PartState { translate_y: -raised, ..PartState::default() })
 }
@@ -138,11 +138,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 
 /// Adds the steps by which the vial drops into its seat, the bar comes down
 /// onto its cap and the hood comes back, hovers and comes down onto the base.
-/// The plate gives under the vial and under the bar, and the mill under the
-/// hood.
 fn clamped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let [returns, hovers, lowers, seated] = SHUTTING;
-    let [seat, clamp, shut] = GIVES;
     let scene = scene.step(
         "tween",
         &["vial"],
@@ -150,14 +146,38 @@ fn clamped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         SEATING.1,
         Params::new().with("translate", [0.0, OVER]).with("easing", GRAVITY),
     );
-    let scene = jolted(scene, &["plate", "mill-rack"], SEATING.1, [0.0, seat]).step(
+    shut(seated(scene, &[], SEATING.1), &[], BARRING, SHUTTING)
+}
+
+/// Adds the steps by which the plate gives under the vial that lands in its
+/// seat at the second `lands`. Each of `free`, which stands on the plate and
+/// rides nothing, gives with it.
+pub(super) fn seated<'a>(scene: SceneBuilder<'a>, free: &[&str], lands: f64) -> SceneBuilder<'a> {
+    jolted(scene, &[["plate", "mill-rack"].as_slice(), free].concat(), lands, [0.0, GIVES[0]])
+}
+
+/// Adds the steps by which the bar comes down onto the cap of the vial
+/// between the seconds `barring`, and the hood comes back, hovers, comes down
+/// and is on the base at the seconds `shutting`. The plate gives under the
+/// bar and the mill under the hood, and each of `free`, which stands on the
+/// plate and rides nothing, gives with them.
+pub(super) fn shut<'a>(
+    scene: SceneBuilder<'a>,
+    free: &[&str],
+    barring: (f64, f64),
+    shutting: [f64; 4],
+) -> SceneBuilder<'a> {
+    let [returns, hovers, lowers, lands] = shutting;
+    let [_, under_bar, under_hood] = GIVES;
+    let scene = scene.step(
         "tween",
         &["bar"],
-        BARRING.0,
-        BARRING.1,
+        barring.0,
+        barring.1,
         Params::new().with("translate", [0.0, RAISED]).with("easing", GRAVITY),
     );
-    let scene = jolted(scene, &["plate", "mill-rack", "bar"], BARRING.1, [0.0, clamp])
+    let barred = [["plate", "mill-rack", "bar"].as_slice(), free].concat();
+    let scene = jolted(scene, &barred, barring.1, [0.0, under_bar])
         .step(
             "tween",
             &["hood"],
@@ -169,10 +189,11 @@ fn clamped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             "tween",
             &["hood"],
             lowers,
-            seated,
+            lands,
             Params::new().with("translate", [0.0, LIFTED.1]).with("easing", GRAVITY),
         );
-    jolted(scene, &["hood", "mill", "plate", "mill-rack", "bar"], seated, [0.0, shut])
+    let covered = [["hood", "mill", "plate", "mill-rack", "bar"].as_slice(), free].concat();
+    jolted(scene, &covered, lands, [0.0, under_hood])
 }
 
 /// Composes the scene of the grinding vial clamped in the mill. The camera

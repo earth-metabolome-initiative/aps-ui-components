@@ -609,10 +609,10 @@ def vial_cap():
 
 
 def vial_strap(shut):
-    """Returns what draws the strap of the cap of the grinding vial, as it bends while the cap is shut or as it lies while the cap is swung back, placed by the foot of the vial."""
+    """Returns what draws the strap of the cap of the grinding vial, as it bends while the cap is shut or as it lies while the cap is swung back, placed by the foot of the vial. The shut strap is a closure, so a scene that hangs it from the mouth of the vessel shuts the vial for its liquid."""
 
     def drawn():
-        return asset(style.vial_strap(shut), {"origin": style.VIAL_FOOT})
+        return asset(style.vial_strap(shut), {"origin": style.VIAL_FOOT}, tags="closure" if shut else None)
 
     return drawn
 

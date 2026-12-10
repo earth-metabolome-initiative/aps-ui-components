@@ -34,7 +34,7 @@ const BRITTLE: (f64, f64) = (4.0e4, 4.0);
 pub(super) const ELEMENTS: usize = 800;
 /// Where the check stands in the frame that shows the vial at the size of its
 /// drawing, and its scale there.
-const CHECK: ([f64; 2], f64) = ([170.0, 160.0], 0.75);
+pub(super) const CHECK: ([f64; 2], f64) = ([170.0, 160.0], 0.75);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (3.0, 3.32);
 
@@ -98,9 +98,13 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 }
 
 /// Adds the steps by which each of `things` goes [`REACH`] units up and as
-/// far down from where it stands, as many times and as fast as [`CYCLES`]
-/// states, and ends where it stood.
-fn shaken<'a>(mut scene: SceneBuilder<'a>, things: &[&str]) -> SceneBuilder<'a> {
+/// far down from where it stands, from the second `starts`, as many times and
+/// as fast as [`CYCLES`] states, and ends where it stood.
+pub(super) fn shaken<'a>(
+    mut scene: SceneBuilder<'a>,
+    things: &[&str],
+    starts: f64,
+) -> SceneBuilder<'a> {
     let (cycles, rate) = CYCLES;
     let quarter = 0.25 / rate;
     let swings = (0..2 * cycles - 1).map(|swing| {
@@ -118,8 +122,8 @@ fn shaken<'a>(mut scene: SceneBuilder<'a>, things: &[&str]) -> SceneBuilder<'a> 
             scene = scene.step(
                 "tween",
                 &[thing],
-                SHAKES + start * quarter,
-                SHAKES + end * quarter,
+                starts + start * quarter,
+                starts + end * quarter,
                 Params::new().with("translate", [0.0, down]).with("easing", SWAY),
             );
         }
@@ -159,7 +163,7 @@ pub fn vial_grind(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
         .instance("mill-rack", "mill-rack", PLATE)
         .instance("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS])
         .instance_spec(InstanceSpec::new("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1));
-    shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"])
+    shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

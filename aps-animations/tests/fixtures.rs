@@ -1033,6 +1033,173 @@ fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     );
 }
 
+/// `wet-grind` opens on the frame `ethanol-dose` ends on, under the same
+/// camera. The vial holds as much ethanol, the balls lie as they ended and
+/// the powder grain for grain. The check and the scanner are gone, and the
+/// cap, which rode the vial, stands where it rode.
+#[test]
+fn wet_grind_opens_as_ethanol_dose_ends() {
+    /// Units and degrees the scene, which reads the end of the dose from a
+    /// table, may open off it by.
+    const READ: f64 = 0.01;
+    let (registry, theme) = cast();
+    let before = scenes::ethanol_dose(&registry, &theme).expect("The scene builds.");
+    let after = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let (was, camera) = (
+        ends.camera.expect("The scene ends close on the vial."),
+        opens.camera.expect("The scene opens close on the vial."),
+    );
+    assert!(
+        (was.x - camera.x).abs() < TOLERANCE
+            && (was.y - camera.y).abs() < TOLERANCE
+            && (was.zoom - camera.zoom).abs() < TOLERANCE,
+        "The camera ends at {was:?} and opens at {camera:?}"
+    );
+    for difference in ends.diff(opens, TOLERANCE) {
+        let thing = difference.instance.as_str();
+        match difference.kind {
+            DifferenceKind::Disappears => {
+                assert!(
+                    thing == "strap-open" || thing == "beam" || thing.starts_with("bracket"),
+                    "The {thing} is gone as the scene opens"
+                );
+            }
+            DifferenceKind::Position | DifferenceKind::Transform if thing == "check" => {
+                let size = opens.instances[thing].scale_x;
+                assert!(size.abs() < NOTHING, "The check opens at {size} of its drawing");
+            }
+            DifferenceKind::Transform => {
+                let (last, first) = (&ends.instances[thing], &opens.instances[thing]);
+                let turned = (last.rotate - first.rotate).rem_euclid(360.0);
+                assert!(
+                    thing.starts_with("ball")
+                        && turned.min(360.0 - turned) < READ
+                        && (last.scale_x - first.scale_x).abs() < TOLERANCE,
+                    "The {thing} differs as the scene opens, {}",
+                    difference.detail
+                );
+            }
+            DifferenceKind::Bodies => {
+                assert!(thing.starts_with("ball"), "The {thing} moves otherwise");
+            }
+            DifferenceKind::Grains => {
+                assert_eq!(thing, "powder", "The {thing} lies otherwise");
+            }
+            DifferenceKind::Parent => assert_eq!(thing, "cap", "The {thing} rides otherwise"),
+            DifferenceKind::Liquid => {
+                let vial = &opens.instances[thing];
+                let carried = vial.carries.as_ref().map_or(0.0, |solid| solid.share);
+                let tinted = vial.extract.as_ref().map_or(0.0, |tint| tint.share);
+                assert!(
+                    thing == "vial" && carried.abs() < NOTHING && tinted.abs() < NOTHING,
+                    "The {thing} opens carrying {carried} of its amount, tinted by {tinted}"
+                );
+            }
+            DifferenceKind::Inside | DifferenceKind::Order => {}
+            _ => panic!("The {thing} differs as the scene opens, {}", difference.detail),
+        }
+    }
+    let holds = |state: &SceneState| state.instances["vial"].parts["liquid"].scale_y;
+    let (dosed, level) = (holds(ends), holds(opens));
+    assert!((dosed - level).abs() < TOLERANCE, "The vial ends {dosed} full and opens {level} full");
+    let [ground, stated] = [ends, opens].map(|state| {
+        &state.instances["powder"].heap.as_ref().expect("The powder is a mass of grains.").grains
+    });
+    assert_eq!(ground.len(), stated.len(), "The powder opens with another count of grains");
+    for (last, first) in ground.iter().zip(stated) {
+        assert!(
+            (last.at[0] - first.at[0]).abs() < READ
+                && (last.at[1] - first.at[1]).abs() < READ
+                && (last.size - first.size).abs() < READ,
+            "A grain ends at {:?} and opens at {:?}",
+            last.at,
+            first.at
+        );
+    }
+}
+
+/// `wet-grind` ends with the powder in the ethanol. No grain is left, the
+/// ethanol carries the powder and none of it is spilled. The vial hangs in
+/// the rack of the shut mill, as full as it opened, with the balls in it at
+/// rest to the eye, and the check shows beside the vial between the posts of
+/// the rack.
+#[test]
+fn wet_grind_ends_with_the_powder_in_the_ethanol() {
+    /// Share of the depth of the vial its level may end off by.
+    const NEAR: f64 = 0.01;
+    /// Units a second under which a ball is at rest to the eye.
+    const STILL: f64 = 5.0;
+    let (registry, theme) = cast();
+    let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    assert!(!warnings(&composed).contains_key("Spilled"), "Ethanol falls out of view");
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let left = ends.instances["powder"].heap.as_ref().map_or(0, |heap| heap.grains.len());
+    assert_eq!(left, 0, "{left} grains are left of the powder");
+    let [dosed, vial] = [opens, ends].map(|state| &state.instances["vial"]);
+    let carried = vial.carries.as_ref().map_or(0.0, |solid| solid.share);
+    assert!(carried > 0.0, "The ethanol carries {carried} of its amount as powder");
+    let (was, level) = (dosed.parts["liquid"].scale_y, vial.parts["liquid"].scale_y);
+    assert!((was - level).abs() < NEAR, "The vial opens {was} full and ends {level} full");
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let state = &ends.instances[ball];
+        assert_eq!(state.inside.as_deref(), Some("vial"), "{ball} ends outside the vial");
+        let [across, down] = state.bodies.as_ref().expect("A ball is a body.").velocity;
+        let speed = across.hypot(down);
+        assert!(speed < STILL, "{ball} ends at {speed} units a second");
+    }
+    let [bar, cap, hood, base, rack] =
+        ["bar", "cap", "hood", "mill", "mill-rack"].map(|thing| &ends.instances[thing]);
+    let sunk = bar.y - cap.bounds.y;
+    assert!(0.0 < sunk && sunk < 4.0, "The bar lies {sunk} units under the top of the cap");
+    let stands = [hood.x - rack.x, hood.y - base.y];
+    assert!(
+        stands[0].abs() < TOLERANCE && stands[1].abs() < TOLERANCE,
+        "The hood stands {stands:?} from the middle of the top of the base"
+    );
+    let rode = offset(opens, "cap", "vial");
+    let rides = offset(ends, "cap", "vial");
+    assert!(
+        (rode[0] - rides[0]).abs() < TOLERANCE && (rode[1] - rides[1]).abs() < TOLERANCE,
+        "The cap opens {rode:?} from the vial and ends {rides:?} from it"
+    );
+    let aside = offset(ends, "vial", "mill-rack")[0];
+    assert!(aside.abs() < TOLERANCE, "The vial ends {aside} units aside of the rack of the mill");
+    let check = &ends.instances["check"];
+    assert!(check.scale_x > NOTHING, "The check does not show");
+    assert!(
+        vial.bounds.right() < check.x
+            && check.bounds.right() < rack.bounds.right()
+            && rack.bounds.y < check.bounds.y
+            && check.bounds.bottom() < rack.bounds.bottom(),
+        "The check spans {:?}, the vial {:?} and the rack {:?}",
+        check.bounds,
+        vial.bounds,
+        rack.bounds
+    );
+}
+
+/// The ethanol of `wet-grind` stays clear on the way to the mill and takes
+/// the powder up once the plate shakes. The veil of the powder shows nothing
+/// before the shake and shows as the scene ends.
+#[test]
+fn wet_grind_takes_the_powder_up_in_the_shake() {
+    /// Second at which the plate of the mill starts to shake.
+    const SHAKES: f64 = 6.9;
+    let (registry, theme) = cast();
+    let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    let timeline = composed.output.timeline();
+    let veil = &timeline.tracks["vial--turbid-liquid"];
+    let instants = instants(&composed);
+    for &instant in instants.iter().filter(|&&instant| instant <= SHAKES) {
+        let shows = veil.pose_at(instant).opacity;
+        assert!(shows < NOTHING, "The powder veils the ethanol by {shows} at {instant:.3} s");
+    }
+    let last = *instants.last().expect("The scene lasts.");
+    let shows = veil.pose_at(last).opacity;
+    assert!(shows > NOTHING, "The ethanol ends clear of the powder");
+}
+
 /// Returns the holder of the fixtures, one sample at its first place.
 fn first_vial() -> Holder {
     Holder::default().with(Seat::FIRST, Content::Sample)

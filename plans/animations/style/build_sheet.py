@@ -30,6 +30,7 @@ KEY_POSES = {
     "vial-clamp": ((1.1, "the camera draws back, the vial rises"), (3.6, "the code of the mill is read"), (5.25, "the vial is in, the bar comes down"), (8.1, "hood down, the camera closes in")),
     "vial-grind": ((0.2, "the shut vial in the shut mill"), (0.9, "the plate shakes, the pieces break"), (1.5, "the chips grind into powder"), (3.7, "powder in the foot, confirm")),
     "ethanol-dose": ((5.7, "the cap is open, the code of the bottle is read"), (7.2, "the piston rises, the dose shows"), (9.5, "the dose falls onto the powder"), (11.3, "the cap is shut, confirm")),
+    "wet-grind": ((2.3, "the shut vial rises out of the rack"), (4.7, "into the mill, the bar comes down"), (7.6, "the plate shakes, the ethanol takes the powder"), (10.3, "the ethanol is cloudy, confirm")),
     "blade-clean": ((1.2, "the bottle wets the paper"), (2.85, "the paper wipes the blade"), (4.08, "the paper is thrown away"), (5.1, "the blade is clean, check")),
 }
 
@@ -76,6 +77,7 @@ def rows():
         ("The grinding vial clamped in the mill, four key poses", key_poses("vial-clamp")),
         ("The dried sample ground in the mill, four key poses", key_poses("vial-grind")),
         ("Ethanol onto the ground sample, four key poses", key_poses("ethanol-dose")),
+        ("The ground sample ground wet in the ethanol, four key poses", key_poses("wet-grind")),
         ("Clean the blade, four key poses", key_poses("blade-clean")),
         ("Dewar of a cryogenic liquid, closed by default, with falling fog, the symbol of its coolant and an optional code", style.dewar_frames()),
         ("Kind icons of the procedure template cards, drawn on a 24 unit grid with the icon weights", kind_icons.icon_tiles()),

@@ -20,7 +20,7 @@ use super::{
 /// Where the middle of the foot of the rack stands on the bench once the vial
 /// is under the spout, far enough to the left of the mill that neither shows
 /// in the frame of the other.
-const SEAT: [f64; 2] = [PLATE[0] - 215.0, 222.0];
+pub(super) const SEAT: [f64; 2] = [PLATE[0] - 215.0, 222.0];
 /// Units from the middle of the foot of the bottle to the tip of the spout of
 /// the dispenser, across and up.
 const REACH: [f64; 2] = [99.36, 99.36];
@@ -33,12 +33,15 @@ const STROKE: f64 = 18.95;
 /// Units the level of the bottle falls by as the dose is drawn, on the curve
 /// the dose is drawn on.
 const SINKS: (f64, &str) = (6.45, "bezier(0.5,1,0.89,1)");
+/// Share of its depth the bottle holds, and units its level line lies under
+/// where its drawing has it, once the dose is drawn.
+pub(super) const DRAWN: (f64, f64) = (0.870_209, SINKS.0);
 /// Units to the right of the seat at which the rack takes the vial, clear of
 /// the spout.
-const ASIDE: f64 = 30.0;
+pub(super) const ASIDE: f64 = 30.0;
 /// Units the vial rises by out of the mill, which takes all but its foot
 /// above the frame.
-const LIFT: f64 = 105.0;
+pub(super) const LIFT: f64 = 105.0;
 /// The scanner on the code plate of the bottle, as large as the one on the
 /// code of the mill. Its brackets stand 9 units outside the plate.
 const SCANNER: Scanner = Scanner {
@@ -82,26 +85,38 @@ const CONFIRMING: (f64, f64) = (10.7, 11.02);
 
 /// Returns where a place of the drawing of the vial stands in the frame while
 /// the vial hangs in the rack under the spout.
-const fn stands(place: [f64; 2]) -> [f64; 2] {
+pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     let [across, down] = racked(place);
     [SEAT[0] + across, SEAT[1] + down]
 }
 
 /// Returns the drawing `drawing` of a strap of the cap as `id`, which rides
 /// the vial.
-fn strap(id: &str, drawing: &str) -> InstanceSpec {
+pub(super) fn strap(id: &str, drawing: &str) -> InstanceSpec {
     InstanceSpec::new(id, drawing, held(FOOT)).attach("vial", "origin").strokes_follow_size()
 }
 
-/// Adds the shut mill and the bottle of ethanol on the bench under its
-/// dispenser, the cylinder empty and the piston down.
+/// Adds the shut mill and the bottle of ethanol on the bench, full, under its
+/// dispenser.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    scene
+    let scene = scene
         .instance("hood", "mill-hood", [PLATE[0], BASE[1]])
         .instance("mill", "mill", BASE)
-        .instance("plate", "mill-plate", PLATE)
+        .instance("plate", "mill-plate", PLATE);
+    bench(scene, (1.0, 0.0))
+}
+
+/// Adds the bottle of ethanol on the bench under its dispenser, the cylinder
+/// empty and the piston down. The bottle holds the first of `drawn` of its
+/// depth, and its level line lies the second of `drawn` units under where its
+/// drawing has it.
+pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> SceneBuilder<'_> {
+    scene
         .instance_spec(
-            InstanceSpec::new("bottle", "ethanol-bottle", DISPENSER).slot("liquid", "ink"),
+            InstanceSpec::new("bottle", "ethanol-bottle", DISPENSER)
+                .slot("liquid", "ink")
+                .part("liquid", PartState { scale_y: holds, ..PartState::default() })
+                .part("level", PartState { translate_y: sunk, ..PartState::default() }),
         )
         .instance_spec(
             InstanceSpec::new("dispenser", "ethanol-dispenser", DISPENSER)
