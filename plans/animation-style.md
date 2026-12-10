@@ -101,7 +101,8 @@ Colours drawn so far.
 | polystyrene box with its lid and code plate | `accent` |
 | dry ice | ink |
 | upright freezer with its door and display | ink |
-| wash bottle, sheet of paper that wipes a blade, drop of ethanol | ink |
+| wash bottle, sheet of paper that wipes a blade, drop of ethanol on a blade | ink |
+| ethanol in a vessel (cylinder of the dispenser, grinding vial) | `accent` |
 | pin, dewar | none assigned |
 
 ## Icon weights

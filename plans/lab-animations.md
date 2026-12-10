@@ -422,15 +422,15 @@ Read on 2026-12-10 at `9827d6e` with `/mnt/nvme/scratch/luca/collection-engine/p
 
 ### The grind scene, its beats and what is open
 
-The scene opens on the pose `vial-clamp` ends on and carries L8 from the shake to the check. Its name, its beats and its seconds are a draft that waits for Luca's word.
+The scene opens on the pose `vial-clamp` ends on and carries L8 from the shake to the check. Luca asked for it to be composed on 2026-12-10. `vial_grind` of `aps-animations/src/scenes/vial_grind.rs` composes it, 4 s long, with no scene file. Luca read the clip on 2026-12-10 and refused the look of the powder, extremely spiky and reading as a liquid, under "The powder through the shake" below. `svgoat` at `5117edd` draws grains in flight apart from the powder they leave. On the clip composed there he asked the same day for the shake to "stop earlier and last less once the whole thing is grounded", so the shake ends 0.3 s after the last chip is gone. The scene waits for his word on `plans/animations/collection/proof/vial-grind-short-shake.mp4`, three loops of 4.4 s, and its name, its pace and its weight wait with it.
 
 | Beat | Seconds | Motion |
 | --- | --- | --- |
 | rest | 0 to 0.4 | the pose `vial-clamp` ends on, close on the vial in the shut mill |
-| shake | 0.4 to 4.4 | the plate, the rack, the bar, the vial and the cap go 5 units up and 5 units down eight times a second. The balls fly the length of the vial, the pieces break into chips and the chips grind into powder |
-| settle | 4.4 to 5.0 | the plate is back where it stood, the powder lies in the foot and the balls on it |
-| check | 5.0 to 5.32 | the check pops beside the vial, at (170, 160) of the close frame |
-| hold | to 6.0 | the pose L9 opens on. The seam fades out and in over 0.2 s |
+| shake | 0.4 to 2.4 | the plate, the rack, the bar, the vial and the cap go 5 units up and 5 units down eight times a second, 16 times, each stroke on `SWAY`. The balls fly the length of the vial, the pieces break into chips and the chips grind into powder |
+| settle | 2.4 to 3.0 | the plate is back where it stood, the powder lies in the foot and the balls on it |
+| check | 3.0 to 3.32 | the check pops beside the vial, at (170, 160) of the close frame |
+| hold | to 4.0 | the pose L9 opens on. The seam fades out and in over 0.2 s |
 
 What each instance is in each beat.
 
@@ -438,36 +438,129 @@ What each instance is in each beat.
 | --- | --- | --- | --- |
 | `hood`, `mill` | still | still | still |
 | `plate`, `mill-rack`, `bar` | still | keyed, 5 units each way at 8 Hz | still, where they stood |
-| `vial` | free, states `Mechanics`, drawn under the rack | keyed with the plate, its walls throw what it holds | still, where it stood |
-| `cap` | free, states `Mechanics`, shuts the mouth | keyed with the plate | still |
+| `vial` | drawn by `vial-vessel`, stands in the frame, states `Mechanics`, stated before the rack | keyed with the plate, its walls throw what it holds | still, where it stood |
+| `cap` | stands in the frame, states `Mechanics`, shuts the mouth | keyed with the plate | still |
 | `strap-shut` | attached to the vial | rides the vial | rides the vial |
-| `ball-0` to `ball-2` | bodies of density 8, released at 0 s | thrown | at rest on the powder, inside the vial |
+| `ball-0` to `ball-2` | bodies of density 8, released at 0 s | thrown | on the powder, inside the vial |
 | `piece-0` to `piece-2` | bodies that state a `Fracture` and grind into `powder`, released at 0 s | break into chips, which grind into grains | gone |
-| `powder` | a mass of no grain, `inside` the vial | takes the grains of the chips | 156 grains at rest in the foot |
-| `check` | hidden | hidden | pops at 5.0 s and stays |
+| `powder` | a mass of no grain, `inside` the vial | takes the grains of the chips | 157 grains in the foot |
+| `check` | at no size | at no size | pops at 3.0 s and stays |
 | camera | close on the vial, 1.613 times | holds | holds |
 
-Open before the scene is composed.
+The opening, read at `16cf353`. The engine holds the balls and the pieces inside the vial from the first frame and draws them behind its wall. Released on the pose of rest, no body moves more than 0.12 units of the frame or turns more than 1.9 degrees in the 0.4 s before the shake. The engine refuses a vial that states `Mechanics` `inside` the rack, with `Mounted`, so the vial stands in the frame and the rack is stated after it, which draws the whole rack over the vial, its strap and its cap. The posts and the lower plate of the rack reach none of the three. On frames of headless Chromium at 720 pixels square, the last frame of `vial-clamp` and the first of this scene differ in 1386 pixels by more than 40 of 255 in a channel, in lines one pixel wide.
 
-1. The opening. Until `svgoat` holds a body inside the vial from the first frame, the balls show over the wall of the vial for the rest beat. Luca launched the fix on 2026-12-10, on the branch `upstream/body-at-rest-held-inside-its-container`. It merged as `d89baad`, which the `Cargo.lock` of the project holds at `16cf353`, and the opening of the grind is still to be read at that lock.
+The drawings. `vial-vessel` is `vial-body` with the room the engine holds bodies in, the inside of the wall from the lower edge of the shut cap down to the foot, `VIAL_ROOM` of `style_sheet.py`, and with the anchor `mouth` under the cap. The engine clips what an instance holds to the room of its drawing, so `vial-body`, which the balls of `balls-drop` enter from above its mouth, carries none. `powder-grain` is a disc of radius 1 with no outline, which the vial at 0.62 shows at 0.62.
 
 Settled. `balls-drop` and `vial-clamp` end on the pose the bodies rest in, under "L7, the three steel balls".
 
 Proposed, Luca's to approve on the clip, as the choices of `vial-clamp` were.
 
-1. The name of the scene, `vial-grind`, and the seconds of the shake, 4 s.
-2. The pace of the grind, a toughness between `3.0e4`, powder within a second, and `1.0e5`, chips for more than a second with one left, set so the chips show for about a second and none is left.
-3. The weight of the scene, 0.79 MB and 669 elements on the probe, more than twice the heaviest approved scene, with the limit of elements stated by the scene.
+1. The name of the scene, `vial-grind`, and the seconds of the shake, 2 s.
+2. The pace of the grind. The pieces take `4.0e4` for a unit of crack, `BRITTLE` of the scene. The first piece breaks 0.2 s into the shake, chips show until about 1.5 s into it, and no chip is left.
+3. The weight of the scene, 863 KB at `5117edd`, more than twice the heaviest approved scene. The scene states a limit of 800 elements, which the build stays under.
+
+The pace against the toughness, read at `16cf353` on `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/grind_scene_probe.rs` with the pose of rest, the strokes on `SWAY` and a scene of 12 s. The probe counts the tracks of pieces and chips that show every 0.1 s.
+
+| Toughness | First piece breaks, s | Last chip gone, s | Chips left at 12 s | Grains |
+| --- | --- | --- | --- | --- |
+| `2.0e4` | 0.6 | 0.7 | 0 | 157 |
+| `2.5e4` | 0.6 | 1.7 | 0 | 156 |
+| `3.0e4` | 0.6 | 1.4 | 0 | 157 |
+| `3.5e4` | 0.6 | 1.1 | 0 | 158 |
+| `4.0e4` | 0.7 | 1.9 | 0 | 158 |
+| `5.0e4` | 0.6 | 2.3 | 0 | 155 |
+| `6.0e4` | 0.6 | never | 2 | 127 |
+
+The tests. Two tests of `aps-animations/tests/fixtures.rs` hold the scene. `vial_grind_opens_as_vial_clamp_ends` compares the state `vial-clamp` ends in with the state this scene opens in, by `SceneState::diff` at 0.002 units, under the same camera. What `vial-clamp` shows stands alike, only the vial is drawn by another drawing, what is gone stood outside the frame, the powder opens with no grain and the check at no size. `vial_grind_ends_with_the_powder_in_the_foot_of_the_vial` reads the state the scene ends in, with no piece and no chip left, every grain under the code of the vial, each ball inside the vial under 5 units a second, what the shake moves where it stood, and the check beside the vial between the posts of the rack.
+
+Measures at `5117edd`. The build raises 61 diagnostics. Three are `Settling`, one for each ball, and the others are `OutOfBounds` and `NeverVisible` for what stands outside the view box of the scene, which the camera leaves for the mill. It raises no `ElementLimit`. The scene holds 172 steps, 165 of them the strokes of the shake, writes 863 KB and ends with 157 grains. As it ends the balls move 0.4 to 0.8 units a second and turn 5 to 6 degrees a second.
+
+The proof. `plans/animations/collection/proof/vial-grind-short-shake.mp4` plays three loops of 4.4 s. The style sheet shows the scene in the row "The dried sample ground in the mill, four key poses", held at 0.2 s, 0.9 s, 1.5 s and 3.7 s. `ground.rs` holds the state the scene ends in, the three balls and the 157 grains, which `ethanol-dose` opens on, and `ethanol-dose-after-short-grind.mp4` beside the proof plays that scene on it.
+
+A finding. Bodies that lie on each other keep turning in place for seconds after they stop, and the build warns `Settling` for them. On the probe, after the shake, a ball stays within 0.01 units of its place for 7 s while it turns 1 to 6 degrees a second, and each of seven runs of 6 s at other settings warns `Settling` for one to three balls. The scene as composed at `5117edd` warns for all three. `upstream/svgoat-bodies-at-rest-keep-turning.md` holds the finding with its reproduction, three discs in a still tube with no grain, read at `16cf353` and at `main` at `f777732`. It is not requested.
+
+The powder through the shake, what Luca refused. The engine draws the grains of a mass that lie inside its container as one shape, each column filled from the bottom of the container up to the highest grain over it, when a grain is under 2 units in the scene. A grain that flies through the vial so raises a spike from the foot to itself, and a heap the stroke down leaves in the air is drawn standing on the foot. `plans/animations/collection/proof/vial-grind-spikes.png` pairs six instants of the composed scene with the same run on a diagnostic build of the engine that draws each grain alone, and `vial-grind-surface-against-grains.mp4` plays the two side by side. Where the powder shows a blade up a wall or a peak, grains fly there. From 4.4 s, the shake over, the surface is the one a heap has.
+
+The scene cannot clear the spikes on an engine that draws the powder so. A grain of 2 units or more in the scene is drawn alone, and the pieces then grind into 13 discs that read as gravel, with `Settling` warned for two balls. `upstream/svgoat-powder-surface-follows-grains-in-flight.md` holds the finding with its reproduction, read at `16cf353` and at `main` at `f777732`, where one grain let go over a still heap of 150 lifts the surface 53.5 units. Pull request 102 of `svgoat`, merged as `5117edd`, answers it.
+
+The aim, in Luca's words of 2026-12-10. "We want to get to the point where it is powder, yes, it is just that the current powder animation is poorly made." The grind keeps its fine grains and is to read as a powder through the shake and at its end. The build that draws each grain alone shows where the grains are and is no look to reach.
 
 ## L9, the ethanol, what the engine does with it
 
 Probed on 2026-12-10 at `b8ec383`, ahead of its storyboard, with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/dose_probe.rs`. The standard `dispenser` stands on the standard `bottle`, draws its cylinder full with `draw` and lets it out with `expel` over the tube of the probe of L8, which holds 143 grains and the three balls. Its frames are `plans/animations/style/options/dose-probe-frames.png` and `dose-plain-tube-frames.png` beside it.
 
 - The engine doses. `draw` fills the see-through cylinder from the bottle and raises the plunger, `expel` lets the dose out at the tip as a stream, and a tube that states no `Mechanics` takes it and ends 0.243 full.
-- The dose falls through a tube that states `Mechanics`, which the tube needs to hold the balls and the powder. The stream is drawn through the powder and the foot of the tube to the edge of the view, the tube ends empty and `Spilled` is reported. The step `pour` misses such a container the same way. `upstream/svgoat-stream-misses-a-modelled-container.md` holds the finding, and L9 waits for it.
+- A tube that states `Mechanics`, which the tube needs to hold the balls and the powder, takes the dose on `main` at `64200d8`, which holds pull request 92 of `svgoat`. The probe run there on 2026-12-10 lets the stream fall into the tube, which ends 0.243 full over the 143 grains and the three balls, all inside it, with no `Spilled`. The build warns `Settling` and `HiddenSurface`. `upstream/svgoat-stream-misses-a-modelled-container.md` holds the finding, read at `b8ec383`, where the stream fell through such a tube and the step `pour` missed it the same way. The crate locks `16cf353`, under that `main`, so L9 takes a lock update, and it opens on the pose the grind ends on, which waits on the powder.
 - A tube with no `Mechanics` is no way around it. The balls fall through its walls and the powder inside it is refused with `UnmodelledContainer`.
 - The drawing of the vial needs what `vial-body` lacks. A `liquid` part under a clip of the inside, the anchor `pivot-liquid` at its foot, and the anchor `mouth` inside that clip. A mouth on the edge of the clip is no opening and nothing falls in through it.
 - The dose sets the size of the cylinder of the dispenser. The cylinder of the standard `dispenser` holds 504 square units, which stand 0.243 of the depth of the tube of the probe. The level of 0.45 of the probe of L10 takes 1,452 square units, close to three such cylinders.
+
+### The storyboard of L9, a draft on stills
+
+Luca set the level on 2026-12-10. The ethanol stands at 0.45 of the depth of the vial, the lowest level read at which the wet grind of the probes takes up all the powder. In the drawing of the vial that level stands at 144.6, over the powder at 172 and just over the balls that lie on it.
+
+Luca chose row D on 2026-12-10, from the four storyboards of `plans/animations/style/options/ethanol-storyboards.png`, and P1 and Q1 on `ethanol-point-stills.png` beside it. Both sheets are drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/ethanol.py`. The stills draw the dispenser in the form F2 of the sheets of forms and the ethanol in `accent`.
+
+Every storyboard opens on the pose the grind ends on. The hood lifts off, the bar goes up its posts and the shut vial rises out of its seat, as his description has it, "then take it out, add ethanol". The vial travels to the bottle with its dispenser, which stands on the bench, and waits under the spout at the size it has in the mill. Its cap swings open, the piston rises and the dose shows in the see-through cylinder, the piston comes down, the dose falls from the spout and the level rises over the powder. The cap shuts and the check shows. L10 takes the vial back to the mill.
+
+| Row | Storyboard |
+| --- | --- |
+| A | the vial waits in the air under the spout, as it waits over its seat in `vial-clamp`, and the whole dispenser stays in the frame |
+| B | as A, and a rack of two plates on the bench holds the vial under the spout, as the form B2 holds a vial wherever it waits |
+| C | as B, and the camera closes in on the vial while the dose falls, until the vial shows at the size of its drawing, which takes the cylinder out of the frame |
+| D, chosen | as C, and the scanner reads a code on the bottle while the vial waits, before the dose is drawn. The pouring of the schema names the dispenser as its instrument, `measured_with`, and L3, L5 and L8 each read the code of their instrument |
+
+| Point | Stills |
+| --- | --- |
+| P, how the dose comes | P1, chosen, one stroke of a cylinder that holds the dose. P2, three strokes of a cylinder a third as tall |
+| Q, the paint of the ethanol | Q1, chosen, `accent`, as on the probes. Q2, `second`. Q3, ink, the paint of the drop of ethanol in the table of colours of `plans/animation-style.md`, under which the ink balls show by their outline alone |
+
+What no row holds. A vial that stays in its seat in the mill cannot take the dose, since the spout of a bottle that stands on the bench cannot reach over the rack of the plate at the height of the mouth.
+
+What the scene takes from the engine. The vial states `Mechanics` for the balls and the powder, so it stands free and takes the tweens of its way, as in the grind, and no `contain` step moves it. The scene needs `svgoat` at `69ec2ba` or later, which lands a stream in a vessel that states `Mechanics` wherever the view box of the scene lies, and it opens on the pose of the grind, which waits on the powder. It plays drawings of its own in the form F2, `ethanol-bottle` and `ethanol-dispenser`, as the stills of row D draw them.
+
+The dose in the cylinder. The engine keeps the area of the liquid from the cylinder to the vial, so the dose that fills the vial to 0.45 stands 18.95 units tall in a cylinder 28.8 wide. The stills of row D draw it 2.4 times as tall.
+
+### `ethanol-dose`, its beats and what is open
+
+The scene opens on the pose `vial-grind` ends on and carries L9 from the open mill to the check. `ethanol_dose` of `aps-animations/src/scenes/ethanol_dose.rs` composes it, 11.5 s long, with no scene file. It reads where the grind leaves the balls and the 157 grains of the powder from the table of `aps-animations/src/scenes/ground.rs`, which the scratch binary `grind_exit` prints from the end of `vial-grind`, so the table is read again whenever the grind changes.
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.4 | the pose `vial-grind` ends on without its check, close on the shut vial in the shut mill |
+| back | 0.4 to 1.3 | the camera draws back 1.613 times on `GLIDE`, onto the mill |
+| hood | 0.6 to 1.35 | the hood rises 30 units by 0.85 s on `SWAY`, hovers, and leaves by the top of the frame from 0.95 s on `GLIDE`, 180 units above its seat |
+| bar | 1.4 to 1.7 | the bar goes 56 units up its posts on `GLIDE` |
+| lift | 1.8 to 2.4 | the shut vial rises 105 units out of its seat on `GLIDE`, until all but its foot is above the frame |
+| travel | 2.4 to 3.3 | the vial goes 185 units left on `GLIDE`, and the camera goes to the dispenser on the same curve |
+| down | 3.3 to 3.95 | the vial comes down 183 units on `SWAY` into the rack on the bench, which waits 30 units to the right of the spout |
+| under | 4.05 to 4.5 | the rack and the vial slide 30 units left on `GLIDE`, under the spout |
+| open | 4.6 to 4.9 | the cap swings 150 degrees back on `SWAY`, and the bent strap takes the place of the shut one from 4.75 s |
+| read | 5.0 to 6.45 | the scanner reads the code of the bottle |
+| draw | 6.55 to 7.15 | the piston rises 18.95 units, the dose shows in the cylinder in `accent` and the level line of the bottle falls 6.45 units |
+| close | 7.25 to 8.15 | the camera closes in 1.613 times on `GLIDE`, onto the vial, which takes the cylinder out of the frame |
+| dose | 8.25 to 9.85 | the piston comes down and the dose falls from the spout as a stream. The level shows over the powder from 9.35 s and stands at 0.45 of the depth of the vial by 9.75 s, and the last of the stream lands by 10.05 s |
+| shut | 10.1 to 10.4 | the cap swings shut on `GRAVITY`, and the shut strap takes the place of the bent one from 10.25 s |
+| check | 10.7 to 11.02 | the check pops at the upper right of the close frame, beside the cap |
+| hold | to 11.5 | the pose L10 opens on. The seam fades out and in over 0.2 s |
+
+Choices the storyboard does not make, which Luca approved on 2026-12-10 with the clip `plans/animations/collection/proof/ethanol-dose.mp4`, three loops of 11.9 s.
+
+1. The bench stands 215 units to the left of the mill, so neither shows in the frame of the other.
+2. The hood and the bar leave the way they came in `vial-clamp`, and the mill stays open, since L10 takes the vial back.
+3. The vial leaves by the top of the frame on its way, as in `vial-clamp`, and stays upright and shut until it hangs in the rack.
+4. The rack takes the vial 30 units to the right of the spout and slides it under, since a vial cannot come down through the spout.
+5. The cap stays on the vial and swings back on its strap, as it swung shut in `balls-drop`.
+6. The bottle is ink with a level line, which falls as the dose is drawn.
+7. The engine draws the stream over everything, so it shows across the upper plate of the rack and the code of the vial on its way down.
+8. The powder stays a heap under the ethanol and the balls lie on it, ringed in the colour of the paper where the ethanol covers them. Nothing is taken up before the wet grind of L10.
+9. The scene is named `ethanol-dose`.
+
+Two tests of `aps-animations/tests/fixtures.rs` hold the scene. `ethanol_dose_opens_as_vial_grind_ends` compares the state `vial-grind` ends in with the state this scene opens in, under the same camera, the balls and the grains within the rounding of the table. `ethanol_dose_ends_with_the_ethanol_over_the_powder` holds that a stream leaves the spout, that nothing is reported `Spilled`, that the vial ends 0.45 full and shut in the rack on the bench with the balls at rest to the eye, and that the check shows whole in the frame. The style sheet shows the scene in the row "Ethanol onto the ground sample, four key poses", held at 5.7 s, 7.2 s, 9.5 s and 11.3 s.
+
+Measures at `5117edd`. The scene writes 271 KB in 23 steps. The build raises no `Settling`.
+
+The glint of the balls. Luca asked on 2026-12-10, on the clip of this scene, for the reflection on the steel balls to be the shine of a light and no painted shape, which turns with its ball. `upstream/svgoat-shine-of-a-body-turns-with-it.md` holds the request for a light source in `svgoat`, with its reproduction. In his words of the same day, "we need the light fix when it is ready across all of these scenes", so `balls-drop`, `vial-clamp`, `vial-grind`, this scene and the wet grind take it once the engine has it.
 
 ## L10, the wet grind, what the engine does with it
 
