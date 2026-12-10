@@ -23,7 +23,7 @@ use crate::TaskError;
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
-const SCENES: [(&str, Compose); 13] = [
+const SCENES: [(&str, Compose); 14] = [
     ("balls-drop", scenes::balls_drop),
     ("blade-clean", scenes::blade_clean),
     ("box-freeze", scenes::box_freeze),
@@ -37,6 +37,7 @@ const SCENES: [(&str, Compose); 13] = [
     ("tube-dry", scenes::tube_dry),
     ("tube-retrieve", scenes::tube_retrieve),
     ("tube-scan", scenes::tube_scan),
+    ("vial-clamp", scenes::vial_clamp),
 ];
 
 /// Returns the standard registry with the animations of `aps-animations` and

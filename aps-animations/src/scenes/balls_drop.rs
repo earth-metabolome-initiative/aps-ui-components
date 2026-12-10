@@ -11,11 +11,9 @@ use super::{
     FRAME, GLIDE, GRAVITY,
     balance::{self, LOADED},
     cold::jolted,
-    vial::{self, FOOT, PIECES, SHARE, held, hung},
+    vial::{self, FOOT, HINGE, PIECES, SHARE, held, hung},
 };
 
-/// Where the hinge of the cap stands in the drawing of the vial.
-const HINGE: [f64; 2] = [162.0, 70.0];
 /// Degrees the open cap is swung back by.
 const SWUNG: f64 = 150.0;
 /// Units the balls come down by, from above the frame to where they wait.
@@ -43,14 +41,21 @@ const BALLS: [Ball; 3] = [
     Ball { id: "ball-2", rests: [126.5, 174.5], waits: [118.0, 14.0] },
 ];
 
+impl Ball {
+    /// Returns the ball where it rests in the foot of the vial `vial`.
+    fn resting(&self) -> InstanceSpec {
+        InstanceSpec::new(self.id, "steel-ball", held(self.rests)).inside("vial")
+    }
+}
+
 /// How the pieces of the dried sample hop over the balls, in the order of
 /// [`PIECES`]. Each gives the units a piece is tossed above the higher of
 /// where it lay and where it comes to lie, and where it lies in the drawing of
 /// the vial over one ball, over two and over three.
 const HOPS: [(f64, [[f64; 2]; 3]); 3] = [
-    (5.0, [[121.0, 170.0], [120.0, 162.0], [118.0, 161.0]]),
-    (8.0, [[106.0, 166.0], [105.0, 158.0], [106.0, 157.0]]),
-    (6.0, [[124.0, 157.0], [124.0, 149.0], [124.0, 148.0]]),
+    (4.0, [[117.0, 163.5], [117.0, 155.0], [117.0, 150.0]]),
+    (3.0, [[102.5, 150.5], [101.0, 142.5], [100.0, 136.0]]),
+    (2.0, [[124.5, 138.5], [124.5, 135.0], [124.5, 134.0]]),
 ];
 
 /// Seconds between which the camera closes in on the vial.
@@ -72,14 +77,12 @@ const CONFIRMING: (f64, f64) = (5.2, 5.52);
 /// and as it bends, and the cap swung back.
 fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let mut scene = vial::hanging(scene, "vial-body");
-    for Ball { id, rests, waits } in BALLS {
-        scene = scene.instance_spec(
-            InstanceSpec::new(id, "steel-ball", held(rests)).inside("vial").pose(PartState {
-                translate_x: waits[0] - rests[0],
-                translate_y: waits[1] - rests[1] - ENTERS,
-                ..PartState::default()
-            }),
-        );
+    for ball in &BALLS {
+        scene = scene.instance_spec(ball.resting().pose(PartState {
+            translate_x: ball.waits[0] - ball.rests[0],
+            translate_y: ball.waits[1] - ball.rests[1] - ENTERS,
+            ..PartState::default()
+        }));
     }
     for piece in &PIECES {
         scene = scene.instance_spec(piece.lying());
@@ -91,6 +94,18 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             hung("cap", "vial-cap", HINGE)
                 .pose(PartState { rotate: SWUNG, ..PartState::default() }),
         )
+}
+
+/// Adds the balls where they rest in the foot of the vial `vial` and the
+/// pieces where they lie over them, as the scene leaves them.
+pub(super) fn settled(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    for ball in &BALLS {
+        scene = scene.instance_spec(ball.resting());
+    }
+    for (piece, (_, [.., lies])) in PIECES.iter().zip(HOPS) {
+        scene = scene.instance_spec(piece.placed(lies));
+    }
+    scene
 }
 
 /// Adds the steps by which the balls come down to where they wait and drop in

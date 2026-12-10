@@ -27,6 +27,7 @@ KEY_POSES = {
     "packet-weigh": ((1.1, "the cap comes off, the packet rises"), (2.0, "the camera follows the packet to the balance"), (3.4, "the code of the balance is read"), (5.45, "the packet lands, the balance settles, confirm")),
     "fraction-weigh": ((4.0, "the packet leaves the pan and unfolds"), (4.85, "tweezers take a piece, the camera follows"), (6.45, "the code of the vial is read"), (11.5, "piece by piece, it settles, confirm")),
     "balls-drop": ((1.55, "the camera closes in, three balls wait"), (1.98, "the first ball drops in"), (3.8, "one after the other"), (5.7, "the cap swings shut, confirm")),
+    "vial-clamp": ((1.1, "the camera draws back, the vial rises"), (3.6, "the code of the mill is read"), (5.25, "the vial is in, the bar comes down"), (8.1, "hood down, the camera closes in")),
     "blade-clean": ((1.2, "the bottle wets the paper"), (2.85, "the paper wipes the blade"), (4.08, "the paper is thrown away"), (5.1, "the blade is clean, check")),
 }
 
@@ -70,6 +71,7 @@ def rows():
         ("Packet onto the balance, four key poses", key_poses("packet-weigh")),
         ("Fraction into the grinding vial, four key poses", key_poses("fraction-weigh")),
         ("Three steel balls into the grinding vial, four key poses", key_poses("balls-drop")),
+        ("The grinding vial clamped in the mill, four key poses", key_poses("vial-clamp")),
         ("Clean the blade, four key poses", key_poses("blade-clean")),
         ("Dewar of a cryogenic liquid, closed by default, with falling fog, the symbol of its coolant and an optional code", style.dewar_frames()),
         ("Kind icons of the procedure template cards, drawn on a 24 unit grid with the icon weights", kind_icons.icon_tiles()),

@@ -531,6 +531,32 @@ def pan_rack():
     return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
 
 
+def mill():
+    """Returns the base of the mill with its plate and its hood away, placed by its top left corner. The point a camera centres on is the middle of the frame that shows the whole mill."""
+    return asset(style.mill(), {"origin": style.MILL[:2], "focus": (style.TILE / 2, style.TILE / 2)})
+
+
+def mill_plate():
+    """Returns the plate the mill shakes on its post, placed by the middle of its top."""
+    return asset(style.mill_plate(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def mill_hood():
+    """Returns the see-through hood of the mill, placed by the middle of its mouth."""
+    return asset(style.mill_hood(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def mill_rack():
+    """Returns the rack that hangs a vial over the plate of the mill, placed by the middle of its foot. Its upper plate is drawn over the vial it holds."""
+    behind, front = style.mill_rack()
+    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
+
+
+def mill_bar():
+    """Returns the bar that clamps the cap of the vial in the mill, placed by the middle of its lower edge."""
+    return asset(style.mill_bar(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
 def grinding_vial():
     """Returns the open grinding vial with its code and its swung cap, placed by its foot and drawn over what it holds."""
     return asset(f'<g id="front">{style.grinding_vial()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT})
@@ -726,6 +752,11 @@ ASSETS = {
     "vial-strap-open": vial_strap(False),
     "vial-strap-shut": vial_strap(True),
     "steel-ball": steel_ball,
+    "mill": mill,
+    "mill-plate": mill_plate,
+    "mill-hood": mill_hood,
+    "mill-rack": mill_rack,
+    "mill-bar": mill_bar,
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
 
 

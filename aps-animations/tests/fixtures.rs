@@ -10,8 +10,9 @@ use aps_animations::scenes::{
     self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox,
 };
 use svgoat::{
-    BuildError, Built, Registry, Scene, SceneBuilder, SceneSpec, Severity, StandardScene, SvgAsset,
-    Theme, ThemeSpec,
+    BuildError, Built, Rect, Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity,
+    StandardScene, SvgAsset, Theme, ThemeSpec,
+    state::DifferenceKind,
     timeline::{Pose, Track},
 };
 
@@ -577,6 +578,116 @@ fn balls_drop_plays_as_its_fixture() {
 #[test]
 fn fraction_weigh_plays_as_its_fixture() {
     plays_as_its_fixture("fraction-weigh", scenes::fraction_weigh, &[], &[]);
+}
+
+/// Returns the offset in `state` of `thing` from `other`.
+fn offset(state: &SceneState, thing: &str, other: &str) -> [f64; 2] {
+    let (thing, other) = (&state.instances[thing], &state.instances[other]);
+    [thing.x - other.x, thing.y - other.y]
+}
+
+/// `vial-clamp` opens on the frame `balls-drop` ends on. Of what that frame
+/// shows only the check is gone, what stays stands alike under the same
+/// camera, and what is new stands outside the frame.
+#[test]
+fn vial_clamp_opens_as_balls_drop_ends() {
+    let (registry, theme) = cast();
+    let before = scenes::balls_drop(&registry, &theme).expect("The scene builds.");
+    let after = scenes::vial_clamp(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let camera = opens.camera.expect("The scene opens close on the vial.");
+    let view = after.output.spec().view_box;
+    let (width, height) = (view.width / camera.zoom, view.height / camera.zoom);
+    let frame = Rect::new(camera.x - width / 2.0, camera.y - height / 2.0, width, height);
+    for difference in ends.diff(opens, TOLERANCE) {
+        let thing = &difference.instance;
+        match difference.kind {
+            DifferenceKind::Disappears => {
+                assert_eq!(thing, "check", "The {thing} is gone as the scene opens");
+            }
+            DifferenceKind::Appears => {
+                assert!(
+                    !opens.instances[thing].bounds.intersects(&frame),
+                    "The {thing} shows in the frame as the scene opens"
+                );
+            }
+            DifferenceKind::Parent | DifferenceKind::Inside => {}
+            _ => panic!("The {thing} differs as the scene opens, {}", difference.detail),
+        }
+    }
+}
+
+/// The vial of `vial-clamp` ends inside the rack of the mill, hung over its
+/// foot as it hangs in the rack of the balance, with its cap, its strap, the
+/// balls and the pieces where they were on it, and the camera as close on it
+/// as the scene opens.
+#[test]
+fn vial_clamp_hangs_the_vial_in_the_mill_with_what_it_holds() {
+    let (registry, theme) = cast();
+    let composed = scenes::vial_clamp(&registry, &theme).expect("The scene builds.");
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let holder = ends.instances["vial"].inside.as_deref();
+    assert_eq!(holder, Some("mill-rack"), "The vial ends inside the rack of the mill");
+    let framed = |state: &SceneState| {
+        let (camera, vial) =
+            (state.camera.expect("The camera is close."), &state.instances["vial"]);
+        ([camera.x - vial.x, camera.y - vial.y], camera.zoom)
+    };
+    let ((aimed, near), (aims, nears)) = (framed(opens), framed(ends));
+    assert!(
+        (near - nears).abs() < TOLERANCE,
+        "The camera opens {near} times close and ends {nears}"
+    );
+    let riders =
+        ["cap", "strap-shut", "ball-0", "ball-1", "ball-2", "piece-0", "piece-1", "piece-2"];
+    let rode =
+        riders.map(|rider| (rider, offset(opens, rider, "vial"), offset(ends, rider, "vial")));
+    for (thing, was, is) in [
+        ("vial in its rack", offset(opens, "vial", "rack"), offset(ends, "vial", "mill-rack")),
+        ("camera", aimed, aims),
+    ]
+    .into_iter()
+    .chain(rode)
+    {
+        assert!(
+            (was[0] - is[0]).abs() < TOLERANCE && (was[1] - is[1]).abs() < TOLERANCE,
+            "The {thing} is {was:?} from what holds it as the scene opens, and {is:?} as it ends"
+        );
+    }
+}
+
+/// The mill of `vial-clamp` ends shut over the vial. The bar lies across the
+/// top of the cap, and the hood stands on the base around the rack and the
+/// bar.
+#[test]
+fn vial_clamp_shuts_the_mill_over_the_vial() {
+    /// Units under the top of the box of its drawing that the bar reaches on
+    /// the cap at most.
+    const SUNK: f64 = 4.0;
+    let (registry, theme) = cast();
+    let composed = scenes::vial_clamp(&registry, &theme).expect("The scene builds.");
+    let ends = composed.output.exit_state();
+    let [bar, cap, hood, base, rack] =
+        ["bar", "cap", "hood", "mill", "mill-rack"].map(|thing| &ends.instances[thing]);
+    let sunk = bar.y - cap.bounds.y;
+    assert!(0.0 < sunk && sunk < SUNK, "The bar lies {sunk} units under the top of the cap");
+    let aside = offset(ends, "bar", "vial")[0];
+    assert!(aside.abs() < TOLERANCE, "The bar lies {aside} units aside of the vial");
+    let stands = [hood.x - rack.x, hood.y - base.y];
+    assert!(
+        stands[0].abs() < TOLERANCE && stands[1].abs() < TOLERANCE,
+        "The hood stands {stands:?} from the middle of the top of the base"
+    );
+    for held in [rack, bar] {
+        assert!(
+            hood.bounds.x < held.bounds.x
+                && held.bounds.right() < hood.bounds.right()
+                && hood.bounds.y < held.bounds.y,
+            "The hood spans {:?} and holds {:?}",
+            hood.bounds,
+            held.bounds
+        );
+    }
 }
 
 /// Returns the holder of the fixtures, one sample at its first place.

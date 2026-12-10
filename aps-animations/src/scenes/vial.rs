@@ -11,6 +11,8 @@ pub(super) const SHARE: f64 = 0.62;
 pub(super) const FOOT: [f64; 2] = [120.0, 206.0];
 /// Where the mouth of the vial stands in its drawing.
 pub(super) const MOUTH: [f64; 2] = [120.0, 70.0];
+/// Where the hinge of the cap stands in the drawing of the vial.
+pub(super) const HINGE: [f64; 2] = [162.0, 70.0];
 /// Units above the pan that the foot of the vial hangs at in its rack.
 const HANGS: f64 = 12.0;
 
@@ -27,15 +29,20 @@ pub(super) struct Piece {
 
 /// The pieces of the dried sample.
 pub(super) const PIECES: [Piece; 3] = [
-    Piece { id: "piece-0", drawing: "sample-piece-0", home: [120.0, 180.0] },
-    Piece { id: "piece-1", drawing: "sample-piece-1", home: [112.0, 168.0] },
-    Piece { id: "piece-2", drawing: "sample-piece-2", home: [124.0, 158.0] },
+    Piece { id: "piece-0", drawing: "sample-piece-0", home: [118.0, 169.5] },
+    Piece { id: "piece-1", drawing: "sample-piece-1", home: [105.0, 155.5] },
+    Piece { id: "piece-2", drawing: "sample-piece-2", home: [124.0, 140.5] },
 ];
 
 impl Piece {
+    /// Returns the piece at `place` of the drawing of the vial `vial`.
+    pub(super) fn placed(&self, place: [f64; 2]) -> InstanceSpec {
+        InstanceSpec::new(self.id, self.drawing, held(place)).inside("vial").role("sample")
+    }
+
     /// Returns the piece where it lies in the foot of the empty vial `vial`.
     pub(super) fn lying(&self) -> InstanceSpec {
-        InstanceSpec::new(self.id, self.drawing, held(self.home)).inside("vial").role("sample")
+        self.placed(self.home)
     }
 }
 

@@ -1338,9 +1338,9 @@ PAN_RACK_POSTS = (48, 8)
 TWEEZERS = (74, 2.6, 2.6)
 FILTER_MIDDLE = (120, 134)
 FRACTION_PIECES = (
-    ("M0 0L6 3L4 10L-3 6Z", (113, 85), (120, 180)),
-    ("M0 0L8 -3L12 3L5 7Z", (92, 86), (112, 168)),
-    ("M0 0L9 1L6 8L0 6Z", (134, 84), (124, 158)),
+    ("M0 0L10.2 5.1L6.8 17L-5.1 10.2Z", (123, 74.25), (118, 169.5)),
+    ("M0 0L13.6 -5.1L20.4 5.1L8.5 11.9Z", (94, 79.25), (105, 155.5)),
+    ("M0 0L15.3 1.7L10.2 13.6L0 10.2Z", (137, 75.75), (124, 140.5)),
 )
 
 
@@ -1367,11 +1367,11 @@ def grinding_vial():
     return vial_body() + vial_strap() + group(vial_cap(), f"rotate({VIAL_SWING} {point(VIAL_HINGE)})")
 
 
-def pan_rack():
-    """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline."""
+def pan_rack(reach=PAN_RACK[1] - 4):
+    """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline. The posts reach up to a height above the foot."""
     half, tall, upper, lower = PAN_RACK
     away, wide = PAN_RACK_POSTS
-    posts = "".join(f'<rect class="ink" x="{number(side * away - wide / 2)}" y="{4 - tall}" width="{wide}" height="{tall - 6}"/>' for side in (-1, 1))
+    posts = "".join(f'<rect class="ink" x="{number(side * away - wide / 2)}" y="{number(-reach)}" width="{wide}" height="{number(reach - 2)}"/>' for side in (-1, 1))
     behind = posts + f'<rect class="ink" x="{-half}" y="{-lower}" width="{2 * half}" height="{lower}" rx="4"/>'
     return behind, f'<rect class="mass" x="{-half}" y="{-tall}" width="{2 * half}" height="{upper}" rx="4"/>'
 
@@ -1400,6 +1400,58 @@ BALL_GLINT = "M-3 -0.9Q-2.4 -3.2 0 -3.3"
 def steel_ball():
     """Returns a steel ball about its middle, an ink disc with one short glint."""
     return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/><path class="fine" d="{BALL_GLINT}"/>'
+
+
+MILL = (44, 172, 152, 50)
+MILL_KEY = ((66, 197), 7)
+MILL_CODE = (88, 184, 26)
+MILL_GRILLE = (146, 180, (189, 197, 205))
+MILL_PLATE = (62, 10, 5)
+MILL_POST = (16, 30)
+MILL_HOOD = (74, 156, 40)
+MILL_BAR = (54, 8, 4)
+
+
+def mill(tone="ink"):
+    """Returns the base of the mill seen from the front with its plate and its hood away, its feet, its key, its code plate and its grille."""
+    left, top, wide, tall = MILL
+    (across, down), radius = MILL_KEY
+    start, end, heights = MILL_GRILLE
+    feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (12, wide - 28))
+    body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="10"/>'
+    key = f'<circle class="hole" cx="{across}" cy="{down}" r="{radius}"/>'
+    grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
+    return feet + body + key + grille + code_plate(*MILL_CODE, tone)
+
+
+def mill_plate():
+    """Returns the plate the mill shakes on its post, about the middle of its top. A paper outline parts the plate from what stands on it, and the base hides the foot of the post."""
+    half, thick, corner = MILL_PLATE
+    wide, tall = MILL_POST
+    post = f'<rect class="ink" x="{number(-wide / 2)}" y="{thick - 2}" width="{wide}" height="{tall}"/>'
+    return post + f'<rect class="mass" x="{-half}" y="0" width="{2 * half}" height="{thick}" rx="{corner}"/>'
+
+
+def mill_hood():
+    """Returns the see-through hood of the mill, open below, about the middle of its mouth."""
+    half, tall, corner = MILL_HOOD
+    return f'<path class="shell" d="M{-half} 0L{-half} {corner - tall}Q{-half} {-tall} {corner - half} {-tall}L{half - corner} {-tall}Q{half} {-tall} {half} {corner - tall}L{half} 0"/>'
+
+
+def bar_rests():
+    """Returns how high above the foot of its rack the bar of the mill lies on the cap of the vial that hangs there, one unit into the cap."""
+    return VIAL_HANGS + VIAL_SIZE * (VIAL_FOOT[1] - VIAL_CAP[1]) - 1
+
+
+def mill_rack():
+    """Returns the rack that hangs a vial over the plate of the mill, the rack of the balance with posts that reach up to the bar that rides down them, as what stands behind the vial and what stands in front of it."""
+    return pan_rack(bar_rests() + MILL_BAR[1] - 2)
+
+
+def mill_bar():
+    """Returns the bar that clamps the cap of the vial in the mill, about the middle of its lower edge. A paper outline parts it from the cap and the posts it is drawn over."""
+    half, thick, corner = MILL_BAR
+    return f'<rect class="mass" x="{-half}" y="{-thick}" width="{2 * half}" height="{thick}" rx="{corner}"/>'
 
 
 WIPE_SHEET = "M-10 -33L18 -33Q22 -33 22 -29L22 7Q22 11 18 11L-18 11Q-22 11 -22 7L-22 -21Z"

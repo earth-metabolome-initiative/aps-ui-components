@@ -65,9 +65,9 @@ struct Take {
 
 /// How the tweezers take the pieces, in the order of [`PIECES`].
 const TAKES: [Take; 3] = [
-    Take { lies: [-7.0, 1.0], grip: [1.75, 4.75], drops: 7.15 },
-    Take { lies: [-28.0, 2.0], grip: [6.25, 1.75], drops: 8.6 },
-    Take { lies: [14.0, 0.0], grip: [3.75, 3.75], drops: 10.05 },
+    Take { lies: [3.0, -9.75], grip: [2.975, 8.075], drops: 7.15 },
+    Take { lies: [-26.0, -4.75], grip: [10.625, 2.975], drops: 8.6 },
+    Take { lies: [17.0, -8.25], grip: [6.375, 6.375], drops: 10.05 },
 ];
 
 impl Take {

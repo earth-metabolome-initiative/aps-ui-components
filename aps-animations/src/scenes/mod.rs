@@ -34,6 +34,7 @@ mod tube_dry;
 mod tube_retrieve;
 mod tube_scan;
 mod vial;
+mod vial_clamp;
 mod vial_place;
 
 use svgoat::{InstanceSpec, Params, Rect, SceneBuilder};
@@ -65,6 +66,7 @@ pub use self::{
     tube_dry::tube_dry,
     tube_retrieve::tube_retrieve,
     tube_scan::tube_scan,
+    vial_clamp::vial_clamp,
     vial_place::{Carried, vial_place},
 };
 
