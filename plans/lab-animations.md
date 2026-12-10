@@ -404,6 +404,17 @@ The scene. `vial_clamp` of `aps-animations/src/scenes/vial_clamp.rs` composes it
 
 Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. The last pose of `balls-drop` and the first frame of this scene differ outside the check in 139 pixels, all along the edges of the three pieces. The build warns `OutOfBounds` 34 times and notes `NeverVisible` 23 times, for what stands or moves outside the view box of the scene, which the camera leaves for the mill. The scene writes 76 KB. In the wide view of the mill the wall of the vial is 8 units thick, since the engine keeps strokes at their width on the screen, and it hides part of the balls and of the pieces until the camera closes in.
 
+### The grind in the mill, what the engine does with it
+
+Read on 2026-12-10 at `9827d6e` with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/grind_scene_probe.rs`. The probe stands the mill, the plate, the rack, the bar and the vial as `vial-clamp` ends, the vial at 0.62 of its drawing with an `inside` shape and an `anchor-mouth` added to `vial-body`, and shakes the plate 5 units each way at 8 Hz from 0.5 s to 4.5 s of 7 s.
+
+- A vial that states `Mechanics` stands free. The engine refuses it `inside` the rack, and refuses a cap that states `Mechanics` attached to it, both with the error `Mounted`. The vial and the cap stand at their places in the frame and take every tween of the plate, the rack and the bar.
+- The grind plays at 0.62 with `Fracture::new(3.0e4, 4.0)`. With the mouth at 72 of the drawing no chip is left at 7 s and the powder holds 296 grains. With the mouth at 68, flush under the cap, one chip is left and the powder holds 277.
+- A grain inside the scaled vial shows at the scale of the vial. Drawn at radius 1 it shows at 0.62 and the pieces grind into 296 of them. Drawn at 0.62 it shows at 0.38 and the pieces grind into 778, in a scene of 2.4 MB.
+- The amount of the powder. At `9827d6e` the powder paints 1.92 times the green of the pieces, since the engine there counts the outline of 5 units in the colour of the paper that each piece carries. The three pieces fill 481 square units, 153 grains of radius 1, and cover 923 with their outlines. Luca's word is one amount of sample from the pieces to the powder, and on 2026-12-10 he chose that the engine should give grains for the green alone. `upstream/svgoat-ground-body-gives-grains-for-its-paper-outline.md` holds the finding. At `80c05b3`, which holds its answer and which the `Cargo.lock` of the project locks, the same probe ends on 156 grains with the mouth at 72 and 157 with the mouth at 68, with no chip left, no `Settling`, 0.88 MB and 0.79 MB, and 748 and 669 elements against the limit of 600.
+- Two or three balls still move when the scene ends, and the engine reports `Settling` for each.
+- The scene writes 1.15 MB and reports `ElementLimit`, 1009 elements against a limit of 600.
+
 ## L9, the ethanol, what the engine does with it
 
 Probed on 2026-12-10 at `b8ec383`, ahead of its storyboard, with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/dose_probe.rs`. The standard `dispenser` stands on the standard `bottle`, draws its cylinder full with `draw` and lets it out with `expel` over the tube of the probe of L8, which holds 143 grains and the three balls. Its frames are `plans/animations/style/options/dose-probe-frames.png` and `dose-plain-tube-frames.png` beside it.
@@ -416,14 +427,39 @@ Probed on 2026-12-10 at `b8ec383`, ahead of its storyboard, with `/mnt/nvme/scra
 
 ## L10, the wet grind, what the engine does with it
 
-Luca asked on 2026-12-10 for the wet grind to be set up before the dry grind is composed, to find what it lacks. The probe is `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/wet_probe.rs` at `b8ec383`, the tube of the probe of L8 with a `liquid` part to 0.45 of its depth, `Liquid::default()`, 143 grains and the three balls, shaken 5 units each way at 8 Hz from 0.5 s to 3 s of 4 s. Its frames are `plans/animations/style/options/wet-grind-probe-frames.png` and `liquid-alone-shaken-frames.png` beside it.
+Luca asked on 2026-12-10 for the wet grind to be set up ahead of its storyboard, to find what it lacks. Two probes read it against `2d1a296`, the head of pull request 75 of `svgoat`, three commits over `main` at `9827d6e`, which gives a liquid `takes_up` and an `extract`. The liquid of both states a `Carried` of share 0 in the paint of the sample with a sedimentation of `1.0e-4`, an `Uptake` of the powder and an `Extract` in `#E17100`, a colour of the probes. Both shake 5 units each way at 8 Hz from 0.5 s to 4.5 s of 7 s.
 
-- The liquid stands against the right wall from the foot to the lid for the whole shake, with or without the balls and the powder, at 8 Hz, at 4 Hz and every half second at 2 Hz. `upstream/svgoat-liquid-climbs-a-wall-under-a-straight-shake.md` holds the finding.
-- The powder stays a heap in its own paint under a liquid in its own paint. Nothing takes grains into a liquid, a pellet stated at the start stays packed under the shake, and no step changes what a liquid carries or its paint. `upstream/svgoat-liquid-never-takes-up-powder.md` holds the finding.
-- A liquid that states `Carried` from the start is veiled in the paint of its solid from the first frame, and a clear layer shows over it by 3.9 s.
-- The balls rise 37 to 41 units in the liquid.
-- The scene of 4 s builds in 6.4 s and writes 0.52 MB, the powder being one shape while it lies in the vial.
+The tube alone, `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/wet_grind_probe.rs`. The tube of the probe of L8 at the size of its drawing holds a powder of 300 grains of radius 1, the three balls lying on it and a `liquid` part. Its frames are `plans/animations/style/options/wet-2d1-takes-0.12-frames.png`.
+
+- The engine plays the wet grind. The liquid takes the heap up from its top, the liquid is veiled in the paint of the sample over the tint of its extract, and the balls sink through it to the foot of the tube. The exit state holds no grain, the solid the liquid carries and its extract, which the centrifuge of L11 packs.
+- `Uptake.seconds` is the time a layer of grains takes to go in. At 0.12 the veil first shows 0.1 s into the shake, deepens by 0.04 at most from one key to the next, is nine tenths of its end 2.5 s into the shake, and no grain is left at 7 s. At 0.25, 101 of the 300 grains are left at 7 s. At 0.06 the veil is nine tenths of its end 1.3 s into the shake.
+- A liquid under the top of its powder takes up the grains it covers. At 0.3 of the depth, with the powder reaching 0.39, 71 grains are left at 7 s. One dose of the standard `dispenser` stands at 0.243.
+- A hard shake stirs with no ball in the tube. The reproduction of the finding, at half a second a layer, takes 61 of its 300 grains up in 3 s of shake with no disc in its tube.
+- The balls rise and fall over 27 to 50 units while the tube shakes with the liquid at 0.45 to 0.75 of the depth, against 44 to 72 in the dry grind.
+- Balls that lie on the powder never come to rest, and every run ends with one to three `Settling` warnings. In a tube never shaken, balls set 2 to 5 units over where they rest leave the powder whole for 5.5 s, and then the liquid takes 53 grains up by 7 s. The reproduction of the finding, at the gravity of `Mechanics::default()`, keeps all 300.
+- The pellet packs 0.01 to 0.04 of the tube by 7 s. With a sedimentation of 0 no pellet forms.
+- The scene of 7 s builds in 12 s to 18 s and writes 0.72 MB to 0.89 MB.
 - The engine holds a standard `shake` and a `shaking` indicator, neither read yet.
+
+| Liquid, share of the depth | Grains left at 7 s | Solid, share of the liquid | Veil, opacity |
+| --- | --- | --- | --- |
+| 0.30 | 71 | 0.97 | 0.98 |
+| 0.45 | 0 | 0.61 | 0.78 |
+| 0.60 | 0 | 0.37 | 0.61 |
+| 0.75 | 0 | 0.27 | 0.52 |
+
+The vial in the mill, `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/wet_scene_probe.rs`. The probe stands the mill as `vial-clamp` ends, the vial at 0.62 of its drawing, with the powder, the balls and a liquid at 0.6 of the depth. The drawing `vial-body` takes a `liquid` part under a clip of its inside, the anchors `mouth` and `pivot-liquid`, and the cap the tag `closure`. Its frames are `plans/animations/style/options/wet-scene-in-mill-frames.png`.
+
+- The wet grind plays in the mill at 0.62. The vial and the cap stand free and take the tweens of the plate, as in the dry grind.
+- With 300 grains drawn at radius 1 and `Uptake.seconds` at 0.09, the veil first shows 0.1 s into the shake, is nine tenths of its end 2.2 s into it, and no grain is left at 7 s. At 0.12 one grain is left. With 780 grains drawn at 0.62, which show at 0.38 and paint the same area, 0.06 leaves none and 0.12 leaves 202.
+- The liquid is thrown the whole length of the vial. Its surface swings up to upright and back over about six frames, and reaches 11 units of the drawing over the mouth, where the clip cuts it under the cap. In the tube at the size of its drawing the same shake leaves the surface 10 units under the mouth. A liquid at 0.5 of the depth reaches 9 units over the mouth.
+- With the powder and the balls in it, a liquid at 0.6 of the depth stands at the upper plate of the rack when the vial rests, and the code on the vial covers the balls while they fly.
+- One or two balls still move when the scene ends.
+- The scene writes 0.85 MB.
+
+Two findings of these probes are answered in `svgoat`. `upstream/svgoat-veil-level-under-waves.md` is answered on `main` at `1717242`, which holds pull request 82. `upstream/svgoat-liquid-takes-up-its-powder-in-one-frame.md` is answered on pull request 75, whose head `7206459` stands on that `main`. The probe of the vial in the mill, run at `7206459` with a sedimentation of 0, draws the top of the veil on the surface at each of the 1755 places read over its keys. With the sedimentation of `1.0e-4` its frames, `plans/animations/style/options/wet-scene-in-mill-veil-frames.png`, show a thin layer in the tint of the extract over the veil once the vial rests. L10 waits for pull request 75 and for the stream of L9.
+
+Open for the storyboards of L9 and L10, Luca's to choose. How far the ethanol stands over the powder, which sets how green the liquid ends and how much of the vial stays empty over it. The paint of the ethanol, `accent` on the probes, and the paint of the extract. Whether the vial of L10 states a sedimentation, or the liquid stays veiled to its top until the centrifuge of L11. How long the powder takes to go in. Whether the shake of the wet grind is as hard as the shake of the dry grind.
 
 ## Open points
 
