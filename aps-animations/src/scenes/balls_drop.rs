@@ -34,11 +34,12 @@ struct Ball {
     waits: [f64; 2],
 }
 
-/// The steel balls in the order they drop.
+/// The steel balls in the order they drop. They rest where the bodies of the
+/// grind do, which their outlines keep apart.
 const BALLS: [Ball; 3] = [
-    Ball { id: "ball-0", rests: [120.0, 188.0], waits: [118.0, 50.0] },
-    Ball { id: "ball-1", rests: [113.5, 175.5], waits: [118.0, 32.0] },
-    Ball { id: "ball-2", rests: [126.5, 174.5], waits: [118.0, 14.0] },
+    Ball { id: "ball-0", rests: [119.96, 184.69], waits: [118.0, 50.0] },
+    Ball { id: "ball-1", rests: [114.85, 168.88], waits: [118.0, 32.0] },
+    Ball { id: "ball-2", rests: [128.27, 158.7], waits: [118.0, 14.0] },
 ];
 
 impl Ball {
@@ -48,14 +49,18 @@ impl Ball {
     }
 }
 
+/// Where a piece lies in the drawing of the vial, and the degrees it is
+/// turned by about the corner its outline starts from.
+type Lies = ([f64; 2], f64);
+
 /// How the pieces of the dried sample hop over the balls, in the order of
 /// [`PIECES`]. Each gives the units a piece is tossed above the higher of
-/// where it lay and where it comes to lie, and where it lies in the drawing of
-/// the vial over one ball, over two and over three.
-const HOPS: [(f64, [[f64; 2]; 3]); 3] = [
-    (4.0, [[117.0, 163.5], [117.0, 155.0], [117.0, 150.0]]),
-    (3.0, [[102.5, 150.5], [101.0, 142.5], [100.0, 136.0]]),
-    (2.0, [[124.5, 138.5], [124.5, 135.0], [124.5, 134.0]]),
+/// where it lay and where it comes to lie, and how it lies over one ball, over
+/// two and over three, where a body of its outline rests on the balls.
+const HOPS: [(f64, [Lies; 3]); 3] = [
+    (4.0, [([116.41, 161.88], -23.1), ([125.79, 149.55], 1.9), ([115.74, 145.18], 54.0)]),
+    (3.0, [([101.32, 145.05], 18.7), ([100.24, 142.51], 17.7), ([98.34, 128.44], 20.4)]),
+    (2.0, [([122.59, 146.88], -8.1), ([126.41, 134.12], 5.3), ([120.11, 137.57], -13.6)]),
 ];
 
 /// Seconds between which the camera closes in on the vial.
@@ -102,16 +107,18 @@ pub(super) fn settled(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     for ball in &BALLS {
         scene = scene.instance_spec(ball.resting());
     }
-    for (piece, (_, [.., lies])) in PIECES.iter().zip(HOPS) {
-        scene = scene.instance_spec(piece.placed(lies));
+    for (piece, (_, [.., (lies, turn)])) in PIECES.iter().zip(HOPS) {
+        scene = scene.instance_spec(
+            piece.placed(lies).pose(PartState { rotate: turn, ..PartState::default() }),
+        );
     }
     scene
 }
 
 /// Adds the steps by which the balls come down to where they wait and drop in
 /// one after the other. Under each the pan and the rack give, the balls that
-/// still wait stay where they are and the pieces hop to where they lie over
-/// one ball more.
+/// still wait stay where they are and the pieces hop and turn to how they lie
+/// over one ball more.
 fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     for (count, (Ball { id, rests, waits }, drops)) in BALLS.into_iter().zip(DROPS).enumerate() {
         let lands = drops + FALL;
@@ -138,8 +145,9 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             scene = balance::given(scene, &waiting, lands, -1.0 / SHARE);
         }
         for (piece, (hop, over)) in PIECES.iter().zip(HOPS) {
-            let Some((lay, lies)) =
-                core::iter::once(&piece.home).chain(&over).zip(&over).nth(count)
+            let home: Lies = (piece.home, 0.0);
+            let Some(((lay, turned), (lies, turn))) =
+                core::iter::once(&home).chain(&over).zip(&over).nth(count)
             else {
                 continue;
             };
@@ -149,7 +157,10 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 &[piece.id],
                 lands,
                 lands + FALL,
-                Params::new().with("rise", hop - to[1].min(0.0)).with("to", to),
+                Params::new()
+                    .with("rise", hop - to[1].min(0.0))
+                    .with("to", to)
+                    .with("turn", turn - turned),
             );
         }
     }

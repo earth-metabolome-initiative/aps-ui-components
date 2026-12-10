@@ -427,7 +427,8 @@ impl Animation for Weigh {
 /// Lets things hop when something lands beside them. Each target rises `rise`
 /// units from where it lies in 0.12 s, the way a thing lands, and falls to the
 /// offset `to`, which it reaches at the end of the step. It slides across to
-/// that offset over the whole step. The fall stretches with the step.
+/// that offset and turns by `turn` degrees over the whole step. The fall
+/// stretches with the step.
 pub struct Hop;
 
 impl Animation for Hop {
@@ -439,12 +440,19 @@ impl Animation for Hop {
         vec![
             ParamSpec::new("rise", ParamKind::Number, None, "Units a thing rises by."),
             ParamSpec::new("to", ParamKind::Point, None, "Offset a thing ends at."),
+            ParamSpec::new(
+                "turn",
+                ParamKind::Number,
+                Some(0.0.into()),
+                "Degrees a thing turns by.",
+            ),
         ]
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
         longer_than(context, TOSS)?;
         let (rise, to) = (stated(context, "rise")?, offset(context, "to")?);
+        let turn = context.number("turn", 0.0);
         let (start, end) = (context.start(), context.end());
         for index in 0..context.targets().len() {
             context.change(
@@ -460,6 +468,11 @@ impl Animation for Hop {
                     Key::new(start + TOSS, -rise).eased(GRAVITY),
                     Key::new(end, to.y),
                 ],
+            );
+            context.change(
+                TargetPath::Root(index),
+                Prop::Rotate,
+                vec![Key::new(start, 0.0).eased(SWAY), Key::new(end, turn)],
             );
         }
         Ok(())

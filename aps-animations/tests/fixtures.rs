@@ -586,6 +586,25 @@ fn offset(state: &SceneState, thing: &str, other: &str) -> [f64; 2] {
     [thing.x - other.x, thing.y - other.y]
 }
 
+/// `balls-drop` ends on a pose that bodies rest in. The model of the grind
+/// keeps two balls apart by their outlines, so no ball ends nearer another
+/// than the outlines of two balls reach, from middle to middle.
+#[test]
+fn balls_drop_ends_with_the_balls_apart() {
+    /// Units of the drawing of the vial between the middles of two balls
+    /// whose outlines touch, at least.
+    const APART: f64 = 16.0;
+    let (registry, theme) = cast();
+    let composed = scenes::balls_drop(&registry, &theme).expect("The scene builds.");
+    let ends = composed.output.exit_state();
+    let size = ends.instances["vial"].scale_x;
+    for (first, second) in [("ball-0", "ball-1"), ("ball-0", "ball-2"), ("ball-1", "ball-2")] {
+        let [across, down] = offset(ends, first, second);
+        let apart = across.hypot(down) / size;
+        assert!(apart >= APART, "{first} ends {apart} units from {second}");
+    }
+}
+
 /// `vial-clamp` opens on the frame `balls-drop` ends on. Of what that frame
 /// shows only the check is gone, what stays stands alike under the same
 /// camera, and what is new stands outside the frame.
