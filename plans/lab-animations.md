@@ -539,7 +539,7 @@ The tube. `loaded_tube` of `aps-animations/src/scenes/mod.rs` states it for the 
 
 The vial. `hung` of `aps-animations/src/scenes/vial.rs` states it for the vial, its two straps and its cap, which hang at 0.62 of their drawings in `fraction-weigh` and `balls-drop`, and the strap and the cap that ride the vial state it in `vial-clamp`. The balls and the pieces in the vial keep their widths. `balls-drop` raises 3 `OutOfBounds` warnings, none of them on the cap of the vial.
 
-The packed box. `box-freeze` and `box-retrieve` draw the asset `packed-box`, the exception to F16 that `plans/animation-style.md` states. Its tube has the stroke widths of the frame of C14 and shrinks them with the box, so its wall is 3.33 units on a tube at 0.2 of its drawing.
+The packed box. `box-freeze` and `box-retrieve` draw the asset `packed-box`, the shut box of C14 shrunk with its strokes to 0.4167 of its size, the exception to F16 that `plans/animation-style.md` states. Its tube is drawn shrunk with its strokes as well, so its wall is 1.6 units on a tube at 0.2 of its drawing. Luca chose it on 2026-12-10 and approved it on `plans/animations/collection/proof/packed-box-tube-in-proportion-stills.png`, `site-to-box-packed-box-tube-in-proportion.mp4` and `freezer-to-balance-packed-box-tube-in-proportion.mp4`. The freezer of the samples states `strokes_follow_size` for the box, which keeps its lines in proportion under the zoom of a camera, as in the joins from `box-preserve` and into `tube-retrieve`. The deep freezer of the vials does not state it.
 
 ## Open points
 
