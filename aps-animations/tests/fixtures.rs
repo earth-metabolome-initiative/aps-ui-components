@@ -586,6 +586,40 @@ fn offset(state: &SceneState, thing: &str, other: &str) -> [f64; 2] {
     [thing.x - other.x, thing.y - other.y]
 }
 
+/// `fraction-weigh` states the pieces inside the filter, which draws them
+/// behind its front wall, and ends with them inside the vial where
+/// `balls-drop` opens with them, at the same size.
+#[test]
+fn fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial() {
+    let (registry, theme) = cast();
+    let before = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let after = scenes::balls_drop(&registry, &theme).expect("The scene builds.");
+    let ends = before.output.exit_state();
+    let next = after.output.entry_state();
+    for piece in ["piece-0", "piece-1", "piece-2"] {
+        let stated = before.output.spec().instances.iter().find(|instance| instance.id == piece);
+        assert_eq!(
+            stated.and_then(|instance| instance.inside.as_deref()),
+            Some("filter"),
+            "{piece} opens outside the filter"
+        );
+        assert_eq!(
+            ends.instances[piece].inside.as_deref(),
+            Some("vial"),
+            "{piece} ends outside the vial"
+        );
+        let (lands, awaited) = (offset(ends, piece, "vial"), offset(next, piece, "vial"));
+        let (size, wanted) = (ends.instances[piece].scale_x, next.instances[piece].scale_x);
+        assert!(
+            (lands[0] - awaited[0]).abs() <= TOLERANCE
+                && (lands[1] - awaited[1]).abs() <= TOLERANCE
+                && (size - wanted).abs() <= TOLERANCE,
+            "{piece} ends at {lands:?} of the vial at {size} of its drawing, and the next scene \
+             opens with it at {awaited:?} at {wanted}"
+        );
+    }
+}
+
 /// `balls-drop` ends on a pose that bodies rest in. The model of the grind
 /// keeps two balls apart by their outlines, so no ball ends nearer another
 /// than the outlines of two balls reach, from middle to middle.

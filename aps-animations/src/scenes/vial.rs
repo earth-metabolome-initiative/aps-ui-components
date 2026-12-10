@@ -35,9 +35,15 @@ pub(super) const PIECES: [Piece; 3] = [
 ];
 
 impl Piece {
+    /// Returns the piece inside `holder`, at `place` among what it holds and
+    /// at `size` of its drawing against the holder.
+    pub(super) fn held_by(&self, holder: &str, place: [f64; 2], size: f64) -> InstanceSpec {
+        InstanceSpec::new(self.id, self.drawing, place).inside(holder).scale(size).role("sample")
+    }
+
     /// Returns the piece at `place` of the drawing of the vial `vial`.
     pub(super) fn placed(&self, place: [f64; 2]) -> InstanceSpec {
-        InstanceSpec::new(self.id, self.drawing, held(place)).inside("vial").role("sample")
+        self.held_by("vial", held(place), 1.0)
     }
 
     /// Returns the piece where it lies in the foot of the empty vial `vial`.
