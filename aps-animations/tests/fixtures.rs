@@ -638,6 +638,14 @@ fn offset(state: &SceneState, thing: &str, other: &str) -> [f64; 2] {
     [thing.x - other.x, thing.y - other.y]
 }
 
+/// Returns what the camera of `state` shows of a scene whose view box is
+/// `view`.
+fn shown(state: &SceneState, view: Rect) -> Rect {
+    let camera = state.camera.expect("The camera is close.");
+    let (width, height) = (view.width / camera.zoom, view.height / camera.zoom);
+    Rect::new(camera.x - width / 2.0, camera.y - height / 2.0, width, height)
+}
+
 /// `fraction-weigh` states the pieces inside the filter, which draws them
 /// behind its front wall, and ends with them inside the vial where
 /// `balls-drop` opens with them, at the same size.
@@ -700,10 +708,7 @@ fn vial_clamp_opens_as_balls_drop_ends() {
     let before = scenes::balls_drop(&registry, &theme).expect("The scene builds.");
     let after = scenes::vial_clamp(&registry, &theme).expect("The scene builds.");
     let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
-    let camera = opens.camera.expect("The scene opens close on the vial.");
-    let view = after.output.spec().view_box;
-    let (width, height) = (view.width / camera.zoom, view.height / camera.zoom);
-    let frame = Rect::new(camera.x - width / 2.0, camera.y - height / 2.0, width, height);
+    let frame = shown(opens, after.output.spec().view_box);
     for difference in ends.diff(opens, TOLERANCE) {
         let thing = &difference.instance;
         match difference.kind {
@@ -793,6 +798,239 @@ fn vial_clamp_shuts_the_mill_over_the_vial() {
             held.bounds
         );
     }
+}
+
+/// `vial-grind` opens on the frame `vial-clamp` ends on, under the same
+/// camera. What that frame shows stands alike, the vial as a vessel that
+/// rides nothing with the rack drawn over it. What is gone stood outside the
+/// frame, the powder opens with no grain and the check at no size.
+#[test]
+fn vial_grind_opens_as_vial_clamp_ends() {
+    let (registry, theme) = cast();
+    let before = scenes::vial_clamp(&registry, &theme).expect("The scene builds.");
+    let after = scenes::vial_grind(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let (was, camera) = (
+        ends.camera.expect("The scene ends close on the vial."),
+        opens.camera.expect("The scene opens close on the vial."),
+    );
+    assert!(
+        (was.x - camera.x).abs() < TOLERANCE
+            && (was.y - camera.y).abs() < TOLERANCE
+            && (was.zoom - camera.zoom).abs() < TOLERANCE,
+        "The camera ends at {was:?} and opens at {camera:?}"
+    );
+    let frame = shown(opens, after.output.spec().view_box);
+    for difference in ends.diff(opens, TOLERANCE) {
+        let thing = difference.instance.as_str();
+        match difference.kind {
+            DifferenceKind::Disappears => {
+                assert!(
+                    !ends.instances[thing].bounds.intersects(&frame),
+                    "The {thing} shows in the frame as `vial-clamp` ends"
+                );
+            }
+            DifferenceKind::Appears => {
+                let new = &opens.instances[thing];
+                let grains = new.heap.as_ref().map(|heap| heap.grains.len());
+                assert!(
+                    grains == Some(0) || new.scale_x.abs() < NOTHING,
+                    "The {thing} shows as the scene opens"
+                );
+            }
+            DifferenceKind::Asset => assert_eq!(thing, "vial", "The {thing} is drawn otherwise"),
+            DifferenceKind::Parent | DifferenceKind::Inside | DifferenceKind::Order => {}
+            _ => panic!("The {thing} differs as the scene opens, {}", difference.detail),
+        }
+    }
+}
+
+/// `vial-grind` ends with the sample ground. No piece and no chip is left,
+/// the powder holds grains under the code of the vial, and the balls lie in
+/// the vial, at rest to the eye. What the shake moves stands where it stood,
+/// and the check shows beside the vial between the posts of the rack.
+#[test]
+fn vial_grind_ends_with_the_powder_in_the_foot_of_the_vial() {
+    /// Units a second under which a ball is at rest to the eye.
+    const STILL: f64 = 5.0;
+    /// Units above the foot of the vial, in its drawing, that the lower edge
+    /// of its code stands at.
+    const CODE: f64 = 74.0;
+    let (registry, theme) = cast();
+    let composed = scenes::vial_grind(&registry, &theme).expect("The scene builds.");
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let left: Vec<&String> = ends
+        .instances
+        .iter()
+        .filter(|(name, state)| name.starts_with("piece") || state.piece.is_some())
+        .map(|(name, _)| name)
+        .collect();
+    assert!(left.is_empty(), "{left:?} are left of the sample");
+    let heap = ends.instances["powder"].heap.as_ref().expect("The powder is a mass of grains.");
+    assert!(!heap.grains.is_empty(), "The powder holds no grain");
+    for grain in &heap.grains {
+        let above = -grain.at[1];
+        assert!(0.0 < above && above < CODE, "A grain lies {above} units above the foot");
+    }
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let state = &ends.instances[ball];
+        assert_eq!(state.inside.as_deref(), Some("vial"), "{ball} ends outside the vial");
+        let [across, down] = state.bodies.as_ref().expect("A ball is a body.").velocity;
+        let speed = across.hypot(down);
+        assert!(speed < STILL, "{ball} ends at {speed} units a second");
+    }
+    for thing in ["plate", "mill-rack", "bar", "vial", "cap"] {
+        let [across, down] = offset(ends, thing, "hood");
+        let [was_across, was_down] = offset(opens, thing, "hood");
+        assert!(
+            (across - was_across).abs() < TOLERANCE && (down - was_down).abs() < TOLERANCE,
+            "The {thing} opens ({was_across}, {was_down}) from the hood and ends ({across}, {down})"
+        );
+    }
+    let [check, vial, rack] = ["check", "vial", "mill-rack"].map(|thing| &ends.instances[thing]);
+    assert!(check.scale_x > NOTHING, "The check does not show");
+    assert!(
+        vial.bounds.right() < check.x
+            && check.bounds.right() < rack.bounds.right()
+            && rack.bounds.y < check.bounds.y
+            && check.bounds.bottom() < rack.bounds.bottom(),
+        "The check spans {:?}, the vial {:?} and the rack {:?}",
+        check.bounds,
+        vial.bounds,
+        rack.bounds
+    );
+}
+
+/// `ethanol-dose` opens on the frame `vial-grind` ends on, under the same
+/// camera. The balls lie as they ended and the powder grain for grain. The
+/// check is gone, and what is new stands outside the frame.
+#[test]
+fn ethanol_dose_opens_as_vial_grind_ends() {
+    /// Units and degrees the scene, which reads the end of the grind from a
+    /// table, may open off it by.
+    const READ: f64 = 0.01;
+    let (registry, theme) = cast();
+    let before = scenes::vial_grind(&registry, &theme).expect("The scene builds.");
+    let after = scenes::ethanol_dose(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let (was, camera) = (
+        ends.camera.expect("The scene ends close on the vial."),
+        opens.camera.expect("The scene opens close on the vial."),
+    );
+    assert!(
+        (was.x - camera.x).abs() < TOLERANCE
+            && (was.y - camera.y).abs() < TOLERANCE
+            && (was.zoom - camera.zoom).abs() < TOLERANCE,
+        "The camera ends at {was:?} and opens at {camera:?}"
+    );
+    let frame = shown(opens, after.output.spec().view_box);
+    for difference in ends.diff(opens, TOLERANCE) {
+        let thing = difference.instance.as_str();
+        match difference.kind {
+            DifferenceKind::Appears => {
+                assert!(
+                    !opens.instances[thing].bounds.intersects(&frame),
+                    "The {thing} shows in the frame as the scene opens"
+                );
+            }
+            DifferenceKind::Position | DifferenceKind::Transform if thing == "check" => {
+                let size = opens.instances[thing].scale_x;
+                assert!(size.abs() < NOTHING, "The check opens at {size} of its drawing");
+            }
+            DifferenceKind::Transform => {
+                let (last, first) = (&ends.instances[thing], &opens.instances[thing]);
+                let turned = (last.rotate - first.rotate).rem_euclid(360.0);
+                assert!(
+                    thing.starts_with("ball")
+                        && turned.min(360.0 - turned) < READ
+                        && (last.scale_x - first.scale_x).abs() < TOLERANCE,
+                    "The {thing} differs as the scene opens, {}",
+                    difference.detail
+                );
+            }
+            DifferenceKind::Bodies => {
+                assert!(thing.starts_with("ball"), "The {thing} moves otherwise");
+            }
+            DifferenceKind::Grains => {
+                assert_eq!(thing, "powder", "The {thing} lies otherwise");
+            }
+            DifferenceKind::Parent | DifferenceKind::Inside | DifferenceKind::Order => {}
+            _ => panic!("The {thing} differs as the scene opens, {}", difference.detail),
+        }
+    }
+    let [ground, stated] = [ends, opens].map(|state| {
+        &state.instances["powder"].heap.as_ref().expect("The powder is a mass of grains.").grains
+    });
+    assert_eq!(ground.len(), stated.len(), "The powder opens with another count of grains");
+    for (last, first) in ground.iter().zip(stated) {
+        assert!(
+            (last.at[0] - first.at[0]).abs() < READ
+                && (last.at[1] - first.at[1]).abs() < READ
+                && (last.size - first.size).abs() < READ,
+            "A grain ends at {:?} and opens at {:?}",
+            last.at,
+            first.at
+        );
+    }
+}
+
+/// `ethanol-dose` ends with the ethanol on the ground sample. The dose falls
+/// from the spout as a stream and none of it is spilled. The vial ends 0.45
+/// full and shut in the rack on the bench, with the balls in it at rest to
+/// the eye, and the check shows whole in the frame beside it.
+#[test]
+fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
+    /// Share of its depth the vial ends full to.
+    const LEVEL: f64 = 0.45;
+    /// Share of the depth of the vial its level may end off by.
+    const NEAR: f64 = 0.01;
+    /// Units a second under which a ball is at rest to the eye.
+    const STILL: f64 = 5.0;
+    let (registry, theme) = cast();
+    let composed = scenes::ethanol_dose(&registry, &theme).expect("The scene builds.");
+    assert!(!warnings(&composed).contains_key("Spilled"), "Ethanol falls out of view");
+    assert!(
+        composed.output.timeline().tracks.contains_key("dispenser--stream-liquid"),
+        "No stream leaves the spout"
+    );
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let holds = |state: &SceneState, thing: &str| {
+        state.instances[thing].parts.get("liquid").map_or(1.0, |liquid| liquid.scale_y)
+    };
+    let (dry, level) = (holds(opens, "vial"), holds(ends, "vial"));
+    assert!(dry.abs() < NOTHING, "The vial opens {dry} full");
+    assert!((level - LEVEL).abs() < NEAR, "The vial ends {level} full");
+    let (left, given) = (holds(ends, "dispenser"), holds(opens, "bottle") - holds(ends, "bottle"));
+    assert!(
+        left.abs() < NOTHING && given > 0.0,
+        "The cylinder ends {left} full and the bottle gave {given} of its depth"
+    );
+    let aside = offset(ends, "vial", "bench-rack")[0];
+    assert!(aside.abs() < TOLERANCE, "The vial ends {aside} units aside of the rack on the bench");
+    let swung = ends.instances["cap"].rotate - opens.instances["cap"].rotate;
+    let (rode, rides) = (offset(opens, "cap", "vial"), offset(ends, "cap", "vial"));
+    assert!(
+        swung.abs() < TOLERANCE
+            && (rode[0] - rides[0]).abs() < TOLERANCE
+            && (rode[1] - rides[1]).abs() < TOLERANCE,
+        "The cap ends {swung} degrees open, {rides:?} from the vial where it opened {rode:?}"
+    );
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let state = &ends.instances[ball];
+        assert_eq!(state.inside.as_deref(), Some("vial"), "{ball} ends outside the vial");
+        let [across, down] = state.bodies.as_ref().expect("A ball is a body.").velocity;
+        let speed = across.hypot(down);
+        assert!(speed < STILL, "{ball} ends at {speed} units a second");
+    }
+    let [check, vial] = ["check", "vial"].map(|thing| &ends.instances[thing]);
+    assert!(check.scale_x > NOTHING, "The check does not show");
+    let outside = shown(ends, composed.output.spec().view_box).overhang(&check.bounds);
+    assert!(
+        outside <= 0.0 && vial.bounds.right() < check.bounds.x,
+        "The check spans {:?}, {outside} units outside the frame, and the vial {:?}",
+        check.bounds,
+        vial.bounds
+    );
 }
 
 /// Returns the holder of the fixtures, one sample at its first place.

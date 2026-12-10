@@ -3254,7 +3254,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "svgoat"
 version = "0.1.0"
-source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#16cf353163c93626f7ebab09ef964502f0a9dc04"
+source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#5117edd8650fc1c2e097facaceb5bdce77186f5b"
 dependencies = [
  "kurbo",
  "roxmltree",

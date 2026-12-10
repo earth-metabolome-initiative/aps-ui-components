@@ -158,13 +158,14 @@ def reached_box(root):
     return (*(math.floor(min(place[axis] - place[2] for place in reached)) for axis in (0, 1)), *(math.ceil(max(place[axis] + place[2] for place in reached)) for axis in (0, 1)))
 
 
-def asset(drawing, anchors, box=None):
+def asset(drawing, anchors, box=None, tags=None):
     """Returns the asset of a drawing with its named points, framed by what it reaches unless the box that frames it is given."""
     root = plain(drawing)
     left, top, right, bottom = box or reached_box(root)
     shapes = "".join(ElementTree.tostring(child, encoding="unicode") for child in root)
     marks = "".join(mark(name, place) for name, place in anchors.items())
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}">{shapes}{marks}</svg>\n'
+    tagged = f' data-tags="{tags}"' if tags else ""
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}"{tagged}>{shapes}{marks}</svg>\n'
 
 
 def spine(name, outline):
@@ -574,6 +575,34 @@ def vial_body():
     return asset(f'<g id="front">{style.vial_body()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT, "focus": style.VIAL_FOCUS})
 
 
+def vial_vessel():
+    """Returns the grinding vial of `vial_body` as the vessel a scene throws bodies in and doses a liquid into, placed by its foot and drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to its foot. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it."""
+    mouth, foot = style.VIAL_DEPTH
+    room = f'<defs><path id="inside" d="{style.VIAL_ROOM}"/><clipPath id="inner"><path d="{style.vial_room(style.VIAL_WET_TOP)}"/></clipPath></defs>'
+    liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="96" y="{mouth}" width="48" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
+    places = {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT, "mouth": style.VIAL_ROOM_MOUTH, "pivot-liquid": (style.VIAL_FOOT[0], foot), "focus": style.VIAL_FOCUS}
+    return asset(room + liquid + f'<g id="front">{style.vial_body()}</g>', places, tags="container")
+
+
+def ethanol_bottle():
+    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate is drawn over both."""
+    left, top, wide, tall = (style.number(side) for side in style.dispenser_ethanol())
+    held = f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" fill="slot:liquid"/>'
+    room = f'<defs><clipPath id="inner"><path d="{style.dispenser_outline(style.DISPENSER_BOTTLE)}"/></clipPath></defs>'
+    drawing = style.dispenser_bottle() + room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g><g id="front">{part("level", style.dispenser_level())}{style.dispenser_code()}</g>'
+    return asset(drawing, {"origin": (0, 0), "pivot-liquid": (0, 0)}, tags="container")
+
+
+def ethanol_dispenser():
+    """Returns the dispenser on the ethanol bottle, placed by the middle of the foot of the bottle. The dose in its cylinder is the part `liquid`, which fills from its floor in the paint a scene gives it, and the piston with its rod and its handle is the part `plunger`, drawn on the full dose. It draws the dose at the point `intake`, low in the bottle, and lets it out at the point `tip`, the end of the spout. The point a camera centres on is the middle of the frame that shows the dispenser with the vial under its spout."""
+    left, top, wide, tall = style.dispenser_dose()
+    box = f'x="{style.number(left)}" y="{style.number(top)}" width="{style.number(wide)}" height="{style.number(tall)}"'
+    dose = f'<defs><clipPath id="inner"><rect {box}/></clipPath></defs><g clip-path="url(#inner)">{part("liquid", f"""<rect {box} fill="slot:liquid"/>""")}</g>'
+    drawing = style.dispenser_spout() + dose + style.dispenser_glass() + part("plunger", style.dispenser_plunger()) + style.dispenser_head()
+    places = {"origin": (0, 0), "tip": style.dispenser_place(style.DISPENSER_TIP), "intake": style.dispenser_place(style.DISPENSER_INTAKE), "pivot-liquid": (left + wide / 2, top + tall), "focus": style.dispenser_focus()}
+    return asset(drawing, places, tags="tool")
+
+
 def vial_cap():
     """Returns the snap cap of the grinding vial shut on its mouth, placed and turned by its hinge."""
     return asset(style.vial_cap(), {"origin": style.VIAL_HINGE, "pivot": style.VIAL_HINGE})
@@ -591,6 +620,11 @@ def vial_strap(shut):
 def steel_ball():
     """Returns a steel ball, placed by its middle."""
     return asset(style.steel_ball(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def powder_grain():
+    """Returns a grain of the ground sample, placed by its middle."""
+    return asset(style.powder_grain(), {"origin": (0, 0)})
 
 
 def sample_piece(index):
@@ -756,15 +790,19 @@ ASSETS = {
     "grinding-vial": grinding_vial,
     "tweezers": tweezers,
     "vial-body": vial_body,
+    "vial-vessel": vial_vessel,
     "vial-cap": vial_cap,
     "vial-strap-open": vial_strap(False),
     "vial-strap-shut": vial_strap(True),
     "steel-ball": steel_ball,
+    "powder-grain": powder_grain,
     "mill": mill,
     "mill-plate": mill_plate,
     "mill-hood": mill_hood,
     "mill-rack": mill_rack,
     "mill-bar": mill_bar,
+    "ethanol-bottle": ethanol_bottle,
+    "ethanol-dispenser": ethanol_dispenser,
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
 
 

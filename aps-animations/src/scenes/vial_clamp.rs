@@ -18,9 +18,9 @@ use super::{
 
 /// Where the middle of the top of the plate of the mill stands, as far to the
 /// left of the balance as a camera travels from it.
-const PLATE: [f64; 2] = [PAN[0] - BESIDE, PAN[1]];
+pub(super) const PLATE: [f64; 2] = [PAN[0] - BESIDE, PAN[1]];
 /// Where the top left corner of the base of the mill stands.
-const BASE: [f64; 2] = [PLATE[0] - 76.0, PLATE[1] + 28.0];
+pub(super) const BASE: [f64; 2] = [PLATE[0] - 76.0, PLATE[1] + 28.0];
 /// The scanner on the code plate of the mill, as large as the one on the code
 /// of the balance. Its brackets stand 9 units outside the plate.
 const SCANNER: Scanner = Scanner {
@@ -31,13 +31,13 @@ const SCANNER: Scanner = Scanner {
 };
 /// Units above the plate that the lower edge of the bar lies at on the cap of
 /// the vial, one unit into the cap.
-const CLAMPS: f64 = 105.24;
+pub(super) const CLAMPS: f64 = 105.24;
 /// Units above where it lies on the cap that the bar waits at, outside the
 /// frame.
-const RAISED: f64 = 56.0;
+pub(super) const RAISED: f64 = 56.0;
 /// Units above the base at which the hood is outside the frame, and at which
 /// it hovers before it comes down.
-const LIFTED: (f64, f64) = (180.0, 30.0);
+pub(super) const LIFTED: (f64, f64) = (180.0, 30.0);
 /// Units the vial rises by out of the rack of the balance, which takes its
 /// foot over the posts of the rack of the mill.
 const LIFT: f64 = 108.0;

@@ -11,11 +11,11 @@ use super::{
     FRAME, GLIDE, GRAVITY,
     balance::{self, LOADED},
     cold::jolted,
-    vial::{self, FOOT, HINGE, PIECES, SHARE, held, hung},
+    vial::{self, FOOT, HINGE, PIECES, Piece, SHARE, held, hung},
 };
 
 /// Degrees the open cap is swung back by.
-const SWUNG: f64 = 150.0;
+pub(super) const SWUNG: f64 = 150.0;
 /// Units the balls come down by, from above the frame to where they wait.
 const ENTERS: f64 = 76.0;
 /// Units the pan gives by as the cap snaps shut.
@@ -51,7 +51,7 @@ impl Ball {
 
 /// Where a piece lies in the drawing of the vial, and the degrees it is
 /// turned by about the corner its outline starts from.
-type Lies = ([f64; 2], f64);
+pub(super) type Lies = ([f64; 2], f64);
 
 /// How the pieces of the dried sample hop over the balls, in the order of
 /// [`PIECES`]. Each gives the units a piece is tossed above the higher of
@@ -101,13 +101,24 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         )
 }
 
+/// Returns the balls by their names, each with where it rests in the foot of
+/// the vial, in the drawing of the vial.
+pub(super) fn rested() -> impl Iterator<Item = (&'static str, [f64; 2])> {
+    BALLS.iter().map(|ball| (ball.id, ball.rests))
+}
+
+/// Returns the pieces, each with how it lies over the three balls.
+pub(super) fn laid() -> impl Iterator<Item = (&'static Piece, Lies)> {
+    PIECES.iter().zip(HOPS).map(|(piece, (_, [.., lies]))| (piece, lies))
+}
+
 /// Adds the balls where they rest in the foot of the vial `vial` and the
 /// pieces where they lie over them, as the scene leaves them.
 pub(super) fn settled(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     for ball in &BALLS {
         scene = scene.instance_spec(ball.resting());
     }
-    for (piece, (_, [.., (lies, turn)])) in PIECES.iter().zip(HOPS) {
+    for (piece, (lies, turn)) in laid() {
         scene = scene.instance_spec(
             piece.placed(lies).pose(PartState { rotate: turn, ..PartState::default() }),
         );

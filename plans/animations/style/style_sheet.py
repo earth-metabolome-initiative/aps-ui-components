@@ -1330,6 +1330,19 @@ VIAL_CODE = (108, 108, 24)
 VIAL_SIZE = 0.62
 VIAL_FOCUS = (120, 120)
 VIAL_HANGS = 12
+VIAL_ROOM_MOUTH = (120, 68)
+VIAL_DEPTH = (72, 204)
+VIAL_WET_TOP = 67
+ETHANOL_SHARE = 0.45
+
+
+def vial_room(top):
+    """Returns the inside of the wall of the vial, from a height down to its foot."""
+    return f"M96 {top}L96 137.4L115.6 198.3L118.4 201.3L120 202L121.6 201.3L124.4 198.3L144 137.4L144 {top}Z"
+
+
+VIAL_ROOM = vial_room(VIAL_ROOM_MOUTH[1])
+POWDER_GRAIN = 1
 PAN_RACK = (54, 84, 9, 8)
 PAN_RACK_POSTS = (48, 8)
 TWEEZERS = (74, 2.6, 2.6)
@@ -1399,6 +1412,11 @@ def steel_ball():
     return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/><path class="fine" d="{BALL_GLINT}"/>'
 
 
+def powder_grain():
+    """Returns a grain of the ground sample about its middle, with no outline, so that the grains of a heap show as one mass."""
+    return f'<circle class="ink" cx="0" cy="0" r="{POWDER_GRAIN}"/>'
+
+
 MILL = (44, 172, 152, 50)
 MILL_KEY = ((66, 197), 7)
 MILL_CODE = (88, 184, 26)
@@ -1449,6 +1467,116 @@ def mill_bar():
     """Returns the bar that clamps the cap of the vial in the mill, about the middle of its lower edge. A paper outline parts it from the cap and the posts it is drawn over."""
     half, thick, corner = MILL_BAR
     return f'<rect class="mass" x="{-half}" y="{-thick}" width="{2 * half}" height="{thick}" rx="{corner}"/>'
+
+
+DISPENSER_SIZE = 0.92
+DISPENSER_FOOT = (98, 220)
+DISPENSER_BOTTLE = "M52 134Q52 120 66 118L80 112L80 100L116 100L116 112L130 118Q144 120 144 134L144 210Q144 220 134 220L62 220Q52 220 52 210Z"
+DISPENSER_LEVEL = "M60 166L136 166"
+DISPENSER_CODE = (84, 176, 28)
+DISPENSER_SPOUT = "M122 90L198 90Q206 90 206 98L206 112"
+DISPENSER_TIP = (206, 112)
+DISPENSER_INTAKE = (98, 208)
+DISPENSER_HEAD = (74, 80, 48, 22, 5)
+DISPENSER_GLASS = (78, 118, 84, 16)
+DISPENSER_PISTON = (("ink", 82, -9, 32, 9, 2), ("ink", 95, -52, 6, 46, 0), ("mass", 80, -58, 36, 12, 5))
+DISPENSER_FRAME = (150, 222)
+
+
+def dispenser_place(place):
+    """Returns where a place of the form of the dispenser lies in its drawing, about the middle of the foot of the bottle."""
+    return tuple(DISPENSER_SIZE * (there - foot) for there, foot in zip(place, DISPENSER_FOOT))
+
+
+def dispenser_outline(outline):
+    """Returns a path of the form of the dispenser in the units of its drawing."""
+    return re.sub(r"(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)", lambda found: point(dispenser_place((float(found.group(1)), float(found.group(2))))), outline)
+
+
+def dispenser_focus():
+    """Returns the middle of the frame that shows the dispenser with the vial under its spout, in the units of the drawing of the dispenser. The frame holds the tip of the spout across and the foot of the bottle down where `DISPENSER_FRAME` states."""
+    across, down = DISPENSER_FRAME
+    return (dispenser_place(DISPENSER_TIP)[0] - across + TILE / 2, TILE / 2 - down)
+
+
+def vial_holds(share):
+    """Returns the area in the square units of the vial that a liquid covers when it stands at a share of the depth of the vial."""
+    mouth, foot = VIAL_DEPTH
+    level = foot - share * (foot - mouth)
+    room = corners(VIAL_ROOM)
+    wet = []
+    for here, there in zip(room, room[1:] + room[:1]):
+        if here[1] >= level:
+            wet.append(here)
+        if (here[1] >= level) != (there[1] >= level):
+            along = (level - here[1]) / (there[1] - here[1])
+            wet.append((here[0] + along * (there[0] - here[0]), level))
+    return abs(sum(here[0] * there[1] - there[0] * here[1] for here, there in zip(wet, wet[1:] + wet[:1]))) / 2
+
+
+def dispenser_dose():
+    """Returns the box of the dose in the cylinder of the dispenser, in the units of its drawing, as its left, its top, its width and its height. The dose covers what the ethanol covers in the vial at the size the vial is shown, between the walls of the cylinder and over the paper outline of the head."""
+    left, right = (dispenser_place((wall, 0))[0] for wall in DISPENSER_GLASS[:2])
+    floor = dispenser_place(DISPENSER_HEAD[:2])[1] - CUT
+    wide = right - left - STROKE
+    tall = VIAL_SIZE**2 * vial_holds(ETHANOL_SHARE) / wide
+    return (left + STROKE / 2, floor - tall, wide, tall)
+
+
+def dispenser_block(tone, left, top, wide, tall, corner):
+    """Returns a rectangle of the form of the dispenser in the units of its drawing, its top at a height of the drawing."""
+    wide, tall, corner = (number(DISPENSER_SIZE * side) for side in (wide, tall, corner))
+    return f'<rect class="{tone}" x="{number(dispenser_place((left, 0))[0])}" y="{number(top)}" width="{wide}" height="{tall}" rx="{corner}"/>'
+
+
+def dispenser_bottle():
+    """Returns the ethanol bottle of the dispenser about the middle of its foot."""
+    return f'<path class="ink" d="{dispenser_outline(DISPENSER_BOTTLE)}"/>'
+
+
+def dispenser_ethanol():
+    """Returns the box of the ethanol in the bottle, from wall to wall and from its level down to the foot, as its left, its top, its width and its height."""
+    walls = [across for across, _ in corners(DISPENSER_BOTTLE)]
+    left, top = dispenser_place((min(walls), corners(DISPENSER_LEVEL)[0][1]))
+    return (left, top, DISPENSER_SIZE * (max(walls) - min(walls)), -top)
+
+
+def dispenser_level():
+    """Returns the cut that shows the level of the ethanol in the bottle."""
+    return f'<path class="cut" d="{dispenser_outline(DISPENSER_LEVEL)}"/>'
+
+
+def dispenser_code():
+    """Returns the code plate of the bottle."""
+    left, top, size = DISPENSER_CODE
+    left, top = (round(side, 2) for side in dispenser_place((left, top)))
+    return code_plate(left, top, round(DISPENSER_SIZE * size, 2))
+
+
+def dispenser_spout():
+    """Returns the spout of the dispenser, which reaches over the vial behind a paper outline."""
+    spout = dispenser_outline(DISPENSER_SPOUT)
+    return f'<path class="shell-halo" d="{spout}"/><path class="shell" d="{spout}"/>'
+
+
+def dispenser_glass():
+    """Returns the see-through cylinder of the dispenser, open below where the head shuts it, with the room of the piston over the full dose."""
+    left, right, ends, above = DISPENSER_GLASS
+    top = number(dispenser_dose()[1] - DISPENSER_SIZE * above)
+    (left, ends), right = (number(side) for side in dispenser_place((left, ends))), number(dispenser_place((right, 0))[0])
+    return f'<path class="shell" d="M{left} {ends}L{left} {top}L{right} {top}L{right} {ends}"/>'
+
+
+def dispenser_plunger():
+    """Returns the piston of the dispenser where it lies on the full dose, with its rod and its handle."""
+    surface = dispenser_dose()[1]
+    return "".join(dispenser_block(tone, left, surface + DISPENSER_SIZE * above, wide, tall, corner) for tone, left, above, wide, tall, corner in DISPENSER_PISTON)
+
+
+def dispenser_head():
+    """Returns the head of the dispenser, which shuts the cylinder from below and carries the spout, behind a paper outline."""
+    left, top, wide, tall, corner = DISPENSER_HEAD
+    return dispenser_block("mass", left, dispenser_place((0, top))[1], wide, tall, corner)
 
 
 WIPE_SHEET = "M-10 -33L18 -33Q22 -33 22 -29L22 7Q22 11 18 11L-18 11Q-22 11 -22 7L-22 -21Z"

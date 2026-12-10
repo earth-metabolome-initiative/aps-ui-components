@@ -13,9 +13,11 @@ mod detail_photo;
 mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
+mod ethanol_dose;
 mod filter;
 mod fraction_weigh;
 mod freezer;
+mod ground;
 mod holder_dock;
 mod housing;
 mod label_photo;
@@ -35,6 +37,7 @@ mod tube_retrieve;
 mod tube_scan;
 mod vial;
 mod vial_clamp;
+mod vial_grind;
 mod vial_place;
 
 use svgoat::{InstanceSpec, Params, Rect, SceneBuilder};
@@ -53,6 +56,7 @@ pub use self::{
         detail_photo_flower, detail_photo_herbivory, detail_photo_leaf, detail_photo_refuge,
     },
     ecosystem_photo::ecosystem_photo,
+    ethanol_dose::ethanol_dose,
     fraction_weigh::fraction_weigh,
     holder_dock::holder_dock,
     label_photo::label_photo,
@@ -67,6 +71,7 @@ pub use self::{
     tube_retrieve::tube_retrieve,
     tube_scan::tube_scan,
     vial_clamp::vial_clamp,
+    vial_grind::vial_grind,
     vial_place::{Carried, vial_place},
 };
 
