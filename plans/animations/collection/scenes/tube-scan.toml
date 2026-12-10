@@ -9,6 +9,7 @@ id = "tube"
 asset = "tube"
 at = [120.0, 58.0]
 role = "second"
+strokes_follow_size = true
 
 [[instances]]
 id = "packet"
@@ -22,6 +23,7 @@ id = "cap"
 asset = "vented-cap"
 at = [120.0, 58.0]
 role = "second"
+strokes_follow_size = true
 pose = { translate_x = 95.0, translate_y = -135.0, rotate = -14.0 }
 
 [[instances]]

@@ -81,9 +81,15 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .instance("mill-rack", "mill-rack", PLATE);
     let scene = balls_drop::settled(vial::hanging(scene, "vial-body"))
         .instance_spec(
-            InstanceSpec::new("strap-shut", "vial-strap-shut", held(FOOT)).attach("vial", "origin"),
+            InstanceSpec::new("strap-shut", "vial-strap-shut", held(FOOT))
+                .attach("vial", "origin")
+                .strokes_follow_size(),
         )
-        .instance_spec(InstanceSpec::new("cap", "vial-cap", held(HINGE)).attach("vial", "origin"))
+        .instance_spec(
+            InstanceSpec::new("cap", "vial-cap", held(HINGE))
+                .attach("vial", "origin")
+                .strokes_follow_size(),
+        )
         .instance_spec(raised("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
     SCANNER.placed(scene)
 }

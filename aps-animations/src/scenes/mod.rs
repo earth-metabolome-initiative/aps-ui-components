@@ -132,10 +132,11 @@ fn sized<'a>(
 }
 
 /// Returns the tube `tube` with its packet, at [`TUBE_SHARE`] of its drawing
-/// and its middle at `place`.
+/// and its middle at `place`, its lines as thin as it is shown small.
 fn loaded_tube(place: [f64; 2]) -> InstanceSpec {
     InstanceSpec::new("tube", "loaded-tube", place)
         .scale(TUBE_SHARE)
+        .strokes_follow_size()
         .role("second")
         .part_role("packet", "accent")
 }

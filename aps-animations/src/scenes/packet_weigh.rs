@@ -157,11 +157,13 @@ pub fn packet_weigh(
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)
-        .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second"))
+        .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second").strokes_follow_size())
         .instance_spec(
             InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
         )
-        .instance_spec(InstanceSpec::new("cap", "vented-cap", TUBE).role("second"));
+        .instance_spec(
+            InstanceSpec::new("cap", "vented-cap", TUBE).role("second").strokes_follow_size(),
+        );
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));

@@ -29,18 +29,23 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
     let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
-        .instance_spec(InstanceSpec::new("tube", "tube", TUBE_MOUTH).role("second"))
+        .instance_spec(
+            InstanceSpec::new("tube", "tube", TUBE_MOUTH).role("second").strokes_follow_size(),
+        )
         .instance_spec(
             InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
         )
-        .instance_spec(InstanceSpec::new("cap", "vented-cap", TUBE_MOUTH).role("second").pose(
-            PartState {
-                translate_x: CAP_AWAY.0[0],
-                translate_y: CAP_AWAY.0[1],
-                rotate: CAP_AWAY.1,
-                ..PartState::default()
-            },
-        ));
+        .instance_spec(
+            InstanceSpec::new("cap", "vented-cap", TUBE_MOUTH)
+                .role("second")
+                .strokes_follow_size()
+                .pose(PartState {
+                    translate_x: CAP_AWAY.0[0],
+                    translate_y: CAP_AWAY.0[1],
+                    rotate: CAP_AWAY.1,
+                    ..PartState::default()
+                }),
+        );
     let scene = framing
         .placed(scene)
         .step(

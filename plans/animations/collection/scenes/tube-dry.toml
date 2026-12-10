@@ -8,6 +8,7 @@ id = "tube"
 asset = "loaded-tube"
 at = [106.0, 97.36]
 scale = 0.48
+strokes_follow_size = true
 role = "second"
 part_roles = { packet = "accent" }
 pose = { translate_x = 102.0, translate_y = -16.0, rotate = 0.0 }

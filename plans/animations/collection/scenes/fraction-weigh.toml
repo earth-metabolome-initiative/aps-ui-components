@@ -73,6 +73,7 @@ asset = "grinding-vial"
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
+strokes_follow_size = true
 
 [[instances]]
 id = "bracket-0"

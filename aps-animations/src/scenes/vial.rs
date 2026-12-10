@@ -73,9 +73,10 @@ pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
 }
 
 /// Returns the drawing `drawing` of the vial as `id`, hung in the rack with
-/// `place` of the drawing of the vial where the rack holds it.
+/// `place` of the drawing of the vial where the rack holds it, its lines as
+/// thin as it is shown small.
 pub(super) fn hung(id: &str, drawing: &str, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new(id, drawing, racked(place)).inside("rack").scale(SHARE)
+    InstanceSpec::new(id, drawing, racked(place)).inside("rack").scale(SHARE).strokes_follow_size()
 }
 
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
