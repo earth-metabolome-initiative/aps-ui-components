@@ -1615,6 +1615,316 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     }
 }
 
+/// `extract-take` opens with the grinding vial holding what
+/// `centrifuge-spin` leaves in it. It is as full of ethanol, tinted as much by
+/// the same paint, with as much powder packed the same way under the same
+/// paint and none afloat, and its balls lie where they lay. The extract vial
+/// opens empty with its cap swung back.
+#[test]
+fn extract_take_opens_holding_what_centrifuge_spin_leaves() {
+    /// Share and radians the scene, which reads the end of the spin from a
+    /// table, may open off it by.
+    const READ: f64 = 0.001;
+    /// Units of the vial a ball may open off where it lay.
+    const LAIN: f64 = 0.01;
+    /// Degrees past which a cap is swung back.
+    const SWUNG: f64 = 90.0;
+    let (registry, theme) = cast();
+    let before = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let after = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let held = |state: &SceneState| {
+        let vial = &state.instances["vial"];
+        let solid = vial.carries.as_ref().expect("The ethanol carried the powder.");
+        let tint = vial.extract.as_ref().expect("The ethanol is tinted.");
+        let sediment = vial.sediment.as_ref().expect("The powder is packed.");
+        (
+            [
+                vial.parts["liquid"].scale_y,
+                solid.share,
+                tint.share,
+                sediment.afloat,
+                sediment.pellet,
+                sediment.towards,
+            ],
+            [solid.paint.clone(), tint.paint.clone()],
+        )
+    };
+    let ((spun, paints), (loaded, painted)) =
+        (held(before.output.exit_state()), held(after.output.entry_state()));
+    assert_eq!(paints, painted, "The powder and the tint are painted otherwise");
+    let measures =
+        ["level", "powder carried", "tint", "powder afloat", "pellet", "way of the pellet"];
+    for ((measure, ends), opens) in measures.into_iter().zip(spun).zip(loaded) {
+        assert!((ends - opens).abs() < READ, "The {measure} ends at {ends} and opens at {opens}");
+    }
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let (lay, lies) = (offset(ends, ball, "vial"), offset(opens, ball, "vial"));
+        let holder = opens.instances[ball].inside.as_deref();
+        assert_eq!(holder, Some("vial"), "{ball} opens outside the vial");
+        assert!(
+            (lay[0] - lies[0]).abs() < LAIN && (lay[1] - lies[1]).abs() < LAIN,
+            "{ball} lay {lay:?} from the foot of the vial and opens {lies:?} from it"
+        );
+    }
+    let [empty, lid] = ["extract-vial", "extract-cap"].map(|thing| &opens.instances[thing]);
+    let holds = empty.parts["liquid"].scale_y;
+    assert!(
+        holds.abs() < NOTHING && lid.rotate.abs() > SWUNG,
+        "The extract vial opens {holds} full, its cap turned {} degrees",
+        lid.rotate
+    );
+}
+
+/// `extract-take` reads the code of the empty extract vial before the
+/// pipette comes. The line of the scanner goes down between the sides of the
+/// vial, and until it has gone the pipette waits above the frame.
+#[test]
+fn extract_take_reads_the_code_before_the_pipette_comes() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let instants = instants(&composed);
+    let changes = |thing: &str, before: f64, instant: f64| {
+        let track = &tracks[thing];
+        let (was, stands) = (measures(&track.pose_at(before)), measures(&track.pose_at(instant)));
+        was.iter().zip(&stands).any(|(was, stands)| (was.1 - stands.1).abs() > TOLERANCE)
+    };
+    let read = instants
+        .iter()
+        .zip(&instants[1..])
+        .rfind(|&(&before, &instant)| changes("beam", before, instant))
+        .map(|(_, &instant)| instant)
+        .expect("The line of the scanner moves.");
+    let [line, coded, tool] =
+        ["beam", "extract-vial", "pipette"].map(|thing| &opens.instances[thing]);
+    assert!(
+        coded.bounds.x < line.bounds.x
+            && line.bounds.right() < coded.bounds.right()
+            && coded.bounds.y < line.y
+            && line.y < coded.bounds.bottom(),
+        "The line spans {:?} and the extract vial {:?}",
+        line.bounds,
+        coded.bounds
+    );
+    let waits = tool.bounds.bottom();
+    assert!(waits < view.y, "The pipette opens down to {waits}, the frame from {}", view.y);
+    for (&before, &instant) in instants.iter().zip(&instants[1..]) {
+        if instant <= read {
+            assert!(
+                !changes("pipette", before, instant),
+                "The pipette moves at {instant:.3} s, the code is read at {read:.3} s"
+            );
+        }
+    }
+}
+
+/// Returns the seconds between which the tip of the pipette of `composed`
+/// fills and between which it empties. What the tip holds is read as the
+/// rise of the surface of its liquid on the axis of the tip over where it
+/// stands as the scene opens. A stretch runs from the last instant the tip
+/// holds under the share `SWING` of the most it ever holds to the first
+/// instant it holds all but that share, or the other way.
+fn strokes(composed: &Built<StandardScene>) -> [Vec<(f64, f64)>; 2] {
+    /// Share of the most the tip holds that the swing of the liquid of a
+    /// carried tip moves its surface by on the axis, at most.
+    const SWING: f64 = 0.05;
+    let tip = &composed.output.timeline().tracks["pipette--surface-liquid"];
+    let stands = |instant: f64| {
+        let corners = tip.outline_at(instant).expect("The liquid of the tip is outlined.");
+        let sides = corners.iter().zip(corners.iter().cycle().skip(1));
+        sides
+            .filter(|(corner, next)| (corner.x <= 0.0) != (next.x <= 0.0))
+            .map(|(corner, next)| corner.y - (next.y - corner.y) * corner.x / (next.x - corner.x))
+            .fold(f64::INFINITY, f64::min)
+    };
+    let (instants, dry) = (instants(composed), stands(0.0));
+    let rises: Vec<f64> = instants.iter().map(|&instant| dry - stands(instant)).collect();
+    let most = rises.iter().copied().fold(0.0, f64::max);
+    let (mut fills, mut empties) = (Vec::<(f64, f64)>::new(), Vec::<(f64, f64)>::new());
+    let (mut full, mut since) = (false, 0.0);
+    for (&instant, &rise) in instants.iter().zip(&rises) {
+        let fuller = rise > (1.0 - SWING) * most;
+        if !fuller && rise >= SWING * most {
+            continue;
+        }
+        if fuller != full {
+            let stretches = if fuller { &mut fills } else { &mut empties };
+            stretches.push((since, instant));
+        }
+        (full, since) = (fuller, instant);
+    }
+    [fills, empties]
+}
+
+/// `extract-take` carries the clear extract over in one stroke. The tip of
+/// the pipette fills once and empties once, and ends empty. The level of the
+/// grinding vial falls to the notch between its two upper balls, its pellet
+/// stays packed, and the extract vial ends holding a clear liquid tinted as
+/// the one that was taken. No stroke asks for more than the tip reaches, and
+/// nothing is spilled.
+#[test]
+fn extract_take_carries_the_extract_over_in_one_stroke() {
+    /// Share of the depth of a vial over which a liquid shows, and which a
+    /// pellet may change by.
+    const NEAR: f64 = 0.01;
+    /// Shares of the depth of the grinding vial between which the notch
+    /// between its two upper balls lies.
+    const NOTCH: (f64, f64) = (0.32, 0.36);
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let raised = warnings(&composed);
+    assert!(
+        !raised.contains_key("Spilled") && !raised.contains_key("ShortTransfer"),
+        "The extract raises {raised:?}"
+    );
+    let [fills, empties] = strokes(&composed);
+    assert!(
+        fills.len() == 1 && empties.len() == 1 && fills[0].1 <= empties[0].0,
+        "The tip fills over {fills:?} and empties over {empties:?}"
+    );
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let holds = |state: &SceneState, thing: &str| state.instances[thing].parts["liquid"].scale_y;
+    let (dry, drained) = (holds(opens, "pipette"), holds(ends, "pipette"));
+    assert!(
+        dry.abs() < NOTHING && drained.abs() < NOTHING,
+        "The tip opens {dry} full and ends {drained} full"
+    );
+    let (was, left) = (holds(opens, "vial"), holds(ends, "vial"));
+    assert!(
+        was > NOTCH.1 && NOTCH.0 < left && left < NOTCH.1,
+        "The grinding vial opens {was} full and ends {left} full"
+    );
+    let [packed, stays] = [opens, ends]
+        .map(|state| state.instances["vial"].sediment.clone().expect("The powder is packed."));
+    assert!(
+        (packed.pellet - stays.pellet).abs() < NEAR && stays.afloat < NOTHING,
+        "The pellet opens at {} and ends at {}, with {} afloat",
+        packed.pellet,
+        stays.pellet,
+        stays.afloat
+    );
+    let [source, taken] = ["vial", "extract-vial"].map(|thing| &ends.instances[thing]);
+    let given = holds(ends, "extract-vial");
+    assert!(given > NEAR, "The extract vial ends {given} full");
+    let tints = [source, taken].map(|vial| {
+        let tint = vial.extract.as_ref().expect("The liquid is tinted.");
+        (tint.paint.clone(), tint.share)
+    });
+    assert!(
+        tints[0].0 == tints[1].0 && (tints[0].1 - tints[1].1).abs() < NEAR,
+        "The extract is tinted {:?} in the grinding vial and {:?} in the extract vial",
+        tints[0],
+        tints[1]
+    );
+    let clouded = taken.sediment.as_ref().map_or(0.0, |sediment| sediment.pellet + sediment.afloat);
+    assert!(clouded < NOTHING, "{clouded} of the extract vial is powder");
+}
+
+/// `extract-take` holds the whole pipette in the frame while its tip fills
+/// and while it empties.
+#[test]
+fn extract_take_holds_the_pipette_in_the_frame_while_it_draws_and_gives() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let pipette = &composed.output.timeline().tracks["pipette"];
+    let (waits, rest) = (opens.instances["pipette"].bounds, pipette.pose_at(0.0));
+    let [fills, empties] = strokes(&composed);
+    for instant in instants(&composed) {
+        if !fills.iter().chain(&empties).any(|&(from, to)| from <= instant && instant <= to) {
+            continue;
+        }
+        let pose = pipette.pose_at(instant);
+        let stands = Rect::new(
+            waits.x + pose.translate_x - rest.translate_x,
+            waits.y + pose.translate_y - rest.translate_y,
+            waits.width,
+            waits.height,
+        );
+        let outside = view.overhang(&stands);
+        assert!(
+            outside <= 0.0,
+            "{outside} units of the pipette are out of the frame at {instant:.3} s"
+        );
+    }
+}
+
+/// `extract-take` ends with the extract vial where it opened, its cap shut
+/// on the extract under its strap. The grinding vial has left by the top of
+/// the frame with its cap and its balls, and is out of the frame by the time
+/// the check shows. The pipette is back above the frame, and the check shows
+/// whole in the frame, clear of the extract vial.
+#[test]
+fn extract_take_ends_with_the_extract_shut_and_the_grinding_vial_gone() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let view = composed.output.spec().view_box;
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let tracks = &composed.output.timeline().tracks;
+    for thing in ["vial", "cap", "pipette"] {
+        let reaches = ends.instances[thing].bounds.bottom();
+        assert!(reaches < view.y, "The {thing} ends down to {reaches}, the frame from {}", view.y);
+    }
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let holder = ends.instances[ball].inside.as_deref();
+        assert_eq!(holder, Some("vial"), "{ball} ends outside the grinding vial");
+    }
+    let (sat, sits) = (offset(opens, "extract-vial", "rack"), offset(ends, "extract-vial", "rack"));
+    assert!(
+        (sat[0] - sits[0]).abs() < TOLERANCE && (sat[1] - sits[1]).abs() < TOLERANCE,
+        "The extract vial opens {sat:?} from the rack and ends {sits:?} from it"
+    );
+    let [lid, strap, check, extract] = ["extract-cap", "extract-strap", "check", "extract-vial"]
+        .map(|thing| &ends.instances[thing]);
+    let unstrapped = tracks["extract-strap"].pose_at(0.0).opacity;
+    assert!(
+        lid.rotate.abs() < TOLERANCE && unstrapped < NOTHING && strap.opacity > 1.0 - NOTHING,
+        "The cap ends turned {} degrees, its strap shows {unstrapped} as the scene opens and {} as it ends",
+        lid.rotate,
+        strap.opacity
+    );
+    let outside = view.overhang(&check.bounds);
+    assert!(
+        check.scale_x > NOTHING
+            && outside <= 0.0
+            && (extract.bounds.right() < check.bounds.x
+                || check.bounds.bottom() < extract.bounds.y),
+        "The check spans {:?}, {outside} units outside the frame, and the extract vial {:?}",
+        check.bounds,
+        extract.bounds
+    );
+    let shows = instants(&composed)
+        .into_iter()
+        .find(|&instant| !hidden(&tracks["check"].pose_at(instant)))
+        .expect("The check shows.");
+    let (vial, hung) = (&tracks["vial"], opens.instances["vial"].bounds.bottom());
+    let reaches = hung + vial.pose_at(shows).translate_y - vial.pose_at(0.0).translate_y;
+    assert!(
+        reaches < view.y,
+        "The grinding vial reaches down to {reaches} as the check shows at {shows:.3} s"
+    );
+}
+
+/// `extract-take` draws the pipette under both vials and under the rack. The
+/// code, the rim and the wall of a vial show over the tip that is down in
+/// it, and so does the front plate of the rack.
+#[test]
+fn extract_take_draws_the_pipette_under_the_vials_and_their_codes() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let drawn = |thing: &str| {
+        let instances = &composed.output.spec().instances;
+        let place = instances.iter().position(|instance| instance.id == thing);
+        place.expect("The thing stands in the scene.")
+    };
+    let tool = drawn("pipette");
+    for thing in ["vial", "extract-vial", "rack"] {
+        assert!(tool < drawn(thing), "The pipette is drawn over the {thing}");
+    }
+}
+
 /// Returns the longest stretch of `composed` over which no track changes its
 /// pose, as the second it starts at and the seconds it lasts.
 fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
@@ -1642,7 +1952,7 @@ fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 33] = [
+const SCENES: [(&str, Compose); 34] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -1676,6 +1986,7 @@ const SCENES: [(&str, Compose); 33] = [
     ("ethanol-dose", scenes::ethanol_dose),
     ("wet-grind", scenes::wet_grind),
     ("centrifuge-spin", scenes::centrifuge_spin),
+    ("extract-take", scenes::extract_take),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene
@@ -1748,7 +2059,7 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
 fn ball_scenes(
     registry: &Registry,
     theme: &Theme,
-) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 6] {
+) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 7] {
     [
         ("balls-drop", scenes::balls_drop(registry, theme)),
         ("vial-clamp", scenes::vial_clamp(registry, theme)),
@@ -1756,6 +2067,7 @@ fn ball_scenes(
         ("ethanol-dose", scenes::ethanol_dose(registry, theme)),
         ("wet-grind", scenes::wet_grind(registry, theme)),
         ("centrifuge-spin", scenes::centrifuge_spin(registry, theme)),
+        ("extract-take", scenes::extract_take(registry, theme)),
     ]
 }
 

@@ -1562,6 +1562,30 @@ VIAL_ROOM = vial_room(VIAL_ROOM_MOUTH[1])
 POWDER_GRAIN = 1
 PAN_RACK = (54, 84, 9, 8)
 PAN_RACK_POSTS = (48, 8)
+PAIR_RACK = (88, 80)
+PAIR_SEATS = (-42, 42)
+EXTRACT_OUTLINE = "M96 92L96 132L112.5 186Q120 196 127.5 186L144 132L144 92"
+EXTRACT_FOOT = (120, 191)
+EXTRACT_RIM = (90, 96, 60, 9, 3)
+EXTRACT_CAP = (88, 74, 64, 13, 5)
+EXTRACT_HINGE = (154, 92)
+EXTRACT_STRAP_SHUT = "M152 80Q166 80 166 92Q166 102 148 102"
+EXTRACT_SWING = 105
+EXTRACT_CODE = (110, 126, 20)
+EXTRACT_ROOM_MOUTH = (120, 88)
+EXTRACT_DEPTH = (92, 189)
+EXTRACT_WET_TOP = 87
+PIPETTE_SIZE = 0.8
+PIPETTE_TIP = (0, 210)
+PIPETTE_BUTTON = ((-12, 0, 24, 12, 4), (-3, 10, 6, 18, 0))
+PIPETTE_PRESS = 9
+PIPETTE_GRIP = "M-20 26L20 26Q26 26 26 32L26 44L42 50Q46 52 46 56L46 60Q46 64 42 64L26 64L20 116L8 136L-8 136L-20 116Z"
+PIPETTE_WINDOW = (-10, 52, 20, 30, 3)
+PIPETTE_DIGITS = (60, 67, 74)
+PIPETTE_SHAFT = "M-6 134L6 134L6 150L4 164L-4 164L-6 150Z"
+PIPETTE_CONE = "M-10 152L-2 208Q0 212 2 208L10 152"
+PIPETTE_ROOM = "M-10 152L-2 208L0 210L2 208L10 152Z"
+PIPETTE_HOLDS = 44
 TWEEZERS = (74, 2.6, 2.6)
 FILTER_MIDDLE = (120, 134)
 FRACTION_PIECES = (
@@ -1596,13 +1620,75 @@ def grinding_vial():
 
 
 @made
-def pan_rack(reach=PAN_RACK[1] - 4):
-    """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline. The posts reach up to a height above the foot."""
-    half, tall, upper, lower = PAN_RACK
-    away, wide = PAN_RACK_POSTS
+def pan_rack(reach=PAN_RACK[1] - 4, half=PAN_RACK[0], away=PAN_RACK_POSTS[0]):
+    """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline. The posts reach up to a height above the foot, and stand a distance away from the middle of plates that reach half their width to either side."""
+    _, tall, upper, lower = PAN_RACK
+    _, wide = PAN_RACK_POSTS
     posts = "".join(f'<rect class="ink" x="{number(side * away - wide / 2)}" y="{number(-reach)}" width="{wide}" height="{number(reach - 2)}"/>' for side in (-1, 1))
     behind = posts + f'<rect class="ink" x="{-half}" y="{-lower}" width="{2 * half}" height="{lower}" rx="4"/>'
     return behind, f'<rect class="mass" x="{-half}" y="{-tall}" width="{2 * half}" height="{upper}" rx="4"/>'
+
+
+def pair_rack():
+    """Returns the rack that hangs two vials side by side on the bench, about the middle of its foot, as the pieces of `pan_rack`. Its seats lie where `PAIR_SEATS` states, across from its middle."""
+    half, away = PAIR_RACK
+    return pan_rack(half=half, away=away)
+
+
+def extract_room(top):
+    """Returns the inside of the wall of the extract vial, from a height down to its foot."""
+    return f"M100 {top}L100 131.4L116.1 184.1L117.2 185.4L118.5 186.4L120 187L121.5 186.4L122.8 185.4L123.9 184.1L140 131.4L140 {top}Z"
+
+
+@made
+def extract_body():
+    """Returns the extract vial without its cap and its strap in its own units, a short microtube drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
+    left, top, wide, tall, corner = EXTRACT_RIM
+    rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<path class="shell" d="{EXTRACT_OUTLINE}"/>' + code_plate(*EXTRACT_CODE) + rim
+
+
+def extract_cap():
+    """Returns the snap cap of the extract vial in the units of the vial, shut on its mouth."""
+    left, top, wide, tall, corner = EXTRACT_CAP
+    return f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+
+
+def extract_strap():
+    """Returns the strap that holds the cap of the extract vial in the units of the vial, as it bends while the cap is shut."""
+    return f'<path class="light" d="{EXTRACT_STRAP_SHUT}"/>'
+
+
+@made
+def pipette_button():
+    """Returns the button of the micropipette with its rod, up, about the middle of its top. The rod goes down into the grip."""
+    return "".join(f'<rect class="ink" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>' for left, top, wide, tall, corner in PIPETTE_BUTTON)
+
+
+@made
+def pipette_grip():
+    """Returns the grip of the micropipette with its finger rest and the window of its volume, in the units of its button."""
+    left, top, wide, tall, corner = PIPETTE_WINDOW
+    window = f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    digits = "".join(f'<path class="cut" d="M{left + 5} {height}H{left + wide - 5}"/>' for height in PIPETTE_DIGITS)
+    return f'<path class="ink" d="{PIPETTE_GRIP}"/>' + window + digits
+
+
+def pipette_tip():
+    """Returns the see-through tip of the micropipette, in the units of its button, drawn over what it holds."""
+    return f'<path class="light" d="{PIPETTE_CONE}"/>'
+
+
+@made
+def pipette_shaft():
+    """Returns the shaft of the micropipette, which carries the tip, in the units of its button."""
+    return f'<path class="ink" d="{PIPETTE_SHAFT}"/>'
+
+
+def pipette_dose():
+    """Returns the box of what a full tip of the micropipette holds, in the units of its button, as its left, its top, its width and its height."""
+    across, down = PIPETTE_TIP
+    return (across - 10, down - PIPETTE_HOLDS, 20, PIPETTE_HOLDS)
 
 
 @made(pointed=True)

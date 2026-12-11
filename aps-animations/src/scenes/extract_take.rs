@@ -1,0 +1,294 @@
+//! The scene of the clear extract taken off the pellet.
+
+use core::time::Duration;
+
+use svgoat::{
+    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    liquid::{Extract, Liquid, Sediment},
+    state::PartState,
+};
+
+use super::{
+    FRAME, GLIDE, GRAVITY, SWAY,
+    balls_drop::SWUNG,
+    centrifuge_spin::{self, BALLS, TINTED},
+    ethanol_dose::{strap, swung},
+    scanner::Scanner,
+    vial::{ETHANOL, FOOT, HINGE, SHARE, filled, held, racked},
+    wet_grind::{LEVEL, PAINTS},
+};
+
+/// Where the middle of the foot of the rack stands on the bench.
+const RACK: [f64; 2] = [114.0, 222.0];
+/// Units from the middle of the rack to the seat of a vial, the extract vial
+/// on the left and the grinding vial on the right.
+const SEAT: f64 = 42.0;
+/// Where the foot of the grinding vial hangs in its seat.
+const VIAL: [f64; 2] = [RACK[0] + SEAT + racked(FOOT)[0], RACK[1] + racked(FOOT)[1]];
+/// Units of its drawing the extract vial is shorter by than the grinding
+/// vial, from the lower edge of the rim it hangs by down to its foot.
+const SHORTER: f64 = 33.0;
+/// Where the foot of the extract vial hangs in its seat.
+const EXTRACT: [f64; 2] = [RACK[0] - SEAT, VIAL[1] - SHARE * SHORTER];
+/// Where the hinge of the cap of the extract vial stands from its foot, in
+/// the units of its drawing.
+const EXTRACT_HINGE: [f64; 2] = [34.0, -99.0];
+/// Degrees the open cap of the extract vial is swung back by.
+const EXTRACT_SWUNG: f64 = 105.0;
+/// Where the middle of the code of the extract vial stands from its foot,
+/// and half the side of its plate, in the units of its drawing.
+const CODE: ([f64; 2], f64) = ([0.0, -55.0], 10.0);
+/// Units outside the plate of the code that the brackets of the scanner
+/// stand at.
+const AROUND: f64 = 8.0;
+/// The scanner on the code of the extract vial.
+const SCANNER: Scanner = {
+    let middle = [EXTRACT[0] + SHARE * CODE.0[0], EXTRACT[1] + SHARE * CODE.0[1]];
+    let reach = SHARE * CODE.1 + AROUND;
+    Scanner {
+        code: [middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 0.6),
+        margin: 6.0,
+    }
+};
+/// Share of the liquid the vial holds when full that the rotor packed into
+/// the pellet as `centrifuge-spin` ends.
+const PACKED: f64 = 0.0998;
+/// Radians, in the units of the vial, of the way from the extract into the
+/// pellet as `centrifuge-spin` ends.
+const TOWARDS: f64 = 0.7915;
+/// Size of the pipette against its drawing.
+const TOOL: f64 = 0.8;
+/// Where the end of the tip stands in the drawing of the grinding vial while
+/// the pipette draws, in the notch between the two upper balls.
+const NOTCH: [f64; 2] = [120.5, 160.0];
+/// Where the end of the tip stands in the frame while the pipette draws.
+const DRAWS: [f64; 2] =
+    [VIAL[0] + SHARE * (NOTCH[0] - FOOT[0]), VIAL[1] + SHARE * (NOTCH[1] - FOOT[1])];
+/// Height in the frame at which the end of the tip waits and ends, the whole
+/// pipette above the frame.
+const AWAY: f64 = -10.0;
+/// Height in the frame at which the end of the tip crosses to the extract
+/// vial, over its open cap.
+const OVER: f64 = 70.0;
+/// Where the end of the tip stands in the frame while the pipette gives, low
+/// enough in the extract vial for the frame to hold the whole pipette.
+const GIVES: [f64; 2] = [EXTRACT[0], 169.0];
+/// Units of its drawing the button of the pipette goes down by.
+const PRESS: f64 = 9.0;
+/// Share of what its tip holds that the pipette draws, the clear extract
+/// that lies over the end of the tip in the notch.
+const DOSE: f64 = 0.85;
+/// Units the grinding vial rises by, which takes it above the frame.
+const GONE: f64 = 230.0;
+/// Where the check stands in the frame, and its scale.
+const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
+
+/// Seconds between which the scanner reads the code of the extract vial.
+const READING: (f64, f64) = (0.2, 1.65);
+/// Seconds at which the cap of the grinding vial starts to swing back, the
+/// strap lies and the cap is open.
+const UNCAPPING: [f64; 3] = [1.7, 1.85, 2.0];
+/// Seconds between which the pipette comes down into the grinding vial.
+const LOWERING: (f64, f64) = (1.8, 2.7);
+/// Seconds between which the button goes down on the way.
+const PRESSING: (f64, f64) = (2.2, 2.5);
+/// Seconds between which the button rises and the extract goes up the tip.
+const DRAWING: (f64, f64) = (2.8, 3.7);
+/// Seconds between which the pipette rises out of the grinding vial.
+const LIFTING: (f64, f64) = (3.8, 4.25);
+/// Seconds between which the pipette crosses to the extract vial.
+const CROSSING: (f64, f64) = (4.25, 5.25);
+/// Seconds between which the pipette comes down into the extract vial.
+const DIPPING: (f64, f64) = (5.25, 5.75);
+/// Seconds between which the button goes down and the extract leaves the
+/// tip.
+const GIVING: (f64, f64) = (5.85, 6.65);
+/// Seconds between which the pipette leaves by the top of the frame.
+const LEAVING: (f64, f64) = (6.75, 7.45);
+/// Seconds at which the cap of the extract vial starts to swing, its strap
+/// starts to show and the cap is shut.
+const CAPPING: [f64; 3] = [7.1, 7.25, 7.4];
+/// Seconds between which the grinding vial leaves by the top of the frame.
+const DISCARDING: (f64, f64) = (7.35, 7.95);
+/// Seconds between which the check pops.
+const CONFIRMING: (f64, f64) = (7.95, 8.27);
+
+/// Returns a clear liquid tinted as the extract is once the powder has
+/// settled out of it.
+fn tinted() -> Liquid {
+    Liquid {
+        extract: Some(Extract { paint: PAINTS.1.to_owned(), share: TINTED }),
+        ..Liquid::default()
+    }
+}
+
+/// Adds the open extract vial in its seat, empty, with its cap swung back
+/// and the strap that shows once the cap is shut. The cap and the strap ride
+/// the vial.
+fn receiving(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    scene
+        .instance_spec(
+            InstanceSpec::new("extract-vial", "extract-vial", EXTRACT)
+                .scale(SHARE)
+                .strokes_follow_size()
+                .slot("liquid", ETHANOL)
+                .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
+                .liquid(tinted()),
+        )
+        .instance_spec(
+            InstanceSpec::new("extract-strap", "extract-strap", [0.0, 0.0])
+                .attach("extract-vial", "origin")
+                .strokes_follow_size()
+                .pose(PartState { opacity: 0.0, ..PartState::default() }),
+        )
+        .instance_spec(
+            InstanceSpec::new("extract-cap", "extract-cap", EXTRACT_HINGE)
+                .attach("extract-vial", "origin")
+                .strokes_follow_size()
+                .pose(PartState { rotate: EXTRACT_SWUNG, ..PartState::default() }),
+        )
+}
+
+/// Adds the shut grinding vial in its seat as `centrifuge-spin` leaves it,
+/// the powder packed under the clear extract and the balls where they lay,
+/// with its cap and both its straps, which ride it.
+fn spun(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let mut vial = filled("vial", VIAL, LEVEL).liquid(centrifuge_spin::extract());
+    vial.sediment = Some(Sediment { pellet: PACKED, afloat: 0.0, towards: TOWARDS });
+    let mut scene = scene
+        .instance_spec(vial)
+        .instance_spec(strap("strap-shut", "vial-strap-shut"))
+        .instance_spec(strap("strap-open", "vial-strap-open"))
+        .instance_spec(
+            InstanceSpec::new("cap", "vial-cap", held(HINGE))
+                .attach("vial", "origin")
+                .strokes_follow_size(),
+        );
+    for (id, lies) in BALLS {
+        scene = scene.instance_spec(
+            InstanceSpec::new(id, "steel-ball", lies).inside("vial").strokes_follow_size(),
+        );
+    }
+    scene
+}
+
+/// Adds the step that carries the pipette by `way` between the seconds of
+/// `span`.
+fn carried(scene: SceneBuilder<'_>, way: [f64; 2], span: (f64, f64)) -> SceneBuilder<'_> {
+    scene.step(
+        "tween",
+        &["pipette"],
+        span.0,
+        span.1,
+        Params::new().with("translate", way).with("easing", GLIDE),
+    )
+}
+
+/// Adds the step that moves the button of the pipette down by `down` units of
+/// its drawing between the seconds of `span`.
+fn pressed(scene: SceneBuilder<'_>, down: f64, span: (f64, f64)) -> SceneBuilder<'_> {
+    scene.step(
+        "tween",
+        &["pipette"],
+        span.0,
+        span.1,
+        Params::new().with("part", "button").with("translate", [0.0, down]).with("easing", SWAY),
+    )
+}
+
+/// Adds the steps by which the pipette comes down into the grinding vial with
+/// its button pressed on the way, draws the extract that lies over the end of
+/// its tip, crosses over the open cap of the extract vial, gives the extract
+/// and leaves by the top of the frame.
+fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let scene = carried(scene, [0.0, DRAWS[1] - AWAY], LOWERING);
+    let scene = pressed(scene, PRESS, PRESSING).step(
+        "draw",
+        &["pipette"],
+        DRAWING.0,
+        DRAWING.1,
+        Params::new().with("amount", DOSE),
+    );
+    let scene = carried(pressed(scene, -PRESS, DRAWING), [0.0, OVER - DRAWS[1]], LIFTING);
+    let scene = carried(scene, [GIVES[0] - DRAWS[0], 0.0], CROSSING);
+    let scene = carried(scene, [0.0, GIVES[1] - OVER], DIPPING).step(
+        "expel",
+        &["pipette"],
+        GIVING.0,
+        GIVING.1,
+        Params::new(),
+    );
+    carried(pressed(scene, PRESS, GIVING), [0.0, AWAY - GIVES[1]], LEAVING)
+}
+
+/// Composes the scene of the clear extract taken off the pellet. The shut
+/// grinding vial hangs in the right seat of a rack on the bench as
+/// `centrifuge-spin` leaves it, the powder packed on the wall of its foot
+/// under the clear extract, and the open extract vial hangs empty in the left
+/// seat. The scanner reads the code of the extract vial. The cap of the
+/// grinding vial swings back and the pipette comes down from above the frame,
+/// its tip into the notch between the two upper balls. Its button rises and
+/// the level falls to the end of the tip. The pipette crosses to the extract
+/// vial, its button goes down and the extract rises there. The pipette leaves
+/// by the top of the frame, the cap of the extract vial swings shut, the
+/// grinding vial leaves by the top with its pellet and its balls, and the
+/// check confirms.
+///
+/// The pipette is drawn first, under the vials and the rack. The code, the
+/// rim and the wall of a vial show over the tip that is down in it, the
+/// front plate of the rack shows over it too, and the liquid of a vial hides
+/// what of the tip it wets. The rack is drawn over the vials. The balls are
+/// drawings the grinding vial holds where `centrifuge-spin` leaves them.
+///
+/// The registry holds the standard animations of `svgoat` and the drawings
+/// `pair-rack`, `extract-vial`, `extract-cap`, `extract-strap`, `pipette`,
+/// `vial-vessel`, `vial-strap-shut`, `vial-strap-open`, `vial-cap`,
+/// `steel-ball`, `fine-bracket`, `scan-bar` and `check`. The theme holds the
+/// role `bloom`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn extract_take(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    let scene =
+        SceneBuilder::new("extract-take", FRAME, Duration::from_millis(8770), registry, theme)
+            .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
+            .instance_spec(
+                InstanceSpec::new("pipette", "pipette", [DRAWS[0], AWAY])
+                    .scale(TOOL)
+                    .slot("liquid", ETHANOL)
+                    .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
+                    .liquid(tinted()),
+            );
+    let scene = spun(receiving(scene)).instance("rack", "pair-rack", RACK);
+    let scene = SCANNER
+        .placed(scene)
+        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+    let scene = SCANNER.reads(scene, READING.0, READING.1);
+    let scene = swung(scene, SWUNG, UNCAPPING, ["strap-shut", "strap-open"], SWAY);
+    let [swings, shows, shut] = CAPPING;
+    stroke(scene)
+        .step(
+            "tween",
+            &["extract-cap"],
+            swings,
+            shut,
+            Params::new().with("rotate", -EXTRACT_SWUNG).with("easing", GRAVITY),
+        )
+        .step("fade", &["extract-strap"], shows, shut, Params::new().with("easing", "linear"))
+        .step(
+            "tween",
+            &["vial"],
+            DISCARDING.0,
+            DISCARDING.1,
+            Params::new().with("translate", [0.0, -GONE]).with("easing", GLIDE),
+        )
+        .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
+        .build()
+}

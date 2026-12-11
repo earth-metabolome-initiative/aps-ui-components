@@ -858,6 +858,72 @@ Open.
 - The diagnostic of `svgoat` for rests and recurrences, requested on 2026-12-11 on the branch `upstream/rests-and-recurrences-raise-a-warning`.
 - How long the rotor spins. Luca's approval of the clip of 11.55 s.
 
+## L12, the extract off the pellet
+
+### The storyboard of L12, a draft on stills
+
+Four storyboards stand on `plans/animations/style/options/extract-storyboards.png` and the points they leave open on `extract-point-stills.png` beside it. `/mnt/nvme/scratch/luca/collection-engine/lab/extract.py` writes both. The stills are drawn by hand, the grinding vial G1 and the extract vial H2 at 0.62 of their drawings, the micropipette E1 at 0.8 of its drawing, and the clear extract and the pellet in the paints of the sheets of L11.
+
+Every storyboard opens with a cut from `centrifuge-spin` onto the bench. The shut grinding vial hangs in the right seat of a rack of two plates, its pellet on the wall of its foot that lay outwards in the rotor, under the clear extract and with its three balls. The open extract vial hangs in the left seat, its code on its side just under the upper plate of the rack. The cap of the grinding vial swings open and the micropipette comes down from the top of the frame. Its tip stops above the balls, the plunger rises and the level falls to the pellet. The pipette lifts and travels to the extract vial, the plunger comes down and the level rises there. The cap of the extract vial snaps shut and the check pops.
+
+| Row | Storyboard |
+| --- | --- |
+| A | both vials and the whole pipette held in the frame. The scanner reads the code of the extract vial before the pipette comes |
+| B | as A, and the camera closes in 1.613 times on the vial the tip is in, the grinding vial and then the extract vial |
+| C | as B, and the code of the extract vial is read last, once the extract is in and the cap is shut |
+| D | as B with no code read. The balance of L13 reads the code of the extract vial |
+
+What the rows cost. Held in the frame, the vials show at 0.62 of their drawings and the level falls in the foot of the grinding vial, behind the balls. Closed in, one vial shows at a time and the pipette shows as its tip and the end of its shaft. In A and B the code is read on an empty vial, as L6 reads the code of the grinding vial before the pieces fall. In C the brackets of the scanner stand over the upper plate of the rack.
+
+| Point | Stills |
+| --- | --- |
+| P, what becomes of the grinding vial and its pellet | P1, it stays open in its seat to the check. P2, its cap shuts too and it stays. P3, it leaves by the top before the check |
+| S, how the extract goes over | S1, one stroke takes all of it. S2, two strokes |
+
+Open beside the sheets, Luca's to choose. The paints of the clear extract and of the pellet, which the stills take from the sheets of L11. How much the tip leaves over the pellet, since the three balls lie in the foot and the tip stops above them. Whether the micropipette drops its tip once the extract is given.
+
+Luca chose row A on 2026-12-11. Both vials and the whole pipette stay in the frame, and the scanner reads the code of the empty extract vial before the pipette comes.
+
+On point P he answered the same day. "I believe it would be thrown out? I am not sure what are the standard practices at labs, but I do not believe such things are reused and as such the vial is most likely binned". The grinding vial with its pellet is waste once the extract is taken. He then chose P3 by `ask`, with the sources on the steel balls below before him. The vial leaves by the top of the frame before the check, its pellet and its three balls inside, and the scene draws no bin and no wash. On point S he chose S1 the same day. One stroke of the micropipette carries the extract over.
+
+On the depth of the tip he chose T2 of `plans/animations/style/options/extract-tip-stills.png` the same day. `svgoat` lets a tool draw liquid only while its tip lies under the surface, so the level of the grinding vial falls no lower than the end of the tip. `centrifuge-spin` leaves the level at 0.45 of the depth of the vial, the pellet on the lower right wall and the top ball 7 units of the vial under the surface, and the gap between the two upper balls is narrower than the end of the tip. The tip goes down into the notch between those two balls, and about two thirds of the clear extract goes over. The scene is named `extract-take`, his choice by `ask`.
+
+What written sources say of the steel balls, read on 2026-12-11. The protocol of the Stanford ChEMH for metabolite extraction from plant tissue grinds in Eppendorf tubes with one 5 mm steel ball on a Retsch MM 400. It keeps the ball in the tube through the centrifuge, and after the extract is drawn it takes the balls out and cleans them "before returning them to the container of steel balls labeled clean" (step 14 of <https://github.com/Stanford-ChEMH-MCAC/protocols/blob/master/sample_preparation/general_metabolite_extraction_from_plant_tissue.md>, whose cleaning protocol is an unwritten `TODO`). The manual of the Retsch MM 400 cleans grinding balls "with alcohol, petroleum ether or normal household washing-up liquid" and allows a household dishwasher (section 10.1.5 of <https://www.wolflabs.co.uk/documents/Retsch_Mixer-Mills_MM400-manual.pdf>). The guide "Cleaning Your Beads" gives steel beads a wash in laboratory detergent of a few minutes, a rinse as short, three changes of absolute ethanol, isopropanol or acetone to take the water off, then air or a warm oven, and counts about ten uses before a bead wears down (<https://d2gdaxkudte5p.cloudfront.net/system/product_documents/Cleaning%20Your%20Beads_1.pdf>). A care note for steel grinding parts asks that they be dried quickly after cleaning (<https://labfriendcoredataprod.blob.core.windows.net/labfriendcore-data-prod/files/Cleaning_grinding_parts_EN_D_web.pdf>). A search excerpt of the handbook of the QIAGEN TissueLyser LT reads "Do not reuse the stainless steel beads" at the end of a protein protocol, and the handbook itself did not open to confirm it. No source read here is the protocol of the laboratory this procedure belongs to.
+
+### `extract-take`, composed
+
+Composed on 2026-12-11 in `aps-animations/src/scenes/extract_take.rs`, 8.77 s, with no camera move. The clip is `plans/animations/collection/proof/extract-take.mp4`.
+
+| Drawing | What it holds |
+| --- | --- |
+| `pair-rack` | a rack of two seats on the bench, its front plate drawn over the vials. The origin is the middle of its foot |
+| `extract-vial` | the small vial the extract goes into, a container with the part `liquid` and its code. The origin is its foot and the point `mouth` its opening |
+| `extract-cap` | the cap of the extract vial, drawn shut, which turns about its hinge |
+| `extract-strap` | the strap of the shut cap |
+| `pipette` | the micropipette, a tool whose origin and point `tip` are the end of its tip. The part `liquid` is the lower 44 units of the cone, and the part `button` goes down 9 units |
+
+The scene opens on what `centrifuge-spin` leaves, which a test holds it to. The grinding vial hangs in the right seat with its level at 0.45, its pellet and its three balls, and the extract vial hangs empty and open in the left seat. Drawn at 0.8 of its drawing the pipette is 168 units tall in a frame of 240, and the rims of the vials stand at 136. The code of the extract vial stands 21 of its units under its rim, as far as the code of the grinding vial stands under its own, which shows it whole under the front plate of the rack.
+
+| Seconds | What happens |
+| --- | --- |
+| 0.2 to 1.65 | the scanner reads the code of the extract vial |
+| 1.7 to 2.0 | the cap of the grinding vial swings back |
+| 1.8 to 2.7 | the pipette comes down from above the frame, its button pressed on the way, its tip into the notch between the two upper balls |
+| 2.8 to 3.7 | the button rises and the tip draws 0.85 of what it holds. The level of the grinding vial falls from 0.45 to 0.345, and the end of the tip lies at 0.335 |
+| 3.8 to 5.75 | the pipette rises, crosses over the open cap of the extract vial and comes down into it |
+| 5.85 to 6.65 | the button goes down and the extract vial fills to 0.37 of its depth |
+| 6.75 to 7.45 | the pipette leaves by the top of the frame, and the cap of the extract vial swings shut from 7.1 |
+| 7.35 to 7.95 | the grinding vial leaves by the top of the frame with its pellet and its balls |
+| 7.95 to 8.27 | the check pops |
+
+The whole pipette is in the frame while it draws and while it gives, which a test holds it to. While it crosses only its tip is in the frame, since the tip has to clear the open cap of the extract vial, whose top stands at 86.
+
+The pipette is drawn under the vials and the rack, which a test holds it to. The code, the rim and the wall of a vial show over the tip that is down in it, and so does the front plate of the rack. The liquid of a vial hides what of the tip it wets. The extract in the tip shows once the tip is lifted clear of the rim.
+
+`svgoat` swings the liquid of a carried tip as it does the liquid of an open vessel, where a real tip holds its liquid by the air above it and its surface does not lean. The crossing takes 1 s, which leans the surface in the tip by a few degrees on the frames of the clip. A crossing of 0.55 s leans it by about 25.
+
+Open on the clip, Luca's to choose. The grinding vial leaves with its cap open. The pipette keeps its tip and leaves by the top. The paints follow the scene of L11.
+
 ## Three changes Luca asked for on 2026-12-10
 
 Luca asked for them on the playlist clip `freezer-to-balance-with-balls-pose-of-rest.mp4`. Each is composed, shown on a clip and approved before the next.
@@ -902,7 +968,7 @@ Left for the storyboards.
 2. How the balance B2 reads with no numerals, since F11 of the style forbids them. Luca chose a line that swings and lies level, under "L5, the packet on the balance".
 3. Whether L4 is a scene of its own or the last beats of L3. Luca chose a scene of its own, under "L4, the tube out of the freeze dryer".
 4. Where the caps go, the vented cap of the tube after the freeze dryer and the caps of the two vials. Luca chose both, under "L5, the packet on the balance". The vented cap leaves by the top of the frame, and the caps of the vials stay on their hinge.
-5. In which scenes the codes of the two vials are scanned. Each vial carries its code on its side, above what it holds. Luca chose L6 for the grinding vial, under "L6, the fraction into the grinding vial". The extract vial waits for the storyboard of L12.
+5. In which scenes the codes of the two vials are scanned. Each vial carries its code on its side, above what it holds. Luca chose L6 for the grinding vial, under "L6, the fraction into the grinding vial", and L12 for the extract vial, before the pipette comes, with row A of its storyboard.
 6. What happens to the rest of the packet after L6 and to the pellet after L12, which the description does not name.
 7. Whether the lab scenes form one playlist from L1 to L13, and whether it follows `box-freeze` of the collection. `freezer-to-balance` holds L1 to L7, on Luca's word.
 8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate.

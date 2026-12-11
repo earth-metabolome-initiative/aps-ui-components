@@ -32,6 +32,7 @@ KEY_POSES = {
     "ethanol-dose": ((5.7, "the cap is open, the code of the bottle is read"), (7.2, "the piston rises, the dose shows"), (9.5, "the dose falls onto the powder"), (11.3, "the cap is shut, confirm")),
     "wet-grind": ((2.3, "the shut vial rises out of the rack"), (4.7, "into the mill, the bar comes down"), (7.6, "the plate shakes, the ethanol takes the powder"), (10.3, "the ethanol is cloudy, confirm")),
     "centrifuge-spin": ((1.0, "cut open, the code is read"), (2.6, "the vial sits, the blank comes down"), (3.95, "both sit, the lid is shut"), (5.3, "from above, the rotor spins"), (7.35, "the powder is packed under clear ethanol"), (8.8, "the vial is out, confirm")),
+    "extract-take": ((1.0, "the code of the empty vial is read"), (2.75, "the tip is down between the balls"), (4.15, "the clear extract is up the tip"), (6.7, "the extract is in its vial"), (7.6, "the cap is shut, the pellet leaves"), (8.5, "the extract is shut, confirm")),
     "blade-clean": ((1.2, "the bottle wets the paper"), (2.85, "the paper wipes the blade"), (4.08, "the paper is thrown away"), (5.1, "the blade is clean, check")),
 }
 
@@ -80,6 +81,7 @@ def rows():
         ("Ethanol onto the ground sample, four key poses", key_poses("ethanol-dose")),
         ("The ground sample ground wet in the ethanol, four key poses", key_poses("wet-grind")),
         ("The grinding vial spun in the centrifuge, six key poses", key_poses("centrifuge-spin")),
+        ("The extract taken off the pellet, six key poses", key_poses("extract-take")),
         ("Clean the blade, four key poses", key_poses("blade-clean")),
         ("Dewar of a cryogenic liquid, closed by default, with falling fog, the symbol of its coolant and an optional code", style.dewar_frames()),
         ("Kind icons of the procedure template cards, drawn on a 24 unit grid with the icon weights", kind_icons.icon_tiles()),

@@ -16,6 +16,7 @@ mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
 mod ethanol_dose;
+mod extract_take;
 mod filter;
 mod fraction_weigh;
 mod freezer;
@@ -61,6 +62,7 @@ pub use self::{
     },
     ecosystem_photo::ecosystem_photo,
     ethanol_dose::ethanol_dose,
+    extract_take::extract_take,
     fraction_weigh::fraction_weigh,
     holder_dock::holder_dock,
     label_photo::label_photo,

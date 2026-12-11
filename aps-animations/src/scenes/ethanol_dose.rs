@@ -235,7 +235,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// Adds the steps by which the cap swings by `turn` degrees between the
 /// seconds `swings` and `done` while the strap `from` gives way to the strap
 /// `to` from the second `bends`.
-fn swung<'a>(
+pub(super) fn swung<'a>(
     scene: SceneBuilder<'a>,
     turn: f64,
     [swings, bends, done]: [f64; 3],

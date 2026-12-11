@@ -539,6 +539,40 @@ def pan_rack():
     return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
 
 
+def pair_rack():
+    """Returns the rack that hangs two vials side by side on the bench, placed by the middle of its foot. Its upper plate is drawn over what it holds."""
+    behind, front = style.pair_rack()
+    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
+
+
+def extract_vial():
+    """Returns the extract vial without its cap as the vessel a scene lets a liquid into, placed by its foot and drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to its foot. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it."""
+    mouth, foot = style.EXTRACT_DEPTH
+    room = f'<defs><path id="inside" d="{style.extract_room(style.EXTRACT_ROOM_MOUTH[1])}"/><clipPath id="inner"><path d="{style.extract_room(style.EXTRACT_WET_TOP)}"/></clipPath></defs>'
+    liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="100" y="{mouth}" width="40" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
+    places = {"origin": style.EXTRACT_FOOT, "inside": style.EXTRACT_FOOT, "mouth": style.EXTRACT_ROOM_MOUTH, "pivot-liquid": (style.EXTRACT_FOOT[0], foot)}
+    return asset(room + liquid + f'<g id="front">{style.extract_body()}</g>', places, tags="container")
+
+
+def extract_cap():
+    """Returns the snap cap of the extract vial shut on its mouth, placed and turned by its hinge."""
+    return asset(style.extract_cap(), {"origin": style.EXTRACT_HINGE, "pivot": style.EXTRACT_HINGE})
+
+
+def extract_strap():
+    """Returns the strap of the cap of the extract vial as it bends while the cap is shut, placed by the foot of the vial."""
+    return asset(style.extract_strap(), {"origin": style.EXTRACT_FOOT})
+
+
+def pipette():
+    """Returns the micropipette pointing down, placed by the end of its tip. What its tip holds is the part `liquid`, which fills from the end of the tip in the paint a scene gives it, and its button with its rod is the part `button`, drawn up. It draws a liquid and lets it out at the point `tip`, the end of its tip."""
+    left, top, wide, tall = style.pipette_dose()
+    held = f'<defs><clipPath id="inner"><path d="{style.PIPETTE_ROOM}"/></clipPath></defs><g clip-path="url(#inner)">{part("liquid", f"""<rect x="{left}" y="{top}" width="{wide}" height="{tall}" fill="slot:liquid"/>""")}</g>'
+    drawing = part("button", style.pipette_button()) + style.pipette_grip() + held + style.pipette_tip() + style.pipette_shaft()
+    places = {"origin": style.PIPETTE_TIP, "tip": style.PIPETTE_TIP, "pivot-liquid": style.PIPETTE_TIP}
+    return asset(drawing, places, tags="tool")
+
+
 def mill():
     """Returns the base of the mill with its plate and its hood away, placed by its top left corner. The point a camera centres on is the middle of the frame that shows the whole mill."""
     return asset(style.mill(), {"origin": style.MILL[:2], "focus": (style.TILE / 2, style.TILE / 2)})
@@ -851,6 +885,11 @@ ASSETS = {
     "centrifuge-lid": centrifuge_lid,
     "ethanol-bottle": ethanol_bottle,
     "ethanol-dispenser": ethanol_dispenser,
+    "pair-rack": pair_rack,
+    "extract-vial": extract_vial,
+    "extract-cap": extract_cap,
+    "extract-strap": extract_strap,
+    "pipette": pipette,
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
 
 

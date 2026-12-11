@@ -49,7 +49,7 @@ const LEANT: f64 = 0.84;
 /// taken the powder up.
 const CARRIED: f64 = 0.3436;
 /// Share the ethanol is tinted by what `wet-grind` took out of the powder.
-const TINTED: f64 = 0.3436;
+pub(super) const TINTED: f64 = 0.3436;
 /// Share of the depth of the vial that the powder afloat takes as `wet-grind`
 /// ends.
 const AFLOAT: f64 = 0.2905;
@@ -61,7 +61,7 @@ const SETTLING: f64 = 3e-6;
 const BALANCE: f64 = 0.62;
 /// The balls by their names, each by where `wet-grind` leaves it from the
 /// foot of the vial, in the units of the vial.
-const BALLS: [(&str, [f64; 2]); 3] =
+pub(super) const BALLS: [(&str, [f64; 2]); 3] =
     [("ball-0", [6.05, -40.11]), ("ball-1", [0.02, -21.66]), ("ball-2", [-8.63, -48.53])];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
@@ -172,7 +172,7 @@ fn waiting<'a>(
 
 /// Returns the ethanol as `wet-grind` leaves it, which carries the powder
 /// and is tinted by what it took out of it, and in which the powder settles.
-fn extract() -> Liquid {
+pub(super) fn extract() -> Liquid {
     let (carried, tint) = PAINTS;
     Liquid {
         carries: Some(Carried {
