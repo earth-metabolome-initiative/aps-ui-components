@@ -192,6 +192,7 @@ pub fn wet_grind(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
     let scene =
         SceneBuilder::new("wet-grind", FRAME, Duration::from_millis(10_500), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
             .element_limit(ELEMENTS)
             .camera("vial", 1.0 / SHARE);
     let scene = vial_clamp::shut(carried(staged(scene)), &VIAL, BARRING, SHUTTING).step(

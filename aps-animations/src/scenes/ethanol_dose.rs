@@ -282,6 +282,7 @@ pub fn ethanol_dose(
     let scene =
         SceneBuilder::new("ethanol-dose", FRAME, Duration::from_millis(11_500), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
             .element_limit(ELEMENTS)
             .camera("vial", 1.0 / SHARE);
     let scene = loaded(staged(scene))

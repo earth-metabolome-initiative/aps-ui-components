@@ -1627,9 +1627,19 @@ BALL = 6
 BALL_GLINT = "M-3 -0.9Q-2.4 -3.2 0 -3.3"
 
 
+def steel_ball_disc():
+    """Returns the ink disc of a steel ball about its middle."""
+    return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/>'
+
+
+def steel_ball_glint():
+    """Returns the short glint of a steel ball about the middle of the ball, where the daylight of the upper left falls on it."""
+    return f'<path class="fine" d="{BALL_GLINT}"/>'
+
+
 def steel_ball():
     """Returns a steel ball about its middle, an ink disc with one short glint."""
-    return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/><path class="fine" d="{BALL_GLINT}"/>'
+    return steel_ball_disc() + steel_ball_glint()
 
 
 def powder_grain():

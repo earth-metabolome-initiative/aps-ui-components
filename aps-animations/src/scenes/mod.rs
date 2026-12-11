@@ -43,7 +43,7 @@ mod vial_grind;
 mod vial_place;
 mod wet_grind;
 
-use svgoat::{InstanceSpec, Params, Rect, SceneBuilder};
+use svgoat::{InstanceSpec, Light, Params, Rect, SceneBuilder};
 
 pub use self::{
     balls_drop::balls_drop,
@@ -115,6 +115,12 @@ const SWAY: &str = "bezier(0.37,0,0.63,1)";
 /// The curve of a thing that falls, the way the `easing` parameter of a step
 /// reads it.
 const GRAVITY: &str = "bezier(0.333,0,0.667,0.333)";
+
+/// Returns the daylight of the lab, which comes from the upper left and
+/// which the glint of a steel ball faces however the ball rolls.
+fn daylight() -> Light {
+    Light::distant("daylight", [-3.0, -4.0])
+}
 
 /// Returns the second `beat` seconds after `start`, to the thousandth of a
 /// second the way a scene file writes it.

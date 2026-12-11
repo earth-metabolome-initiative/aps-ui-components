@@ -659,8 +659,8 @@ def vial_strap(shut):
 
 
 def steel_ball():
-    """Returns a steel ball, placed by its middle."""
-    return asset(style.steel_ball(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns a steel ball, placed by its middle. Its glint is its shine, which a scene turns to face its lights however the ball rolls."""
+    return asset(style.steel_ball_disc() + f'<g id="shine">{style.steel_ball_glint()}</g>', {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def powder_grain():

@@ -203,7 +203,8 @@ pub fn balls_drop(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
     let [swings, bends, shut] = SHUTTING;
     let scene =
         SceneBuilder::new("balls-drop", FRAME, Duration::from_millis(6200), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200));
+            .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight());
     let scene = loaded(balance::level(scene, LOADED))
         .instance_spec(
             InstanceSpec::new("check", "check", vial::stands(CHECK.0)).scale(SHARE * CHECK.1),

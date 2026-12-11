@@ -219,6 +219,7 @@ pub fn vial_clamp(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
     let scene =
         SceneBuilder::new("vial-clamp", FRAME, Duration::from_millis(8300), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
             .camera("vial", 1.0 / SHARE);
     clamped(SCANNER.reads(carried(staged(scene)), READING.0, READING.1))
         .step(

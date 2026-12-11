@@ -47,9 +47,9 @@ const POISED: f64 = 86.0;
 const LEANT: f64 = 0.84;
 /// Share of its amount the ethanol carries as powder once `wet-grind` has
 /// taken the powder up.
-const CARRIED: f64 = 0.3416;
+const CARRIED: f64 = 0.3436;
 /// Share the ethanol is tinted by what `wet-grind` took out of the powder.
-const TINTED: f64 = 0.3416;
+const TINTED: f64 = 0.3436;
 /// Share of the depth of the vial that the powder afloat takes as `wet-grind`
 /// ends.
 const AFLOAT: f64 = 0.2905;
@@ -62,7 +62,7 @@ const BALANCE: f64 = 0.62;
 /// The balls by their names, each by where `wet-grind` leaves it from the
 /// foot of the vial, in the units of the vial.
 const BALLS: [(&str, [f64; 2]); 3] =
-    [("ball-0", [-8.85, -49.17]), ("ball-1", [-0.02, -21.66]), ("ball-2", [6.72, -42.57])];
+    [("ball-0", [-0.05, -21.47]), ("ball-1", [-7.04, -43.38]), ("ball-2", [8.84, -49.14])];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
 const RAISED: f64 = 230.0;
@@ -328,6 +328,7 @@ pub fn centrifuge_spin(
     let scene =
         SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(9250), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
             .camera("centrifuge", WIDE);
     let scene = SCANNER
         .placed(overhead(section(scene)))

@@ -1701,24 +1701,67 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
     }
 }
 
+/// Returns the scenes that show the steel balls, each with its name.
+fn ball_scenes(
+    registry: &Registry,
+    theme: &Theme,
+) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 6] {
+    [
+        ("balls-drop", scenes::balls_drop(registry, theme)),
+        ("vial-clamp", scenes::vial_clamp(registry, theme)),
+        ("vial-grind", scenes::vial_grind(registry, theme)),
+        ("ethanol-dose", scenes::ethanol_dose(registry, theme)),
+        ("wet-grind", scenes::wet_grind(registry, theme)),
+        ("centrifuge-spin", scenes::centrifuge_spin(registry, theme)),
+    ]
+}
+
 /// Every steel ball draws its lines in proportion to the size it is shown
 /// at, as the vial that holds it does, in each scene that shows the balls.
 #[test]
 fn steel_balls_draw_their_lines_in_proportion() {
     let (registry, theme) = cast();
-    let composed = [
-        ("balls-drop", scenes::balls_drop(&registry, &theme)),
-        ("vial-clamp", scenes::vial_clamp(&registry, &theme)),
-        ("vial-grind", scenes::vial_grind(&registry, &theme)),
-        ("ethanol-dose", scenes::ethanol_dose(&registry, &theme)),
-        ("wet-grind", scenes::wet_grind(&registry, &theme)),
-        ("centrifuge-spin", scenes::centrifuge_spin(&registry, &theme)),
-    ];
-    for (scene, built) in composed {
+    for (scene, built) in ball_scenes(&registry, &theme) {
         let built = built.expect("The scene builds.");
         let tracks = &built.output.timeline().tracks;
         for ball in ["ball-0", "ball-1", "ball-2"] {
             assert_eq!(tracks[ball].strokes, Strokes::Sized, "The lines of {ball} in {scene}");
+        }
+    }
+}
+
+/// The glint of every steel ball faces the daylight, which comes from the
+/// upper left, where each scene that shows the balls opens and where it
+/// ends, however far the ball has rolled.
+#[test]
+fn steel_balls_shine_towards_the_daylight() {
+    /// Direction from a ball towards the daylight.
+    const DAYLIGHT: [f64; 2] = [-3.0, -4.0];
+    /// Degrees the glint of a ball may stand off the daylight.
+    const OFF: f64 = 15.0;
+    let (registry, theme) = cast();
+    for (scene, built) in ball_scenes(&registry, &theme) {
+        let built = built.expect("The scene builds.");
+        let tracks = &built.output.timeline().tracks;
+        let length = built.output.spec().duration.as_secs_f64();
+        let instants = [(built.output.entry_state(), 0.0), (built.output.exit_state(), length)];
+        for (state, instant) in instants {
+            for ball in ["ball-0", "ball-1", "ball-2"] {
+                let glint = tracks
+                    .get(&format!("{ball}--shine--daylight--0"))
+                    .unwrap_or_else(|| panic!("{ball} of {scene} carries no glint of daylight"));
+                let corners = glint.outline_at(instant).expect("The glint has an outline.");
+                let (across, down) = corners.iter().fold((0.0, 0.0), |(across, down), corner| {
+                    (across + corner.x, down + corner.y)
+                });
+                let faces = down.atan2(across).to_degrees() + state.instances[ball].rotate;
+                let wanted = DAYLIGHT[1].atan2(DAYLIGHT[0]).to_degrees();
+                let off = (faces - wanted + 180.0).rem_euclid(360.0) - 180.0;
+                assert!(
+                    off.abs() <= OFF,
+                    "The glint of {ball} stands {off:.1} degrees off the daylight at {instant} s of {scene}"
+                );
+            }
         }
     }
 }

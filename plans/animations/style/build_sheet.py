@@ -37,10 +37,10 @@ KEY_POSES = {
 
 
 def key_poses(scene):
-    """Returns the tiles of a scene of `aps-animations`, each the frame `cargo xtask stills` draws of it at the seconds of a key pose, under the label of that pose."""
+    """Returns the tiles of a scene of `aps-animations`, each the frame the `stills` task of `xtask` draws of it at the seconds of a key pose, under the label of that pose. The task runs as a release build, the profile the tests of the scenes run in."""
     poses = KEY_POSES[scene]
     with tempfile.TemporaryDirectory() as folder:
-        subprocess.run(["cargo", "xtask", "stills", str(COLLECTION), folder, scene, *(str(seconds) for seconds, _ in poses)], check=True, cwd=STYLE)
+        subprocess.run(["cargo", "run", "--release", "--quiet", "--package", "xtask", "--", "stills", str(COLLECTION), folder, scene, *(str(seconds) for seconds, _ in poses)], check=True, cwd=STYLE)
         frames = [Path(folder, f"{scene}-{index}.svg").read_text() for index in range(len(poses))]
     return [(label, frame.replace("<svg ", f'<svg width="{TILE}" height="{TILE}" ', 1)) for (_, label), frame in zip(poses, frames)]
 
