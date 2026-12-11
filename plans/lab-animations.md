@@ -650,6 +650,195 @@ Measures at `2438e20`, which holds pull request 110 of `svgoat`, the answer to `
 
 Luca approved the scene on 2026-12-10 with the clip `plans/animations/collection/proof/wet-grind-shake-takes-the-powder.mp4`, three loops of 10.9 s, under the name `wet-grind`, with its pace, its weight and the shut strap as what shuts the vial.
 
+## L11, the centrifuge, what the engine does with it
+
+Probed on 2026-12-10 at `2438e20`, ahead of its storyboard, with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/spin_probe.rs`. The probe hangs the vessel of the wet grind and a blank on a plain rotor drawn in section, each turned with its mouth towards the axis, the vessel holding what `wet-grind` leaves in it, and spins the rotor 120 turns from 1 s to 5 s of 8 s.
+
+What `wet-grind` leaves in the vial, read from its exit state. Ethanol at 0.45 of the depth, a `Carried` share of 0.3416 in `role:sample` with a sedimentation of 0, an `Extract` share of 0.3416 in `role:bloom`, a `Sediment` afloat of 0.2905 with no pellet, no grain, and the three balls inside the vial at (−0.05, −21.47), (−7.87, −46.06) and (8.77, −48.39) from its foot.
+
+- A `spin` step whose `axis` is `upright` whirls the rotor drawn in section. Nothing the rotor draws moves. The liquid of each vial it carries swings onto its outer wall while the rotor turns and lies level again once it stops.
+- With a sedimentation of `1e-5` the solid packs towards the outer wall into a pellet of 0.0992 of the full vial, a third of the liquid, with none left afloat, and the liquid over it clears to the tint of its extract. The engine paints the veiled ethanol `#399C60`, the clear extract `#89A157` and the pellet `#009966`. Gravity alone packs a pellet of 0.002 in 6 s.
+- The pellet stays against the outer wall of the foot once the rotor rests, towards 0.79 rad in the units of the vial at a lean of 45 degrees and 0.62 rad at 35.
+- The stock `spin` dims the rotor and all it carries to 0.45 while it turns. A motion of the crate can state `AnimationContext::whirl` by itself and dim nothing.
+- Three seconds after the spin the liquid is at rest. One second after it the build warns `Sloshing`.
+- The engine refuses a vial that states `Mechanics` on the rotor, with the error `Mounted`, and a ball that states `Mechanics` inside a vial, with the same error. A whirl reaches only the liquid of what the rotor carries. The balls of the centrifuge are therefore drawings held in the vial, and no body moves in the spun vial.
+- A free vial that states `Mechanics`, turned 35 or 45 degrees, keeps the three balls within 2.8 units of where `wet-grind` leaves them, read after 6 s of rest. The balls held where L10 leaves them lie where bodies would.
+- A pose that turns an instance turns it about the middle of its drawing, so the foot of a turned vial leaves the anchor it hangs from.
+- `Carried` is compared whole at a join, its sedimentation with it. `wet-grind` ends on a sedimentation of 0 and the centrifuge needs one above 0, so the join into L11 is a cut onto another drawing of the vial whichever storyboard is chosen.
+
+### The storyboard of L11, a draft on stills
+
+Four storyboards stand on `plans/animations/style/options/centrifuge-storyboards.png` and the points they leave open on `centrifuge-point-stills.png` beside it. `/mnt/nvme/scratch/luca/collection-engine/lab/centrifuge.py` writes both. The stills of the storyboards are drawn by hand in the forms D2 and D3 with the vial at 0.62 of its drawing, which asks for a rotor 332 units across and a camera drawn back to 0.6. The stills of the points are frames of the probe.
+
+Every storyboard ends close on the vial of the sample in the rotor cut open, the clear extract over the pellet, and the check.
+
+| Row | Storyboard | Seconds, about |
+| --- | --- | --- |
+| A | from above, the lid away. The scanner reads the code of the centrifuge while the shut vial waits over its place, the vial sits, and a blank goes into the place facing it. A second scene cuts the centrifuge open from the front. The lid is shut, the rotor spins, the liquids swing onto the outer walls and the powder packs, the rotor rests and the camera closes in | 6 and 9 |
+| B | as A with no code read | 4.5 and 9 |
+| C | one scene, cut open from the front throughout. The code on the front of the centrifuge is read while the vial waits over its bore, both vials go down into their bores, the lid comes down, then as the second scene of A | 12 |
+| D | the load of A from above, then the lid shuts and the rotor spins under it, seen from above. A second scene cuts the centrifuge open only to show the pellet | 9 and 4 |
+
+What the rows cost. From above the two vials show as two ink caps, and only the order they go in tells the sample from the blank. Cut open, two bores show and the six other places of the rotor do not. In D the engine plays no spin on a liquid, and the pellet is stated as the pose the second scene opens on.
+
+| Point | Stills |
+| --- | --- |
+| E, what the engine plays | four frames of the probe at 45 degrees, at rest, spinning up, at speed and at rest again. It holds no choice |
+| P, how the spin shows cut open, where nothing the rotor draws moves | P1, the rotor and the vials dim to 0.45, the stock `spin`. P2, two arcs about the axis and nothing dims. P3, both |
+| Q, how far the bores lean | Q1, 35 degrees. Q2, 45 degrees, on which the storyboards are drawn |
+| S, what the blank holds | S1, ethanol to the level of the sample. S2, ethanol to 0.62 of the depth, for the weight of the balls |
+
+Open beside the sheets, Luca's to choose. Whether the centrifuge shows its time or its speed, as the freeze dryer of L3 shows its cold and its time, or nothing, as the mill of L8. The display of L3 draws digits, `h`, `°` and `−`, so a reading in seconds or in turns a minute asks for new signs. Whether the load from above ends on a check of its own in rows A, B and D.
+
+Luca asked on 2026-12-10, before choosing a row, to see how the rows move and whether the vial turns horizontal. Four clips play them on draft drawings, `centrifuge-preview-C-cut-open-fixed-angle.mp4`, `centrifuge-preview-cut-open-swing-out.mp4`, `centrifuge-preview-A-above-then-cut-open.mp4` and `centrifuge-preview-D-spin-from-above.mp4` in `plans/animations/style/options/`. `/mnt/nvme/scratch/luca/collection-engine/lab/centrifuge_assets.py` writes the drafts and `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/centrifuge_story.rs` plays them at `2438e20`, with a sedimentation of `3e-6` and no scanner. Row B moves as row A.
+
+A rotor of either kind plays. In a rotor of fixed bores, the kind of the form D3, the vial keeps its lean and the liquid alone turns. In a rotor of swinging buckets the vial hangs upright at rest and swings to the horizontal at speed, and its pellet packs at the tip of its foot. A bucket that states its `pivot` at its hinge turns about it, the vial rides the bucket, and the whirl of the rotor reaches the liquid through the bucket. With the buckets horizontal 0.5 s into the spin the pellet packs towards 1.50 rad in the units of the vial, the foot lying at 1.57.
+
+Luca chose on 2026-12-11 row A and the fixed-angle rotor. L11 is two scenes. The first shows the centrifuge from above with its lid away, where the scanner reads its code, the vial of the sample sits and a blank goes into the place facing it. The second cuts the centrifuge open from the front, with the rotor of the form D3, whose bores lean and hold the vials still while the liquids turn.
+
+The points the sheets left open, as Luca settled them the same day.
+
+| Point | Choice |
+| --- | --- |
+| P, how the spin shows cut open | P2, two arcs about the axis, and nothing dims |
+| Q, how far the bores lean | Q2, 45 degrees |
+| S, what the blank holds | S2, ethanol to 0.62 of the depth, the weight of the sample with its balls |
+| What the centrifuge reads while it spins | nothing, as the mill of L8 |
+| The load from above | ends on a check of its own once both vials sit |
+
+### The first compose of L11
+
+Composed on 2026-12-11 at `2438e20` as two scenes, `centrifuge-load` from above and `centrifuge-spin` cut open with the rotor drawn still and two arcs for its spin. The three sections below hold what Luca found on its clips and the probes that followed. "`centrifuge-spin`, composed" states the scene that stands.
+
+### The turn of the rotor seen cut open, a probe
+
+Luca found on 2026-12-11, on the clip of `centrifuge-spin`, that the cut open view does not show the rotor turning. Seen from the front a rotor keeps its outline while it turns, and the scene holds the vials still, so only the arcs and the liquids tell of the spin. He chose to have the two vials trade sides. Probed the same day at `2438e20` with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/trade_probe.rs`, which stages `centrifuge-spin` again and adds a motion that states a `ScaleX` track on the root of the rotor, the cosine of the angle turned.
+
+- The engine takes the track through 0 down to −1 and back. What the rotor carries follows it. The vials, their straps, caps and balls thin towards the axis, cross it and open out mirrored on the other side, so the sample and the blank trade sides, and each stands steeper the nearer the axis it is.
+- The `whirl` on the part `rotor` of the same instance plays beside the track. The ethanol of each vial lies on its outer wall on either side of the axis. The build raises nothing, and the vial ends with a pellet of 0.0992, none afloat, towards 0.81 rad.
+- The whole drawing of the rotor thins with its instance and is gone where the track crosses 0. The probe therefore draws the rotor as two things. A body with the hub and the stem stays, and the two bores with the seats `right` and `left` are the instance that whirls, trades and carries the vials. Where the track crosses 0 the bores and the vials are gone for a frame and the body stands whole.
+- The turn seen follows the speed of the `whirl`, gathered over the first fifth of the spin and lost over the last. The 120 turns of the `whirl` cannot be drawn one by one, so the track states fewer.
+
+Two clips on these draft drawings, `centrifuge-preview-vials-trade-sides-8-turns.mp4` and `centrifuge-preview-vials-trade-sides-5-turns.mp4` in `plans/animations/style/options/`, play 8 and 5 turns seen over the 4 s of the spin, 2.5 and 1.6 turns a second at speed.
+
+Luca asked on the two clips, the same day, that a vial not show while it moves behind the axis. The probe gained two motions for it.
+
+- `Hide` states the opacity of a vial and of its bore from the sine of the angle turned. A vial shows while it passes in front of the axis and fades over a tenth of its reach as it turns behind, the blank half a turn off the sample. The strap, the cap and the balls a vial carries fade with it. Both vials show at rest, each at its side.
+- `Orbit` carries a vial round the axis at its full width. It changes the offset of the vial by the cosine of the angle turned and its lean by the arc tangent of that cosine, so the vial stands upright where it faces the eye, and it takes back what a turn about the middle of the drawing moves the foot by. The bore, a drawing of its own that states its `pivot` at its seat, goes with it. The rotor no longer thins, and the `whirl` on it still throws the ethanol of the vial that shows.
+- An instance attached to the bowl draws under what the rotor carries, so the lid stands free in the frame for it to cover the bores that pass under it.
+- With `Orbit` the pellet ends towards 1.67 rad, at the tip of the foot, where the still vial packs it towards 0.81 rad, against the outer wall.
+
+Two clips, `centrifuge-preview-vials-go-round-hidden-behind-5-turns.mp4` with `Orbit` and `centrifuge-preview-vials-trade-sides-hidden-behind-5-turns.mp4` with the thinned vials, both with `Hide`, play 5 turns seen.
+
+Luca answered the thinned clip the same day. The spin needs a model in three dimensions that is projected. The thinned vials are out. They are the exact projection of the flat drawing of the section turned about the axis, which is why they read as a card that flips.
+
+### The spin as a model in space that is projected, open
+
+`svgoat` holds nothing in three dimensions at `2438e20` or at `b1ad435`, and its tracker holds no issue or pull request on it, searched on 2026-12-11. Its `whirl` and its `spin` about the `upright` axis turn nothing that is drawn. `Orbit` of the probe is the place and the lean of a projected vial worked out by hand, seen level from the front. It leaves out the length a vial loses where it leans towards the eye, a factor of 0.71 at 45 degrees, and any order by depth.
+
+Three kinds of model answer the words, and Luca chooses.
+
+| Kind | What is modelled | What it gives and what it leaves |
+| --- | --- | --- |
+| A skeleton in `aps-animations` | the axis of the rotor, its seats and the axis of each vial as points in space, turned about the axis of the rotor and projected. A motion of the crate turns the projection into the place, the lean, the length and the opacity of the drawings | each vial goes round as a body, shortens where it leans towards the eye and hides by its depth. It runs on the engine as locked. A vial stays one flat drawing, so its mouth and its cap never show from another side |
+| A place in space in `svgoat` | the engine gives an instance a depth, and a turn about an axis that lies in the drawing moves, shortens and orders what it carries | the same picture, held by the engine for every scene. It is a request upstream, and the scene waits for it |
+| Solids | the rotor and the vials as solids of revolution from their outlines, projected to paths at every key, the liquid worked out inside | every side of a vial shows. Neither the engine nor the crate holds any of it, and these parts leave the drawings of the style sheet |
+
+Open beside the kind, where the eye stands. Level with the rotor, as the section is drawn, a model shows what `Orbit` shows with the vials shortened. Raised by some degrees the rim of the rotor shows as an ellipse and the vials go round on one, which no flat motion gives, and the section and the hidden back pass have to be settled again for it.
+
+Luca set the model aside the same day. A model in space asks for physics in space in the place of the physics in the plane the engine holds, which risks growing far more complex. He put another storyboard forward to explore in its stead.
+
+### The section, then the centrifuge from above, then the section, a storyboard of Luca's
+
+| Step | What shows, in Luca's words |
+| --- | --- |
+| 1 | the section, and the vial and the counter balance are inserted |
+| 2 | once the code is scanned, a rotation of the view, which now shows the top of the centrifuge |
+| 3 | the centrifuge rotates |
+| 4 | back to the section, the contents now separated |
+| 5 | the vial is taken out of the centrifuge for the next step |
+
+Probed on 2026-12-11 at `2438e20` with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/centrifuge_views.rs`, which plays the five steps as one scene of 15.2 s on the drawings of the first compose and three drafts cut from `centrifuge-top`, a body, a rotor that turns and a see-through cover.
+
+- The engine plays it whole and raises nothing. The section and the centrifuge from above stand in the one scene at the one place, the axis of the view from above on the point the camera holds of the section, both at 0.6.
+- `flip` of the crate tips the view. The rotor of the section hangs from the bowl, so the bowl with all it carries thins to a line and the view from above opens from that line, and back. A step of 0.34 s leaves no empty frame between the two.
+- The rotor of the section whirls while it is unseen, under the view from above. The vial comes back with a pellet of 0.0992, none afloat, towards 0.79 rad, as the still spin leaves it, so the separated contents are what the engine packed and no pose is stated for them.
+- Seen from above the stock `spin` about the axis `out` turns the rotor with the two caps on it and dims them while they turn.
+- The vial goes into its bore and comes out of it by a `tween` that turns it with the lean of the bore, and the scanner reads the code plate on the front of the section.
+
+The beats of the preview, `centrifuge-preview-E-section-then-above-then-section.mp4` in `plans/animations/style/options/`.
+
+| Seconds | Beat |
+| --- | --- |
+| 0.5 to 2.3 | the vial of the sample goes into the bore right of the axis, then the blank into the bore left of it |
+| 2.6 to 4.0 | the scanner reads the code of the centrifuge |
+| 4.2 to 4.8 | the lid comes down |
+| 5.0 to 5.34 | the view tips to the centrifuge from above, under its see-through cover |
+| 5.7 to 9.3 | the rotor makes 7 turns |
+| 9.6 to 9.94 | the view tips back to the section |
+| 10.4 to 11.2 | the camera closes in on the vial, clear over its pellet, and widens again from 12.2 |
+| 12.3 to 12.9 | the lid goes up |
+| 13.1 to 14.0 | the vial comes out of its bore and stands upright over it |
+| 14.3 to 14.62 | the check pops |
+
+Luca chose on 2026-12-11.
+
+| Point | Choice |
+| --- | --- |
+| The five steps | they stand |
+| The lid | as in the preview. It shuts in the section before the view tips, shows from above as a see-through ring with its handle, and lifts in the section before the vial comes out |
+| When the code is read | first, while the vial waits over its bore, before the vials go in |
+| The scenes of L11 | one scene of about 15 s, `centrifuge-spin` |
+| Where the vial ends | upright over its bore, in the frame, the check beside it. L12 opens with a cut |
+
+Stated to Luca with the questions. The camera closes in on the pellet as in the preview, and nothing dims while the rotor turns from above.
+
+### `centrifuge-spin`, composed
+
+Composed on 2026-12-11 at `2438e20`, in `aps-animations/src/scenes/centrifuge_spin.rs`, 15 s. The centrifuge is drawn at the size of the vial at 0.62 of its drawing, and the camera shows it at 0.6. The clip is `plans/animations/collection/proof/centrifuge-spin.mp4`.
+
+| Drawing | What it holds |
+| --- | --- |
+| `centrifuge-bowl` | the body cut open, the walls and the floor of the bowl, the code plate and the grille. The point `lid` is the middle of the rim, and `pivot` the middle of the body, the line it thins to as the view tips |
+| `centrifuge-rotor` | the rotor cut open, the part `rotor`, with two bores at 45 degrees. The points `right` and `left` are the seats of the feet of the vials |
+| `centrifuge-lid` | the lid cut open |
+| `centrifuge-top` | the body from above, its bowl open |
+| `centrifuge-top-rotor` | the rotor from above, the part `rotor`, a disc with the mouths of eight bores and the hub. The points `sample` and `blank` lie inside the part, where the caps of the two vials show, so the caps ride the part as it turns |
+| `centrifuge-cover` | the lid from above, a ring inside the bowl and its handle, seen through |
+| `grinding-vial-top` | the shut grinding vial from above, its cap and its strap |
+
+| Seconds | Beat |
+| --- | --- |
+| 0.5 to 1.95 | the section. The scanner reads the code plate while the vial of the sample waits upright over the bore right of the axis |
+| 2.15 to 2.5 | the vial turns 45 degrees to the lean of its bore, its foot over the mouth, 86 units up the axis of the bore from the seat |
+| 2.55 to 2.95 | the vial slides down the bore along its axis |
+| 3.1 to 3.5 | the blank comes down from above the frame and turns to the lean of the bore left of the axis, its foot over the mouth |
+| 3.55 to 3.9 | the blank slides down its bore |
+| 4.1 to 4.7 | the lid comes down 230 units onto the rim, from above the frame and above where the blank waited |
+| 4.9 to 5.24 | the view tips to the centrifuge from above |
+| 5.5 to 9.1 | the rotor makes 7 turns under the lid, the caps of the two vials going round |
+| 9.3 to 9.64 | the view tips back to the section |
+| 10.0 to 10.8 | the camera closes in on the vial of the sample, to 1.45, the ethanol clear over the pellet |
+| 12.0 to 12.6 | the lid rises, the camera still close on the vial |
+| 12.8 to 13.2 | the vial slides up out of its bore along its axis |
+| 13.2 to 13.7 | the vial stands upright again where it waited |
+| 12.8 to 13.7 | the camera draws back to 0.6 while the vial moves, as Luca asked on the clip on 2026-12-11. It moves fastest first, on the curve `ARRIVE`, so the vial stays whole in the frame, which a test holds for the foot and the lip of the vial at every instant. Another test holds that the camera draws back at no instant at which the vial is still |
+| 14.0 to 14.32 | the check pops, left of the centrifuge and above it |
+
+- The section and the centrifuge from above stand at the one place, the axis of the view from above 47 units over the foot of the axis of the section, on the middle of the body. `flip` of the crate tips the view in 0.34 s. The rotor, the vials and the lid of the section ride the bowl and thin with it, and the rotor, the caps and the lid from above ride the body from above.
+- The rotor from above turns by `twirl`, a motion of the crate, which states the turn of the part `rotor` at the pace of `whirl` and dims nothing. A test holds that the two views never show together, and that the rotor turns one way, only under the view from above, and rests on whole turns.
+- While the view from above shows, `whirl` turns the rotor of the section 120 turns, unseen, which packs the powder. No pose is stated for the pellet.
+- The vial opens holding what `wet-grind` leaves, ethanol at 0.45, a `Carried` share of 0.3416, an `Extract` share of 0.3416 and 0.2905 afloat, which a test holds against the exit state of `wet-grind`. Its sedimentation is `3e-6`. The blank holds ethanol at 0.62 and nothing else.
+- A vial goes into its bore and comes out of it by two `tween`s. One turns it to the lean of the bore while its foot stays clear of the mouth, which lies 77 units up the axis from the seat, and the other slides it along the axis. `seat` takes back what the turn about the middle of the drawing moves the foot by. The balls are drawings inside the vial at the places the probe read from `wet-grind`.
+- Luca found on the clip of 2026-12-11 that a vial taken straight into its bore cut through the wall of the rotor, and asked for a way to detect such a breach of the solids. He chose a build diagnostic of `svgoat`. `upstream/svgoat-keyed-bodies-cross-without-a-warning.md` holds the request, launched the same day on the branch `upstream/crossing-solids-raise-a-warning`. Until the lock holds it, the test `centrifuge_spin_slides_the_vials_along_their_bores` holds that a vial whose foot lies under the mouth of its bore is turned with the bore and on its axis, and another holds that the lid waits above the blank.
+- The build raises neither `Spilled` nor `Sloshing`. A test holds it with the pellet against the outer wall of the foot, none afloat, the level kept, the vial back upright where it waited and in the frame, the blank in its bore, fuller and clean, the lid above the frame, the view from above unseen and the check in the frame, clear of both vials.
+
+Open.
+
+- `centrifuge-spin` states no light. The glints of the balls turn with the vial until the lock moves to a `main` of `svgoat` that holds the lights of its pull request 109 and builds. Its pull request 116 merged on 2026-12-11.
+- The diagnostic of `svgoat` for solids that cross, and with it what the vial, the rotor and the bowl state to be tested.
+- Luca's approval of the clip.
+
 ## Three changes Luca asked for on 2026-12-10
 
 Luca asked for them on the playlist clip `freezer-to-balance-with-balls-pose-of-rest.mp4`. Each is composed, shown on a clip and approved before the next.
