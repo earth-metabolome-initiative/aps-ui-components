@@ -809,21 +809,24 @@ Composed on 2026-12-11 at `2438e20`, in `aps-animations/src/scenes/centrifuge_sp
 
 | Seconds | Beat |
 | --- | --- |
-| 0.5 to 1.95 | the section. The scanner reads the code plate while the vial of the sample waits upright over the bore right of the axis |
-| 2.15 to 2.5 | the vial turns 45 degrees to the lean of its bore, its foot over the mouth, 86 units up the axis of the bore from the seat |
-| 2.55 to 2.95 | the vial slides down the bore along its axis |
-| 3.1 to 3.5 | the blank comes down from above the frame and turns to the lean of the bore left of the axis, its foot over the mouth |
-| 3.55 to 3.9 | the blank slides down its bore |
-| 4.1 to 4.7 | the lid comes down 230 units onto the rim, from above the frame and above where the blank waited |
-| 4.9 to 5.24 | the view tips to the centrifuge from above |
-| 5.5 to 9.1 | the rotor makes 7 turns under the lid, the caps of the two vials going round |
-| 9.3 to 9.64 | the view tips back to the section |
-| 10.0 to 10.8 | the camera closes in on the vial of the sample, to 1.45, the ethanol clear over the pellet |
-| 12.0 to 12.6 | the lid rises, the camera still close on the vial |
-| 12.8 to 13.2 | the vial slides up out of its bore along its axis |
-| 13.2 to 13.7 | the vial stands upright again where it waited |
-| 12.8 to 13.7 | the camera draws back to 0.6 while the vial moves, as Luca asked on the clip on 2026-12-11. It moves fastest first, on the curve `ARRIVE`, so the vial stays whole in the frame, which a test holds for the foot and the lip of the vial at every instant. Another test holds that the camera draws back at no instant at which the vial is still |
-| 14.0 to 14.32 | the check pops, left of the centrifuge and above it |
+| 0.2 to 1.65 | the section. The scanner reads the code plate while the vial of the sample waits upright over the bore right of the axis |
+| 1.65 to 2.0 | the vial turns 45 degrees to the lean of its bore, its foot over the mouth, 86 units up the axis of the bore from the seat |
+| 2.0 to 2.4 | the vial slides down the bore along its axis |
+| 2.3 to 2.7 | the blank comes down from above the frame and turns to the lean of the bore left of the axis, its foot over the mouth. It starts while the vial still slides, which leads the eye to it |
+| 2.7 to 3.05 | the blank slides down its bore |
+| 3.05 to 3.55 | the two facing vials are held, as Luca asked on the clip on 2026-12-11. A test holds that the vials, the centrifuge and the camera keep their poses and that the lid stays above the frame |
+| 3.35 to 3.95 | the lid comes down 230 units onto the rim, from above the frame, where it shows from about 3.65 s. A test holds its underside 14 units or more above the lip of both vials at every instant |
+| 3.95 to 4.29 | the view tips to the centrifuge from above |
+| 4.29 to 6.29 | the rotor makes 4 turns under the lid, the caps of the two vials going round |
+| 6.29 to 6.63 | the view tips back to the section |
+| 6.63 to 7.33 | the camera closes in on the vial of the sample, to 1.45, the ethanol clear over the pellet |
+| 7.43 to 8.03 | the lid rises |
+| 7.58 to 7.98 | the vial slides up out of its bore along its axis, under the rising lid |
+| 7.98 to 8.48 | the vial stands upright again where it waited |
+| 7.58 to 8.48 | the camera draws back to 0.6 while the vial moves, as Luca asked on the clip on 2026-12-11. It moves fastest first, on the curve `ARRIVE`, so the vial stays whole in the frame, which a test holds for the foot and the lip of the vial at every instant. Another test holds that the camera draws back at no instant at which the vial is still |
+| 8.23 to 8.55 | the check pops, left of the centrifuge and above it, while the vial still rights itself |
+
+The scene lasts 9.25 s. Its spans follow `plans/stale-intervals.md`, which Luca asked for on 2026-12-11 on the clips of the scene. A step that tells something starts once the one before it has ended and its grace has passed, and the motion that only serves a step plays over it. On the frames of the clip four rests show, 0.2 s on the opening pose under the seam, 0.37 s on the dwell of the scanner, which is that of `read-code`, 0.4 s on the two facing vials and 0.5 s on the check. The test `centrifuge_spin_never_rests_longer_than_half_a_second` holds on the poses of the tracks that nothing stands still for longer than half a second before the seam fades, and `centrifuge_spin_takes_the_vial_out_while_the_lid_rises` that the vial does not wait for the lid. The rotor at full speed shows pictures already seen for 0.86 s, over the 0.5 s put forward for a recurrence. The scene does not wait for the ethanol to come to rest, and the engine warns `Sloshing` on the vial where the scene ends.
 
 - The section and the centrifuge from above stand at the one place, the axis of the view from above 47 units over the foot of the axis of the section, on the middle of the body. `flip` of the crate tips the view in 0.34 s. The rotor, the vials and the lid of the section ride the bowl and thin with it, and the rotor, the caps and the lid from above ride the body from above.
 - The rotor from above turns by `twirl`, a motion of the crate, which states the turn of the part `rotor` at the pace of `whirl` and dims nothing. A test holds that the two views never show together, and that the rotor turns one way, only under the view from above, and rests on whole turns.
@@ -836,8 +839,9 @@ Composed on 2026-12-11 at `2438e20`, in `aps-animations/src/scenes/centrifuge_sp
 Open.
 
 - `centrifuge-spin` states no light. The glints of the balls turn with the vial until the lock moves to a `main` of `svgoat` that holds the lights of its pull request 109 and builds. Its pull request 116 merged on 2026-12-11.
-- The diagnostic of `svgoat` for solids that cross, and with it what the vial, the rotor and the bowl state to be tested.
-- Luca's approval of the clip.
+- The diagnostic of `svgoat` for solids that cross merged on 2026-12-11 as its pull request 118. The lock does not hold it yet, and what the vial, the rotor and the bowl state to be tested is not written.
+- The diagnostic of `svgoat` for rests and recurrences, requested on 2026-12-11 on the branch `upstream/rests-and-recurrences-raise-a-warning`.
+- How long the rotor spins. Luca's approval of the clip of 11.55 s.
 
 ## Three changes Luca asked for on 2026-12-10
 
@@ -867,7 +871,7 @@ Luca's words. "The border width of the falcon containet should mantain consisten
 
 Approved by Luca on 2026-12-10, on `plans/animations/collection/proof/strokes-follow-size-stills.png`, `freezer-to-balance-strokes-follow-size.mp4`, `site-to-box-tube-strokes-follow-size.mp4` and `vial-clamp-strokes-follow-size.mp4`.
 
-The strokes. The Falcon tube and the grinding vial draw their lines in proportion to the size they are shown at, under their `scale` and under the zoom of the camera. Every other drawing keeps F16 of `plans/animation-style.md`, the line weights constant in the frame. An instance states it with `strokes_follow_size`, which `svgoat` holds from `0826f71`. `upstream/svgoat-instance-strokes-follow-its-size.md` holds the request that brought it.
+The strokes. The Falcon tube, the grinding vial and the steel balls draw their lines in proportion to the size they are shown at, under their `scale` and under the zoom of the camera. Luca asked it of the balls on 2026-12-11, whose paper outline kept its width beside a vial at 0.62 of its drawing, and the test `steel_balls_draw_their_lines_in_proportion` holds it in the six scenes that show them. Every other drawing keeps F16 of `plans/animation-style.md`, the line weights constant in the frame. An instance states it with `strokes_follow_size`, which `svgoat` holds from `0826f71`. `upstream/svgoat-instance-strokes-follow-its-size.md` holds the request that brought it.
 
 The tube. `loaded_tube` of `aps-animations/src/scenes/mod.rs` states it for the tube of `box-preserve`, `tube-retrieve`, `tube-dry` and `tube-dried`, which stands at 0.48 of its drawing and draws its wall of 8 units at 0.48 of that width, 3.84 units. The tube and its cap state it in `tube-scan` and `packet-weigh` too, where they show whole and the camera stays at a zoom of 1, so both scenes draw as they do without it. The packet in the tube of those two scenes keeps its widths. With the packet following the size as well, `svgoat` warns `SeamDifference`, 0.0138, on the join from `leaf-wrap` into `tube-scan`.
 

@@ -31,7 +31,7 @@ KEY_POSES = {
     "vial-grind": ((0.2, "the shut vial in the shut mill"), (0.9, "the plate shakes, the pieces break"), (1.5, "the chips grind into powder"), (3.7, "powder in the foot, confirm")),
     "ethanol-dose": ((5.7, "the cap is open, the code of the bottle is read"), (7.2, "the piston rises, the dose shows"), (9.5, "the dose falls onto the powder"), (11.3, "the cap is shut, confirm")),
     "wet-grind": ((2.3, "the shut vial rises out of the rack"), (4.7, "into the mill, the bar comes down"), (7.6, "the plate shakes, the ethanol takes the powder"), (10.3, "the ethanol is cloudy, confirm")),
-    "centrifuge-spin": ((1.3, "cut open, the code is read"), (3.5, "the vial sits, the blank comes down"), (4.75, "both sit, the lid is shut"), (7.3, "from above, the rotor spins"), (11.3, "the powder is packed under clear ethanol"), (14.6, "the vial is out, confirm")),
+    "centrifuge-spin": ((1.0, "cut open, the code is read"), (2.6, "the vial sits, the blank comes down"), (3.95, "both sit, the lid is shut"), (5.3, "from above, the rotor spins"), (7.35, "the powder is packed under clear ethanol"), (8.8, "the vial is out, confirm")),
     "blade-clean": ((1.2, "the bottle wets the paper"), (2.85, "the paper wipes the blade"), (4.08, "the paper is thrown away"), (5.1, "the blade is clean, check")),
 }
 
