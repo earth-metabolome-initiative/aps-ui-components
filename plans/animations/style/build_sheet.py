@@ -22,7 +22,7 @@ KEY_POSES = {
     "box-freeze": ((1.35, "the code of the freezer is read"), (2.6, "the box goes onto a shelf"), (3.62, "the door swings shut"), (5.0, "cold, rest and confirm")),
     "box-retrieve": ((1.35, "the code of the freezer is read"), (2.35, "the door swings open"), (3.3, "the box slides out"), (4.5, "rest and confirm")),
     "tube-retrieve": ((0.75, "the lid lifts off"), (1.7, "the tube rises and turns upright"), (3.75, "the camera closes in, the code is read"), (4.9, "rest and confirm")),
-    "tube-dry": ((1.35, "the code of the freeze dryer is read"), (2.95, "the chamber lifts off, the tube goes in"), (4.1, "the chamber comes down"), (6.6, "cold, the time is up, confirm")),
+    "tube-dry": ((1.35, "the code of the freeze dryer is read"), (2.95, "the chamber lifts off, the tube goes in"), (4.0, "the chamber comes down"), (6.5, "cold, the time is up, confirm")),
     "tube-dried": ((0.8, "the time is up, the chamber lifts off"), (1.3, "the tube rises out of its rack"), (3.75, "the camera closes in, the code is read"), (4.9, "rest and confirm")),
     "packet-weigh": ((1.1, "the cap comes off, the packet rises"), (2.0, "the camera follows the packet to the balance"), (3.4, "the code of the balance is read"), (5.45, "the packet lands, the balance settles, confirm")),
     "fraction-weigh": ((4.0, "the packet leaves the pan and unfolds"), (4.85, "tweezers take a piece, the camera follows"), (6.45, "the code of the vial is read"), (11.5, "piece by piece, it settles, confirm")),

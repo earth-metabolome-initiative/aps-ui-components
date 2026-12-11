@@ -1,6 +1,6 @@
 id = "balls-drop"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 6.2
+duration = 6.02
 seam = { hold = 0.0, fade = 0.2 }
 
 [[lights]]

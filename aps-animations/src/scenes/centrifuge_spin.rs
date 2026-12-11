@@ -62,7 +62,7 @@ const BALANCE: f64 = 0.62;
 /// The balls by their names, each by where `wet-grind` leaves it from the
 /// foot of the vial, in the units of the vial.
 const BALLS: [(&str, [f64; 2]); 3] =
-    [("ball-0", [-0.05, -21.47]), ("ball-1", [-7.04, -43.38]), ("ball-2", [8.84, -49.14])];
+    [("ball-0", [6.05, -40.11]), ("ball-1", [0.02, -21.66]), ("ball-2", [-8.63, -48.53])];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
 const RAISED: f64 = 230.0;
@@ -326,7 +326,7 @@ pub fn centrifuge_spin(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(9250), registry, theme)
+        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(9050), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .camera("centrifuge", WIDE);

@@ -10,7 +10,7 @@ use super::vial::SHARE;
 pub(super) const BALLS: [(&str, [f64; 2], f64); 3] = [
     ("ball-0", [128.684, 157.896], 265.34),
     ("ball-1", [111.956, 159.561], 102.49),
-    ("ball-2", [106.849, 143.511], 80.55),
+    ("ball-2", [106.848, 143.511], 80.46),
 ];
 
 /// Number of grains of the powder, one for each row of [`HEAP`].

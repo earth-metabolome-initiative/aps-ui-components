@@ -551,7 +551,7 @@ fn cut(
     cast.insert(over, tool.held);
     cast.push(check);
     let scene = cast.into_iter().fold(
-        SceneBuilder::new(name, FRAME, Duration::from_millis(4600) + wait, registry, theme)
+        SceneBuilder::new(name, FRAME, Duration::from_millis(4470) + wait, registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200)),
         SceneBuilder::instance_spec,
     );

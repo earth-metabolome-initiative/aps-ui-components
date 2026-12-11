@@ -1,6 +1,6 @@
 id = "packet-weigh"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 5.95
+duration = 5.77
 seam = { hold = 0.0, fade = 0.2 }
 camera = { target = "tube", zoom = 1.0 }
 

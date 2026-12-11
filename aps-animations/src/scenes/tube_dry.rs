@@ -27,18 +27,18 @@ const LIFTS: f64 = 2.05;
 /// Units above its seat at which the chamber hovers before it comes down.
 const HOVER: f64 = 30.0;
 /// Seconds at which the chamber comes back, hovers, comes down and is seated.
-const SHUTTING: [f64; 4] = [3.65, 4.05, 4.15, 4.4];
+const SHUTTING: [f64; 4] = [3.55, 3.95, 4.05, 4.3];
 /// Units the freeze dryer gives by under the chamber.
 const DIP: f64 = 2.0;
 /// Seconds at which the tube draws back, is carried, is above its rack and is
 /// level there.
 const CARRYING: [f64; 4] = [2.5, 2.65, 3.15, 3.25];
 /// Second at which the tube has dropped into its rack.
-const RACKED: f64 = 3.55;
+const RACKED: f64 = 3.45;
 /// The readings of the time in the order the display counts through them.
 const READINGS: [&str; 5] = ["time-0", "time-1", "time-2", "time-3", "time-4"];
 /// Seconds between which the display counts through the readings.
-const COUNTING: (f64, f64) = (4.55, 5.87);
+const COUNTING: (f64, f64) = (4.45, 5.77);
 /// Where the vent of the cap stands, which the drops seep out of, and the
 /// scale of a drop.
 const VENT: ([f64; 2], f64) = ([106.0, 55.0], 0.85);
@@ -50,17 +50,17 @@ const DROPS: [(&str, f64); 3] = [("drop-0", -37.0), ("drop-1", 37.0), ("drop-2",
 const LANE: (f64, f64) = (6.0, 110.0);
 /// Second at which the first drop seeps, seconds from a drop to the next and
 /// seconds a drop is on its way for.
-const SEEPING: (f64, f64, f64) = (4.65, 0.32, 0.72);
+const SEEPING: (f64, f64, f64) = (4.55, 0.32, 0.72);
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 /// Seconds between which the check pops.
-const CONFIRMING: (f64, f64) = (6.1, 6.42);
+const CONFIRMING: (f64, f64) = (6.0, 6.32);
 
 /// Returns the scene with the tube beside the freeze dryer, its rack, the
 /// drops at the vent, the chamber, the base, the readings of the time, the
 /// scanner and the check, in the order they are drawn.
 fn staged<'a>(registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
-    let mut scene = racked("tube-dry", Duration::from_millis(7100), AWAY, registry, theme);
+    let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, registry, theme);
     for (bead, _) in DROPS {
         scene = scene.instance_spec(InstanceSpec::new(bead, "drop", VENT.0).scale(VENT.1));
     }
@@ -74,11 +74,11 @@ fn staged<'a>(registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
 /// Composes the scene of a tube put into the freeze dryer. The scanner reads
 /// the code of the freeze dryer while the tube waits beside it. The chamber
 /// comes loose, lifts off and leaves by the top. The tube draws back and tilts
-/// a little, is carried above its rack and drops into it. The chamber comes
-/// back, hovers and comes down, and the freeze dryer gives under it with the
-/// tube. The display counts through the time, three drops seep out of the
-/// vent of the cap one after the other and run down the wall of the chamber,
-/// and the check confirms.
+/// a little, is carried above its rack and levels as it drops into it. The
+/// chamber comes back, hovers and comes down, and the freeze dryer gives under
+/// it with the tube. The display counts through the time, three drops seep out
+/// of the vent of the cap one after the other and run down the wall of the
+/// chamber, and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `loaded-tube`, `tube-rack`, `drop`,
@@ -143,7 +143,7 @@ pub fn tube_dry(registry: &Registry, theme: &Theme) -> Result<Built<StandardScen
         .step(
             "tween",
             &["tube"],
-            level,
+            above,
             RACKED,
             Params::new().with("translate", [0.0, OVER]).with("easing", GRAVITY),
         );

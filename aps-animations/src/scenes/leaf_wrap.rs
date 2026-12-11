@@ -49,7 +49,7 @@ const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
 /// theme a role.
 pub fn leaf_wrap(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let mut scene =
-        SceneBuilder::new("leaf-wrap", FRAME, Duration::from_millis(4500), registry, theme)
+        SceneBuilder::new("leaf-wrap", FRAME, Duration::from_millis(4320), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .instance_spec(
                 InstanceSpec::new("filter", "folding-filter", FILTER.0)

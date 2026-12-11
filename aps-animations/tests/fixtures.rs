@@ -1616,12 +1616,10 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
 }
 
 /// Returns the longest stretch of `composed` over which no track changes its
-/// pose, as the second it starts at and the seconds it lasts. The last
-/// `fade` seconds, over which the seam fades the scene, are left out.
-fn longest_rest(composed: &Built<StandardScene>, fade: f64) -> (f64, f64) {
+/// pose, as the second it starts at and the seconds it lasts.
+fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
     let tracks = &composed.output.timeline().tracks;
     let instants = instants(composed);
-    let ends = instants.last().expect("The scene lasts.") - fade;
     let (mut longest, mut since) = ((0.0, 0.0), 0.0);
     for (&before, &instant) in instants.iter().zip(&instants[1..]) {
         let still = tracks.values().all(|track| {
@@ -1632,7 +1630,7 @@ fn longest_rest(composed: &Built<StandardScene>, fade: f64) -> (f64, f64) {
         if !still {
             since = instant;
         }
-        let rested = instant.min(ends) - since;
+        let rested = instant - since;
         if rested > longest.1 {
             longest = (since, rested);
         }
@@ -1640,18 +1638,63 @@ fn longest_rest(composed: &Built<StandardScene>, fade: f64) -> (f64, f64) {
     longest
 }
 
-/// `centrifuge-spin` keeps its beat. From its opening to the fade of its
-/// seam, nothing it shows stands still for longer than half a second.
+/// A function that composes a scene from a registry and a theme.
+type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
+
+/// The scenes held to their beat, each under its name.
+const SCENES: [(&str, Compose); 33] = [
+    ("ecosystem-photo", scenes::ecosystem_photo),
+    ("sample-photo", scenes::sample_photo),
+    ("labelled-sample-photo", scenes::labelled_sample_photo),
+    ("detail-photo-leaf", scenes::detail_photo_leaf),
+    ("detail-photo-flower", scenes::detail_photo_flower),
+    ("detail-photo-herbivory", scenes::detail_photo_herbivory),
+    ("detail-photo-refuge", scenes::detail_photo_refuge),
+    ("label-photo", scenes::label_photo),
+    ("blade-clean", scenes::blade_clean),
+    ("leaf-cut-scalpel", scenes::leaf_cut_scalpel),
+    ("leaf-cut-scissors", scenes::leaf_cut_scissors),
+    ("flower-cut-scalpel", scenes::flower_cut_scalpel),
+    ("root-cut-scalpel", scenes::root_cut_scalpel),
+    ("root-cut-scissors", scenes::root_cut_scissors),
+    ("fruit-cut-scissors", scenes::fruit_cut_scissors),
+    ("fruit-cut-scalpel", scenes::fruit_cut_scalpel),
+    ("bark-cut-gouge", scenes::bark_cut_gouge),
+    ("leaf-wrap", scenes::leaf_wrap),
+    ("tube-scan", scenes::tube_scan),
+    ("box-preserve", scenes::box_preserve),
+    ("box-freeze", scenes::box_freeze),
+    ("box-retrieve", scenes::box_retrieve),
+    ("tube-retrieve", scenes::tube_retrieve),
+    ("tube-dry", scenes::tube_dry),
+    ("tube-dried", scenes::tube_dried),
+    ("packet-weigh", scenes::packet_weigh),
+    ("fraction-weigh", scenes::fraction_weigh),
+    ("balls-drop", scenes::balls_drop),
+    ("vial-clamp", scenes::vial_clamp),
+    ("vial-grind", scenes::vial_grind),
+    ("ethanol-dose", scenes::ethanol_dose),
+    ("wet-grind", scenes::wet_grind),
+    ("centrifuge-spin", scenes::centrifuge_spin),
+];
+
+/// Every scene keeps its beat. From its opening to its seam, nothing a scene
+/// shows stands still for longer than half a second.
 #[test]
-fn centrifuge_spin_never_rests_longer_than_half_a_second() {
-    /// Seconds the seam fades the scene over.
-    const FADE: f64 = 0.2;
-    /// Seconds the scene may rest for.
+fn no_scene_rests_longer_than_half_a_second() {
+    /// Seconds a scene may rest for.
     const REST: f64 = 0.5;
     let (registry, theme) = cast();
-    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
-    let (from, lasts) = longest_rest(&composed, FADE);
-    assert!(lasts <= REST + TOLERANCE, "Nothing moves for {lasts:.2} s from {from:.2} s");
+    let resting: Vec<String> = SCENES
+        .iter()
+        .filter_map(|(name, compose)| {
+            let composed = compose(&registry, &theme).expect("The scene builds.");
+            let (from, lasts) = longest_rest(&composed);
+            (lasts > REST + TOLERANCE)
+                .then(|| format!("`{name}` for {lasts:.2} s from {from:.2} s"))
+        })
+        .collect();
+    assert!(resting.is_empty(), "Nothing moves in {}", resting.join(", "));
 }
 
 /// `centrifuge-spin` leaves the two facing vials to be taken in. For half a

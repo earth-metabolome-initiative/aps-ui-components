@@ -30,6 +30,8 @@ const FLASHED: f64 = 2.32;
 const PRINTING: (f64, f64) = (2.4, 3.25);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (4.05, 4.37);
+/// Seconds a photograph lasts whose subject keeps still once its check stands.
+pub(super) const LENGTH: f64 = 4.87;
 
 /// A viewfinder, by where it closes and by how it comes and goes.
 pub(super) struct Viewfinder {
@@ -83,10 +85,15 @@ impl Viewfinder {
     }
 }
 
-/// Returns the scene `name` of a photograph, with its frame, its length and
-/// its seam.
-pub(super) fn opened<'a>(name: &str, registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
-    SceneBuilder::new(name, FRAME, Duration::from_secs_f64(habitat::LENGTH), registry, theme)
+/// Returns the scene `name` of a photograph that lasts `length` seconds, with
+/// its frame and its seam.
+pub(super) fn opened<'a>(
+    name: &str,
+    length: f64,
+    registry: &'a Registry,
+    theme: &'a Theme,
+) -> SceneBuilder<'a> {
+    SceneBuilder::new(name, FRAME, Duration::from_secs_f64(length), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
 }
 

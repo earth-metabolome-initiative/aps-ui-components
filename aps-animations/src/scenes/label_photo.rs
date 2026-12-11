@@ -28,7 +28,7 @@ const MIDDLE: f64 = 18.0;
 /// theme a role.
 pub fn label_photo(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let viewfinder = Viewfinder::fine(VIEW);
-    let scene = photograph::opened("label-photo", registry, theme)
+    let scene = photograph::opened("label-photo", photograph::LENGTH, registry, theme)
         .instance("plate", "name-plate", PLATE)
         .instance_spec(plant::growing("plant", PLANT));
     let picture = InstanceSpec::new("picture", "name-plate", [0.0, SIZE * MIDDLE]);

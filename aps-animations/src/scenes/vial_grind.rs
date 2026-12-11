@@ -153,7 +153,7 @@ pub(super) fn shaken<'a>(
 /// theme a role.
 pub fn vial_grind(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("vial-grind", FRAME, Duration::from_millis(4000), registry, theme)
+        SceneBuilder::new("vial-grind", FRAME, Duration::from_millis(3820), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .element_limit(ELEMENTS)

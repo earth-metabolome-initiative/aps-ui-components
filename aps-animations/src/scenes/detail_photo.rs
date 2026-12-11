@@ -82,7 +82,7 @@ impl Detail {
     /// viewfinder on the detail and the card with its picture.
     fn staged<'a>(&self, registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
         let plant = plant::growing("plant", plant::PLANT);
-        let mut scene = photograph::opened(self.scene, registry, theme);
+        let mut scene = photograph::opened(self.scene, photograph::LENGTH, registry, theme);
         scene = scene.instance_spec(plant);
         if let Some(feature) = &self.feature {
             scene = scene.instance_spec(plant::borne(

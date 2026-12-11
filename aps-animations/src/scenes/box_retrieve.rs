@@ -19,21 +19,23 @@ const SLIDING: [f64; 4] = [2.8, 3.0, 3.55, 3.75];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([196.0, 138.0], 0.75);
 
-/// Composes the scene `name` of the box of `freezer` taken out of it. The
-/// scanner reads the display of the freezer. The door is pulled, swings round
-/// past where it rests and comes back to it, and the freezer gives under the
-/// pull with the box. The box lifts off its shelf as it draws back, slides out
-/// and stands level beside the freezer, and the check confirms.
+/// Composes the scene `name` of `length` of the box of `freezer` taken out of
+/// it. The scanner reads the display of the freezer. The door is pulled,
+/// swings round past where it rests and comes back to it, and the freezer
+/// gives under the pull with the box. The box lifts off its shelf as it draws
+/// back, slides out and stands level beside the freezer, and the check
+/// confirms.
 fn retrieved(
     name: &str,
     freezer: &Freezer,
+    length: Duration,
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [pulled, swung, rests] = OPENING;
     let [draws, slides, out, level] = SLIDING;
     let scene = freezer
-        .staged(name, Duration::from_millis(5000), [0.0, 0.0], 1.0, registry, theme)
+        .staged(name, length, [0.0, 0.0], 1.0, registry, theme)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
     let scene = SCANNER
         .reads(scene, READING.0, READING.1)
@@ -100,11 +102,11 @@ pub fn box_retrieve(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    retrieved("box-retrieve", &SAMPLES, registry, theme)
+    retrieved("box-retrieve", &SAMPLES, Duration::from_millis(4820), registry, theme)
 }
 
 /// Composes the scene of the box of vials taken out of the deep freezer, on
-/// every beat of [`box_retrieve`].
+/// every beat of [`box_retrieve`] and with a longer rest on its check.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `deep-freezer`, `shut-vial-box`, `freezer-door`, `fine-bracket`, `scan-bar`
@@ -117,5 +119,5 @@ pub fn vial_box_retrieve(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    retrieved("vial-box-retrieve", &EXTRACTS, registry, theme)
+    retrieved("vial-box-retrieve", &EXTRACTS, Duration::from_millis(5000), registry, theme)
 }

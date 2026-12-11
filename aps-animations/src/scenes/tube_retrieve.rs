@@ -48,7 +48,7 @@ pub fn tube_retrieve(
     let [rocks, rises, highest, stands] = RISING;
     let scene = staged(
         "tube-retrieve",
-        Duration::from_millis(5400),
+        Duration::from_millis(5220),
         Bed::Floor,
         0.0,
         LYING,

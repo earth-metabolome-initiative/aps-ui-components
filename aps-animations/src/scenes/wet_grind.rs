@@ -190,7 +190,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// theme a role.
 pub fn wet_grind(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("wet-grind", FRAME, Duration::from_millis(10_500), registry, theme)
+        SceneBuilder::new("wet-grind", FRAME, Duration::from_millis(10_320), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .element_limit(ELEMENTS)

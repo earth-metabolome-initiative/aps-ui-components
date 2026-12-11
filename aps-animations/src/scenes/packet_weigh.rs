@@ -153,7 +153,7 @@ pub fn packet_weigh(
 ) -> Result<Built<StandardScene>, BuildError> {
     let (drops, lands) = WEIGHING;
     let scene =
-        SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5950), registry, theme)
+        SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5770), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)

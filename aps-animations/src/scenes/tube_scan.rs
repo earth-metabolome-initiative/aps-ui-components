@@ -26,7 +26,7 @@ const FALL: f64 = 160.0;
 /// theme a role.
 pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let framing = Framing::WHOLE;
-    let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5400), registry, theme)
+    let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5220), registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
         .instance_spec(

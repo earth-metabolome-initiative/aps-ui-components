@@ -202,7 +202,7 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn balls_drop(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
     let [swings, bends, shut] = SHUTTING;
     let scene =
-        SceneBuilder::new("balls-drop", FRAME, Duration::from_millis(6200), registry, theme)
+        SceneBuilder::new("balls-drop", FRAME, Duration::from_millis(6020), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight());
     let scene = loaded(balance::level(scene, LOADED))

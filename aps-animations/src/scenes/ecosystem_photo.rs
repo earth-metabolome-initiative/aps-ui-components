@@ -35,7 +35,7 @@ pub fn ecosystem_photo(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let mut scene = photograph::opened("ecosystem-photo", registry, theme);
+    let mut scene = photograph::opened("ecosystem-photo", habitat::LENGTH, registry, theme);
     for drawing in LAYERS {
         scene = scene.instance_spec(layer(drawing, drawing, HABITAT));
     }

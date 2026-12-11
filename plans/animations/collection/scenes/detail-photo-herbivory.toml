@@ -1,6 +1,6 @@
 id = "detail-photo-herbivory"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 5.0
+duration = 4.87
 seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
@@ -90,7 +90,7 @@ params = { part = "top", rotate = -1.0, easing = "bezier(0.37,0,0.63,1)" }
 animation = "tween"
 targets = ["plant"]
 start = 4.7
-end = 5.0
+end = 4.87
 params = { part = "top", rotate = 1.0, easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
@@ -118,7 +118,7 @@ params = { rotate = -1.0, easing = "bezier(0.37,0,0.63,1)" }
 animation = "tween"
 targets = ["feature"]
 start = 4.7
-end = 5.0
+end = 4.87
 params = { rotate = 1.0, easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]

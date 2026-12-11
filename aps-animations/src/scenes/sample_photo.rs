@@ -32,7 +32,7 @@ fn composed(
     registry: &Registry,
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let mut scene = photograph::opened(name, registry, theme);
+    let mut scene = photograph::opened(name, photograph::LENGTH, registry, theme);
     if labelled {
         scene = scene.instance("plate", "name-plate", PLATE);
     }

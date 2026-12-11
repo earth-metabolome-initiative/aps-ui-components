@@ -1,6 +1,6 @@
 id = "tube-dry"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 7.1
+duration = 6.82
 seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
@@ -273,57 +273,57 @@ params = { translate = [0.0, -153.0], easing = "bezier(0.333,0,0.667,0.333)" }
 [[steps]]
 animation = "tween"
 targets = ["chamber"]
-start = 3.65
-end = 4.05
+start = 3.55
+end = 3.95
 params = { translate = [0.0, 135.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["chamber"]
-start = 4.15
-end = 4.4
+start = 4.05
+end = 4.3
 params = { translate = [0.0, 30.0], easing = "bezier(0.333,0,0.667,0.333)" }
 
 [[steps]]
 animation = "tween"
 targets = ["rack"]
-start = 4.4
-end = 4.48
+start = 4.3
+end = 4.38
 params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["rack"]
-start = 4.48
-end = 4.8
+start = 4.38
+end = 4.7
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["chamber"]
-start = 4.4
-end = 4.48
+start = 4.3
+end = 4.38
 params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["chamber"]
-start = 4.48
-end = 4.8
+start = 4.38
+end = 4.7
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["dryer"]
-start = 4.4
-end = 4.48
+start = 4.3
+end = 4.38
 params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["dryer"]
-start = 4.48
-end = 4.8
+start = 4.38
+end = 4.7
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
@@ -357,181 +357,181 @@ params = { translate = [0.0, -34.0], easing = "bezier(0.22,1,0.36,1)" }
 [[steps]]
 animation = "tween"
 targets = ["tube"]
-start = 3.25
-end = 3.55
+start = 3.15
+end = 3.45
 params = { translate = [0.0, 50.0], easing = "bezier(0.333,0,0.667,0.333)" }
 
 [[steps]]
 animation = "tween"
 targets = ["tube"]
-start = 4.4
-end = 4.48
+start = 4.3
+end = 4.38
 params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["tube"]
-start = 4.48
-end = 4.8
+start = 4.38
+end = 4.7
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-0"]
-start = 4.55
-end = 4.59
+start = 4.45
+end = 4.49
 params = { scale = [1000.0, 1000.0], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-0"]
-start = 4.83
-end = 4.87
+start = 4.73
+end = 4.77
 params = { scale = [0.001, 0.001], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-1"]
-start = 4.87
-end = 4.91
+start = 4.77
+end = 4.81
 params = { scale = [1000.0, 1000.0], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-1"]
-start = 5.15
-end = 5.19
+start = 5.05
+end = 5.09
 params = { scale = [0.001, 0.001], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-2"]
-start = 5.19
-end = 5.23
+start = 5.09
+end = 5.13
 params = { scale = [1000.0, 1000.0], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-2"]
-start = 5.47
-end = 5.51
+start = 5.37
+end = 5.41
 params = { scale = [0.001, 0.001], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-3"]
-start = 5.51
-end = 5.55
+start = 5.41
+end = 5.45
 params = { scale = [1000.0, 1000.0], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-3"]
-start = 5.79
-end = 5.83
+start = 5.69
+end = 5.73
 params = { scale = [0.001, 0.001], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["time-4"]
-start = 5.83
-end = 5.87
+start = 5.73
+end = 5.77
 params = { scale = [1000.0, 1000.0], easing = "linear" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-0"]
-start = 4.65
-end = 4.77
+start = 4.55
+end = 4.67
 params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-0"]
-start = 5.33
-end = 5.37
+start = 5.23
+end = 5.27
 params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-0"]
-start = 4.65
-end = 4.95
+start = 4.55
+end = 4.85
 params = { translate = [-37.0, 6.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-0"]
-start = 4.95
-end = 5.37
+start = 4.85
+end = 5.27
 params = { translate = [0.0, 104.0], easing = "bezier(0.333,0,0.667,0.333)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-1"]
-start = 4.97
-end = 5.09
+start = 4.87
+end = 4.99
 params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-1"]
-start = 5.65
-end = 5.69
+start = 5.55
+end = 5.59
 params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-1"]
-start = 4.97
-end = 5.27
+start = 4.87
+end = 5.17
 params = { translate = [37.0, 6.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-1"]
-start = 5.27
-end = 5.69
+start = 5.17
+end = 5.59
 params = { translate = [0.0, 104.0], easing = "bezier(0.333,0,0.667,0.333)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-2"]
-start = 5.29
-end = 5.41
+start = 5.19
+end = 5.31
 params = { scale = [1000.0, 1000.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-2"]
-start = 5.97
-end = 6.01
+start = 5.87
+end = 5.91
 params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-2"]
-start = 5.29
-end = 5.59
+start = 5.19
+end = 5.49
 params = { translate = [-37.0, 6.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["drop-2"]
-start = 5.59
-end = 6.01
+start = 5.49
+end = 5.91
 params = { translate = [0.0, 104.0], easing = "bezier(0.333,0,0.667,0.333)" }
 
 [[steps]]
 animation = "tween"
 targets = ["check"]
-start = 6.1
-end = 6.28
+start = 6
+end = 6.18
 params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["check"]
-start = 6.28
-end = 6.42
+start = 6.18
+end = 6.32
 params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

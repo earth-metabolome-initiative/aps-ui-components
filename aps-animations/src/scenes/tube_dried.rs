@@ -42,7 +42,7 @@ pub fn tube_dried(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
     let [draws, carried, beside, level] = CARRYING;
     let [.., (time, place)] = TIMES;
     let scene =
-        housed(racked("tube-dried", Duration::from_millis(5400), [0.0, 0.0], registry, theme))
+        housed(racked("tube-dried", Duration::from_millis(5220), [0.0, 0.0], registry, theme))
             .instance("time", time, place);
     let scene = lifted(CLOSE.placed(scene), LIFTS)
         .step(

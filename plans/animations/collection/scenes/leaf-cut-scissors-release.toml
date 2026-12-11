@@ -1,6 +1,6 @@
 id = "leaf-cut-scissors-release"
 view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
-duration = 4.6
+duration = 4.47
 seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
@@ -92,7 +92,7 @@ params = { part = "top", rotate = -1.0, easing = "bezier(0.37,0,0.63,1)" }
 animation = "tween"
 targets = ["plant"]
 start = 4.2
-end = 4.6
+end = 4.47
 params = { part = "top", rotate = 0.751935, easing = "bezier(0.37469,0,0.674175,0.606146)" }
 
 [[steps]]

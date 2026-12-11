@@ -426,7 +426,7 @@ pub fn fraction_weigh(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("fraction-weigh", FRAME, Duration::from_secs(12), registry, theme)
+        SceneBuilder::new("fraction-weigh", FRAME, Duration::from_millis(11_820), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = picked(opened(unloaded(staged(scene)))).step(
         "camera",
