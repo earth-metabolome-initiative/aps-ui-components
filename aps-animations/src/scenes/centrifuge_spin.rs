@@ -62,7 +62,7 @@ const BALANCE: f64 = 0.62;
 /// The balls by their names, each by where `wet-grind` leaves it from the
 /// foot of the vial, in the units of the vial.
 const BALLS: [(&str, [f64; 2]); 3] =
-    [("ball-0", [-0.05, -21.47]), ("ball-1", [-7.87, -46.06]), ("ball-2", [8.77, -48.39])];
+    [("ball-0", [-8.85, -49.17]), ("ball-1", [-0.02, -21.66]), ("ball-2", [6.72, -42.57])];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
 const RAISED: f64 = 230.0;

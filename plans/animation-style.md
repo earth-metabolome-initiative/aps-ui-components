@@ -64,7 +64,7 @@ The frame is a square 240 units on a side. A scene is clipped to its frame, and 
 | F6 | A wrap is two ink layers, and its content shows only where it sticks out (open coffee filter). A closed wrap shows nothing of its content (folded filter). |
 | F7 | A mass in front of another carries a paper outline one cut wide. |
 | F8 | Bodiless things are light strokes (ripples, snowflakes, scan line, fog). |
-| F9 | Caps and joins are round. Outer corners of made things are rounded. A tip is sharp only where the thing is sharp (blade, leaf tip). |
+| F9 | Caps and joins are round. Every corner of a made thing is rounded, outer and inner, the squares of a code and the posts of a rack included. A filled shape turns on a radius of 4 units and a line of the shell width on a radius of 8, and a side too short for the radius takes a smaller curve. A tip is sharp only where the thing is sharp (blade, scissors, tweezers, gouge, leaf tip). The pieces of the sample, the glints, the snowflake, the check, the brackets and the numerals keep their corners. |
 | F10 | Made things are built from lines and arcs. Living things curve and taper freely. |
 | F11 | No text, numerals or scales. A code is a glyph of three finder squares. The exceptions are the vessel of a cryogenic liquid, which carries the symbol of its content (N₂, Ar) in paper on its body, the freezer, whose display reads its temperature (−70°) in paper, and the freeze dryer, whose display reads its temperature above the time it counts up to its duration (−70°, 0h to 24h) in paper. The symbol comes from the coolant and each reading from the step that uses the instrument. |
 | F12 | A frame holds the things its step acts on or with, and at most one indicator. No ground line, horizon or background. |
@@ -429,6 +429,8 @@ The brackets of a viewfinder are four instances of one drawing, one at each corn
 
 A filter that folds is cut along its fold lines into panels, each by a clip path. The panel that folds scales onto its fold line, and its turned side is a panel of its own that scales open from that line. A turned side that a later fold crosses is cut at that fold line into pieces, the outer ones inside the panels that fold later. A panel that folds laps 2 units over the line it folds onto, so no gap opens beside the panel that stays, and the paper outline of a cut panel stops 1 unit inside its cut, since a clip edge that is smoothed lets the outline show through the fill.
 
+The corners that folding leaves on the folded filter are round, by F9. The panel that never moves and the middle piece of the turned seal are cut on the seal fold by a clip path whose corners turn on the radius of a corner. The outer pieces of the seal lap that radius over the side folds, so they cover those corners until their sides fold.
+
 ## Enforcement
 
 Candidate checks for a `svgoat` style profile.
@@ -443,6 +445,8 @@ Candidate checks for a `svgoat` style profile.
 - Ink coverage and subject box stay inside their bands in every scene.
 - Every scene has a rest pose at both ends.
 - Every part a template can collect has a cut and a piece, and every tool a bite point.
+
+`aps-animations/tests/corners.rs` holds F9 on the drawings of `plans/animations/collection/assets`. A filled shape and a line of the shell width turn at once by less than 20 degrees, a rectangle carries a corner radius, and a line of the shell width bends on its inner side on a radius of 1 unit or more. The test names the drawings it leaves free (what lives, the pieces, the drop and the glints), the four tools whose points may turn by more than 110 degrees, and the brackets. A corner where two shapes of one paint meet and a corner a clip path cuts are outside what it reads.
 
 ## Open questions
 

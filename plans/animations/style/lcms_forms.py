@@ -78,9 +78,9 @@ ROWS_PLATE = (26, 180, 24)
 ROWS_GRILLE = (62, 100, (186, 194, 202))
 SPECTROMETER = (122, 120, 108, 94, 6)
 SPECTROMETER_WINDOW = (132, 132, 88, 44, 3)
-SPECTROMETER_SOURCE = "M131 144L142 149Q150 154 142 159L131 164Z"
+SPECTROMETER_SOURCE = "M124 140.82L142 149Q150 154 142 159L124 167.18Z"
 SPECTROMETER_RODS = ((156, 139, 36, 6, 3), (156, 163, 36, 6, 3))
-SPECTROMETER_DETECTOR = "M221 140L208 140Q204 140 204 144L204 145Q215 147 215 154Q215 161 204 163L204 164Q204 168 208 168L221 168Z"
+SPECTROMETER_DETECTOR = "M227 140L208 140Q204 140 204 144L204 145Q215 147 215 154Q215 161 204 163L204 164Q204 168 208 168L227 168Z"
 SPECTROMETER_GRILLE = (184, 220, (188, 196, 204))
 TRANSFER = "M110 154L124 154"
 ION = 6.5
@@ -158,17 +158,24 @@ def grille(start, end, heights):
     return "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
 
 
+@style.made
 def screw_cap(tone="ink"):
-    """Returns the screw cap of the aliquot vial with its lower edge at the origin, open at the middle of its top where a needle reaches the septum."""
+    """Returns the screw cap of the aliquot vial with its lower edge at the origin, as one outline that opens at the middle of its top where a needle reaches the septum, over the paper that shows in the opening."""
     half, tall, corner = SCREW_CAP
     offsets, start, end = SCREW_CAP_RIDGES
     reach, depth, bend = SCREW_CAP_OPENING
-    top, floor = number(-tall - style.CUT), depth - tall
+    floor = depth - tall
     ridges = "".join(f'<path class="cut" d="M{offset} {start}L{offset} {end}"/>' for offset in offsets)
-    opening = f"M{-reach} {top}L{-reach} {floor - bend}Q{-reach} {floor} {bend - reach} {floor}L{reach - bend} {floor}Q{reach} {floor} {reach} {floor - bend}L{reach} {top}Z"
-    return block(style.haloed(tone), -half, -tall, 2 * half, tall, corner) + ridges + f'<path class="hole" d="{opening}"/>'
+    outline = (
+        f"M{corner - half} {-tall}L{-reach - bend} {-tall}Q{-reach} {-tall} {-reach} {bend - tall}L{-reach} {floor - bend}Q{-reach} {floor} {bend - reach} {floor}"
+        f"L{reach - bend} {floor}Q{reach} {floor} {reach} {floor - bend}L{reach} {bend - tall}Q{reach} {-tall} {reach + bend} {-tall}L{half - corner} {-tall}"
+        f"Q{half} {-tall} {half} {corner - tall}L{half} {-corner}Q{half} 0 {half - corner} 0L{corner - half} 0Q{-half} 0 {-half} {-corner}L{-half} {corner - tall}Q{-half} {-tall} {corner - half} {-tall}Z"
+    )
+    behind = block("hole", -reach, -tall - style.CUT, 2 * reach, depth + style.CUT, bend)
+    return behind + f'<path class="{style.haloed(tone)}" d="{outline}"/>' + ridges
 
 
+@style.made
 def aliquot_vial(content="sample", tone="second", coded=True, part=style.unmoved):
     """Returns the capped glass vial of an aliquot seen from the side as the extract it holds, its see-through shell, its code plate and its screw cap. The extract goes through `part` with its name, which returns it as what a scene colours on its own."""
     extract = part("extract", f'<path class="{content}" d="{ALIQUOT_EXTRACT}"/>') if content else ""
@@ -204,6 +211,7 @@ def vial_box_shut(tone="accent", coded=True):
     return block(style.haloed(tone), *VIAL_BOX_BODY) + block(style.haloed(tone), *VIAL_BOX_LID) + plate
 
 
+@style.made
 def vial_holder(filled=(), tone="ink", vials="second"):
     """Returns the vial holder of the sampler seen from above, a block with a round well for every place under the numerals of its columns and beside the letters of its rows, a cut corner beside its first place and a grip at its front, with a vial in each filled place given by column and row."""
     spots = places(*HOLDER_GRID, HOLDER_FIRST)
@@ -212,6 +220,7 @@ def vial_holder(filled=(), tone="ink", vials="second"):
     return body + wells + headings(*HOLDER_GRID, HOLDER_FIRST, HOLDER_SIGNS) + caps([spots[place] for place in sorted(filled)], vials)
 
 
+@style.made
 def solvent_bottle(space):
     """Returns a solvent bottle from the upper left of its drawing, its cap on its shoulders, with the space over its solvent as paper."""
     left, top, wide, corner = BOTTLE_SPACE
@@ -239,6 +248,7 @@ def feed_line():
     return tube((bottles[-1][0] + BOTTLE_CAP, over), (side, over)) + tube((side, over), (side, enters)) + tube((side, enters), (left + 1, enters))
 
 
+@style.made
 def standing_bottle(part=style.unmoved):
     """Returns a solvent bottle that stands on its own, from the upper left of its drawing, full to the top of its inside, with the tube that leaves its cap. Its solvent goes through `part` as `liquid`, cut by the inside of the bottle, and a scene sets how full the bottle is by the height of that part from its foot. The cut laps under the walls and the foot, so that no paper shows between them and the solvent."""
     left, top, wide, corner = BOTTLE_SPACE
@@ -265,9 +275,9 @@ def sampler_arm(part=style.unmoved):
 
 
 def sampler_door(window=CHROMATOGRAPH_WINDOW, grip=CHROMATOGRAPH_GRIP):
-    """Returns the see-through door of a sampler from the upper left corner of its window, a frame with a grip."""
+    """Returns the see-through door of a sampler from the upper left corner of its window, a frame with a grip. The frame bends as far outside the corners of the window as leaves its inner side their radius."""
     _, _, wide, tall, corner = window
-    return "".join(block(name, 0, 0, wide, tall, corner) for name in ("shell-halo", "shell")) + block("mass", *grip)
+    return "".join(block(name, 0, 0, wide, tall, corner + style.STROKE / 2) for name in ("shell-halo", "shell")) + block("mass", *grip)
 
 
 def sampler_pivots():
@@ -293,6 +303,7 @@ def rows_place(column, row):
     return (across + wide * column, down + deep * row)
 
 
+@style.made
 def rows_vial(tone="second"):
     """Returns a vial that stands in a well of the holder with rows, about the middle of that well. It ends flat there, so that the near half of the well shows in front of it."""
     broad, high, bend = ROWS_VIAL
@@ -300,6 +311,7 @@ def rows_vial(tone="second"):
     return f'<path class="{tone}" d="M{number(-half)} 0V{number(bend - high)}Q{number(-half)} {number(-high)} {number(bend - half)} {number(-high)}H{number(half - bend)}Q{number(half)} {number(-high)} {number(half)} {number(bend - high)}V0Z"/>'
 
 
+@style.made
 def rows_holder(samples=(), blanks=(), vials="second", part=style.unmoved):
     """Returns the vial holder as it stands in the sampler, seen from the front and a little from above, from the upper left corner of its top. Its rows lie one behind the other, the first at the back, over a line and its front face, with a well for every place. A vial stands in the place of each sample and a vial of the colour of the blanks in the place of each blank, both given by column and row. Each vial goes through `part` as `vial-` and the name of its place, which returns it as what a scene shows, hides and colours on its own."""
     wide, tall, corner = ROWS_BLOCK
@@ -309,9 +321,10 @@ def rows_holder(samples=(), blanks=(), vials="second", part=style.unmoved):
     wells = "".join(f'<ellipse class="hole" cx="{number(across)}" cy="{number(down)}" rx="{reach}" ry="{depth}"/>' for across, down in (rows_place(column, row) for row in range(rows) for column in range(columns)))
     tones = {place: vials for place in samples} | {place: BLANK for place in blanks}
     standing = "".join(part(f"vial-{place_name(*place)}", style.group(rows_vial(tone), "translate({} {})".format(*map(number, rows_place(*place))))) for place, tone in sorted(tones.items(), key=lambda stood: stood[0][::-1]))
-    return block("ink", 0, 0, wide, tall, corner) + block("hole", 0, tall - face - line / 2, wide, line, 0) + wells + standing
+    return block("ink", 0, 0, wide, tall - face - line / 2, corner) + block("ink", 0, tall - face + line / 2, wide, face - line / 2, min(corner, (face - line / 2) / 2)) + wells + standing
 
 
+@style.made
 def rows_arm(dipped=False, part=style.unmoved):
     """Returns the arm of the sampler with rows about the point where it rides its bar, a carriage over a shaft that tapers, both over a paper outline that sets them apart from the holder. The needle goes through `part` as what a scene slides out of the shaft, and stands inside the shaft unless it is dipped."""
     top, straight, end, half = ROWS_SHAFT
@@ -390,9 +403,14 @@ def cloud(tone="ink"):
     """Returns a cloud about its middle as one outline, two lobes over a flat base with round ends."""
     reach, top, bottom = CLOUD_BASE
     bend = (bottom - top) / 2
-    rounds = (*(((side, top + bend), bend) for side in (-reach, reach)), *CLOUD_LOBES)
-    flat = f"M{-reach} {top}L{reach} {top}L{reach} {bottom}L{-reach} {bottom}Z"
-    return f'<path class="{style.haloed(tone)}" d="{flat}{"".join(discs([centre], radius) for centre, radius in rounds)}"/>'
+    middle, swell = top + bend, ROUNDING * bend
+    far, near = number(reach + bend), number(reach + swell)
+    high, low = number(middle - swell), number(middle + swell)
+    base = (
+        f"M{-reach} {top}L{reach} {top}C{near} {top} {far} {high} {far} {number(middle)}C{far} {low} {near} {bottom} {reach} {bottom}"
+        f"L{-reach} {bottom}C-{near} {bottom} -{far} {low} -{far} {number(middle)}C-{far} {high} -{near} {top} {-reach} {top}Z"
+    )
+    return f'<path class="{style.haloed(tone)}" d="{base}{"".join(discs([centre], radius) for centre, radius in CLOUD_LOBES)}"/>'
 
 
 def stack(sampler, shut, seam, plate, lines, bottled=True, fed=False):
@@ -420,6 +438,7 @@ def rows_chromatograph(samples=((0, 0),), blanks=(), place=(0, 0), dipped=False,
     return stack(sampler, shut, ROWS_SEAM, ROWS_PLATE, ROWS_GRILLE, bottled, fed=True)
 
 
+@style.made
 def mass_spectrometer(inlet=False):
     """Returns the mass spectrometer seen from the front, a body cut open on the way of its ions, from the source at the left through the rods of the separator to the detector at the right, over its grille. Its inlet is the line that carries what leaves the chromatograph into its source."""
     way = f'<path class="ink" d="{SPECTROMETER_SOURCE}"/>' + "".join(block("ink", *rod) for rod in SPECTROMETER_RODS) + f'<path class="ink" d="{SPECTROMETER_DETECTOR}"/>'

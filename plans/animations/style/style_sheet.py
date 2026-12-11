@@ -4,6 +4,7 @@ import math
 import re
 import sys
 import tomllib
+import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -172,6 +173,211 @@ def split(curve, share):
     inner = (between(outer[0], outer[1]), between(outer[1], outer[2]))
     middle = between(*inner)
     return (start, outer[0], inner[0], middle), (middle, inner[1], outer[2], end)
+
+
+CORNER = 4
+SMOOTH = 20.0
+POINTED = 110.0
+THIN = ("light", "cut", "fine", "limb", "limb-halo", "rule")
+SEGMENT_SIZES = {"M": 2, "L": 2, "H": 1, "V": 1, "Q": 4, "C": 6, "A": 7, "Z": 0}
+
+
+def segments(outline):
+    """Returns the subpaths of a path of absolute commands, each as its segments and whether it closes. A segment is its kind, its control points from where it starts, and for an arc its radii, its turn and its two flags."""
+    tokens = re.findall(r"[MLHVQCAZ]|-?\d*\.?\d+(?:e-?\d+)?", outline)
+    subpaths, current, place, start, index, command = [], [], (0.0, 0.0), (0.0, 0.0), 0, None
+    while index < len(tokens):
+        if tokens[index] in SEGMENT_SIZES:
+            command = tokens[index]
+            index += 1
+        values = [float(token) for token in tokens[index : index + SEGMENT_SIZES[command]]]
+        index += SEGMENT_SIZES[command]
+        if command == "M":
+            if current:
+                subpaths.append((current, False))
+            current, place, start, command = [], (values[0], values[1]), (values[0], values[1]), "L"
+        elif command == "Z":
+            if math.dist(place, start) > 1e-6:
+                current.append(("L", [place, start], None))
+            subpaths.append((current, True))
+            current, place = [], start
+        else:
+            if command == "H":
+                ends = [(values[0], place[1])]
+            elif command == "V":
+                ends = [(place[0], values[0])]
+            elif command == "A":
+                ends = [(values[5], values[6])]
+            else:
+                ends = list(zip(values[0::2], values[1::2]))
+            current.append(("L" if command in "HV" else command, [place, *ends], tuple(values[:5]) if command == "A" else None))
+            place = ends[-1]
+    if current:
+        subpaths.append((current, False))
+    return subpaths
+
+
+def arc_centre(segment):
+    """Returns the centre of a round arc, or nothing for an arc that is not round."""
+    _, (start, end), (across, upright, _, large, sweep) = segment
+    if abs(across - upright) > 1e-6:
+        return None
+    half = ((start[0] - end[0]) / 2, (start[1] - end[1]) / 2)
+    reach = half[0] ** 2 + half[1] ** 2
+    lift = math.sqrt(max(across**2 - reach, 0.0) / reach) * (1 if large != sweep else -1)
+    return (lift * half[1] + (start[0] + end[0]) / 2, -lift * half[0] + (start[1] + end[1]) / 2)
+
+
+def arc_sweep(segment):
+    """Returns the angles a round arc starts and ends at about its centre, the second after the first the way the arc runs."""
+    centre, (start, end), sweep = arc_centre(segment), segment[1], segment[2][4]
+    first, last = (math.atan2(place[1] - centre[1], place[0] - centre[0]) for place in (start, end))
+    turn = (last - first) % math.tau if sweep else -((first - last) % math.tau)
+    return first, first + turn
+
+
+def bearings(segment):
+    """Returns the directions a segment leaves its start and reaches its end along, or nothing where it is an arc that is not round or has no length."""
+    kind, places, _ = segment
+    if kind == "A":
+        centre = arc_centre(segment)
+        if centre is None:
+            return None, None
+        way = 1 if segment[2][4] else -1
+        return tuple((-way * (place[1] - centre[1]), way * (place[0] - centre[0])) for place in places)
+    distinct = [places[0]] + [place for before, place in zip(places, places[1:]) if math.dist(before, place) > 1e-6]
+    if len(distinct) < 2:
+        return None, None
+    return (distinct[1][0] - distinct[0][0], distinct[1][1] - distinct[0][1]), (distinct[-1][0] - distinct[-2][0], distinct[-1][1] - distinct[-2][1])
+
+
+def parted(places, share):
+    """Returns the two parts of a curve of any degree cut at a share of its parameter."""
+    left, right = [places[0]], [places[-1]]
+    while len(places) > 1:
+        places = [tuple(before + (after - before) * share for before, after in zip(first, second)) for first, second in zip(places, places[1:])]
+        left.append(places[0])
+        right.insert(0, places[-1])
+    return left, right
+
+
+def span(segment):
+    """Returns the length of a segment, 0 for an arc that is not round."""
+    kind, places, _ = segment
+    if kind == "A":
+        if arc_centre(segment) is None:
+            return 0.0
+        first, last = arc_sweep(segment)
+        return abs(last - first) * segment[2][0]
+    samples = [places[0], places[-1]] if kind == "L" else [parted(places, step / 24)[0][-1] for step in range(25)]
+    return sum(math.dist(before, after) for before, after in zip(samples, samples[1:]))
+
+
+def cropped(segment, from_start, from_end):
+    """Returns a segment shortened by a length at its start and by another at its end."""
+    kind, places, arc = segment
+    whole = span(segment)
+    if whole <= 0 or from_start + from_end <= 0:
+        return segment
+    first, last = from_start / whole, 1 - from_end / whole
+    if kind == "A":
+        centre, radius = arc_centre(segment), arc[0]
+        opens, closes = arc_sweep(segment)
+        angles = (opens + (closes - opens) * first, opens + (closes - opens) * last)
+        ends = [(centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle)) for angle in angles]
+        return kind, ends, (*arc[:3], float(abs(angles[1] - angles[0]) > math.pi), arc[4])
+    kept = parted(places, last)[0]
+    return kind, parted(kept, first / last if last > 0 else 0.0)[1], arc
+
+
+def meeting(place, way, other, back, corner):
+    """Returns where the line through a place along a direction meets the line through another along another, or the corner where the two lines run alongside or meet far from it."""
+    cross = way[0] * back[1] - way[1] * back[0]
+    if abs(cross) < 1e-9:
+        return corner
+    along = ((other[0] - place[0]) * back[1] - (other[1] - place[1]) * back[0]) / cross
+    met = (place[0] + along * way[0], place[1] + along * way[1])
+    return met if math.dist(met, corner) <= math.dist(place, corner) else corner
+
+
+def rounded(outline, radius=CORNER, pointed=False):
+    """Returns a path of absolute commands with every corner turned through a curve bent towards it, by F9. A corner is where the path turns at once by 20 degrees or more. The curve leaves each side the radius from a square corner, further from a sharper one, and at most half a side that two corners share or the whole of a side that one corner ends. A pointed thing keeps the corners sharper than 110 degrees, its points."""
+    drawn = ""
+    for subpath, closed in segments(outline):
+        if not subpath:
+            continue
+        count = len(subpath)
+        wanted = [0.0] * count
+        for index in range(count if closed else count - 1):
+            before, after = subpath[index], subpath[(index + 1) % count]
+            reaches, leaves = bearings(before)[1], bearings(after)[0]
+            if reaches is None or leaves is None:
+                continue
+            turn = abs(math.degrees(math.atan2(reaches[0] * leaves[1] - reaches[1] * leaves[0], reaches[0] * leaves[0] + reaches[1] * leaves[1])))
+            if turn < SMOOTH or (pointed and turn > POINTED):
+                continue
+            wanted[index] = radius * min(3.0, math.tan(math.radians(min(turn, 179.0)) / 2))
+        cuts = [0.0] * count
+        for index, want in enumerate(wanted):
+            following = (index + 1) % count
+            before = span(subpath[index]) / (2 if wanted[index - 1] and (closed or index) else 1)
+            after = span(subpath[following]) / (2 if wanted[following] else 1)
+            cuts[index] = min(want, before, after)
+        kept = [cropped(segment, cuts[index - 1] if closed or index else 0.0, cuts[index]) for index, segment in enumerate(subpath)]
+        drawn += f"M{point(kept[0][1][0])}"
+        for index, (kind, places, arc) in enumerate(kept):
+            if span((kind, places, arc)) < 0.005:
+                pass
+            elif kind == "A":
+                drawn += f"A{number(arc[0])} {number(arc[1])} {number(arc[2])} {int(arc[3])} {int(arc[4])} {point(places[-1])}"
+            else:
+                drawn += kind + " ".join(point(place) for place in places[1:])
+            if cuts[index] > 0:
+                following = kept[(index + 1) % count]
+                reaches, leaves = bearings(kept[index])[1], bearings(following)[0]
+                corner = subpath[index][1][-1]
+                bend = meeting(places[-1], reaches, following[1][0], leaves, corner) if reaches and leaves else corner
+                drawn += f"Q{point(bend)} {point(following[1][0])}"
+        drawn += "Z" if closed else ""
+    return drawn
+
+
+def softened(markup, pointed=False):
+    """Returns markup with the corners of its filled shapes and of its lines as wide as the stroke rounded, by F9. Such a line turns as far from its corner as leaves its inner side the radius of a shape. Thinner lines, clip paths, what a drawing only defines and a rectangle that a clip path cuts, the level of a liquid, are left as they are."""
+    root = ElementTree.fromstring(f"<g>{markup}</g>")
+
+    def turned(element, cut):
+        if element.tag in ("clipPath", "defs", "mask"):
+            return
+        cut = cut or element.get("clip-path") is not None
+        names = [name for name in (element.get("class") or "").split() if not re.fullmatch(r"k\d+", name)]
+        wide = bool(names) and all(name == "shell-halo" or name.endswith("shell") for name in names)
+        thin = element.get("fill") == "none" or (bool(names) and all(name in THIN for name in names))
+        radius = STROKE / 2 + CORNER if wide else CORNER
+        if element.tag == "path" and (wide or not thin):
+            element.set("d", rounded(element.get("d"), radius, pointed))
+        if element.tag == "rect" and (wide or not thin) and not cut and float(element.get("rx", 0)) == 0:
+            across, upright = float(element.get("width")), float(element.get("height"))
+            element.set("rx", number(min(radius, min(across, upright) / (3 if abs(across - upright) < 1e-6 else 2))))
+        for child in element:
+            turned(child, cut)
+
+    turned(root, False)
+    return "".join(ElementTree.tostring(child, encoding="unicode") for child in root)
+
+
+def made(drawing=None, pointed=False):
+    """Marks a function that draws a made thing, as one drawing or as the pieces that stand behind and in front of another thing, whose corners are rounded by F9. A pointed thing keeps its points."""
+
+    def marked(function):
+        def drawn(*arguments, **named):
+            result = function(*arguments, **named)
+            return tuple(softened(piece, pointed) for piece in result) if isinstance(result, tuple) else softened(result, pointed)
+
+        drawn.__name__, drawn.__doc__ = function.__name__, function.__doc__
+        return drawn
+
+    return marked(drawing) if drawing else marked
 
 
 def ribbon(samples, start_width, end_width, classes):
@@ -532,6 +738,7 @@ SCISSOR_HALF = resized("M-80 2C-60 -4 -34 -8.5 -10 -8.5C0 -8.5 8 -6.5 16 -2L34 9
 SCISSOR_PIVOT = '<circle class="hole" cx="0" cy="0" r="2.2"/>'
 
 
+@made(pointed=True)
 def scissor_half():
     """Returns one blade with its finger ring, pointing left with the pivot at the origin."""
     ring = 'cx="34.4" cy="16" rx="12.8" ry="9.2" transform="rotate(31 34.4 16)"'
@@ -549,6 +756,7 @@ SCALPEL_BLADE = "M0 0L42 0L42 9L30 9.5C18 9 8 4.5 0 0Z"
 SCALPEL_HANDLE = "M40 2.5L52 2.5C57 2.5 58 -1 63 -1L112 -1Q118 -1 118 4.75Q118 10.5 112 10.5L63 10.5C58 10.5 57 7 52 7L40 7Z"
 
 
+@made(pointed=True)
 def scalpel():
     """Returns a scalpel pointing left, the tip of its blade at the origin and its edge below."""
     blade = f'<path class="mass" d="{SCALPEL_BLADE}"/><path class="cut" d="M21 4.4L32 4.4"/>'
@@ -561,6 +769,7 @@ GOUGE_FERRULE = '<rect class="mass" x="41" y="-10.75" width="12" height="13" rx=
 GOUGE_HANDLE = "M53 -13.25L80 -13.25Q88.5 -13.25 88.5 -4.25Q88.5 4.75 80 4.75L53 4.75Q50 4.75 50 1.75L50 -10.25Q50 -13.25 53 -13.25Z"
 
 
+@made(pointed=True)
 def gouge():
     """Returns a gouge pointing left, the edge of its blade at the origin, its bevel above and its flute cut along the blade."""
     blade = f'<path class="mass" d="{GOUGE_BLADE}"/><path class="cut" d="M14 -4.25L36 -4.25"/>'
@@ -572,6 +781,7 @@ def held_tool(tool, opening):
     return scissors(opening) if tool == "scissors" else {"scalpel": scalpel, "gouge": gouge}[tool]()
 
 
+@made
 def code_plate(left, top, size=30, tone="ink"):
     """Returns a label plate carrying a coded glyph."""
     unit = size / 30
@@ -585,6 +795,7 @@ def code_plate(left, top, size=30, tone="ink"):
     return plate + marks
 
 
+@made
 def folded_pocket(tone="ink"):
     """Returns the coffee filter folded shut, in the units of the filter, its middle below the seal fold with its two sides turned over it, the right one last, and the seam that shows below them. The sides hide the seal."""
     left, right = SIDE_FOLDS.values()
@@ -629,7 +840,7 @@ def cap(vented=True, tone="ink"):
     return (cap_vent(tone) if vented else "") + cap_band(tone) + "".join(cap_ridge(offset) for offset in CAP_RIDGES)
 
 
-TUBE_OUTLINE = "M94 54L94 172L113 199Q120 208 127 199L146 172L146 54"
+TUBE_OUTLINE = rounded("M94 54L94 172L113 199Q120 208 127 199L146 172L146 54", STROKE / 2 + CORNER)
 TUBE_REST = (120, 154)
 
 
@@ -667,8 +878,8 @@ def pocket_seam(first):
     return seam
 
 
-POCKET_BACK = f"M52 84Q120 56 188 84{POCKET_SIDES}"
-POCKET_FRONT = f"M52 84Q120 112 188 84{POCKET_SIDES}"
+POCKET_BACK = rounded(f"M52 84Q120 56 188 84{POCKET_SIDES}")
+POCKET_FRONT = rounded(f"M52 84Q120 112 188 84{POCKET_SIDES}")
 
 
 def pocket(tone="ink", before=False):
@@ -692,7 +903,7 @@ SEAL_FOOT = 2 * SEAL_FOLD - TOP_FOLD
 SIDE_FOLDS = {"left": 94, "right": 146}
 SIDE_FOOT = 192
 POCKET_FLOOR = 198
-POCKET_LID = "M58.2 100Q120 134 181.8 100Z"
+POCKET_LID = rounded("M58.2 100Q120 134 181.8 100Z")
 FOLD_LAP = 2
 FOLD_TRIM = 1
 FOLD_REACH = 400
@@ -722,14 +933,14 @@ def seal_outline():
     """Returns the outline of the seal, the band between the two folds of the top once it is turned down over the seal fold."""
     upper = [(pocket_side(side, SEAL_FOLD), SEAL_FOLD) for side in SIDE_FOLDS]
     lower = [(pocket_side(side, TOP_FOLD), SEAL_FOOT) for side in SIDE_FOLDS]
-    return polygon(upper + lower[::-1])
+    return rounded(polygon(upper + lower[::-1]))
 
 
 def side_flap(side):
     """Returns the outline of a side of the filter, with its piece of the seal, once it is turned over its fold line onto the middle."""
     fold = SIDE_FOLDS[side]
     edge = [(SEAL_FOLD, SEAL_FOLD), (TOP_FOLD, SEAL_FOOT), (SEAL_FOOT, SEAL_FOOT)]
-    return polygon([(fold, SEAL_FOLD), *((2 * fold - pocket_side(side, down), level) for down, level in edge), (fold, SIDE_FOOT)])
+    return rounded(polygon([(fold, SEAL_FOLD), *((2 * fold - pocket_side(side, down), level) for down, level in edge), (fold, SIDE_FOOT)]))
 
 
 def fold_hinges(size=1.0):
@@ -743,12 +954,13 @@ def fold_hinges(size=1.0):
 
 
 def fold_zones():
-    """Returns the box of every panel the fold lines cut the filter into, by its name. A panel that folds laps over the one that stays, so no gap opens between them, and the pieces of the seal are cut at the side folds alone."""
+    """Returns the box of every panel the fold lines cut the filter into, by its name. A panel that folds laps over the one that stays, so no gap opens between them. The pieces of the seal are cut at the side folds alone, and an outer piece laps as far as a corner is round, so it covers the round corners of the middle piece and of the middle until its side folds."""
     left, right = SIDE_FOLDS.values()
     zones = {"mouth": (-FOLD_REACH, -FOLD_REACH, FOLD_REACH, TOP_FOLD + FOLD_LAP), "band": (-FOLD_REACH, TOP_FOLD, FOLD_REACH, SEAL_FOLD + FOLD_LAP)}
-    for column, (start, end) in {"middle": (left, right), "left": (-FOLD_REACH, left + FOLD_LAP), "right": (right - FOLD_LAP, FOLD_REACH)}.items():
+    columns = {"middle": (left, right, left, right), "left": (-FOLD_REACH, left + FOLD_LAP, -FOLD_REACH, left + CORNER), "right": (right - FOLD_LAP, FOLD_REACH, right - CORNER, FOLD_REACH)}
+    for column, (start, end, first, last) in columns.items():
         zones[column] = (start, SEAL_FOLD, end, FOLD_REACH)
-        zones["seal" if column == "middle" else f"seal-{column}"] = (start, -FOLD_REACH, end, FOLD_REACH)
+        zones["seal" if column == "middle" else f"seal-{column}"] = (first, -FOLD_REACH, last, FOLD_REACH)
     return zones
 
 
@@ -759,17 +971,19 @@ def folding_pocket(tone="ink", moving=None, layered=None, size=1.0, key=""):
     zones = fold_zones()
     seam = pocket_seam(0.16)
 
-    def clipped(name, box, drawing):
-        """Returns a drawing in the units of the filter cut to a box, behind the clip path that cuts it."""
+    def clipped(name, box, drawing, corner=0):
+        """Returns a drawing in the units of the filter cut to a box whose corners turn on a radius, behind the clip path that cuts it."""
         across, down, far, low = (edge * size for edge in box)
-        outline = f'<clipPath id="{key}{name}"><rect x="{number(across)}" y="{number(down)}" width="{number(far - across)}" height="{number(low - down)}"/></clipPath>'
+        turn = f' rx="{number(corner * size)}"' if corner else ""
+        outline = f'<clipPath id="{key}{name}"><rect x="{number(across)}" y="{number(down)}" width="{number(far - across)}" height="{number(low - down)}"{turn}/></clipPath>'
         return f'{outline}<g clip-path="url(#{key}{name})">{enlarged(drawing, size)}</g>'
 
-    def cut(panel, outline, over=""):
-        """Returns an outlined shape of the filter cut to a panel, under what is drawn over it. Its halo is cut a little inside its fill, since a clip whose edge is smoothed lets a halo show through the fill along that edge."""
+    def cut(panel, outline, over="", cornered=False):
+        """Returns an outlined shape of the filter cut to a panel, under what is drawn over it. Its halo is cut a little inside its fill, since a clip whose edge is smoothed lets a halo show through the fill along that edge. A cornered panel is one whose upper corners show once the filter is folded, on the seal fold, and it is cut there with round corners, by F9."""
         across, down, far, low = zones[panel]
-        halo = clipped(f"halo-{panel}", (across + FOLD_TRIM, down + FOLD_TRIM, far - FOLD_TRIM, low - FOLD_TRIM), f'<path class="{haloed(tone)}" d="{outline}"/>')
-        return halo + clipped(f"cut-{panel}", zones[panel], f'<path class="{tone}" d="{outline}"/>{over}')
+        down, corner = (max(down, SEAL_FOLD), CORNER) if cornered else (down, 0)
+        halo = clipped(f"halo-{panel}", (across + FOLD_TRIM, down + FOLD_TRIM, far - FOLD_TRIM, low - FOLD_TRIM), f'<path class="{haloed(tone)}" d="{outline}"/>', max(corner - FOLD_TRIM, 0))
+        return halo + clipped(f"cut-{panel}", (across, down, far, low), f'<path class="{tone}" d="{outline}"/>{over}', corner)
 
     back = moving("mouth-back", clipped("cut-mouth-back", zones["mouth"], f'<path class="{tone}" d="{POCKET_BACK}"/>'))
     mouth = back + moving("mouth", layered(cut("mouth", POCKET_FRONT, seam)))
@@ -777,7 +991,7 @@ def folding_pocket(tone="ink", moving=None, layered=None, size=1.0, key=""):
     band = moving("band", cut("band", POCKET_FRONT, seam) + lid)
     sides = "".join(moving(side, cut(side, POCKET_FRONT, seam) + moving(f"seal-{side}", cut(f"seal-{side}", seal_outline()))) for side in SIDE_FOLDS)
     turned = "".join(moving(f"{side}-over", enlarged(f'<path class="{haloed(tone)}" d="{side_flap(side)}"/>', size)) for side in SIDE_FOLDS)
-    return mouth + cut("middle", POCKET_FRONT, seam) + sides + band + moving("seal", cut("seal", seal_outline())) + turned
+    return mouth + cut("middle", POCKET_FRONT, seam, True) + sides + band + moving("seal", cut("seal", seal_outline(), cornered=True)) + turned
 
 
 BOX_OUTLINE = (
@@ -786,7 +1000,7 @@ BOX_OUTLINE = (
 )
 BOX_ROOM = "M64 108L64 180Q64 186 70 186L170 186Q176 186 176 180L176 108Z"
 BOX_FLOOR = (120, 186)
-LID_OUTLINE = "M-74 -12Q-74 -18 -68 -18L68 -18Q74 -18 74 -12L74 -3Q74 0 71 0L56 0L56 5Q56 9 52 9L-52 9Q-56 9 -56 5L-56 0L-71 0Q-74 0 -74 -3Z"
+LID_OUTLINE = rounded("M-74 -12Q-74 -18 -68 -18L68 -18Q74 -18 74 -12L74 -3Q74 0 71 0L56 0L56 5Q56 9 52 9L-52 9Q-56 9 -56 5L-56 0L-71 0Q-74 0 -74 -3Z")
 BOX_FLAKES = ((34, 62, 15), (128, 48, 17), (214, 132, 13))
 DEWAR_FLAKES = ((38, 67, 14), (92, 33, 14), (211, 97, 13))
 
@@ -1201,6 +1415,7 @@ def scan_bar(reach):
 BOX_CAVITY = (62, 106, 116, 82)
 
 
+@made
 def packed_box():
     """Returns the shut box with no dry ice in it, the tube lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The tube is shrunk with its strokes, as the scenes draw it at that size. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
     middle = boxed(BOX_MIDDLE)
@@ -1252,6 +1467,7 @@ def dryer_chamber():
     return f'<path class="shell" d="M{-half} 0L{-half} {corner - tall}Q{-half} {-tall} {corner - half} {-tall}L{half - corner} {-tall}Q{half} {-tall} {half} {corner - tall}L{half} 0"/>'
 
 
+@made
 def tube_rack():
     """Returns the rack that holds a tube with a pointed foot upright, two plates on two posts, about the middle of its foot. A paper outline parts each plate from the tube it is drawn over."""
     half, tall, thick, gap = RACK
@@ -1298,6 +1514,7 @@ def balance(tone="ink"):
     return feet + body + keys + code_plate(*BALANCE_PLATE, tone)
 
 
+@made
 def balance_pan():
     """Returns the open pan of the balance on its post, about the middle of its top. A paper outline parts the pan from what stands on it, and the base hides the foot of the post."""
     half, thick, corner = PAN_PLATE
@@ -1354,6 +1571,7 @@ FRACTION_PIECES = (
 )
 
 
+@made
 def vial_body():
     """Returns the grinding vial without its cap and its strap in its own units, drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = VIAL_RIM
@@ -1377,6 +1595,7 @@ def grinding_vial():
     return vial_body() + vial_strap() + group(vial_cap(), f"rotate({VIAL_SWING} {point(VIAL_HINGE)})")
 
 
+@made
 def pan_rack(reach=PAN_RACK[1] - 4):
     """Returns the rack that hangs a vial over the pan of the balance, about the middle of its foot, as its two posts with its lower plate, which stand behind the vial, and its upper plate, which stands in front of the vial behind a paper outline. The posts reach up to a height above the foot."""
     half, tall, upper, lower = PAN_RACK
@@ -1386,6 +1605,7 @@ def pan_rack(reach=PAN_RACK[1] - 4):
     return behind, f'<rect class="mass" x="{-half}" y="{-tall}" width="{2 * half}" height="{upper}" rx="4"/>'
 
 
+@made(pointed=True)
 def tweezers():
     """Returns tweezers closed on a piece of the dried sample, their tips at the origin and their handle above."""
     long, gap, prong = TWEEZERS
@@ -1439,6 +1659,7 @@ def mill(tone="ink"):
     return feet + body + key + grille + code_plate(*MILL_CODE, tone)
 
 
+@made
 def mill_plate():
     """Returns the plate the mill shakes on its post, about the middle of its top. A paper outline parts the plate from what stands on it, and the base hides the foot of the post."""
     half, thick, corner = MILL_PLATE
@@ -1458,6 +1679,7 @@ def bar_rests():
     return VIAL_HANGS + VIAL_SIZE * (VIAL_FOOT[1] - VIAL_CAP[1]) - 1
 
 
+@made
 def mill_rack():
     """Returns the rack that hangs a vial over the plate of the mill, the rack of the balance with posts that reach up to the bar that rides down them, as what stands behind the vial and what stands in front of it."""
     return pan_rack(bar_rests() + MILL_BAR[1] - 2)
@@ -1520,6 +1742,7 @@ def centrifuge_place(reach):
     return centrifuge_along(reach)[0]
 
 
+@made
 def centrifuge_rotor():
     """Returns the rotor of the centrifuge cut open from the front about the foot of its axis, a block on its spindle with two bores that lean towards the axis, each round under the foot of the vial it holds."""
     sine, cosine = centrifuge_lean()
@@ -1536,6 +1759,7 @@ def centrifuge_rotor():
     return f'<rect class="ink" x="-8" y="-2" width="16" height="{CENTRIFUGE_FLOOR[0] + 2}"/>' + body + bores + hub
 
 
+@made
 def centrifuge_bowl():
     """Returns the body of the centrifuge cut open from the front about the foot of the axis of its rotor, the walls and the floor of its bowl over its base, with its code plate and its grille."""
     inner, outer = CENTRIFUGE_BOWL
@@ -1585,11 +1809,12 @@ def centrifuge_cover():
     return f'<circle class="light" cx="0" cy="0" r="{edge}"/><rect class="mass" x="-30" y="{edge - 18}" width="60" height="14" rx="6"/>'
 
 
+@made
 def vial_top():
-    """Returns the shut grinding vial from above about the middle of its cap, at the size of the vial, with the strap of the cap on its right."""
+    """Returns the shut grinding vial from above about the middle of its cap, at the size of the vial, with the strap of the cap on its right. The strap runs on under the cap, which hides where it ends."""
     radius = VIAL_SIZE * VIAL_CAP[2] / 2
-    reach = number(radius - 3)
-    strap = f'<path class="mass" d="M{reach} -9Q{number(radius + 13)} 0 {reach} 9Q{number(radius + 6)} 0 {reach} -9Z"/>'
+    reach = radius - 3
+    strap = f'<path class="mass" d="M{number(reach)} -9Q{number(radius + 13)} 0 {number(reach)} 9L{number(reach - 8)} 9L{number(reach - 8)} -9Z"/>'
     return strap + f'<circle class="mass" cx="0" cy="0" r="{number(radius)}"/>'
 
 
@@ -1653,6 +1878,7 @@ def dispenser_block(tone, left, top, wide, tall, corner):
     return f'<rect class="{tone}" x="{number(dispenser_place((left, 0))[0])}" y="{number(top)}" width="{wide}" height="{tall}" rx="{corner}"/>'
 
 
+@made
 def dispenser_bottle():
     """Returns the ethanol bottle of the dispenser about the middle of its foot."""
     return f'<path class="ink" d="{dispenser_outline(DISPENSER_BOTTLE)}"/>'
@@ -1683,6 +1909,7 @@ def dispenser_spout():
     return f'<path class="shell-halo" d="{spout}"/><path class="shell" d="{spout}"/>'
 
 
+@made
 def dispenser_glass():
     """Returns the see-through cylinder of the dispenser, open below where the head shuts it, with the room of the piston over the full dose."""
     left, right, ends, above = DISPENSER_GLASS
@@ -1691,6 +1918,7 @@ def dispenser_glass():
     return f'<path class="shell" d="M{left} {ends}L{left} {top}L{right} {top}L{right} {ends}"/>'
 
 
+@made
 def dispenser_plunger():
     """Returns the piston of the dispenser where it lies on the full dose, with its rod and its handle."""
     surface = dispenser_dose()[1]
@@ -1703,12 +1931,14 @@ def dispenser_head():
     return dispenser_block("mass", left, dispenser_place((0, top))[1], wide, tall, corner)
 
 
-WIPE_SHEET = "M-10 -33L18 -33Q22 -33 22 -29L22 7Q22 11 18 11L-18 11Q-22 11 -22 7L-22 -21Z"
-WIPE_EAR = "M-10 -33L-10 -21L-22 -21"
+WIPE_BEND = STROKE / 2 + CORNER
+WIPE_SHEET = rounded("M-10 -33L14 -33Q22 -33 22 -25L22 3Q22 11 14 11L-14 11Q-22 11 -22 3L-22 -21Z", WIPE_BEND)
+# The ear ends where the rounded edge of the sheet passes the two corners it is folded from.
+WIPE_EAR = "M-10 -32.37L-10 -21L-21.37 -21"
 WIPE_FOLDED = (44, 22)
-WIPE_LAP = STROKE / 2 + FOLD_LAP
+WIPE_LAP = WIPE_BEND + FOLD_LAP
 WASH_BODY = "M-20 -25L-12 -37L12 -37L20 -25L20 31Q20 37 14 37L-14 37Q-20 37 -20 31Z"
-WASH_SPOUT = "M0 -47L0 -57Q0 -63 -6 -63L-42 -56"
+WASH_SPOUT = "M0 -47L0 -53Q0 -63 -9.86 -61.36L-42 -56"
 WASH_MOUTH = (-42, -56)
 DROP = "M0 -7C3 -2 5 0 5 3C5 5.76 2.76 8 0 8C-2.76 8 -5 5.76 -5 3C-5 0 -3 -2 0 -7Z"
 
@@ -1718,11 +1948,12 @@ def wipe_fold():
     return (0, -WIPE_FOLDED[1] / 2)
 
 
+@made
 def wipe(moving=None, key=""):
     """Returns the piece of paper that cleans a blade, a sheet with one corner turned down, about the middle of its lower half. That half is drawn as the paper folded in two, with an outline of its own. The upper half is the `flap`, which `moving` wraps by that name and which closes onto the fold line. The flap is the whole sheet cut a little below the fold line, so it laps over the upper edge of the folded paper and the open sheet shows no line where it folds. Its fill and its halo are cut a little above its outline, since a clip whose edge is smoothed lets them show through the outline along that edge. Its clip paths are named after it behind a key, which tells two sheets of one document apart."""
     moving = moving or (lambda name, drawing: drawing)
     wide, tall = WIPE_FOLDED
-    place = f'x="{number(-wide / 2)}" y="{number(-tall / 2)}" width="{wide}" height="{tall}" rx="4"'
+    place = f'x="{number(-wide / 2)}" y="{number(-tall / 2)}" width="{wide}" height="{tall}" rx="{number(WIPE_BEND)}"'
     folded = f'<rect class="hole" {place}/><rect class="shell-halo" {place}/><rect class="shell" {place}/>'
 
     def clipped(name, lap, drawing):
@@ -1735,6 +1966,7 @@ def wipe(moving=None, key=""):
     return folded + moving("flap", under + over)
 
 
+@made
 def wash_bottle():
     """Returns a wash bottle about the middle of its body, a squeezable body under a cap with a bent spout that points down to the left, and its level cut across the body."""
     spout = f'<path class="shell-halo" d="{WASH_SPOUT}"/><path class="shell" d="{WASH_SPOUT}"/>'
@@ -1899,6 +2131,7 @@ LABEL_SHARE = 0.5
 LABEL_HEIGHT = LABEL_POST[1] + LABEL_PLATE[1] - 1 + LABEL_SUNK
 
 
+@made
 def name_plate(tone="accent"):
     """Returns the name plate of a labelled plant about the foot of its post, a plate with round corners that bears two written lines. The post is sunk below the foot, so the mound it stands in hides its end."""
     half, rise = LABEL_POST[0] / 2, LABEL_POST[1]

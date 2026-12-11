@@ -21,7 +21,7 @@ use super::{
 pub(super) const LEVEL: f64 = 0.45;
 /// Seconds a grain of the powder moves under the stirred ethanol before the
 /// ethanol takes it up.
-const TAKES: f64 = 0.045;
+const TAKES: f64 = 0.04;
 /// Share of its gravity the vial speeds up by past which the ethanol is
 /// stirred, over what the way to the mill reaches and under what the shake
 /// of the plate does.
