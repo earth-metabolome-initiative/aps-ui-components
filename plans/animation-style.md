@@ -115,8 +115,12 @@ An icon is drawn on a grid of 24 units and shown at 24 px, where the frame const
 | light stroke | 1.25 | 5.2 % |
 | cut and outline | 0.75 | 3.1 % |
 | clear margin inside the grid | 1.5 | 6.3 % |
+| corner radius of a filled shape | 1 | 4.2 % |
+| corner radius of a stroke | 2 | 8.3 % |
 
 A kind icon names the action of a procedure template kind and carries a sign of action (an arrow, a motion mark, a stream, a drop), so that it never reads as the drawing of an asset. A see-through vessel is an outline with its content showing, as in the frame. `kind_icons.py` holds one icon per typed template table, the generic `procedure_templates` kind included, and `asset_model()`, the frame drawing of an asset model that has none of its own.
+
+The corners of an icon are rounded by F9 at the two radii of the table, the arrowheads, the pin and the box of Packaging included. An arrowhead is drawn 1.15 times larger about its middle, so that its rounded corners reach about as far as its outline. The drops, the fragments of Ball milling, the exposure burst and the viewfinder brackets keep their corners and carry the class `free`. The blade of the scythe keeps its point and carries the class `pointed`. `kind_icons.py`, run with a folder, writes its previews there and the eighteen icons of the product into `icons/kinds`.
 
 | Kind | Icon |
 | --- | --- |
@@ -447,6 +451,8 @@ Candidate checks for a `svgoat` style profile.
 - Every part a template can collect has a cut and a piece, and every tool a bite point.
 
 `aps-animations/tests/corners.rs` holds F9 on the drawings of `plans/animations/collection/assets`. A filled shape and a line of the shell width turn at once by less than 20 degrees, a rectangle carries a corner radius, and a line of the shell width bends on its inner side on a radius of 1 unit or more. The test names the drawings it leaves free (what lives, the pieces, the drop and the glints), the four tools whose points may turn by more than 110 degrees, and the brackets. A corner where two shapes of one paint meet and a corner a clip path cuts are outside what it reads.
+
+The test `kind_icons_show_no_corner` of the same file holds F9 on the eighteen icons of `icons/kinds`, read by their classes. A shape of the classes `ink`, `mass` or `hole` and a line of the class `shell` turn at once by less than 20 degrees, and a line of the class `shell` bends on its inner side on a radius of 0.25 units or more. The lines of the classes `light` and `cut` are too thin to show a corner. The test skips an element of the class `free` and lets an element of the class `pointed` turn by more than 110 degrees.
 
 ## Open questions
 

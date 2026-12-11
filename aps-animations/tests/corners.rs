@@ -43,6 +43,13 @@ const FREE: [&str; 18] = [
 const POINTED: [&str; 4] = ["gouge", "scalpel", "scissors", "tweezers"];
 /// Drawings of the brackets, marks that keep the corner they frame with.
 const BRACKETS: [&str; 3] = ["bracket", "fine-bracket", "scan-bracket"];
+/// Width of the shell line of a kind icon, drawn on a grid of 24 units.
+const ICON_WIDE: f64 = 2.0;
+/// Radius the inner side of the shell line of a kind icon keeps where the
+/// line bends.
+const ICON_INSIDE: f64 = 0.25;
+/// Classes of the lines of a kind icon too thin to show a corner.
+const ICON_THIN: [&str; 2] = ["light", "cut"];
 
 /// A stretch of an outline, by the directions it leaves its start and
 /// reaches its end along, absent where it has no length or is an arc that
@@ -347,4 +354,76 @@ fn made_things_show_no_corner() {
     for kept in FREE.iter().chain(&POINTED).chain(&BRACKETS) {
         assert!(names.iter().any(|name| name == kept), "{kept} names no drawing");
     }
+}
+
+/// Adds to `found` every corner that an element of the kind icon `icon` and
+/// what it holds show. A filled shape and a shell line show their corners,
+/// and a shell line shows one more wherever it bends tighter than leaves its
+/// inner side a radius. A thin line shows none. Neither does a shape of the
+/// class `free`, a drop, a piece, a glint or a bracket, and a shape of the
+/// class `pointed`, a blade, keeps its point.
+fn drawn(icon: &str, element: &Element, found: &mut Vec<String>) {
+    let classes: Vec<&str> = element.get("class").unwrap_or("").split_whitespace().collect();
+    let line = classes.contains(&"shell");
+    let held = !classes.is_empty()
+        && !classes.contains(&"free")
+        && !classes.iter().any(|class| ICON_THIN.contains(class));
+    let least = if line { ICON_WIDE / 2.0 + ICON_INSIDE } else { NEAR };
+    if held && element.name == "path" {
+        let outline = element.get("d").expect("A path has an outline.");
+        for (place, turn) in corners(outline) {
+            if !(classes.contains(&"pointed") && turn > POINT) {
+                found.push(format!(
+                    "{icon}: an outline turns by {turn:.0} degrees at {:.1} {:.1}",
+                    place[0], place[1]
+                ));
+            }
+        }
+        let tightest = subpaths(outline)
+            .iter()
+            .flat_map(|(stretches, _)| stretches)
+            .map(|stretch| stretch.tightest)
+            .fold(f64::INFINITY, f64::min);
+        if line && tightest < least {
+            found.push(format!("{icon}: a shell line bends within {tightest:.2}"));
+        }
+    }
+    if held && element.name == "rect" {
+        let radius =
+            element.get("rx").map_or(0.0, |radius| radius.parse().expect("A radius parses."));
+        if radius < least {
+            found.push(format!(
+                "{icon}: a rectangle at {} {} bends within {radius}",
+                element.get("x").unwrap_or("0"),
+                element.get("y").unwrap_or("0")
+            ));
+        }
+    }
+    for child in element.elements() {
+        drawn(icon, child, found);
+    }
+}
+
+#[test]
+fn kind_icons_show_no_corner() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../icons/kinds");
+    let mut found = Vec::new();
+    let mut read = 0;
+    for entry in std::fs::read_dir(folder).expect("The icons are listed.") {
+        let path = entry.expect("An icon is listed.").path();
+        let name = path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .expect("An icon has a name.")
+            .to_owned();
+        let text = std::fs::read_to_string(&path).expect("An icon is read.");
+        let root = Element::parse(&text).expect("An icon parses.");
+        for child in root.elements() {
+            drawn(&name, child, &mut found);
+        }
+        read += 1;
+    }
+    found.sort();
+    assert_eq!(read, 18, "{read} kind icons are read");
+    assert!(found.is_empty(), "{} corners are left\n{}", found.len(), found.join("\n"));
 }

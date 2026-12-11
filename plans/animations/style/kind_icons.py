@@ -1,4 +1,4 @@
-"""Draws procedure actions and an unclassified asset model."""
+"""Draws procedure actions and an unclassified asset model. Run with a folder, it writes the previews there and the icons of the product into `icons/kinds`."""
 
 import sys
 from html import escape
@@ -10,6 +10,10 @@ ICON = 24
 ICON_STROKE = 2
 ICON_LIGHT = 1.25
 ICON_CUT = 0.75
+ICON_CORNER = 1
+ICON_TIP = 1.15
+ICON_THIN = ("light", "cut")
+ICON_FILES = Path(__file__).resolve().parents[3] / "icons" / "kinds"
 
 
 def icon_rules(palette):
@@ -18,12 +22,27 @@ def icon_rules(palette):
     return "".join(f".icon .{name}{{stroke-width:{ink.number(width)}}}" for name, width in widths.items())
 
 
-def _path(outline, classes="ink"):
-    return f'<path class="{classes}" d="{outline}"/>'
+def _path(outline, classes="ink", free=False, pointed=False):
+    """Returns a path with its corners rounded by F9, a shell line as far from its corner as leaves its inner side the radius of a shape. A thin line is left as it is. A free path, a drop, a piece, a glint or a bracket, keeps its corners and says so with the class `free`. A pointed path, a blade, keeps its point and says so with the class `pointed`."""
+    names = classes.split()
+    if free:
+        return f'<path class="{classes} free" d="{outline}"/>'
+    if not any(name in ICON_THIN for name in names):
+        outline = ink.rounded(outline, ICON_CORNER + (ICON_STROKE / 2 if "shell" in names else 0), pointed)
+    return f'<path class="{classes + " pointed" if pointed else classes}" d="{outline}"/>'
 
 
 def _arrow(outline, tip):
-    return _path(outline, "shell") + _path(tip)
+    """Returns a shell line with its tip, a triangle drawn `ICON_TIP` times larger about its middle so that its rounded corners reach as far as its outline."""
+    places = ink.corners(tip)
+    middle = [sum(axis) / len(places) for axis in zip(*places)]
+    grown = [tuple(centre + (value - centre) * ICON_TIP for centre, value in zip(middle, place)) for place in places]
+    return _path(outline, "shell") + _path("M" + "L".join(ink.point(place) for place in grown) + "Z")
+
+
+def _shelf():
+    """Returns a storage shelf open on its left, with one board."""
+    return _path("M8 8V3H21V21H8V16M8 17H21", "shell")
 
 
 def procedure():
@@ -33,12 +52,13 @@ def procedure():
 
 def aliquoting():
     """Returns a dropper dispensing into a row of tubes."""
-    return _path("M3 15V20Q3 21 5 21Q7 21 7 20V15M10 15V20Q10 21 12 21Q14 21 14 20V15M17 15V20Q17 21 19 21Q21 21 21 20V15", "shell") + '<rect class="ink" x="3" y="2" width="4" height="5" rx="2"/>' + _path("M4 6H6V8L5 10L4 8ZM5 11C4 12 3.5 12.5 3.5 13A1.5 1.5 0 0 0 6.5 13C6.5 12.5 6 12 5 11Z")
+    tubes = "".join(f"M{left} 15V19A2 2 0 0 0 {left + 4} 19V15" for left in (3, 10, 17))
+    return _path(tubes, "shell") + '<rect class="ink" x="3" y="2" width="4" height="5" rx="2"/>' + _path("M4 5H6V8L5 10L4 8Z") + _path("M5 11C4 12 3.5 12.5 3.5 13A1.5 1.5 0 0 0 6.5 13C6.5 12.5 6 12 5 11Z", free=True)
 
 
 def ball_milling():
     """Returns beads and sample fragments inside a shaking vial."""
-    return '<rect class="shell" x="6" y="5" width="12" height="16" rx="2"/><rect class="ink" x="6" y="2" width="12" height="4" rx="1"/><circle class="ink" cx="9.5" cy="10" r="1.7"/><circle class="ink" cx="14.5" cy="16.5" r="1.7"/>' + _path("M13 8L16 8.5L15 10L15.5 12L12.5 11ZM8 15L10.5 13.5L10 15.5L11.5 17L9 18ZM8 19L10 18.5L10.5 19.5L8.5 19.8Z") + _path("M3 7L2.5 10L3.5 13L2.5 17M21 7L21.5 10L20.5 13L21.5 17", "light")
+    return '<rect class="shell" x="6" y="5" width="12" height="16" rx="2"/><rect class="ink" x="6" y="2" width="12" height="4" rx="1"/><circle class="ink" cx="9.5" cy="10" r="1.7"/><circle class="ink" cx="14.5" cy="16.5" r="1.7"/>' + _path("M13 8L16 8.5L15 10L15.5 12L12.5 11ZM8 15L10.5 13.5L10 15.5L11.5 17L9 18ZM8 19L10 18.5L10.5 19.5L8.5 19.8Z", free=True) + _path("M3 7L2.5 10L3.5 13L2.5 17M21 7L21.5 10L20.5 13L21.5 17", "light")
 
 
 def centrifuging():
@@ -59,12 +79,12 @@ def disposal():
 
 def fractioning():
     """Returns three separated column bands leaving sideways."""
-    return '<rect class="shell" x="3" y="3" width="9" height="18" rx="1"/>' + _path("M4 4H11V8H4ZM4 10H11V14H4Z") + _path("M5 10L7 14M8 10L10 14", "cut") + _path("M3 9H12M3 15H12", "light") + _path("M13.5 5H17V3L21 6L17 9V7H13.5ZM13.5 11H17V9L21 12L17 15V13H13.5ZM13.5 17H17V15L21 18L17 21V19H13.5Z")
+    return '<rect class="shell" x="3" y="3" width="9" height="18" rx="2"/>' + _path("M3 4H12V8H3ZM3 10H12V14H3Z") + _path("M5 10L7 14M8 10L10 14", "cut") + _path("M3 9H12M3 15H12", "light") + _path("M13.5 5H17V3L21 6L17 9V7H13.5ZM13.5 11H17V9L21 12L17 15V13H13.5ZM13.5 17H17V15L21 18L17 21V19H13.5Z")
 
 
 def freeze_drying():
     """Returns water lifted away from frozen material."""
-    return ink.snowflake((8.5, 16), 5) + _path("M9 2C7.5 4 6 5.5 6 7A3 3 0 0 0 12 7C12 5.5 10.5 4 9 2Z") + _arrow("M19 14V6", "M16 7L19 2.5L22 7Z")
+    return ink.snowflake((8.5, 16), 5) + _path("M9 2C7.5 4 6 5.5 6 7A3 3 0 0 0 12 7C12 5.5 10.5 4 9 2Z", free=True) + _arrow("M19 14V6", "M16 7L19 2.5L22 7Z")
 
 
 def freezing():
@@ -79,7 +99,7 @@ def geopositioning():
 
 def harvesting():
     """Returns a scythe with its curved blade and two grips."""
-    return _path("M17 5C10 1.5 4 4 2 12C6 7 10 6 16 8Z") + _path("M16 7C14 12 15 16 11 21M15 12H19M13.5 17H17", "shell") + _path("M3 16Q5 13 8 12", "light")
+    return _path("M17 5C10 1.5 4 4 2 12C6 7 10 6 16 8Z", pointed=True) + _path("M16 7C14 12 15 16 11 21M15 12H19M13.5 17H17", "shell") + _path("M3 16Q5 13 8 12", "light")
 
 
 def packaging():
@@ -89,23 +109,23 @@ def packaging():
 
 def photographing():
     """Returns viewfinder brackets around an exposure burst."""
-    return ink.brackets(3, 3, 21, 21, 4) + _path("M12 6L13.5 10.5L18 12L13.5 13.5L12 18L10.5 13.5L6 12L10.5 10.5Z")
+    return _path("M3 7L3 3L7 3M17 3L21 3L21 7M21 17L21 21L17 21M7 21L3 21L3 17", "shell", free=True) + _path("M12 6L13.5 10.5L18 12L13.5 13.5L12 18L10.5 13.5L6 12L10.5 10.5Z", free=True)
 
 
 def pouring():
     """Returns a tilted jerry can pouring from its spout."""
     can = '<rect class="ink" x="4" y="7" width="10" height="12" rx="1.5"/>' + _path("M6 7V4H11V7", "shell") + _path("M13 8H16V6H18V10H13Z") + _path("M7 10L11 16M11 10L7 16", "cut")
-    return ink.group(can, "rotate(-30 11 12)") + _path("M15.06 5.04Q20 5 20 10V16", "light") + _path("M20 18C18.5 20 18.5 21.5 20 21.5C21.5 21.5 21.5 20 20 18Z")
+    return ink.group(can, "rotate(-30 11 12)") + _path("M15.06 5.04Q20 5 20 10V16", "light") + _path("M20 18C18.5 20 18.5 21.5 20 21.5C21.5 21.5 21.5 20 20 18Z", free=True)
 
 
 def retrieval():
     """Returns a load leaving a storage shelf."""
-    return ink.group(_path("M8 8V4Q8 3 9 3H20Q21 3 21 4V20Q21 21 20 21H9Q8 21 8 20V16M8 17H21", "shell") + _arrow("M14 12H4.5", "M6 8.5L1.5 12L6 15.5Z"), "translate(24 0) scale(-1 1)")
+    return ink.group(_shelf() + _arrow("M14 12H4.5", "M6 8.5L1.5 12L6 15.5Z"), "translate(24 0) scale(-1 1)")
 
 
 def storage():
     """Returns a load entering a storage shelf."""
-    return _path("M8 8V4Q8 3 9 3H20Q21 3 21 4V20Q21 21 20 21H9Q8 21 8 20V16M8 17H21", "shell") + _arrow("M2.5 12H14", "M12 8.5L16.5 12L12 15.5Z")
+    return _shelf() + _arrow("M2.5 12H14", "M12 8.5L16.5 12L12 15.5Z")
 
 
 def supernatant_collection():
@@ -145,6 +165,12 @@ def kind_icon(table):
     return f'<g class="icon">{KIND_ICONS.get(table, KIND_ICONS["procedure_templates"])[1]()}</g>'
 
 
+def icon_file(table):
+    """Returns the file that holds a kind icon for the product."""
+    return f'<svg xmlns="http://www.w3.org/2000/svg" class="icon" width="{ICON}" height="{ICON}" viewBox="0 0 {ICON} {ICON}" aria-hidden="true">{KIND_ICONS[table][1]()}</svg>\n'
+
+
+@ink.made
 def asset_model(tone="ink"):
     """Returns a rounded solid with an attached identification tag."""
     body = f'<rect class="{ink.haloed(tone)}" x="62" y="55" width="112" height="140" rx="34"/>'
@@ -181,3 +207,5 @@ if __name__ == "__main__":
     target.mkdir(parents=True, exist_ok=True)
     for name, palette in ink.PALETTES.items():
         (target / f"kind-icons-{name}.svg").write_text(preview(palette))
+    for table in KIND_ICONS:
+        (ICON_FILES / f"{table}.svg").write_text(icon_file(table))
