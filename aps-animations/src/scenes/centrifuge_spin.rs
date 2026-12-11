@@ -70,7 +70,7 @@ const RAISED: f64 = 230.0;
 const TURNS: f64 = 120.0;
 /// Turns the rotor is seen to make from above, few enough to follow the caps
 /// of the vials round.
-const ROUNDS: f64 = 7.0;
+const ROUNDS: f64 = 4.0;
 /// The scanner on the code of the centrifuge cut open.
 const SCANNER: Scanner = Scanner {
     code: [AXIS[0] - 186.0, AXIS[1] + 15.0, AXIS[0] - 144.0, AXIS[1] + 57.0],
@@ -82,39 +82,39 @@ const SCANNER: Scanner = Scanner {
 const CHECK: ([f64; 2], f64) = ([AXIS[0] - 133.0, AXIS[1] - 180.0], 1.2);
 
 /// Seconds between which the scanner reads the code of the centrifuge.
-const READING: (f64, f64) = (0.5, 1.95);
+const READING: (f64, f64) = (0.2, 1.65);
 /// Seconds between which the vial of the sample turns to the lean of its
 /// bore, over the mouth.
-const AIMING: (f64, f64) = (2.15, 2.5);
+const AIMING: (f64, f64) = (1.65, 2.0);
 /// Seconds between which the vial of the sample slides down its bore.
-const SEATING: (f64, f64) = (2.55, 2.95);
+const SEATING: (f64, f64) = (2.0, 2.4);
 /// Seconds between which the blank comes down and turns to the lean of the
 /// facing bore, over the mouth.
-const LOWERING: (f64, f64) = (3.1, 3.5);
+const LOWERING: (f64, f64) = (2.3, 2.7);
 /// Seconds between which the blank slides down its bore.
-const BALANCING: (f64, f64) = (3.55, 3.9);
+const BALANCING: (f64, f64) = (2.7, 3.05);
 /// Seconds between which the lid comes down onto the bowl.
-const SHUTTING: (f64, f64) = (4.1, 4.7);
+const SHUTTING: (f64, f64) = (3.35, 3.95);
 /// Seconds between which the view tips to the centrifuge from above.
-const TIPPING: (f64, f64) = (4.9, 5.24);
+const TIPPING: (f64, f64) = (3.95, 4.29);
 /// Seconds between which the rotor spins.
-const SPINNING: (f64, f64) = (5.5, 9.1);
+const SPINNING: (f64, f64) = (4.29, 6.29);
 /// Seconds between which the view tips back to the centrifuge cut open.
-const RETURNING: (f64, f64) = (9.3, 9.64);
+const RETURNING: (f64, f64) = (6.29, 6.63);
 /// Seconds between which the camera closes in on the vial of the sample.
-const CLOSING: (f64, f64) = (10.0, 10.8);
+const CLOSING: (f64, f64) = (6.63, 7.33);
 /// Seconds between which the camera draws back to the whole centrifuge,
 /// while the vial of the sample comes out of its bore and stands upright.
 const WIDENING: (f64, f64) = (TAKING.0, RIGHTING.1);
 /// Seconds between which the lid rises off the bowl.
-const OPENING: (f64, f64) = (12.0, 12.6);
+const OPENING: (f64, f64) = (7.43, 8.03);
 /// Seconds between which the vial of the sample slides up out of its bore.
-const TAKING: (f64, f64) = (12.8, 13.2);
+const TAKING: (f64, f64) = (7.58, 7.98);
 /// Seconds between which the vial of the sample stands upright again where
 /// it waited.
-const RIGHTING: (f64, f64) = (TAKING.1, 13.7);
+const RIGHTING: (f64, f64) = (TAKING.1, 8.48);
 /// Seconds between which the check pops.
-const CONFIRMING: (f64, f64) = (14.0, 14.32);
+const CONFIRMING: (f64, f64) = (8.23, 8.55);
 
 /// Returns where a vial turned by `turn` degrees stands from the seat its
 /// foot sits on, since a pose turns it about the middle of its drawing.
@@ -202,7 +202,9 @@ fn section(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         );
     let mut scene = waiting(scene, "vial", ("right", OVER), LEVEL, extract());
     for (id, lies) in BALLS {
-        scene = scene.instance_spec(InstanceSpec::new(id, "steel-ball", lies).inside("vial"));
+        scene = scene.instance_spec(
+            InstanceSpec::new(id, "steel-ball", lies).inside("vial").strokes_follow_size(),
+        );
     }
     waiting(scene, "blank", ("left", AWAY), BALANCE, Liquid::default()).instance_spec(
         InstanceSpec::new("lid", "centrifuge-lid", [0.0, 0.0])
@@ -324,7 +326,7 @@ pub fn centrifuge_spin(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_secs(15), registry, theme)
+        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(9250), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("centrifuge", WIDE);
     let scene = SCANNER

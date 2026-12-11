@@ -13,7 +13,7 @@ use svgoat::{
     BuildError, Built, Rect, Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity,
     StandardScene, SvgAsset, Theme, ThemeSpec,
     state::DifferenceKind,
-    timeline::{Pose, Track},
+    timeline::{Pose, Strokes, Track},
 };
 
 /// Size and opacity under which a pose shows nothing, the size the fixture
@@ -1291,7 +1291,7 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
     /// by.
     const SNUG: f64 = 0.5;
     /// Second at which the rotor spins.
-    const SPUN: f64 = 7.0;
+    const SPUN: f64 = 4.4;
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let opens = composed.output.entry_state();
@@ -1378,11 +1378,6 @@ fn centrifuge_spin_draws_back_while_the_vial_comes_out() {
 /// it draws back while the vial comes out of its bore.
 #[test]
 fn centrifuge_spin_keeps_the_vial_in_view() {
-    /// Units from the middle of the drawing of a vial, which a pose turns it
-    /// about, down to its foot, at the size the scene shows the vial at.
-    const HALF: f64 = 67.0 * 0.62;
-    /// Units from the foot of a vial up to its lip, at that size.
-    const LENGTH: f64 = 138.0 * 0.62;
     /// Units the foot and the lip stay clear of the edge of the frame by.
     const CLEAR: f64 = 14.0;
     let (registry, theme) = cast();
@@ -1411,12 +1406,7 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
     );
     for instant in instants(&composed) {
         let (pose, seen) = (vial.pose_at(instant), frame(instant));
-        let (sine, cosine) = pose.rotate.to_radians().sin_cos();
-        let foot = [
-            waits.x + pose.translate_x - HALF * sine,
-            waits.y + pose.translate_y - HALF * (1.0 - cosine),
-        ];
-        let lip = [foot[0] + LENGTH * sine, foot[1] - LENGTH * cosine];
+        let [foot, lip] = vial_ends([waits.x, waits.y], &pose);
         for (end, [across, down]) in [("foot", foot), ("lip", lip)] {
             let room = (across - seen.x)
                 .min(seen.right() - across)
@@ -1428,6 +1418,81 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
             );
         }
     }
+}
+
+/// Returns where the foot and the lip of a vial of `centrifuge-spin` stand
+/// under `pose`, which turns the vial about the middle of its drawing. The
+/// foot of the vial opens at `waits`.
+fn vial_ends(waits: [f64; 2], pose: &Pose) -> [[f64; 2]; 2] {
+    /// Units from the middle of the drawing of a vial down to its foot, at
+    /// the size the scene shows the vial at.
+    const HALF: f64 = 67.0 * 0.62;
+    /// Units from the foot of a vial up to its lip, at that size.
+    const LENGTH: f64 = 138.0 * 0.62;
+    let (sine, cosine) = pose.rotate.to_radians().sin_cos();
+    let foot = [
+        waits[0] + pose.translate_x - HALF * sine,
+        waits[1] + pose.translate_y - HALF * (1.0 - cosine),
+    ];
+    [foot, [foot[0] + LENGTH * sine, foot[1] - LENGTH * cosine]]
+}
+
+/// The lid of `centrifuge-spin` never comes down on a vial. At every instant
+/// its underside lies above the lip of the vial of the sample and of the
+/// blank, by the half width of a cap or more.
+#[test]
+fn centrifuge_spin_keeps_the_lid_above_the_vials() {
+    /// Units the underside of the lid stays above the lip of a vial by.
+    const CLEAR: f64 = 14.0;
+    let (registry, theme) = cast();
+    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let opens = composed.output.entry_state();
+    let tracks = &composed.output.timeline().tracks;
+    let (lid, hangs) = (&tracks["lid"], opens.instances["lid"].bounds.bottom());
+    let raised = lid.pose_at(0.0).translate_y;
+    for instant in instants(&composed) {
+        let underside = hangs + lid.pose_at(instant).translate_y - raised;
+        for thing in ["vial", "blank"] {
+            let waits = &opens.instances[thing];
+            let [_, lip] = vial_ends([waits.x, waits.y], &tracks[thing].pose_at(instant));
+            let room = lip[1] - underside;
+            assert!(
+                room > CLEAR,
+                "The lid hangs {room} units over the lip of the {thing} at {instant:.3} s"
+            );
+        }
+    }
+}
+
+/// `centrifuge-spin` does not wait for the lid to rise. Once the rotor has
+/// spun, the vial of the sample starts out of its bore before the lid has
+/// risen.
+#[test]
+fn centrifuge_spin_takes_the_vial_out_while_the_lid_rises() {
+    let (registry, theme) = cast();
+    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let instants = instants(&composed);
+    let moves = |thing: &str| {
+        let track = &tracks[thing];
+        instants
+            .iter()
+            .zip(&instants[1..])
+            .filter(|&(&before, &instant)| {
+                let (was, stands) = (track.pose_at(before), track.pose_at(instant));
+                (stands.translate_x - was.translate_x).abs()
+                    + (stands.translate_y - was.translate_y).abs()
+                    + (stands.rotate - was.rotate).abs()
+                    > TOLERANCE
+            })
+            .map(|(_, &instant)| instant)
+            .collect::<Vec<f64>>()
+    };
+    let (lid, vial, blank) = (moves("lid"), moves("vial"), moves("blank"));
+    let sits = *blank.last().expect("The blank moves.");
+    let risen = *lid.last().expect("The lid moves.");
+    let leaves = vial.iter().copied().find(|&instant| instant > sits).expect("The vial leaves.");
+    assert!(leaves < risen, "The vial leaves at {leaves:.3} s, the lid has risen at {risen:.3} s");
 }
 
 /// `centrifuge-spin` opens with the vial holding what `wet-grind` leaves in
@@ -1473,8 +1538,9 @@ fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
 /// the outer wall of the foot, and the vial is as full as it opened. The
 /// blank stays in its bore left of the axis, leaning with it, fuller than
 /// the vial and with nothing in its ethanol. The lid is back above the
-/// frame, the centrifuge from above does not show, no ethanol is spilled or
-/// still moves, and the check shows in the frame, clear of both vials.
+/// frame, the centrifuge from above does not show, no ethanol is spilled,
+/// and the check shows in the frame, clear of both vials. The scene does not
+/// wait for the ethanol to come to rest.
 #[test]
 fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     /// Share of the depth of the vial its level may end off by, and over
@@ -1488,10 +1554,7 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let raised = warnings(&composed);
-    assert!(
-        !raised.contains_key("Spilled") && !raised.contains_key("Sloshing"),
-        "The ethanol raises {raised:?}"
-    );
+    assert!(!raised.contains_key("Spilled"), "The ethanol raises {raised:?}");
     let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
     let frame = shown(ends, composed.output.spec().view_box);
     let [waited, vial] = [opens, ends].map(|state| &state.instances["vial"]);
@@ -1549,6 +1612,114 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
             check.bounds,
             stands.bounds
         );
+    }
+}
+
+/// Returns the longest stretch of `composed` over which no track changes its
+/// pose, as the second it starts at and the seconds it lasts. The last
+/// `fade` seconds, over which the seam fades the scene, are left out.
+fn longest_rest(composed: &Built<StandardScene>, fade: f64) -> (f64, f64) {
+    let tracks = &composed.output.timeline().tracks;
+    let instants = instants(composed);
+    let ends = instants.last().expect("The scene lasts.") - fade;
+    let (mut longest, mut since) = ((0.0, 0.0), 0.0);
+    for (&before, &instant) in instants.iter().zip(&instants[1..]) {
+        let still = tracks.values().all(|track| {
+            let (was, stands) =
+                (measures(&track.pose_at(before)), measures(&track.pose_at(instant)));
+            was.iter().zip(&stands).all(|(was, stands)| (was.1 - stands.1).abs() < TOLERANCE)
+        });
+        if !still {
+            since = instant;
+        }
+        let rested = instant.min(ends) - since;
+        if rested > longest.1 {
+            longest = (since, rested);
+        }
+    }
+    longest
+}
+
+/// `centrifuge-spin` keeps its beat. From its opening to the fade of its
+/// seam, nothing it shows stands still for longer than half a second.
+#[test]
+fn centrifuge_spin_never_rests_longer_than_half_a_second() {
+    /// Seconds the seam fades the scene over.
+    const FADE: f64 = 0.2;
+    /// Seconds the scene may rest for.
+    const REST: f64 = 0.5;
+    let (registry, theme) = cast();
+    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let (from, lasts) = longest_rest(&composed, FADE);
+    assert!(lasts <= REST + TOLERANCE, "Nothing moves for {lasts:.2} s from {from:.2} s");
+}
+
+/// `centrifuge-spin` leaves the two facing vials to be taken in. For half a
+/// second from the instant the blank sits in its bore the vials, the
+/// centrifuge and the camera hold their poses, and the lid stays above the
+/// frame.
+#[test]
+fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
+    /// Seconds the vials are held for once the blank sits.
+    const GRACE: f64 = 0.5;
+    let (registry, theme) = cast();
+    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let opens = composed.output.entry_state();
+    let frame = shown(opens, composed.output.spec().view_box);
+    let tracks = &composed.output.timeline().tracks;
+    let instants = instants(&composed);
+    let changes = |thing: &str, before: f64, instant: f64| {
+        let track = &tracks[thing];
+        let (was, stands) = (measures(&track.pose_at(before)), measures(&track.pose_at(instant)));
+        was.iter().zip(&stands).any(|(was, stands)| (was.1 - stands.1).abs() > TOLERANCE)
+    };
+    let sits = instants
+        .iter()
+        .zip(&instants[1..])
+        .rfind(|&(&before, &instant)| changes("blank", before, instant))
+        .map(|(_, &instant)| instant)
+        .expect("The blank moves.");
+    let (lid, hangs) = (&tracks["lid"], opens.instances["lid"].bounds.bottom());
+    let raised = lid.pose_at(0.0).translate_y;
+    let held = instants
+        .iter()
+        .zip(&instants[1..])
+        .skip_while(|&(_, &instant)| instant <= sits)
+        .take_while(|&(_, &instant)| instant <= sits + GRACE);
+    for (&before, &instant) in held {
+        for thing in ["vial", "blank", "centrifuge", "camera--frame"] {
+            assert!(
+                !changes(thing, before, instant),
+                "The {thing} moves at {instant:.3} s, the blank sits at {sits:.3} s"
+            );
+        }
+        let shows = hangs + lid.pose_at(instant).translate_y - raised - frame.y;
+        assert!(
+            shows < 0.0,
+            "The lid shows {shows} units into the frame at {instant:.3} s, the blank sits at {sits:.3} s"
+        );
+    }
+}
+
+/// Every steel ball draws its lines in proportion to the size it is shown
+/// at, as the vial that holds it does, in each scene that shows the balls.
+#[test]
+fn steel_balls_draw_their_lines_in_proportion() {
+    let (registry, theme) = cast();
+    let composed = [
+        ("balls-drop", scenes::balls_drop(&registry, &theme)),
+        ("vial-clamp", scenes::vial_clamp(&registry, &theme)),
+        ("vial-grind", scenes::vial_grind(&registry, &theme)),
+        ("ethanol-dose", scenes::ethanol_dose(&registry, &theme)),
+        ("wet-grind", scenes::wet_grind(&registry, &theme)),
+        ("centrifuge-spin", scenes::centrifuge_spin(&registry, &theme)),
+    ];
+    for (scene, built) in composed {
+        let built = built.expect("The scene builds.");
+        let tracks = &built.output.timeline().tracks;
+        for ball in ["ball-0", "ball-1", "ball-2"] {
+            assert_eq!(tracks[ball].strokes, Strokes::Sized, "The lines of {ball} in {scene}");
+        }
     }
 }
 

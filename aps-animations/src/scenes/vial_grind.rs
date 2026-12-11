@@ -79,6 +79,7 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             .instance_spec(
                 InstanceSpec::new(id, "steel-ball", stands(rests))
                     .scale(SHARE)
+                    .strokes_follow_size()
                     .mechanics(thrown(STEEL)),
             )
             .step("release", &[id], 0.0, 0.0, Params::new());

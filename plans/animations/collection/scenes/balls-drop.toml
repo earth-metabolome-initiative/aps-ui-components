@@ -42,6 +42,7 @@ id = "ball-0"
 asset = "steel-ball"
 inside = "vial"
 at = [-0.04, -21.31]
+strokes_follow_size = true
 pose = { translate_x = -1.96, translate_y = -210.69 }
 
 [[instances]]
@@ -49,6 +50,7 @@ id = "ball-1"
 asset = "steel-ball"
 inside = "vial"
 at = [-5.15, -37.12]
+strokes_follow_size = true
 pose = { translate_x = 3.15, translate_y = -212.88 }
 
 [[instances]]
@@ -56,6 +58,7 @@ id = "ball-2"
 asset = "steel-ball"
 inside = "vial"
 at = [8.27, -47.3]
+strokes_follow_size = true
 pose = { translate_x = -10.27, translate_y = -220.7 }
 
 [[instances]]

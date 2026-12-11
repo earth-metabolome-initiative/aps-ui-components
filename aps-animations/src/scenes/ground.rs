@@ -208,6 +208,7 @@ pub(super) fn heaped(count: u32, heap: &[[f64; 3]]) -> InstanceSpec {
 pub(super) fn ball(id: &str, stands: [f64; 2], turn: f64, thrown: Mechanics) -> InstanceSpec {
     InstanceSpec::new(id, "steel-ball", stands)
         .scale(SHARE)
+        .strokes_follow_size()
         .pose(PartState { rotate: turn, ..PartState::default() })
         .mechanics(thrown)
 }

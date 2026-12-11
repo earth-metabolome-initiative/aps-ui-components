@@ -45,7 +45,9 @@ const BALLS: [Ball; 3] = [
 impl Ball {
     /// Returns the ball where it rests in the foot of the vial `vial`.
     fn resting(&self) -> InstanceSpec {
-        InstanceSpec::new(self.id, "steel-ball", held(self.rests)).inside("vial")
+        InstanceSpec::new(self.id, "steel-ball", held(self.rests))
+            .inside("vial")
+            .strokes_follow_size()
     }
 }
 
