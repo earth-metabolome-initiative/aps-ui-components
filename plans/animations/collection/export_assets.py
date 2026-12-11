@@ -565,6 +565,47 @@ def mill_bar():
     return asset(style.mill_bar(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def centrifuge_top():
+    """Returns the body of the centrifuge from above with its bowl open, placed by the axis of its rotor, which is also the point a camera centres on."""
+    half = style.CENTRIFUGE_BOWL[1] + 8
+    return asset(style.centrifuge_top(), {"origin": (0, 0), "focus": (0, 0)}, (-half, -half, half, half))
+
+
+def centrifuge_top_rotor():
+    """Returns the rotor of the centrifuge from above, placed by its axis. The whole of it is the part `rotor`, which a scene turns about the axis, and the points `sample` and `blank` are the two facing places where the cap of a vial shows that sits in its bore, right and left of the axis."""
+    reach, half = style.centrifuge_place(94), style.CENTRIFUGE_ROTOR + 2
+    places = mark("sample", (reach, 0)) + mark("blank", (-reach, 0))
+    return asset(part("rotor", style.centrifuge_top_rotor() + places), {"origin": (0, 0), "pivot-rotor": (0, 0)}, (-half, -half, half, half))
+
+
+def grinding_vial_top():
+    """Returns the shut grinding vial from above, placed and sized about the middle of its cap."""
+    return asset(style.vial_top(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def centrifuge_bowl():
+    """Returns the body of the centrifuge cut open from the front, placed by the foot of the axis of its rotor. The point `lid` is the middle of the rim of the bowl, where the lid shuts. The point a camera centres on is the middle of the centrifuge with its lid shut, about which the body is also sized."""
+    rim, base = -style.CENTRIFUGE_RIM, style.CENTRIFUGE_FLOOR[1]
+    middle = (0, (rim - 18 + base) / 2)
+    return asset(style.centrifuge_bowl(), {"origin": (0, 0), "lid": (0, rim), "focus": middle, "pivot": middle})
+
+
+def centrifuge_rotor():
+    """Returns the rotor of the centrifuge cut open from the front, placed by the foot of its axis. The whole of it is the part `rotor`, which a scene whirls about the axis, and the points `right` and `left` in it are the seats of the feet of the two vials it carries."""
+    seats = "".join(mark(name, style.centrifuge_along(0, side)) for name, side in (("right", 1), ("left", -1)))
+    return asset(part("rotor", style.centrifuge_rotor() + seats), {"origin": (0, 0), "pivot-rotor": (0, -40)}, (-172, -118, 172, 16))
+
+
+def centrifuge_lid():
+    """Returns the lid of the centrifuge cut open from the front, placed by the middle of the rim of the bowl it shuts on."""
+    return asset(style.centrifuge_lid(), {"origin": (0, -style.CENTRIFUGE_RIM)})
+
+
+def centrifuge_cover():
+    """Returns the lid of the centrifuge from above, shut and seen through, placed by the axis of the rotor."""
+    return asset(style.centrifuge_cover(), {"origin": (0, 0)})
+
+
 def grinding_vial():
     """Returns the open grinding vial with its code and its swung cap, placed by its foot and drawn over what it holds."""
     return asset(f'<g id="front">{style.grinding_vial()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT})
@@ -801,6 +842,13 @@ ASSETS = {
     "mill-hood": mill_hood,
     "mill-rack": mill_rack,
     "mill-bar": mill_bar,
+    "centrifuge-top": centrifuge_top,
+    "centrifuge-top-rotor": centrifuge_top_rotor,
+    "centrifuge-cover": centrifuge_cover,
+    "grinding-vial-top": grinding_vial_top,
+    "centrifuge-bowl": centrifuge_bowl,
+    "centrifuge-rotor": centrifuge_rotor,
+    "centrifuge-lid": centrifuge_lid,
     "ethanol-bottle": ethanol_bottle,
     "ethanol-dispenser": ethanol_dispenser,
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}

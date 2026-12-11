@@ -7,6 +7,7 @@ mod blade_clean;
 mod box_freeze;
 mod box_preserve;
 mod box_retrieve;
+mod centrifuge_spin;
 mod cold;
 mod cut;
 mod detail_photo;
@@ -50,6 +51,7 @@ pub use self::{
     box_freeze::box_freeze,
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
+    centrifuge_spin::centrifuge_spin,
     cut::{
         bark_cut_gouge, flower_cut_scalpel, fruit_cut_scalpel, fruit_cut_scissors,
         leaf_cut_scalpel, leaf_cut_scissors, root_cut_scalpel, root_cut_scissors,

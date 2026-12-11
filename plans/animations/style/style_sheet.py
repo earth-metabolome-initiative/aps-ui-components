@@ -1469,6 +1469,130 @@ def mill_bar():
     return f'<rect class="mass" x="{-half}" y="{-thick}" width="{2 * half}" height="{thick}" rx="{corner}"/>'
 
 
+CENTRIFUGE_LEAN = 45
+CENTRIFUGE_SEAT = (135, 24)
+CENTRIFUGE_BORE = 23
+CENTRIFUGE_ROTOR = 166
+CENTRIFUGE_BOWL = (180, 192)
+CENTRIFUGE_FLOOR = (14, 58)
+CENTRIFUGE_RIM = 134
+CENTRIFUGE_CUT_CODE = (-178, 23, 26)
+CENTRIFUGE_GRILLE = (114, 174, (26, 36, 46))
+
+
+def blunt(corners, radius):
+    """Returns the closed outline through corners, each rounded off over a radius along both of its sides."""
+    drawn = ""
+    for index, corner in enumerate(corners):
+        ends = []
+        for other in (corners[index - 1], corners[(index + 1) % len(corners)]):
+            away = (other[0] - corner[0], other[1] - corner[1])
+            share = radius / math.hypot(*away)
+            ends.append((corner[0] + share * away[0], corner[1] + share * away[1]))
+        drawn += f"{'L' if index else 'M'}{point(ends[0])}Q{point(corner)} {point(ends[1])}"
+    return drawn + "Z"
+
+
+def slot(first, second, half):
+    """Returns the outline of a slot with round ends, a half-width about the line between two places."""
+    away = (second[0] - first[0], second[1] - first[1])
+    share = half / math.hypot(*away)
+    side = (-share * away[1], share * away[0])
+    corners = [(first[0] + side[0], first[1] + side[1]), (first[0] - side[0], first[1] - side[1]), (second[0] - side[0], second[1] - side[1]), (second[0] + side[0], second[1] + side[1])]
+    return f"M{point(corners[0])}A{half} {half} 0 0 1 {point(corners[1])}L{point(corners[2])}A{half} {half} 0 0 1 {point(corners[3])}Z"
+
+
+def centrifuge_lean():
+    """Returns the sine and the cosine of the lean of the bores of the centrifuge from the upright."""
+    lean = math.radians(CENTRIFUGE_LEAN)
+    return math.sin(lean), math.cos(lean)
+
+
+def centrifuge_along(reach, side=1):
+    """Returns the place a reach up the axis of a bore from the seat of its vial, right of the axis of the rotor or left of it, in the rotor cut open about the foot of its axis."""
+    sine, cosine = centrifuge_lean()
+    across, raised = CENTRIFUGE_SEAT
+    return (side * (across - reach * sine), -raised - reach * cosine)
+
+
+def centrifuge_place(reach):
+    """Returns how far from the axis of the rotor seen from above the place lies that is a reach up the axis of a bore from the seat of its vial."""
+    return centrifuge_along(reach)[0]
+
+
+def centrifuge_rotor():
+    """Returns the rotor of the centrifuge cut open from the front about the foot of its axis, a block on its spindle with two bores that lean towards the axis, each round under the foot of the vial it holds."""
+    sine, cosine = centrifuge_lean()
+    across, raised = CENTRIFUGE_SEAT
+    shoulder, edge = CENTRIFUGE_BORE + 12, CENTRIFUGE_ROTOR + 3
+    flank = (across + shoulder * cosine, -raised - shoulder * sine)
+    rim = (edge, flank[1] + (edge - flank[0]) * cosine / sine)
+    crown = (flank[0] - 77 * sine, flank[1] - 77 * cosine)
+    valley = (crown[0] - 2 * shoulder * cosine, crown[1] + 2 * shoulder * sine)
+    half = [(edge, 3), rim, crown, valley]
+    body = f'<path class="ink" d="{blunt(half + [(-place[0], place[1]) for place in reversed(half)], 3)}"/>'
+    bores = "".join(f'<path class="hole" d="{slot(centrifuge_along(15, side), centrifuge_along(96, side), CENTRIFUGE_BORE)}"/>' for side in (1, -1))
+    hub = f'<rect class="ink" x="-16" y="{number(valley[1] - 14)}" width="32" height="16" rx="5"/>'
+    return f'<rect class="ink" x="-8" y="-2" width="16" height="{CENTRIFUGE_FLOOR[0] + 2}"/>' + body + bores + hub
+
+
+def centrifuge_bowl():
+    """Returns the body of the centrifuge cut open from the front about the foot of the axis of its rotor, the walls and the floor of its bowl over its base, with its code plate and its grille."""
+    inner, outer = CENTRIFUGE_BOWL
+    floor, base = CENTRIFUGE_FLOOR
+    top = -CENTRIFUGE_RIM
+    wall = (
+        f"M{-outer} {top}L{-outer} {base - 12}Q{-outer} {base} {-outer + 12} {base}L{outer - 12} {base}Q{outer} {base} {outer} {base - 12}L{outer} {top}"
+        f"L{inner} {top}L{inner} {floor - 8}Q{inner} {floor} {inner - 8} {floor}L{-inner + 8} {floor}Q{-inner} {floor} {-inner} {floor - 8}L{-inner} {top}Z"
+    )
+    start, end, heights = CENTRIFUGE_GRILLE
+    grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
+    return f'<path class="ink" d="{wall}"/>' + code_plate(*CENTRIFUGE_CUT_CODE) + grille
+
+
+def centrifuge_lid():
+    """Returns the lid of the centrifuge cut open from the front, shut on the rim of the bowl, about the foot of the axis of the rotor."""
+    inner, outer = CENTRIFUGE_BOWL
+    top = -CENTRIFUGE_RIM
+    plate = f'<rect class="ink" x="{-outer - 8}" y="{top - 18}" width="{2 * outer + 16}" height="16" rx="6"/>'
+    step = f'<rect class="ink" x="{-inner + 4}" y="{top - 4}" width="{2 * inner - 8}" height="8" rx="2"/>'
+    return plate + step + f'<rect class="hole" x="-24" y="{top - 13}" width="48" height="5" rx="2.5"/>'
+
+
+def centrifuge_top():
+    """Returns the body of the centrifuge from above about the axis of its rotor, its bowl open."""
+    inner, outer = CENTRIFUGE_BOWL
+    body = f'<rect class="ink" x="{-outer - 6}" y="{-outer - 6}" width="{2 * outer + 12}" height="{2 * outer + 12}" rx="40"/>'
+    return body + f'<circle class="hole" cx="0" cy="0" r="{inner}"/>'
+
+
+def centrifuge_top_rotor():
+    """Returns the rotor of the centrifuge from above about its axis, with the mouths of its eight bores."""
+    mouth, across = centrifuge_place(70), CENTRIFUGE_BORE * centrifuge_lean()[0]
+    mouths = ""
+    for index in range(8):
+        turn = math.radians(45 * index)
+        ends = [(math.cos(turn) * (mouth + side * across), math.sin(turn) * (mouth + side * across)) for side in (1, -1)]
+        radii = f"{number(across)} {CENTRIFUGE_BORE} {45 * index}"
+        mouths += f'<path class="hole" d="M{point(ends[0])}A{radii} 1 0 {point(ends[1])}A{radii} 1 0 {point(ends[0])}Z"/>'
+    hub = '<circle class="hole" cx="0" cy="0" r="20"/><circle class="ink" cx="0" cy="0" r="11"/>'
+    return f'<circle class="ink" cx="0" cy="0" r="{CENTRIFUGE_ROTOR}"/>' + mouths + hub
+
+
+def centrifuge_cover():
+    """Returns the lid of the centrifuge from above about the axis of the rotor, shut and seen through, its edge inside the bowl and its handle."""
+    edge = CENTRIFUGE_BOWL[0] - 6
+    return f'<circle class="light" cx="0" cy="0" r="{edge}"/><rect class="mass" x="-30" y="{edge - 18}" width="60" height="14" rx="6"/>'
+
+
+def vial_top():
+    """Returns the shut grinding vial from above about the middle of its cap, at the size of the vial, with the strap of the cap on its right."""
+    radius = VIAL_SIZE * VIAL_CAP[2] / 2
+    reach = number(radius - 3)
+    strap = f'<path class="mass" d="M{reach} -9Q{number(radius + 13)} 0 {reach} 9Q{number(radius + 6)} 0 {reach} -9Z"/>'
+    return strap + f'<circle class="mass" cx="0" cy="0" r="{number(radius)}"/>'
+
+
 DISPENSER_SIZE = 0.92
 DISPENSER_FOOT = (98, 220)
 DISPENSER_BOTTLE = "M52 134Q52 120 66 118L80 112L80 100L116 100L116 112L130 118Q144 120 144 134L144 210Q144 220 134 220L62 220Q52 220 52 210Z"

@@ -99,14 +99,20 @@ pub(super) fn hanging<'a>(scene: SceneBuilder<'a>, drawing: &str) -> SceneBuilde
 /// The paint of the ethanol.
 pub(super) const ETHANOL: &str = "accent";
 
+/// Returns the drawing of the vial as a vessel, as `id` at `place`, with
+/// ethanol up to `level` of its depth, its lines as thin as it is shown
+/// small.
+pub(super) fn filled(id: &str, place: [f64; 2], level: f64) -> InstanceSpec {
+    InstanceSpec::new(id, "vial-vessel", place)
+        .scale(SHARE)
+        .strokes_follow_size()
+        .slot("liquid", ETHANOL)
+        .part("liquid", PartState { scale_y: level, ..PartState::default() })
+}
+
 /// Returns the vial `vial` as a vessel that bodies and a liquid meet, with
 /// `foot` where its foot stands in the frame, the mechanics `walls` and
 /// ethanol up to `level` of its depth.
 pub(super) fn vessel(foot: [f64; 2], walls: Mechanics, level: f64) -> InstanceSpec {
-    InstanceSpec::new("vial", "vial-vessel", foot)
-        .scale(SHARE)
-        .strokes_follow_size()
-        .mechanics(walls)
-        .slot("liquid", ETHANOL)
-        .part("liquid", PartState { scale_y: level, ..PartState::default() })
+    filled("vial", foot, level).mechanics(walls)
 }

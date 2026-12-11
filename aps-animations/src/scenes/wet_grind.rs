@@ -18,7 +18,7 @@ use super::{
 };
 
 /// Share of its depth the vial is full of ethanol to.
-const LEVEL: f64 = 0.45;
+pub(super) const LEVEL: f64 = 0.45;
 /// Seconds a grain of the powder moves under the stirred ethanol before the
 /// ethanol takes it up.
 const TAKES: f64 = 0.045;
@@ -32,7 +32,7 @@ const SHAKING: f64 = 2.0;
 const STIRRING: f64 = 300.0;
 /// The paint of the powder the ethanol carries, and the paint of what the
 /// ethanol takes out of it.
-const PAINTS: (&str, &str) = ("role:sample", "role:bloom");
+pub(super) const PAINTS: (&str, &str) = ("role:sample", "role:bloom");
 /// The vial and its cap, which stand free in the frame and go where the vial
 /// goes.
 const VIAL: [&str; 2] = ["vial", "cap"];

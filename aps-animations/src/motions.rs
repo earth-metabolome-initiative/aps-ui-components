@@ -9,10 +9,10 @@ use svgoat::{
     timeline::{Key, Prop},
 };
 
-use crate::curves::{ARRIVE, GLIDE, GRAVITY, SWAY, SWITCH};
+use crate::curves::{ARRIVE, GATHER, GLIDE, GRAVITY, SPEND, SWAY, SWITCH};
 
 /// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop`,
-/// `flip`, `snip` and `gouge`.
+/// `flip`, `snip`, `gouge`, `whirl` and `twirl`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -24,7 +24,9 @@ pub fn register(registry: &mut Registry) {
         .register_animation("hop", Hop)
         .register_animation("flip", Flip)
         .register_animation("snip", Snip)
-        .register_animation("gouge", Gouge);
+        .register_animation("gouge", Gouge)
+        .register_animation("whirl", Whirl)
+        .register_animation("twirl", Twirl);
 }
 
 /// Seconds a part takes to open past its size.
@@ -74,6 +76,8 @@ const EDGE_SET: f64 = 0.2;
 const PUSH: f64 = 0.29;
 /// Seconds a gouge runs on for after its cut.
 const RUN_ON: f64 = 0.16;
+/// Share of its step a rotor takes to gather its speed, and to lose it.
+const SPIN_UP: f64 = 0.2;
 
 /// Seconds from the start of a `gouge` step to the start of its push.
 pub const GOUGE_SET: f64 = APPROACH + EDGE_SET;
@@ -719,4 +723,62 @@ impl Animation for Gouge {
         }
         Ok(())
     }
+}
+
+/// Whirls the part `rotor` of its one target about its upright axis, the way
+/// the rotor of a centrifuge drawn in section turns. Nothing the rotor draws
+/// moves or dims, and the liquid of every vessel it carries is thrown away
+/// from the axis. The rotor makes `turns` turns. It gathers its speed over
+/// the first fifth of the step, keeps it, and loses it over the last fifth.
+pub struct Whirl;
+
+impl Animation for Whirl {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("rotor")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![ParamSpec::new("turns", ParamKind::Number, None, "Turns the rotor makes.")]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let turned = turning(context)?;
+        context.whirl(TargetPath::Part(0, "rotor".into()), turned);
+        Ok(())
+    }
+}
+
+/// Twirls the part `rotor` of its one target about its pivot, the way the
+/// rotor of a centrifuge seen from above turns, with whatever rides it. The
+/// rotor makes `turns` turns at the pace of [`Whirl`], and nothing dims.
+pub struct Twirl;
+
+impl Animation for Twirl {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("rotor")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![ParamSpec::new("turns", ParamKind::Number, None, "Turns the rotor makes.")]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let turned = turning(context)?;
+        context.set(TargetPath::Part(0, "rotor".into()), Prop::Rotate, turned);
+        Ok(())
+    }
+}
+
+/// Returns the keys of the degrees a rotor has turned by over the step of
+/// `context`, in which it makes `turns` turns. It gathers its speed over the
+/// first fifth of the step, keeps it, and loses it over the last fifth.
+fn turning(context: &mut AnimationContext<'_>) -> Result<Vec<Key>, AnimError> {
+    let angle = stated(context, "turns")? * 360.0;
+    let gathered = SPIN_UP / (2.0 - 2.0 * SPIN_UP);
+    Ok(vec![
+        Key::new(context.start(), 0.0).eased(GATHER),
+        Key::new(context.at(SPIN_UP), angle * gathered),
+        Key::new(context.at(1.0 - SPIN_UP), angle * (1.0 - gathered)).eased(SPEND),
+        Key::new(context.end(), angle),
+    ])
 }
