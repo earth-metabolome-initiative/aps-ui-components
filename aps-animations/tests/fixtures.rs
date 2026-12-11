@@ -1387,16 +1387,7 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
     let tracks = &composed.output.timeline().tracks;
     let (camera, vial) = (&tracks["camera--frame"], &tracks["vial"]);
     let waits = &opens.instances["vial"];
-    let frame = |seconds: f64| {
-        let pose = camera.pose_at(seconds);
-        let (width, height) = (view.width / pose.scale_x, view.height / pose.scale_x);
-        Rect::new(
-            view.x + (view.width - width) / 2.0 - pose.translate_x / pose.scale_x,
-            view.y + (view.height - height) / 2.0 - pose.translate_y / pose.scale_x,
-            width,
-            height,
-        )
-    };
+    let frame = |seconds: f64| filmed(view, &camera.pose_at(seconds));
     let (first, whole) = (frame(0.0), shown(opens, view));
     assert!(
         (first.x - whole.x).abs() < TOLERANCE
@@ -1948,11 +1939,237 @@ fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
     longest
 }
 
+/// Returns what a camera at the pose `camera` of its track shows of a scene
+/// whose view box is `view`.
+fn filmed(view: Rect, camera: &Pose) -> Rect {
+    let (width, height) = (view.width / camera.scale_x, view.height / camera.scale_x);
+    Rect::new(
+        view.x + (view.width - width) / 2.0 - camera.translate_x / camera.scale_x,
+        view.y + (view.height - height) / 2.0 - camera.translate_y / camera.scale_x,
+        width,
+        height,
+    )
+}
+
+/// Whether the pose of `track` at the second `instant` differs from its pose
+/// at the second `before`.
+fn stirs(track: &Track, before: f64, instant: f64) -> bool {
+    let (was, stands) = (measures(&track.pose_at(before)), measures(&track.pose_at(instant)));
+    was.iter().zip(&stands).any(|(was, stands)| (was.1 - stands.1).abs() > TOLERANCE)
+}
+
+/// `extract-weigh` opens on what `extract-take` ends on. The extract vial
+/// hangs as far from the rack on the bench, as full of an extract tinted as
+/// much by the same paint, its cap shut under its strap, and the camera
+/// shows the rack where the frame of `extract-take` holds it.
+#[test]
+fn extract_weigh_opens_as_extract_take_ends() {
+    /// Share the scene, which reads the end of `extract-take` from a table,
+    /// may open off it by.
+    const READ: f64 = 0.001;
+    let (registry, theme) = cast();
+    let before = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let after = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let (hung, hangs) =
+        (offset(ends, "extract-vial", "rack"), offset(opens, "extract-vial", "bench-rack"));
+    assert!(
+        (hung[0] - hangs[0]).abs() < TOLERANCE && (hung[1] - hangs[1]).abs() < TOLERANCE,
+        "The extract vial ends {hung:?} from its rack and opens {hangs:?} from it"
+    );
+    let (view, frame) = (before.output.spec().view_box, shown(opens, after.output.spec().view_box));
+    let (stood, stands) = (&ends.instances["rack"], &opens.instances["bench-rack"]);
+    let (was, shows) =
+        ([stood.x - view.x, stood.y - view.y], [stands.x - frame.x, stands.y - frame.y]);
+    assert!(
+        (view.width - frame.width).abs() < TOLERANCE
+            && (was[0] - shows[0]).abs() < TOLERANCE
+            && (was[1] - shows[1]).abs() < TOLERANCE,
+        "The rack ends {was:?} into a frame {} wide and opens {shows:?} into one {} wide",
+        view.width,
+        frame.width
+    );
+    for thing in ["extract-cap", "extract-strap"] {
+        let (ended, opened) = (&ends.instances[thing], &opens.instances[thing]);
+        assert!(
+            (ended.rotate - opened.rotate).abs() < TOLERANCE
+                && (ended.opacity - opened.opacity).abs() < TOLERANCE,
+            "The {thing} ends turned {} degrees and showing {}, and opens turned {} and showing {}",
+            ended.rotate,
+            ended.opacity,
+            opened.rotate,
+            opened.opacity
+        );
+    }
+    let held = |state: &SceneState| {
+        let vial = &state.instances["extract-vial"];
+        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        ([vial.parts["liquid"].scale_y, tint.share], tint.paint.clone())
+    };
+    let ((given, paint), (holds, painted)) = (held(ends), held(opens));
+    assert_eq!(paint, painted, "The extract is painted otherwise");
+    for ((measure, ends), opens) in ["level", "tint"].into_iter().zip(given).zip(holds) {
+        assert!((ends - opens).abs() < READ, "The {measure} ends at {ends} and opens at {opens}");
+    }
+}
+
+/// `extract-weigh` reads the code of the balance while the vial waits above
+/// the rack on the pan. From the first move of the line of the scanner to
+/// its last the vial and the camera hold still, the foot of the vial hangs
+/// above the rack, and the frame holds the vial whole with its cap and the
+/// line of the scanner, which goes down inside the base of the balance.
+#[test]
+fn extract_weigh_reads_the_code_of_the_balance_while_the_vial_waits() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let [beam, vial, camera] =
+        ["beam", "extract-vial", "camera--frame"].map(|thing| &tracks[thing]);
+    let instants = instants(&composed);
+    let scans: Vec<f64> = instants
+        .iter()
+        .zip(&instants[1..])
+        .filter(|&(&before, &instant)| stirs(beam, before, instant))
+        .map(|(_, &instant)| instant)
+        .collect();
+    let (Some(&reads), Some(&read)) = (scans.first(), scans.last()) else {
+        panic!("The line of the scanner never moves");
+    };
+    let stands = |thing: &str, track: &Track, instant: f64| {
+        let waits = opens.instances[thing].bounds;
+        let (rest, pose) = (track.pose_at(0.0), track.pose_at(instant));
+        Rect::new(
+            waits.x + pose.translate_x - rest.translate_x,
+            waits.y + pose.translate_y - rest.translate_y,
+            waits.width,
+            waits.height,
+        )
+    };
+    let (base, rack) = (opens.instances["balance"].bounds, opens.instances["rack"].bounds);
+    for (&before, &instant) in instants.iter().zip(&instants[1..]) {
+        if instant < reads || instant > read {
+            continue;
+        }
+        for (thing, track) in [("vial", vial), ("camera", camera)] {
+            assert!(
+                !stirs(track, before, instant),
+                "The {thing} moves at {instant:.3} s, the code is read from {reads:.3} s to {read:.3} s"
+            );
+        }
+        let frame = filmed(view, &camera.pose_at(instant));
+        let (hangs, line) = (stands("extract-vial", vial, instant), stands("beam", beam, instant));
+        let held = [("vial", hangs), ("cap", stands("extract-cap", vial, instant)), ("line", line)];
+        for (thing, spans) in held {
+            let outside = frame.overhang(&spans);
+            assert!(
+                outside <= 0.0,
+                "{outside} units of the {thing} are out of the frame at {instant:.3} s"
+            );
+        }
+        assert!(
+            base.x < line.x
+                && line.right() < base.right()
+                && base.y < line.y
+                && line.bottom() < base.bottom(),
+            "The line spans {line:?} at {instant:.3} s and the base of the balance {base:?}"
+        );
+        let clear = rack.y - hangs.bottom();
+        assert!(clear > 0.0, "The foot of the vial hangs {clear} units above the rack");
+    }
+}
+
+/// `extract-weigh` lowers the vial into the rack on the pan before the pan
+/// gives. The pan holds still until the vial hangs in the rack as it ends
+/// the scene in it, the line of the display lies flat until then, swings
+/// while the pan gives and lies flat again as the scene ends.
+#[test]
+fn extract_weigh_gives_the_pan_once_the_vial_hangs_in_the_rack() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let [pan, vial, rack, wave] =
+        ["pan", "extract-vial", "rack", "wave"].map(|thing| &tracks[thing]);
+    let instants = instants(&composed);
+    let last = *instants.last().expect("The scene lasts.");
+    let hangs =
+        |instant: f64| vial.pose_at(instant).translate_y - rack.pose_at(instant).translate_y;
+    let height = |instant: f64| wave.pose_at(instant).scale_y.abs();
+    let (mut given, mut swung) = (false, 0.0_f64);
+    for (&before, &instant) in instants.iter().zip(&instants[1..]) {
+        if stirs(pan, before, instant) {
+            given = true;
+            let off = hangs(before) - hangs(last);
+            assert!(
+                off.abs() < TOLERANCE,
+                "The pan gives at {instant:.3} s, the vial {off} units off where it hangs"
+            );
+        }
+        assert!(
+            given || height(instant) < NOTHING,
+            "The line of the display swings at {instant:.3} s, before the pan gives"
+        );
+        swung = swung.max(height(instant));
+    }
+    assert!(
+        given && swung > NOTHING && height(last) < NOTHING,
+        "The pan gives, {given}, the line of the display swings {swung} high and ends {} high",
+        height(last)
+    );
+}
+
+/// `extract-weigh` ends with the shut vial hung in the rack on the pan as
+/// high over its foot as it hung in the rack on the bench, in the middle of
+/// the rack and as full as it opened, and the camera on the close shot of the
+/// balance. The check shows whole in the frame, clear of the vial.
+#[test]
+fn extract_weigh_ends_with_the_vial_hung_on_the_balance() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let view = composed.output.spec().view_box;
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let (hung, hangs) =
+        (offset(opens, "extract-vial", "bench-rack"), offset(ends, "extract-vial", "rack"));
+    assert!(
+        hangs[0].abs() < TOLERANCE && (hung[1] - hangs[1]).abs() < TOLERANCE,
+        "The vial opens {hung:?} from the rack on the bench and ends {hangs:?} from the rack on the pan"
+    );
+    let filming = &composed.output.timeline().tracks["camera--frame"];
+    let frame = filmed(view, &filming.pose_at(composed.output.spec().duration.as_secs_f64()));
+    assert!(
+        (frame.x - view.x).abs() < TOLERANCE
+            && (frame.y - view.y).abs() < TOLERANCE
+            && (frame.width - view.width).abs() < TOLERANCE,
+        "The camera ends on {frame:?}, the close shot of the balance is {view:?}"
+    );
+    let [lid, strap, check, vial] = ["extract-cap", "extract-strap", "check", "extract-vial"]
+        .map(|thing| &ends.instances[thing]);
+    let (held, holds) =
+        (opens.instances["extract-vial"].parts["liquid"].scale_y, vial.parts["liquid"].scale_y);
+    assert!(
+        lid.rotate.abs() < TOLERANCE
+            && strap.opacity > 1.0 - NOTHING
+            && (held - holds).abs() < TOLERANCE,
+        "The cap ends turned {} degrees, its strap showing {}, the vial {holds} full of {held}",
+        lid.rotate,
+        strap.opacity
+    );
+    let outside = view.overhang(&check.bounds);
+    assert!(
+        check.scale_x > NOTHING
+            && outside <= 0.0
+            && (vial.bounds.right() < check.bounds.x || check.bounds.bottom() < vial.bounds.y),
+        "The check spans {:?}, {outside} units outside the frame, and the vial {:?}",
+        check.bounds,
+        vial.bounds
+    );
+}
+
 /// A function that composes a scene from a registry and a theme.
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 34] = [
+const SCENES: [(&str, Compose); 35] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -1987,6 +2204,7 @@ const SCENES: [(&str, Compose); 34] = [
     ("wet-grind", scenes::wet_grind),
     ("centrifuge-spin", scenes::centrifuge_spin),
     ("extract-take", scenes::extract_take),
+    ("extract-weigh", scenes::extract_weigh),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene

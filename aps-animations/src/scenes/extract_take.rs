@@ -19,7 +19,7 @@ use super::{
 };
 
 /// Where the middle of the foot of the rack stands on the bench.
-const RACK: [f64; 2] = [114.0, 222.0];
+pub(super) const RACK: [f64; 2] = [114.0, 222.0];
 /// Units from the middle of the rack to the seat of a vial, the extract vial
 /// on the left and the grinding vial on the right.
 const SEAT: f64 = 42.0;
@@ -29,7 +29,7 @@ const VIAL: [f64; 2] = [RACK[0] + SEAT + racked(FOOT)[0], RACK[1] + racked(FOOT)
 /// vial, from the lower edge of the rim it hangs by down to its foot.
 const SHORTER: f64 = 33.0;
 /// Where the foot of the extract vial hangs in its seat.
-const EXTRACT: [f64; 2] = [RACK[0] - SEAT, VIAL[1] - SHARE * SHORTER];
+pub(super) const EXTRACT: [f64; 2] = [RACK[0] - SEAT, VIAL[1] - SHARE * SHORTER];
 /// Where the hinge of the cap of the extract vial stands from its foot, in
 /// the units of its drawing.
 const EXTRACT_HINGE: [f64; 2] = [34.0, -99.0];
@@ -124,30 +124,37 @@ fn tinted() -> Liquid {
     }
 }
 
-/// Adds the open extract vial in its seat, empty, with its cap swung back
-/// and the strap that shows once the cap is shut. The cap and the strap ride
-/// the vial.
-fn receiving(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// Adds the extract vial with its foot at `foot`, full to `level` of its
+/// depth, with its cap and the strap of the shut cap, which ride it. Its cap
+/// is shut under the strap where `shut`, and swung back with no strap
+/// otherwise.
+pub(super) fn capped(
+    scene: SceneBuilder<'_>,
+    foot: [f64; 2],
+    level: f64,
+    shut: bool,
+) -> SceneBuilder<'_> {
+    let (strapped, swung) = if shut { (1.0, 0.0) } else { (0.0, EXTRACT_SWUNG) };
     scene
         .instance_spec(
-            InstanceSpec::new("extract-vial", "extract-vial", EXTRACT)
+            InstanceSpec::new("extract-vial", "extract-vial", foot)
                 .scale(SHARE)
                 .strokes_follow_size()
                 .slot("liquid", ETHANOL)
-                .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
+                .part("liquid", PartState { scale_y: level, ..PartState::default() })
                 .liquid(tinted()),
         )
         .instance_spec(
             InstanceSpec::new("extract-strap", "extract-strap", [0.0, 0.0])
                 .attach("extract-vial", "origin")
                 .strokes_follow_size()
-                .pose(PartState { opacity: 0.0, ..PartState::default() }),
+                .pose(PartState { opacity: strapped, ..PartState::default() }),
         )
         .instance_spec(
             InstanceSpec::new("extract-cap", "extract-cap", EXTRACT_HINGE)
                 .attach("extract-vial", "origin")
                 .strokes_follow_size()
-                .pose(PartState { rotate: EXTRACT_SWUNG, ..PartState::default() }),
+                .pose(PartState { rotate: swung, ..PartState::default() }),
         )
 }
 
@@ -266,7 +273,7 @@ pub fn extract_take(
                     .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
                     .liquid(tinted()),
             );
-    let scene = spun(receiving(scene)).instance("rack", "pair-rack", RACK);
+    let scene = spun(capped(scene, EXTRACT, 0.0, false)).instance("rack", "pair-rack", RACK);
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));

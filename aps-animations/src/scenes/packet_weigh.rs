@@ -8,20 +8,10 @@ use svgoat::{
 
 use super::{
     ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
-    balance::{self, BESIDE, CHECK, HOVER, LEAN},
+    balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
     cold::jolted_part,
-    scanner::Scanner,
 };
 
-/// The scanner on the code of the balance. Its line reaches to 4 units from
-/// the brackets, as the one of the freezer does around a code 2 units
-/// narrower.
-const SCANNER: Scanner = Scanner {
-    code: [155.0, 171.0, 199.0, 215.0],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 18.0 / 17.0),
-    margin: 7.0,
-};
 /// Where the mouth of the tube stands, beside the balance.
 const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
 /// Units the tube gives by, upwards, under the pull of its cap.

@@ -3,6 +3,8 @@
 
 use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
+use super::scanner::Scanner;
+
 /// Where the top of the empty pan stands.
 pub(super) const PAN: [f64; 2] = [120.0, 144.0];
 /// Where the base of the balance stands.
@@ -31,6 +33,15 @@ pub(super) const HOVER: f64 = 14.0;
 pub(super) const LEAN: f64 = 10.0;
 /// Where the check of a scene that weighs stands, and its scale.
 pub(super) const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
+/// The scanner on the code of the balance. Its line reaches to 4 units from
+/// the brackets, as the one of the freezer does around a code 2 units
+/// narrower.
+pub(super) const SCANNER: Scanner = Scanner {
+    code: [155.0, 171.0, 199.0, 215.0],
+    bracket: ("fine-bracket", 1.0),
+    line: ("scan-bar", 18.0 / 17.0),
+    margin: 7.0,
+};
 
 /// Adds the pan `down` units under where it stands empty, the base, the level
 /// line of the display and `wave`, its line that swings.

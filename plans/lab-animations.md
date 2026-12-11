@@ -924,6 +924,58 @@ The pipette is drawn under the vials and the rack, which a test holds it to. The
 
 Open on the clip, Luca's to choose. The grinding vial leaves with its cap open. The pipette keeps its tip and leaves by the top. The paints follow the scene of L11.
 
+## L13, the extract on the balance
+
+### The storyboard of L13, a draft on stills
+
+Three storyboards stand on `plans/animations/style/options/extract-weigh-storyboards.png` and the point they leave open on `extract-weigh-code-stills.png` beside it. `/mnt/nvme/scratch/luca/collection-engine/lab/weigh_extract.py` writes both. The stills are drawn by hand, the extract vial H2 at 0.62 of its drawing with its code where `extract-take` has it, the balance B2 as L5 draws it and the rack of L6 on its pan.
+
+Every storyboard weighs the shut vial once, as S5 asks. The vial has a pointed foot, so it hangs in the rack of L6, which waits on the pan, with its foot 32 units over the pan. The vial lands, the pan gives, the line of the display swings and lies level, and the check pops. The display is the one of L5.
+
+| Row | Storyboard |
+| --- | --- |
+| A | close all along. The scene opens on the pose `extract-take` ends on, the vial rises out of its seat and the camera follows it to the balance, 200 units to the right of the bench. The code of the balance is read while the vial waits above the rack |
+| B | a cut to the balance, held in the close shot of L5. The code of the balance is read, then the vial comes down from the top of the frame |
+| C | a held wide shot, the rack of L12 beside the balance, both at 0.6 of their size |
+
+What the rows cost. The rack on the pan reaches up to 60 of the frame and the vial is 73 units tall, so a vial that waits above the rack does not fit over the close shot of L5. In A the camera stands 20 units higher while the code of the balance is read, which puts the feet of the balance under the frame, and it comes down with the vial. In B the vial shows only as it enters the rack, and the scene opens with a cut, as L12 does. In C the vial shows at 0.37 of its drawing and its code 7 units square.
+
+| Point | Stills |
+| --- | --- |
+| K, which code the step reads at the balance | K1, the balance, before the vial lands. K2, the vial, once it hangs on the pan. K3, the balance, then the vial. K4, none |
+
+What stands behind K. The weighing step of the schema names the balance in its slot `weighed_with`, which the reading of L5 fills for the packet. `extract-take` reads the code of the vial before the pipette comes. In K2 and K3 the brackets of the scanner stand over the upper plate of the rack and over the strap of the cap.
+
+Luca chose row A on 2026-12-11, and K1 the same day, both by `ask`. The scene stays close and the camera follows the vial from the bench to the balance, and the scanner reads the code of the balance while the vial waits above the rack. The rack waits on the pan when the camera arrives, as row A draws it. The scene is named `extract-weigh`, after `packet-weigh` and `fraction-weigh`.
+
+Open beside the sheets, Luca's to choose. The join from L12.
+
+### `extract-weigh`, composed
+
+Composed on 2026-12-11 in `aps-animations/src/scenes/extract_weigh.rs`, 5.62 s. The clip is `plans/animations/collection/proof/extract-weigh.mp4`, with five of its frames on `extract-weigh-key-poses.png` beside it.
+
+The scene draws nothing new. It holds the balance of L5 with its display, the rack `pan-rack` of L6 on the loaded pan, the rack `pair-rack` of L12 on the bench, and the extract vial with its cap and its strap, which `extract_take::capped` states for both scenes. The drawing `pair-rack` carries the anchor `focus` at the middle of the frame L12 shows it in, which the camera opens on. The scanner on the code of the balance is `balance::SCANNER`, which `packet-weigh` reads with too.
+
+The view box is the close shot of the balance, as in L5. The frame of the bench stands 220 units to its left, which keeps each rack out of the frame of the other. The vial is drawn under both racks, so the upper plate of each shows over it.
+
+| Seconds | What happens |
+| --- | --- |
+| 0 to 0.4 | the pose `extract-take` ends on, the shut vial in the left seat of the rack on the bench |
+| 0.4 to 0.85 | the vial rises 112.5 units out of its seat, until its cap stands 2.6 units under the top of the frame. From 0.6 s, the tip of its foot out of the rack, it comes 48 units to the right, to the middle of the frame |
+| 0.85 to 1.95 | the vial is carried 220 units to the right and the camera follows it, which holds the vial where it is in the frame. Until 1.5 s it rises 20 units more, and the camera with it |
+| 2.1 to 3.55 | the scanner reads the code of the balance. The vial waits over the seat of the rack on the pan, the tip of its foot 0.5 units above the outline of the upper plate. The frame shows the balance 20 units above its close shot, the feet of the balance under its lower edge |
+| 3.6 to 4.1 | the vial comes down 57.5 units into the rack, and the camera comes down to the close shot of the balance |
+| 4.1 to 4.65 | the pan gives 3 units under the rack and the vial and comes back to where it rests, and the line of the display swings and lies level |
+| 4.8 to 5.12 | the check pops |
+
+The scene opens on what `extract-take` leaves, which a test holds it to, the vial as far from its rack, full to 0.367 of its depth of an extract tinted as much by the same paint, its cap shut under its strap, and the rack where the frame of `extract-take` holds it. Three more tests hold the vial and the camera still while the code is read, with the vial whole in the frame above the rack, the pan still until the vial hangs in the rack, and the vial hung on the pan as high over the foot of the rack as on the bench when the scene ends.
+
+Measures of the join, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. A frame of `extract-take` that holds its last pose and the first frame of this scene differ in the check of `extract-take` and in 74 pixels along the strap of the cap, the largest 72 of 255 apart. At 240 pixels none is more than 12 of 255 apart outside the check.
+
+`svgoat` swings the extract in the carried vial. The surface leans by about 40 degrees as the vial comes to rest over the rack and settles while the code is read.
+
+Open on the clip, Luca's to choose. How much the extract swings on the way, which a slower carry lessens. The join from L12.
+
 ## Three changes Luca asked for on 2026-12-10
 
 Luca asked for them on the playlist clip `freezer-to-balance-with-balls-pose-of-rest.mp4`. Each is composed, shown on a clip and approved before the next.

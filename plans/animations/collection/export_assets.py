@@ -540,9 +540,9 @@ def pan_rack():
 
 
 def pair_rack():
-    """Returns the rack that hangs two vials side by side on the bench, placed by the middle of its foot. Its upper plate is drawn over what it holds."""
+    """Returns the rack that hangs two vials side by side on the bench, placed by the middle of its foot. Its upper plate is drawn over what it holds. A camera on it shows the frame it stands in on the bench."""
     behind, front = style.pair_rack()
-    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
+    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0), "focus": style.PAIR_RACK_FOCUS})
 
 
 def extract_vial():
