@@ -37,9 +37,9 @@ struct Ball {
 /// The steel balls in the order they drop. They rest where the bodies of the
 /// grind do, which their outlines keep apart.
 const BALLS: [Ball; 3] = [
-    Ball { id: "ball-0", rests: [119.96, 184.69], waits: [118.0, 50.0] },
-    Ball { id: "ball-1", rests: [114.85, 168.88], waits: [118.0, 32.0] },
-    Ball { id: "ball-2", rests: [128.27, 158.7], waits: [118.0, 14.0] },
+    Ball { id: "ball-0", rests: [120.0, 189.35], waits: [118.0, 50.0] },
+    Ball { id: "ball-1", rests: [115.78, 176.12], waits: [118.0, 32.0] },
+    Ball { id: "ball-2", rests: [126.89, 167.76], waits: [118.0, 14.0] },
 ];
 
 impl Ball {
@@ -60,9 +60,9 @@ pub(super) type Lies = ([f64; 2], f64);
 /// where it lay and where it comes to lie, and how it lies over one ball, over
 /// two and over three, where a body of its outline rests on the balls.
 const HOPS: [(f64, [Lies; 3]); 3] = [
-    (4.0, [([116.41, 161.88], -23.1), ([125.79, 149.55], 1.9), ([115.74, 145.18], 54.0)]),
-    (3.0, [([101.32, 145.05], 18.7), ([100.24, 142.51], 17.7), ([98.34, 128.44], 20.4)]),
-    (2.0, [([122.59, 146.88], -8.1), ([126.41, 134.12], 5.3), ([120.11, 137.57], -13.6)]),
+    (4.0, [([110.11, 169.86], -38.6), ([123.55, 156.51], 1.9), ([115.09, 151.68], 42.4)]),
+    (3.0, [([103.15, 151.58], 17.7), ([100.81, 144.29], 17.7), ([98.48, 137.35], 8.7)]),
+    (2.0, [([123.33, 145.97], -5.4), ([124.28, 141.53], 0.6), ([122.46, 146.79], -3.0)]),
 ];
 
 /// Seconds between which the camera closes in on the vial.

@@ -14,6 +14,7 @@ STROKE = 8
 LIGHT = 4
 CUT = 2.5
 GRAIN_EDGE = 1.6
+BALL_EDGE = 2
 ROUND = "stroke-linecap:round;stroke-linejoin:round"
 USED_SCALES = set()
 
@@ -71,6 +72,7 @@ def stroked(palette):
     classes = {
         "mass": (f"fill:{ink};{halo}", 2 * CUT),
         "grain": (f"fill:{ink};{halo}", GRAIN_EDGE),
+        "ball": (f"fill:{ink};{halo}", BALL_EDGE),
         "shell": (f"fill:none;stroke:{ink};{ROUND}", STROKE),
         "shell-halo": (f"fill:none;stroke:{paper};{ROUND}", STROKE + 2 * CUT),
         "light": (f"fill:none;stroke:{ink};{ROUND}", LIGHT),
@@ -1718,8 +1720,8 @@ BALL_GLINT = "M-3 -0.9Q-2.4 -3.2 0 -3.3"
 
 
 def steel_ball_disc():
-    """Returns the ink disc of a steel ball about its middle."""
-    return f'<circle class="mass" cx="0" cy="0" r="{BALL}"/>'
+    """Returns the ink disc of a steel ball about its middle, over a paper border half of `BALL_EDGE` wide."""
+    return f'<circle class="ball" cx="0" cy="0" r="{BALL}"/>'
 
 
 def steel_ball_glint():

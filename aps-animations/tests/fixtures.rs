@@ -848,7 +848,7 @@ fn fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial() {
 fn balls_drop_ends_with_the_balls_apart() {
     /// Units of the drawing of the vial between the middles of two balls
     /// whose outlines touch, at least.
-    const APART: f64 = 16.0;
+    const APART: f64 = 13.5;
     let (registry, theme) = cast();
     let composed = scenes::balls_drop(&registry, &theme).expect("The scene builds.");
     let ends = composed.output.exit_state();
@@ -2266,7 +2266,7 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
     /// pellet may change by.
     const NEAR: f64 = 0.01;
     /// Share of the depth of the grinding vial its balls reach up to.
-    const BALLS: f64 = 0.42;
+    const BALLS: f64 = 0.34;
     let (registry, theme) = cast();
     let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
     let raised = warnings(&composed);

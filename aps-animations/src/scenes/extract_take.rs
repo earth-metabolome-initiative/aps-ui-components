@@ -60,14 +60,14 @@ const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
 const TAKEN: [f64; 2] = [CENTRIFUGE[0] + WAITS[0], CENTRIFUGE[1] + WAITS[1]];
 /// Share of the liquid the vial holds when full that the rotor packed into
 /// the pellet as `centrifuge-spin` ends.
-const PACKED: f64 = 0.1446;
+const PACKED: f64 = 0.1301;
 /// Radians, in the units of the vial, of the way from the extract into the
 /// pellet as `centrifuge-spin` ends.
-const TOWARDS: f64 = 0.8303;
+const TOWARDS: f64 = 0.8346;
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
 /// Where the end of the tip stands in the drawing of the grinding vial while
-/// the pipette draws, in the notch between the two upper balls.
+/// the pipette draws, over the notch between the two upper balls.
 const NOTCH: [f64; 2] = [118.0, 160.0];
 /// Where the end of the tip stands in the frame while the pipette draws.
 const DRAWS: [f64; 2] =
@@ -274,7 +274,7 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// while the camera closes in. In the left seat of the rack the open extract
 /// vial hangs empty. The scanner reads the code of the
 /// extract vial. The cap of the grinding vial swings back and the pipette
-/// comes down from above the frame, its tip into the notch between the two
+/// comes down from above the frame, its tip to over the notch between the two
 /// upper balls. Its button rises and the level falls, the balls still under
 /// it. The pipette crosses to the extract vial, its button goes down and the
 /// extract rises there. The pipette leaves by the top of the frame, the cap

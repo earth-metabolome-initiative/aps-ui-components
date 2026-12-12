@@ -73,14 +73,14 @@ const SETTLING: f64 = 3e-6;
 const BALANCE: f64 = 0.62;
 /// Share of its depth the ethanol stands at in the vial of the sample, as
 /// high as `wet-grind` leaves it over the balls, which take room in it.
-pub(super) const STANDS: f64 = 0.5575;
+pub(super) const STANDS: f64 = 0.5246;
 /// The balls by their names, each by where `wet-grind` leaves it from the
 /// foot of the vial, in the units of the vial, and by the degrees it leaves
 /// it turned by.
 const BALLS: [(&str, [f64; 2], f64); 3] = [
-    ("ball-0", [0.020, -21.708], 117.88),
-    ("ball-1", [8.436, -47.782], 140.23),
-    ("ball-2", [-5.243, -37.740], 57.10),
+    ("ball-0", [-0.009, -16.850], 242.78),
+    ("ball-1", [6.757, -37.805], 70.61),
+    ("ball-2", [-7.067, -38.819], 254.25),
 ];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
