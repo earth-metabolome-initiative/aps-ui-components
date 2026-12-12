@@ -1079,7 +1079,7 @@ L14 is named `extract-store`, after the extract and its step, and L15 `vial-box-
 
 ### `extract-store` and `vial-box-freeze`, composed
 
-Composed on 2026-12-12 in `aps-animations/src/scenes/extract_store.rs`, 7.02 s, and as `vial_box_freeze` of `aps-animations/src/scenes/box_freeze.rs`, 6.45 s. `plans/animations/collection/proof/extract-weigh-to-the-deep-freezer.mp4` plays `extract-weigh` and the two scenes as the playlist joins them, from 109.47 s of the playlist to its end. They wait for Luca's word.
+Composed on 2026-12-12 in `aps-animations/src/scenes/extract_store.rs`, 7.02 s, and as `vial_box_freeze` of `aps-animations/src/scenes/box_freeze.rs`, 6.45 s. `plans/animations/collection/proof/extract-weigh-to-the-deep-freezer.mp4` plays `extract-weigh` and the two scenes as the playlist joins them, from 109.47 s of the playlist to its end. Luca approved the two scenes on that clip.
 
 Four drawings are new, all exported from `plans/animations/style/lcms_forms.py` by `plans/animations/collection/export_assets.py`.
 
@@ -1149,7 +1149,7 @@ Settled by Luca on 2026-12-11, by `ask`, "Agent writes the playlist in Rust". Th
 
 ### The playlist, built
 
-`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the sixteen scenes from `box-retrieve` to `vial-box-freeze`, 129.14 s. `plans/animations/collection/proof/freezer-to-balance-to-the-deep-freezer.mp4` plays it once. It waits for Luca's word.
+`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the sixteen scenes from `box-retrieve` to `vial-box-freeze`, 129.14 s. `plans/animations/collection/proof/freezer-to-balance-to-the-deep-freezer.mp4` plays it once. Luca approved it on that clip.
 
 Its first seven scenes are entered as `freezer-to-balance` of `playlists.toml` states, which the test `lab_playlist_enters_its_first_scenes_as_the_playlist_file_states` reads from that file. Every later scene is entered on the frame it opens on, after the check of the scene before fades over 0.2 s, the form of the entry of `tube-dried`. `vial-grind` follows `vial-clamp`, which ends with no check, on a cut. The test `lab_playlist_states_every_join_and_fades_every_check` holds that `svgoat` bridges no join with a fade of its own and that no check is left when a scene is entered.
 
@@ -1232,7 +1232,7 @@ Left for the storyboards.
 11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
 12. The joins from L2 to L3, from L3 to L4 and from L4 to L5. Luca chose or approved each, under "L3, the tube into the freeze dryer", "L4, the tube out of the freeze dryer" and "L5, the packet on the balance", and all stand in `freezer-to-balance`.
 13. The size of the open filter in L6. Luca chose a camera that closes in 1.57 times while the packet unfolds and pulls back with the piece, under "L6, the fraction into the grinding vial".
-14. The two scenes after L13, the extract vial into its box and the box into the deep freezer. Luca chose their storyboards and their names, under "L14 and L15, the extract put away", and both are composed.
+14. The two scenes after L13, the extract vial into its box and the box into the deep freezer. Luca chose their storyboards and their names, under "L14 and L15, the extract put away", and approved both on their clip.
 15. Where the playlist of the lab scenes is stated, under "The playlist of the lab scenes, what stands in its way".
 
 ## Order of work, each step on Luca's word
