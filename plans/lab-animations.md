@@ -724,7 +724,7 @@ Every storyboard ends close on the vial of the sample in the rotor cut open, the
 | C | one scene, cut open from the front throughout. The code on the front of the centrifuge is read while the vial waits over its bore, both vials go down into their bores, the lid comes down, then as the second scene of A | 12 |
 | D | the load of A from above, then the lid shuts and the rotor spins under it, seen from above. A second scene cuts the centrifuge open only to show the pellet | 9 and 4 |
 
-What the rows cost. From above the two vials show as two ink caps, and only the order they go in tells the sample from the blank. Cut open, two bores show and the six other places of the rotor do not. In D the engine plays no spin on a liquid, and the pellet is stated as the pose the second scene opens on.
+What the rows cost. From above the two vials show as two violet caps, and only the order they go in tells the sample from the blank. Cut open, two bores show and the six other places of the rotor do not. In D the engine plays no spin on a liquid, and the pellet is stated as the pose the second scene opens on.
 
 | Point | Stills |
 | --- | --- |
@@ -1227,7 +1227,7 @@ Left for the storyboards.
 6. What happens to the rest of the packet after L6, which the description does not name. The pellet after L12 leaves the frame with the grinding vial, P3 under "L12, the extract off the pellet".
 7. Whether the lab playlist follows `box-freeze` of the collection. The lab scenes form one playlist, `freezer-to-balance`, which Luca chose on 2026-12-11. It holds L1 to L15, and he approved it on its clip on 2026-12-12.
 8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate, which Luca approved on the playlist clip on 2026-12-12.
-9. The colours of the grinding vial and of the extract vial, on a sheet of tones.
+9. The colours of the grinding vial and of the extract vial. Luca chose on 2026-12-12, on `plans/animations/style/options/vial-tones.png` and `vial-tones-deuteranopia.png`, the grinding vial in `second` and the extract vial in `third`, a teal of its own. Neither can be `accent`, since the grinding vial meets the blue packet in L6 and the extract vial stands in the blue box in L14, and they cannot share one tone, since both stand in the rack in L12. `GRINDING_VIAL_TONE` and `EXTRACT_VIAL_TONE` of `plans/animations/style/style_sheet.py` state them.
 10. How many values the time of L3 shows while it counts up. Luca chose five, under "L3, the tube into the freeze dryer".
 11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
 12. The joins from L2 to L3, from L3 to L4 and from L4 to L5. Luca chose or approved each, under "L3, the tube into the freeze dryer", "L4, the tube out of the freeze dryer" and "L5, the packet on the balance", and all stand in `freezer-to-balance`.

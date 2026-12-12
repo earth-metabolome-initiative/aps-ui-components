@@ -12,7 +12,7 @@ sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 import lcms_forms as forms
 import style_sheet as style
 
-THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "bloom", "berry", "bark")
+THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "third", "bloom", "berry", "bark")
 MIN_DELTA_E = 8.0
 PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
 RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
@@ -454,8 +454,8 @@ def vial_top():
 
 
 def extract_top():
-    """Returns the shut extract vial seen from above in ink, placed, sized and turned about the middle of its cap."""
-    return asset(forms.extract_top(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the shut extract vial seen from above in its tone, placed, sized and turned about the middle of its cap."""
+    return asset(forms.extract_top(style.EXTRACT_VIAL_TONE), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def aliquot_vial():

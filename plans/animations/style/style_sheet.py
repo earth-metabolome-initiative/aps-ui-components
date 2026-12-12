@@ -21,7 +21,7 @@ USED_SCALES = set()
 
 THEME = Path(__file__).resolve().parents[3] / "style" / "theme.css"
 TOKENS = {
-    "ink": "text", "paper": "surface", "sample": "role-produced", "accent": "accent", "second": "second",
+    "ink": "text", "paper": "surface", "sample": "role-produced", "accent": "accent", "second": "second", "third": "third",
     "bloom": "bloom", "berry": "berry", "bark": "bark", "note": "muted", "rule": "border",
 }
 PENDING_TOKENS = {
@@ -29,8 +29,11 @@ PENDING_TOKENS = {
     "berry": ((0.45, 0.21, 2), (0.74, 0.17, 358)),
     "bark": ((0.58, 0.11, 62), (0.72, 0.11, 68)),
     "second": ((0.50, 0.22, 293), (0.60, 0.22, 293)),
+    "third": ((0.48, 0.09, 215), (0.58, 0.09, 215)),
 }
-ACCENTS = ("sample", "accent", "second", "bloom", "berry", "bark")
+ACCENTS = ("sample", "accent", "second", "third", "bloom", "berry", "bark")
+GRINDING_VIAL_TONE = "second"
+EXTRACT_VIAL_TONE = "third"
 FINE = 1.5
 CAPTIONS = {"light": "Light scheme", "dark": "Dark scheme, tones swapped by the app theme"}
 
@@ -83,6 +86,7 @@ def stroked(palette):
     for accent in ACCENTS:
         classes[f"{accent}-mass"] = (f"fill:{palette[accent]};{halo}", 2 * CUT)
         classes[f"{accent}-shell"] = (f"fill:none;stroke:{palette[accent]};{ROUND}", STROKE)
+        classes[f"{accent}-light"] = (f"fill:none;stroke:{palette[accent]};{ROUND}", LIGHT)
     return classes
 
 
@@ -148,6 +152,11 @@ def haloed(tone):
 def outlined(tone):
     """Returns the class of a see-through shell of this tone."""
     return "shell" if tone == "ink" else f"{tone}-shell"
+
+
+def lined(tone):
+    """Returns the class of a light line of this tone."""
+    return "light" if tone == "ink" else f"{tone}-light"
 
 
 def natural(tone, colour):
@@ -1628,19 +1637,19 @@ FRACTION_PIECES = (
 def vial_body():
     """Returns the grinding vial without its cap and its strap in its own units, drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = VIAL_RIM
-    rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
-    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE, bearer="grinding-vial") + rim
+    rim = f'<rect class="{haloed(GRINDING_VIAL_TONE)}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<path class="{outlined(GRINDING_VIAL_TONE)}" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE, GRINDING_VIAL_TONE, bearer="grinding-vial") + rim
 
 
 def vial_cap():
     """Returns the snap cap of the grinding vial in the units of the vial, shut on its mouth."""
     left, top, wide, tall, corner = VIAL_CAP
-    return f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<rect class="{haloed(GRINDING_VIAL_TONE)}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
 
 
 def vial_strap(shut=False):
     """Returns the strap that holds the cap of the grinding vial in the units of the vial, as it lies while the cap is swung back or as it bends while the cap is shut."""
-    return f'<path class="light" d="{VIAL_STRAP_SHUT if shut else VIAL_STRAP}"/>'
+    return f'<path class="{lined(GRINDING_VIAL_TONE)}" d="{VIAL_STRAP_SHUT if shut else VIAL_STRAP}"/>'
 
 
 def grinding_vial():
@@ -1673,19 +1682,19 @@ def extract_room(top):
 def extract_body():
     """Returns the extract vial without its cap and its strap in its own units, a short microtube drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = EXTRACT_RIM
-    rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
-    return f'<path class="shell" d="{EXTRACT_OUTLINE}"/>' + code_plate(*EXTRACT_CODE, bearer="extract-vial") + rim
+    rim = f'<rect class="{haloed(EXTRACT_VIAL_TONE)}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<path class="{outlined(EXTRACT_VIAL_TONE)}" d="{EXTRACT_OUTLINE}"/>' + code_plate(*EXTRACT_CODE, EXTRACT_VIAL_TONE, bearer="extract-vial") + rim
 
 
 def extract_cap():
     """Returns the snap cap of the extract vial in the units of the vial, shut on its mouth."""
     left, top, wide, tall, corner = EXTRACT_CAP
-    return f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
+    return f'<rect class="{haloed(EXTRACT_VIAL_TONE)}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
 
 
 def extract_strap():
     """Returns the strap that holds the cap of the extract vial in the units of the vial, as it bends while the cap is shut."""
-    return f'<path class="light" d="{EXTRACT_STRAP_SHUT}"/>'
+    return f'<path class="{lined(EXTRACT_VIAL_TONE)}" d="{EXTRACT_STRAP_SHUT}"/>'
 
 
 @made
@@ -1939,8 +1948,8 @@ def vial_top():
     """Returns the shut grinding vial from above about the middle of its cap, at the size of the vial, with the strap of the cap on its right. The strap runs on under the cap, which hides where it ends."""
     radius = VIAL_SIZE * VIAL_CAP[2] / 2
     reach = radius - 3
-    strap = f'<path class="mass" d="M{number(reach)} -9Q{number(radius + 13)} 0 {number(reach)} 9L{number(reach - 8)} 9L{number(reach - 8)} -9Z"/>'
-    return strap + f'<circle class="mass" cx="0" cy="0" r="{number(radius)}"/>'
+    strap = f'<path class="{haloed(GRINDING_VIAL_TONE)}" d="M{number(reach)} -9Q{number(radius + 13)} 0 {number(reach)} 9L{number(reach - 8)} 9L{number(reach - 8)} -9Z"/>'
+    return strap + f'<circle class="{haloed(GRINDING_VIAL_TONE)}" cx="0" cy="0" r="{number(radius)}"/>'
 
 
 DISPENSER_SIZE = 0.92

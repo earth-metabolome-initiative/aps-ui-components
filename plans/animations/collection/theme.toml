@@ -15,6 +15,9 @@ color = "#0084D1"
 [roles.second]
 color = "#6E37D2"
 
+[roles.third]
+color = "#006A7D"
+
 [roles.bloom]
 color = "#EBB500"
 
