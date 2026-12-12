@@ -9,9 +9,10 @@ use svgoat::{
 use super::{
     ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY,
     cold::jolted,
-    dryer::{AWAY, GONE, OVER, TIMES, housed, lifted, racked},
+    dryer::{AWAY, GONE, OVER, housed, lifted, racked, timed},
     scanner::Scanner,
 };
+use crate::displays::Displays;
 
 /// The scanner on the code plate of the freeze dryer.
 const SCANNER: Scanner = Scanner {
@@ -35,7 +36,8 @@ const DIP: f64 = 2.0;
 const CARRYING: [f64; 4] = [2.5, 2.65, 3.15, 3.25];
 /// Second at which the tube has dropped into its rack.
 const RACKED: f64 = 3.45;
-/// The readings of the time in the order the display counts through them.
+/// The readings of the time in the order the display counts through them, the
+/// first at no time and each after it a quarter of the time of drying later.
 const READINGS: [&str; 5] = ["time-0", "time-1", "time-2", "time-3", "time-4"];
 /// Seconds between which the display counts through the readings.
 const COUNTING: (f64, f64) = (4.45, 5.77);
@@ -59,14 +61,14 @@ const CONFIRMING: (f64, f64) = (6.0, 6.32);
 /// Returns the scene with the tube beside the freeze dryer, its rack, the
 /// drops at the vent, the chamber, the base, the readings of the time, the
 /// scanner and the check, in the order they are drawn.
-fn staged<'a>(registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
+fn staged<'a>(registry: &'a Registry, theme: &'a Theme, displays: Displays) -> SceneBuilder<'a> {
     let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, registry, theme);
     for (bead, _) in DROPS {
         scene = scene.instance_spec(InstanceSpec::new(bead, "drop", VENT.0).scale(VENT.1));
     }
-    scene = housed(scene);
-    for (reading, (drawing, place)) in READINGS.into_iter().zip(TIMES) {
-        scene = scene.instance(reading, drawing, place);
+    scene = housed(scene, displays, registry);
+    for (quarters, reading) in (0..).zip(READINGS) {
+        scene = timed(scene, reading, displays.drying.quarters(quarters), registry);
     }
     SCANNER.placed(scene).instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
 }
@@ -76,77 +78,84 @@ fn staged<'a>(registry: &'a Registry, theme: &'a Theme) -> SceneBuilder<'a> {
 /// comes loose, lifts off and leaves by the top. The tube draws back and tilts
 /// a little, is carried above its rack and levels as it drops into it. The
 /// chamber comes back, hovers and comes down, and the freeze dryer gives under
-/// it with the tube. The display counts through the time, three drops seep out
+/// it with the tube. The display reads the cold from `displays` and counts up
+/// to the time of drying from `displays`, a quarter of it at a time. Three
+/// drops seep out
 /// of the vent of the cap one after the other and run down the wall of the
 /// chamber, and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `loaded-tube`, `tube-rack`, `drop`,
-/// `dryer-chamber`, `freeze-dryer`, `time-0h`, `time-6h`, `time-12h`,
-/// `time-18h`, `time-24h`, `fine-bracket`, `scan-bar` and `check`.
+/// `dryer-chamber`, `freeze-dryer`, `reading`, the signs of the readings,
+/// `fine-bracket`, `scan-bar` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn tube_dry(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+pub fn tube_dry(
+    registry: &Registry,
+    theme: &Theme,
+    displays: Displays,
+) -> Result<Built<StandardScene>, BuildError> {
     let [returns, hovers, lowers, seated] = SHUTTING;
     let [draws, carried, above, level] = CARRYING;
-    let scene = lifted(SCANNER.reads(staged(registry, theme), READING.0, READING.1), LIFTS)
-        .step(
-            "tween",
-            &["chamber"],
-            returns,
-            hovers,
-            Params::new().with("translate", [0.0, GONE - HOVER]).with("easing", ARRIVE),
-        )
-        .step(
-            "tween",
-            &["chamber"],
-            lowers,
-            seated,
-            Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
-        )
-        .step(
-            "tween",
-            &["tube"],
-            draws,
-            carried,
-            Params::new()
-                .with("translate", [DRAW_BACK.0, 0.0])
-                .with("rotate", DRAW_BACK.1)
-                .with("easing", SWAY),
-        )
-        .step(
-            "tween",
-            &["tube"],
-            carried,
-            above,
-            Params::new()
-                .with("translate", [-AWAY[0] - DRAW_BACK.0, 0.0])
-                .with("rotate", -2.0 * DRAW_BACK.1)
-                .with("easing", GLIDE),
-        )
-        .step(
-            "tween",
-            &["tube"],
-            above,
-            level,
-            Params::new().with("rotate", DRAW_BACK.1).with("easing", SWAY),
-        )
-        .step(
-            "tween",
-            &["tube"],
-            draws,
-            above,
-            Params::new().with("translate", [0.0, -OVER - AWAY[1]]).with("easing", ARRIVE),
-        )
-        .step(
-            "tween",
-            &["tube"],
-            above,
-            RACKED,
-            Params::new().with("translate", [0.0, OVER]).with("easing", GRAVITY),
-        );
+    let scene =
+        lifted(SCANNER.reads(staged(registry, theme, displays), READING.0, READING.1), LIFTS)
+            .step(
+                "tween",
+                &["chamber"],
+                returns,
+                hovers,
+                Params::new().with("translate", [0.0, GONE - HOVER]).with("easing", ARRIVE),
+            )
+            .step(
+                "tween",
+                &["chamber"],
+                lowers,
+                seated,
+                Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
+            )
+            .step(
+                "tween",
+                &["tube"],
+                draws,
+                carried,
+                Params::new()
+                    .with("translate", [DRAW_BACK.0, 0.0])
+                    .with("rotate", DRAW_BACK.1)
+                    .with("easing", SWAY),
+            )
+            .step(
+                "tween",
+                &["tube"],
+                carried,
+                above,
+                Params::new()
+                    .with("translate", [-AWAY[0] - DRAW_BACK.0, 0.0])
+                    .with("rotate", -2.0 * DRAW_BACK.1)
+                    .with("easing", GLIDE),
+            )
+            .step(
+                "tween",
+                &["tube"],
+                above,
+                level,
+                Params::new().with("rotate", DRAW_BACK.1).with("easing", SWAY),
+            )
+            .step(
+                "tween",
+                &["tube"],
+                draws,
+                above,
+                Params::new().with("translate", [0.0, -OVER - AWAY[1]]).with("easing", ARRIVE),
+            )
+            .step(
+                "tween",
+                &["tube"],
+                above,
+                RACKED,
+                Params::new().with("translate", [0.0, OVER]).with("easing", GRAVITY),
+            );
     let mut scene = jolted(scene, &["rack", "chamber", "dryer", "tube"], seated, [0.0, DIP]).step(
         "count",
         &READINGS,

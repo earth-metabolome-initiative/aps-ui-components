@@ -10,7 +10,7 @@
 
 use std::fs;
 
-use aps_animations::scenes;
+use aps_animations::{displays::Displays, scenes};
 use cargo_metadata::camino::Utf8Path;
 use svgoat::{
     BuildError, Built, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme, ThemeSpec,
@@ -26,9 +26,9 @@ type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>
 const SCENES: [(&str, Compose); 20] = [
     ("balls-drop", scenes::balls_drop),
     ("blade-clean", scenes::blade_clean),
-    ("box-freeze", scenes::box_freeze),
+    ("box-freeze", |registry, theme| scenes::box_freeze(registry, theme, Displays::default())),
     ("box-preserve", scenes::box_preserve),
-    ("box-retrieve", scenes::box_retrieve),
+    ("box-retrieve", |registry, theme| scenes::box_retrieve(registry, theme, Displays::default())),
     ("centrifuge-spin", scenes::centrifuge_spin),
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("ethanol-dose", scenes::ethanol_dose),
@@ -37,8 +37,8 @@ const SCENES: [(&str, Compose); 20] = [
     ("fraction-weigh", scenes::fraction_weigh),
     ("leaf-wrap", scenes::leaf_wrap),
     ("packet-weigh", scenes::packet_weigh),
-    ("tube-dried", scenes::tube_dried),
-    ("tube-dry", scenes::tube_dry),
+    ("tube-dried", |registry, theme| scenes::tube_dried(registry, theme, Displays::default())),
+    ("tube-dry", |registry, theme| scenes::tube_dry(registry, theme, Displays::default())),
     ("tube-retrieve", scenes::tube_retrieve),
     ("tube-scan", scenes::tube_scan),
     ("vial-clamp", scenes::vial_clamp),

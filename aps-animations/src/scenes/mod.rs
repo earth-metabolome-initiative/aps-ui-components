@@ -32,6 +32,7 @@ mod packet_return;
 mod packet_weigh;
 mod photograph;
 mod plant;
+mod reading;
 mod record;
 mod sample_photo;
 mod scanner;

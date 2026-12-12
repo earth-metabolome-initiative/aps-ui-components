@@ -369,8 +369,8 @@ def snowflake():
 
 
 def freezer():
-    """Returns the upright freezer with its door away, placed by its top left corner."""
-    return asset(style.freezer(), {"origin": style.FREEZER[:2]})
+    """Returns the upright freezer with its door away and its display blank, placed by its top left corner. A reading starts at `reading`."""
+    return asset(style.freezer(temperature=""), {"origin": style.FREEZER[:2], "reading": style.FREEZER_READING[1]})
 
 
 def freezer_door():
@@ -384,8 +384,8 @@ def packed_box():
 
 
 def deep_freezer():
-    """Returns the upright freezer of the vial boxes with its door away, its display at their temperature, placed by its top left corner."""
-    return asset(forms.deep_freezer(), {"origin": style.FREEZER[:2]})
+    """Returns the upright freezer of the vial boxes with its door away and its display blank, with a code of its own, placed by its top left corner. A reading starts at `reading`."""
+    return asset(style.freezer(temperature="", bearer="deep-freezer"), {"origin": style.FREEZER[:2], "reading": style.FREEZER_READING[1]})
 
 
 def shut_vial_box():
@@ -527,8 +527,8 @@ def drop():
 
 
 def freeze_dryer():
-    """Returns the base of the freeze dryer with its chamber away, placed by its top left corner."""
-    return asset(style.freeze_dryer(), {"origin": style.DRYER[:2]})
+    """Returns the base of the freeze dryer with its chamber away and its display blank, placed by its top left corner. The reading of the cold starts at `cold` and the reading of the time under it at `time`."""
+    return asset(style.freeze_dryer(cold=""), {"origin": style.DRYER[:2], "cold": style.DRYER_COLD[1], "time": style.DRYER_TIME[0]})
 
 
 def dryer_chamber():
@@ -744,11 +744,19 @@ def tweezers():
     return asset(style.tweezers(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
-def dry_time(text):
-    """Returns what draws a reading of the time of the freeze dryer, placed and grown about its middle."""
+def reading_holder():
+    """Returns what holds the signs of a reading, which draws nothing, placed and grown about its origin."""
+    return asset("", {"origin": (0, 0), "pivot": (0, 0)}, (0, 0, 1, 1))
+
+
+def sign(character):
+    """Returns what draws one sign of a reading, placed by its top left corner, with the point `next` where the next sign of the reading starts."""
+    _, _, height = style.FREEZER_READING
 
     def drawn():
-        return asset(style.time_reading(text), {"origin": (0, 0), "pivot": (0, 0)})
+        stroke, advance = style.sign_drawing(character, height)
+        width = round(advance - style.READING_GAP * height, 4)
+        return asset(stroke, {"origin": (0, 0), "next": (advance, 0)}, box=(0, 0, width, height))
 
     return drawn
 
@@ -828,6 +836,7 @@ ASSETS = {
     "lifted-plant": lifted_plant,
     "tree": tree,
     "frame": frame,
+    "reading": reading_holder,
     "filter": coffee_filter,
     "folding-filter": folding_filter,
     "scissors": scissors,
@@ -922,7 +931,7 @@ ASSETS = {
     "extract-cap": extract_cap,
     "extract-strap": extract_strap,
     "pipette": pipette,
-} | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"time-{text}": dry_time(text) for text in style.dry_times()}
+} | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
 
 
 def theme():

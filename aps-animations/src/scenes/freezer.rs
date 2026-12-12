@@ -5,7 +5,8 @@ use core::time::Duration;
 
 use svgoat::{InstanceSpec, Registry, SceneBuilder, Theme, state::PartState};
 
-use super::{FRAME, cold::jolted, scanner::Scanner};
+use super::{FRAME, cold::jolted, reading::read_out, scanner::Scanner};
+use crate::displays::{Celsius, Displays};
 
 /// A freezer, by the box it keeps.
 pub(super) struct Freezer {
@@ -19,6 +20,8 @@ pub(super) struct Freezer {
     share: f64,
     /// Whether the lines of the box follow the size it is shown at.
     sized: bool,
+    /// The temperature its display reads.
+    temperature: fn(Displays) -> Celsius,
 }
 
 /// The freezer that keeps the box of tubes.
@@ -28,6 +31,7 @@ pub(super) const SAMPLES: Freezer = Freezer {
     shelf: [88.0, 82.5],
     share: 0.4167,
     sized: true,
+    temperature: |displays| displays.freezer,
 };
 /// The deep freezer that keeps the box of vials.
 pub(super) const EXTRACTS: Freezer = Freezer {
@@ -36,6 +40,7 @@ pub(super) const EXTRACTS: Freezer = Freezer {
     shelf: [88.0, 102.08],
     share: 1.0,
     sized: false,
+    temperature: |displays| displays.deep_freezer,
 };
 
 /// The deep freezer with the box of vials as `extract-store` leaves it, shown
@@ -46,6 +51,7 @@ pub(super) const STOWED: Freezer = Freezer {
     shelf: [88.0, 102.08],
     share: 0.18,
     sized: true,
+    temperature: |displays| displays.deep_freezer,
 };
 
 /// Where a freezer stands.
@@ -102,6 +108,16 @@ impl Freezer {
                     .pose(PartState { scale_x: width, ..PartState::default() }),
             );
         SCANNER.placed(scene)
+    }
+
+    /// Adds the reading of the temperature from `displays` on the display.
+    pub(super) fn shows<'a>(
+        &self,
+        scene: SceneBuilder<'a>,
+        displays: Displays,
+        registry: &Registry,
+    ) -> SceneBuilder<'a> {
+        read_out(scene, "reading", (self.temperature)(displays), ("freezer", "reading"), registry)
     }
 }
 

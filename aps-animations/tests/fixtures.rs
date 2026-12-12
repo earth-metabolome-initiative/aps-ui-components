@@ -8,6 +8,7 @@ use std::{
 };
 
 use aps_animations::{
+    displays::{Celsius, Displays, Hours},
     playlists,
     scenes::{self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox},
 };
@@ -550,17 +551,17 @@ fn box_preserve_plays_as_its_fixture() {
 
 #[test]
 fn box_freeze_plays_as_its_fixture() {
-    plays_as_its_fixture("box-freeze", scenes::box_freeze, &[], &[]);
+    plays_as_its_fixture("box-freeze", approved(scenes::box_freeze), &[], &[]);
 }
 
 #[test]
 fn box_retrieve_plays_as_its_fixture() {
-    plays_as_its_fixture("box-retrieve", scenes::box_retrieve, &[], &[]);
+    plays_as_its_fixture("box-retrieve", approved(scenes::box_retrieve), &[], &[]);
 }
 
 #[test]
 fn vial_box_retrieve_plays_as_its_fixture() {
-    plays_as_its_fixture("vial-box-retrieve", scenes::vial_box_retrieve, &[], &[]);
+    plays_as_its_fixture("vial-box-retrieve", approved(scenes::vial_box_retrieve), &[], &[]);
 }
 
 #[test]
@@ -622,12 +623,12 @@ fn tube_retrieve_lifts_the_tube_off_the_floor_of_a_box_with_no_dry_ice() {
 
 #[test]
 fn tube_dry_plays_as_its_fixture() {
-    plays_as_its_fixture("tube-dry", scenes::tube_dry, &[], &[]);
+    plays_as_its_fixture("tube-dry", approved(scenes::tube_dry), &[], &[]);
 }
 
 #[test]
 fn tube_dried_plays_as_its_fixture() {
-    plays_as_its_fixture("tube-dried", scenes::tube_dried, &[], &[]);
+    plays_as_its_fixture("tube-dried", approved(scenes::tube_dried), &[], &[]);
 }
 
 /// The scene unscrews the cap, its ribs going round its grip while it rises
@@ -3204,7 +3205,7 @@ fn share_of(frame: Rect, bounds: Rect) -> [f64; 4] {
 fn vial_box_freeze_opens_as_extract_store_ends() {
     let (registry, theme) = cast();
     let before = scenes::extract_store(&registry, &theme).expect("The scene builds.");
-    let after = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
+    let after = approved(scenes::vial_box_freeze)(&registry, &theme).expect("The scene builds.");
     let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
     let (left, shows) =
         (shown(ends, before.output.spec().view_box), shown(opens, after.output.spec().view_box));
@@ -3229,7 +3230,7 @@ fn vial_box_freeze_opens_as_extract_store_ends() {
 #[test]
 fn vial_box_freeze_draws_back_before_the_code_of_the_freezer_is_read() {
     let (registry, theme) = cast();
-    let composed = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
+    let composed = approved(scenes::vial_box_freeze)(&registry, &theme).expect("The scene builds.");
     let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
     let tracks = &composed.output.timeline().tracks;
     let [beam, kept, camera] = ["beam", "box", "camera--frame"].map(|thing| &tracks[thing]);
@@ -3263,8 +3264,8 @@ fn vial_box_freeze_draws_back_before_the_code_of_the_freezer_is_read() {
 #[test]
 fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
     let (registry, theme) = cast();
-    let before = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
-    let after = scenes::vial_box_retrieve(&registry, &theme).expect("The scene builds.");
+    let before = approved(scenes::vial_box_freeze)(&registry, &theme).expect("The scene builds.");
+    let after = approved(scenes::vial_box_retrieve)(&registry, &theme).expect("The scene builds.");
     let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
     for thing in ["box", "door"] {
         let (stood, stands) = (offset(ends, thing, "freezer"), offset(opens, thing, "freezer"));
@@ -3307,11 +3308,11 @@ const SCENES: [(&str, Compose); 38] = [
     ("leaf-wrap", scenes::leaf_wrap),
     ("tube-scan", scenes::tube_scan),
     ("box-preserve", scenes::box_preserve),
-    ("box-freeze", scenes::box_freeze),
-    ("box-retrieve", scenes::box_retrieve),
+    ("box-freeze", |registry, theme| scenes::box_freeze(registry, theme, Displays::default())),
+    ("box-retrieve", |registry, theme| scenes::box_retrieve(registry, theme, Displays::default())),
     ("tube-retrieve", scenes::tube_retrieve),
-    ("tube-dry", scenes::tube_dry),
-    ("tube-dried", scenes::tube_dried),
+    ("tube-dry", |registry, theme| scenes::tube_dry(registry, theme, Displays::default())),
+    ("tube-dried", |registry, theme| scenes::tube_dried(registry, theme, Displays::default())),
     ("packet-weigh", scenes::packet_weigh),
     ("fraction-weigh", scenes::fraction_weigh),
     ("packet-return", scenes::packet_return),
@@ -3324,7 +3325,9 @@ const SCENES: [(&str, Compose); 38] = [
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
     ("extract-store", scenes::extract_store),
-    ("vial-box-freeze", scenes::vial_box_freeze),
+    ("vial-box-freeze", |registry, theme| {
+        scenes::vial_box_freeze(registry, theme, Displays::default())
+    }),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene
@@ -3990,7 +3993,8 @@ fn stated_join(entry: &toml::Table) -> Join {
 #[test]
 fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
     let (registry, theme) = cast();
-    let played = playlists::freezer_to_balance(&registry, &theme).expect("The playlist builds.");
+    let played = playlists::freezer_to_balance(&registry, &theme, Displays::default())
+        .expect("The playlist builds.");
     let file = std::fs::read_to_string(collection().join("playlists.toml"))
         .expect("The playlists are read.");
     let file: toml::Table = toml::from_str(&file).expect("The playlists parse.");
@@ -4019,7 +4023,8 @@ fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
 #[test]
 fn lab_playlist_states_every_join_and_fades_every_check() {
     let (registry, theme) = cast();
-    let played = playlists::freezer_to_balance(&registry, &theme).expect("The playlist builds.");
+    let played = playlists::freezer_to_balance(&registry, &theme, Displays::default())
+        .expect("The playlist builds.");
     let unjoined = played
         .diagnostics
         .iter()
@@ -4039,4 +4044,72 @@ fn lab_playlist_states_every_join_and_fades_every_check() {
             "The check of `{leaves}` still shows when `{enters}` is entered"
         );
     }
+}
+
+/// Returns what the reading `holder` of `spec` shows, its signs left to right.
+fn shown_reading(spec: &SceneSpec, holder: &str) -> String {
+    let mut signs: Vec<(f64, char)> = spec
+        .instances
+        .iter()
+        .filter(|instance| instance.attach.as_ref().is_some_and(|attach| attach.to == holder))
+        .map(|instance| {
+            let sign = match instance.asset.strip_prefix("sign-").expect("A reading holds signs.") {
+                "minus" => '−',
+                "degree" => '°',
+                other => other.chars().next().expect("A sign is named."),
+            };
+            (instance.at[0], sign)
+        })
+        .collect();
+    signs.sort_by(|left, right| left.0.total_cmp(&right.0));
+    signs.into_iter().map(|(_, sign)| sign).collect()
+}
+
+/// The freeze dryer reads the cold it is given and counts up through a
+/// quarter of the hours it is given at a time.
+#[test]
+fn tube_dry_counts_up_to_the_hours_it_is_given() {
+    let (registry, theme) = cast();
+    let displays =
+        Displays { dryer_cold: Celsius::new(-55), drying: Hours::new(72), ..Displays::default() };
+    let composed = scenes::tube_dry(&registry, &theme, displays).expect("The scene builds.");
+    let spec = composed.output.spec();
+    assert_eq!(shown_reading(spec, "cold"), "−55°");
+    let counted: Vec<String> =
+        (0..5).map(|index| shown_reading(spec, &format!("time-{index}"))).collect();
+    assert_eq!(counted, ["0h", "18h", "36h", "54h", "72h"]);
+    let dried = scenes::tube_dried(&registry, &theme, displays).expect("The scene builds.");
+    assert_eq!(shown_reading(dried.output.spec(), "time"), "72h");
+}
+
+/// The freezer of the samples and the deep freezer of the extracts each read
+/// the temperature they are given, in every scene that shows them.
+#[test]
+fn the_freezers_read_the_temperatures_they_are_given() {
+    let (registry, theme) = cast();
+    let displays = Displays {
+        freezer: Celsius::new(-20),
+        deep_freezer: Celsius::new(-45),
+        ..Displays::default()
+    };
+    for (compose, reads) in [
+        (scenes::box_retrieve as Shown, "−20°"),
+        (scenes::box_freeze, "−20°"),
+        (scenes::vial_box_retrieve, "−45°"),
+        (scenes::vial_box_freeze, "−45°"),
+    ] {
+        let composed = compose(&registry, &theme, displays).expect("The scene builds.");
+        let spec = composed.output.spec();
+        assert_eq!(shown_reading(spec, "reading"), reads, "`{}` reads otherwise", spec.id);
+    }
+}
+
+/// A scene with a display, composed from the values it shows.
+type Shown = fn(&Registry, &Theme, Displays) -> Result<Built<StandardScene>, BuildError>;
+
+/// Returns `compose` with the readings the approved scenes show.
+fn approved(
+    compose: Shown,
+) -> impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError> {
+    move |registry, theme| compose(registry, theme, Displays::default())
 }

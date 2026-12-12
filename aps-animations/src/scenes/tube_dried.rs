@@ -6,9 +6,10 @@ use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
     DRAW_BACK, GLIDE, SWAY, TUBE_SHARE,
-    dryer::{AWAY, OVER, TIMES, TUBE, housed, lifted, racked},
+    dryer::{AWAY, OVER, TUBE, housed, lifted, racked, timed},
     scanner::Framing,
 };
+use crate::displays::Displays;
 
 /// The frame the camera closes in on, around the tube that waits beside the
 /// freeze dryer.
@@ -22,7 +23,8 @@ const RISING: (f64, f64) = (0.95, 1.3);
 const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 
 /// Composes the scene of a tube taken out of the freeze dryer. The display
-/// shows the whole time. The chamber comes loose, lifts off and leaves by the
+/// reads the cold and the whole time of drying from `displays`. The chamber
+/// comes loose, lifts off and leaves by the
 /// top. The tube rises out of its rack, draws back and tilts a little, is
 /// carried to where it waits beside the freeze dryer and levels there. The
 /// camera closes in on the tube, the scanner reads its code and the check
@@ -32,18 +34,20 @@ const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 /// that the camera undoes.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
-/// `loaded-tube`, `tube-rack`, `dryer-chamber`, `freeze-dryer`, `time-24h`,
-/// `scan-bracket`, `scan-line` and `check`.
+/// `loaded-tube`, `tube-rack`, `dryer-chamber`, `freeze-dryer`, `reading`, the
+/// signs of the readings, `scan-bracket`, `scan-line` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn tube_dried(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+pub fn tube_dried(
+    registry: &Registry,
+    theme: &Theme,
+    displays: Displays,
+) -> Result<Built<StandardScene>, BuildError> {
     let [draws, carried, beside, level] = CARRYING;
-    let [.., (time, place)] = TIMES;
-    let scene =
-        housed(racked("tube-dried", Duration::from_millis(5220), [0.0, 0.0], registry, theme))
-            .instance("time", time, place);
+    let scene = racked("tube-dried", Duration::from_millis(5220), [0.0, 0.0], registry, theme);
+    let scene = timed(housed(scene, displays, registry), "time", displays.drying, registry);
     let scene = lifted(CLOSE.placed(scene), LIFTS)
         .step(
             "tween",

@@ -11,11 +11,12 @@ use svgoat::{
 
 use crate::{
     curves::{GLIDE, SWAY},
+    displays::Displays,
     scenes,
 };
 
-/// A function that composes a scene.
-type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
+/// What composes a scene.
+type Compose<'a> = &'a dyn Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// Time the things a scene leaves behind take to fade before the next scene
 /// is entered.
@@ -91,7 +92,8 @@ fn held(builder: SequenceBuilder, leaves: &dyn Scene, scene: Arc<dyn Scene>) -> 
 }
 
 /// Composes the playlist of the lab procedure, from the box taken out of the
-/// freezer to the box of the extract put in the deep freezer.
+/// freezer to the box of the extract put in the deep freezer, the displays of
+/// the instruments reading `displays`.
 ///
 /// The camera travels from the box beside the freezer to the box close, from
 /// the tube close to the tube beside the freeze dryer and from the capped
@@ -109,18 +111,19 @@ fn held(builder: SequenceBuilder, leaves: &dyn Scene, scene: Arc<dyn Scene>) -> 
 pub fn freezer_to_balance(
     registry: &Registry,
     theme: &Theme,
+    displays: Displays,
 ) -> Result<Built<Sequence>, BuildError> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
-    let mut composed = |compose: Compose| -> Result<Arc<dyn Scene>, BuildError> {
+    let mut composed = |compose: Compose<'_>| -> Result<Arc<dyn Scene>, BuildError> {
         let built = compose(registry, theme)?;
         diagnostics.extend(built.diagnostics);
         Ok(Arc::new(built.output))
     };
     let mut builder = SequenceBuilder::new("freezer-to-balance")
         .tolerance(STATE_TOLERANCE)
-        .scene(composed(scenes::box_retrieve)?)
+        .scene(composed(&|registry, theme| scenes::box_retrieve(registry, theme, displays))?)
         .reframe(
-            composed(scenes::tube_retrieve)?,
+            composed(&scenes::tube_retrieve)?,
             Reframe {
                 to: Some(framing(203.376, 59.332, 2.399_808)),
                 from: None,
@@ -130,7 +133,7 @@ pub fn freezer_to_balance(
             },
         )
         .reframe(
-            composed(scenes::tube_dry)?,
+            composed(&|registry, theme| scenes::tube_dry(registry, theme, displays))?,
             Reframe {
                 to: Some(framing(32.0, 95.28, 1.0)),
                 from: None,
@@ -139,10 +142,13 @@ pub fn freezer_to_balance(
                 dissolve: dissolved((300, 500), &["tube"], (500, 700), &SWAY),
             },
         )
-        .reframe(composed(scenes::tube_dried)?, entered_on(framing(120.0, 120.0, 1.0)))
-        .reframe(composed(scenes::packet_weigh)?, entered_on(framing(320.0, 120.0, 1.0)))
         .reframe(
-            composed(scenes::fraction_weigh)?,
+            composed(&|registry, theme| scenes::tube_dried(registry, theme, displays))?,
+            entered_on(framing(120.0, 120.0, 1.0)),
+        )
+        .reframe(composed(&scenes::packet_weigh)?, entered_on(framing(320.0, 120.0, 1.0)))
+        .reframe(
+            composed(&scenes::fraction_weigh)?,
             Reframe {
                 to: Some(framing(120.0, 120.0, 1.0)),
                 from: None,
@@ -156,8 +162,8 @@ pub fn freezer_to_balance(
                 ),
             },
         )
-        .reframe(composed(scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0)));
-    let mut leaves = composed(scenes::balls_drop)?;
+        .reframe(composed(&scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0)));
+    let mut leaves = composed(&scenes::balls_drop)?;
     builder = builder.reframe(
         Arc::clone(&leaves),
         Reframe {
@@ -173,16 +179,18 @@ pub fn freezer_to_balance(
             ),
         },
     );
-    let later: [Compose; 9] = [
-        scenes::vial_clamp,
-        scenes::vial_grind,
-        scenes::ethanol_dose,
-        scenes::wet_grind,
-        scenes::centrifuge_spin,
-        scenes::extract_take,
-        scenes::extract_weigh,
-        scenes::extract_store,
-        scenes::vial_box_freeze,
+    let frozen =
+        |registry: &Registry, theme: &Theme| scenes::vial_box_freeze(registry, theme, displays);
+    let later: [Compose<'_>; 9] = [
+        &scenes::vial_clamp,
+        &scenes::vial_grind,
+        &scenes::ethanol_dose,
+        &scenes::wet_grind,
+        &scenes::centrifuge_spin,
+        &scenes::extract_take,
+        &scenes::extract_weigh,
+        &scenes::extract_store,
+        &frozen,
     ];
     for compose in later {
         let scene = composed(compose)?;

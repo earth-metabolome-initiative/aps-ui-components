@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod curves;
+pub mod displays;
 pub mod habitat;
 pub mod motions;
 pub mod playlists;

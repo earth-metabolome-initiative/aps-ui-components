@@ -11,6 +11,7 @@ use super::{
     freezer::{AWAY, Freezer, OPEN, READING, SAMPLES, SCANNER, STOWED, shaken},
     housing::{JOLT, shut, slams, slid_in},
 };
+use crate::displays::Displays;
 
 /// Second at which the box draws back.
 const STOWING: f64 = 2.1;
@@ -29,8 +30,9 @@ const WIDER: f64 = 1.8;
 const LATER: f64 = 0.95;
 
 /// Returns the scene `name` of `length` of the box of `freezer` put in it,
-/// each beat `later` seconds after [`box_freeze`] has it. The scanner reads
-/// the display of the freezer while the box waits beside it. The box draws
+/// its display reading the temperature from `displays`, each beat `later`
+/// seconds after [`box_freeze`] has it. The scanner reads the display of the
+/// freezer while the box waits beside it. The box draws
 /// back, slides onto its shelf and drops level. The door swings back, comes
 /// round and slams, and the freezer gives under it with the box. Three
 /// snowflakes then appear one after the other and drift down, and the check
@@ -40,19 +42,22 @@ fn frozen<'a>(
     freezer: &Freezer,
     length: Duration,
     later: f64,
+    displays: Displays,
     registry: &'a Registry,
     theme: &'a Theme,
 ) -> SceneBuilder<'a> {
     let [reads, read, stows, shuts] =
         [READING.0, READING.1, STOWING, SHUTTING].map(|beat| after(beat, later));
     let scene = freezer.staged(name, length, AWAY, OPEN.0, registry, theme);
+    let scene = freezer.shows(scene, displays, registry);
     let scene = SCANNER.reads(flurried(scene, FLAKES), reads, read);
     let scene = slid_in(scene, ("box", ""), stows, AWAY);
     let scene = shut(scene, ("door", ""), shuts, OPEN);
     chilled_after(shaken(scene, slams(shuts), JOLT), later)
 }
 
-/// Composes the scene of the box put in the freezer. The scanner reads the
+/// Composes the scene of the box put in the freezer, its display reading the
+/// temperature of the freezer from `displays`. The scanner reads the
 /// display of the freezer while the box waits beside it. The box draws back,
 /// slides onto its shelf and drops level. The door swings back, comes round
 /// and slams, and the freezer gives under it with the box. Three snowflakes
@@ -60,24 +65,31 @@ fn frozen<'a>(
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `freezer`, `packed-box`,
-/// `freezer-door`, `fine-bracket`, `scan-bar`, `snowflake` and `check`.
+/// `freezer-door`, `reading`, the signs of the reading, `fine-bracket`,
+/// `scan-bar`, `snowflake` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn box_freeze(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
-    frozen("box-freeze", &SAMPLES, Duration::from_millis(5500), 0.0, registry, theme).build()
+pub fn box_freeze(
+    registry: &Registry,
+    theme: &Theme,
+    displays: Displays,
+) -> Result<Built<StandardScene>, BuildError> {
+    frozen("box-freeze", &SAMPLES, Duration::from_millis(5500), 0.0, displays, registry, theme)
+        .build()
 }
 
-/// Composes the scene of the box of vials put in the deep freezer. The camera
-/// opens close on the shut box as `extract-store` leaves it, and draws back
-/// to the frame that holds the freezer, the box beside it. From there the
+/// Composes the scene of the box of vials put in the deep freezer, its
+/// display reading the temperature of the deep freezer from `displays`. The
+/// camera opens close on the shut box as `extract-store` leaves it, and draws
+/// back to the frame that holds the freezer, the box beside it. From there the
 /// scene plays every beat of [`box_freeze`].
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `deep-freezer`, `packed-vial-box`,
-/// `freezer-door`, `frame`, `fine-bracket`, `scan-bar`, `snowflake` and
-/// `check`.
+/// `freezer-door`, `frame`, `reading`, the signs of the reading,
+/// `fine-bracket`, `scan-bar`, `snowflake` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
@@ -85,9 +97,11 @@ pub fn box_freeze(registry: &Registry, theme: &Theme) -> Result<Built<StandardSc
 pub fn vial_box_freeze(
     registry: &Registry,
     theme: &Theme,
+    displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, turns, holds] = DRAWING;
-    frozen("vial-box-freeze", &STOWED, Duration::from_millis(6450), LATER, registry, theme)
+    let length = Duration::from_millis(6450);
+    frozen("vial-box-freeze", &STOWED, length, LATER, displays, registry, theme)
         .instance("frame", "frame", [0.0, 0.0])
         .camera("box", STOWED.close() * WIDE)
         .step(

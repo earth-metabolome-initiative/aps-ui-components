@@ -9,6 +9,36 @@ asset = "deep-freezer"
 at = [26.0, 22.0]
 
 [[instances]]
+id = "reading"
+asset = "reading"
+at = [18.34, 7.0]
+attach = { to = "freezer", anchor = "reading" }
+
+[[instances]]
+id = "reading-0"
+asset = "sign-minus"
+at = [-18.34, -7.0]
+attach = { to = "reading", anchor = "origin" }
+
+[[instances]]
+id = "reading-1"
+asset = "sign-8"
+at = [-8.54, -7.0]
+attach = { to = "reading", anchor = "origin" }
+
+[[instances]]
+id = "reading-2"
+asset = "sign-0"
+at = [3.08, -7.0]
+attach = { to = "reading", anchor = "origin" }
+
+[[instances]]
+id = "reading-3"
+asset = "sign-degree"
+at = [14.7, -7.0]
+attach = { to = "reading", anchor = "origin" }
+
+[[instances]]
 id = "box"
 asset = "shut-vial-box"
 at = [88.0, 102.08]

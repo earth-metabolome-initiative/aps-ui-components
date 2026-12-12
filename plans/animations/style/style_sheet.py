@@ -1414,14 +1414,22 @@ SIGNS = {
     "I": (0.42, traced("M0,0L1,0M0.5,0L0.5,1M0,1L1,1")),
 }
 
+SIGN_NAMES = {"−": "minus", "°": "degree", "h": "h"} | {digit: digit for digit in "0123456789"}
+
+
+def sign_drawing(sign, height):
+    """Returns one sign of a reading as a paper cut at a height, from its top left corner, and the point across where the next sign of the reading starts."""
+    share, stroke = SIGNS[sign]
+    return stroke(share * height, height), (share + READING_GAP) * height
+
 
 def reading(text, corner, height):
     """Returns the reading of a display as paper cuts built from lines and arcs, from its top left corner, in the signs drawn so far. Each sign is as wide as its share of the height."""
     drawn, left = "", corner[0]
     for sign in text:
-        share, stroke = SIGNS[sign]
-        drawn += group(stroke(share * height, height), f"translate({point((left, corner[1]))})")
-        left += (share + READING_GAP) * height
+        stroke, advance = sign_drawing(sign, height)
+        drawn += group(stroke, f"translate({point((left, corner[1]))})")
+        left += advance
     return drawn
 
 
@@ -1483,19 +1491,17 @@ DRYER = (26, 152, 160, 66)
 DRYER_PLATE = (40, 172, FREEZER_PLATE[2])
 DRYER_COLD = ("−70°", (112, 163), 14)
 DRYER_TIME = ((112, 188), 14)
-DRYER_HOURS = 24
-DRYER_SHARES = (0, 0.25, 0.5, 0.75, 1)
 BELL = (50, 112, 18)
 RACK = (28, 54, 7, 30)
 RACK_POSTS = (20, 5)
 
 
-def freeze_dryer(tone="ink"):
+def freeze_dryer(tone="ink", cold=DRYER_COLD[0]):
     """Returns the base of the freeze dryer seen from the front with its chamber away, its feet, its code plate and the reading of the cold on its display, which leaves the lower line to the time."""
     left, top, wide, tall = DRYER
     feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (12, wide - 28))
     body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="8"/>'
-    return feet + body + code_plate(*DRYER_PLATE, tone, bearer="freeze-dryer") + reading(*DRYER_COLD)
+    return feet + body + code_plate(*DRYER_PLATE, tone, bearer="freeze-dryer") + reading(cold, *DRYER_COLD[1:])
 
 
 def dryer_chamber():
@@ -1512,22 +1518,6 @@ def tube_rack():
     posts = "".join(f'<rect class="ink" x="{left}" y="{-tall + 2}" width="{wide}" height="{tall - 2}"/>' for left in (-inset - wide, inset))
     plates = "".join(f'<rect class="mass" x="{-half}" y="{top}" width="{2 * half}" height="{thick}" rx="3"/>' for top in (-tall, gap - tall))
     return posts + plates
-
-
-def dry_times(hours=DRYER_HOURS):
-    """Returns the readings of the time that the display of the freeze dryer counts through up to a duration in hours, one for every share of it."""
-    return tuple(f"{round(share * hours)}h" for share in DRYER_SHARES)
-
-
-def reading_width(text, height):
-    """Returns how wide the reading of a display is at a height."""
-    return (sum(SIGNS[sign][0] for sign in text) + READING_GAP * (len(text) - 1)) * height
-
-
-def time_reading(text):
-    """Returns a reading of the time of the freeze dryer about its middle."""
-    _, height = DRYER_TIME
-    return group(reading(text, (0, 0), height), f"translate({point((-reading_width(text, height) / 2, -height / 2))})")
 
 
 BALANCE = (44, 166, 152, 54)

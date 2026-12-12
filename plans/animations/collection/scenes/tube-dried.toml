@@ -29,9 +29,58 @@ asset = "freeze-dryer"
 at = [26.0, 152.0]
 
 [[instances]]
+id = "cold"
+asset = "reading"
+at = [18.34, 7.0]
+attach = { to = "dryer", anchor = "cold" }
+
+[[instances]]
+id = "cold-0"
+asset = "sign-minus"
+at = [-18.34, -7.0]
+attach = { to = "cold", anchor = "origin" }
+
+[[instances]]
+id = "cold-1"
+asset = "sign-7"
+at = [-8.54, -7.0]
+attach = { to = "cold", anchor = "origin" }
+
+[[instances]]
+id = "cold-2"
+asset = "sign-0"
+at = [3.08, -7.0]
+attach = { to = "cold", anchor = "origin" }
+
+[[instances]]
+id = "cold-3"
+asset = "sign-degree"
+at = [14.7, -7.0]
+attach = { to = "cold", anchor = "origin" }
+
+[[instances]]
 id = "time"
-asset = "time-24h"
-at = [127.4, 195.0]
+asset = "reading"
+at = [15.4, 7.0]
+attach = { to = "dryer", anchor = "time" }
+
+[[instances]]
+id = "time-0"
+asset = "sign-2"
+at = [-15.4, -7.0]
+attach = { to = "time", anchor = "origin" }
+
+[[instances]]
+id = "time-1"
+asset = "sign-4"
+at = [-3.78, -7.0]
+attach = { to = "time", anchor = "origin" }
+
+[[instances]]
+id = "time-2"
+asset = "sign-h"
+at = [8.4, -7.0]
+attach = { to = "time", anchor = "origin" }
 
 [[instances]]
 id = "bracket-0"
