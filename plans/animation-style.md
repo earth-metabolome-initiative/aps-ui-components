@@ -162,7 +162,7 @@ The app composes a scene from the template and from what the performer records, 
 | S7 | Proposed. The piece falls between the two layers of the filter. The filter stands behind the plant when the part hangs over it, and before the plant otherwise. |
 | S8 | The fruit is a cluster of berries that hangs from a stalk arching high out of the stem, where the right leaf otherwise grows. Every berry hangs on a pedicel of its own. The plant shows the cluster only when the fruit is collected, and the cut sits just past the top of the arch. |
 | S9 | A plant too small to cut is a drawing of its own, `sapling`, collected whole with its roots and with no tool. It lifts out of its mound unaided and drops into the filter. |
-| S10 | A code plate is drawn on a thing only where the template expects that thing to be scanned. Every drawing that can carry one takes it as an option (`coded`). |
+| S10 | A code plate is drawn on a thing only where the template expects that thing to be scanned. Every drawing that can carry one takes it as an option (`coded`). Each thing has a code of its own, the same on every drawing of it, and no two things share one (`CODE_BEARERS`). |
 | S11 | The tree is a drawing of its own with one part, `bark`, a strip on the flank of the trunk that faces the filter. Its cut is the upper end of the strip. The strip lies inside the silhouette of the trunk, so it carries the paper outline of F7 wherever it carries a colour, and the trunk keeps a scar where the strip grew. A strip that grows is drawn in front of the gouge that lifts it, on the sheet and in motion. |
 
 Stagings.

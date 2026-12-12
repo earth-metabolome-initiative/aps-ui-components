@@ -44,7 +44,7 @@ def shapes(element, frame=export_assets.IDENTITY):
         yield from shapes(child, frame)
 
 
-def blank_plate(left, top, size=30, tone="ink"):
+def blank_plate(left, top, size=30, tone="ink", *, bearer):
     """Returns a code plate without its glyph, which is approved apart from the forms that carry it."""
     return f'<rect class="{style.haloed(tone)}" x="{left}" y="{top}" width="{size}" height="{size}" rx="{style.number(size / 10)}"/>'
 

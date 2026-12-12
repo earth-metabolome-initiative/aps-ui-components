@@ -1090,7 +1090,7 @@ Four drawings are new, all exported from `plans/animations/style/lcms_forms.py` 
 | `vial-box-lid` | the lid of the vial box from its front, 188 units by 34 |
 | `packed-vial-box` | the body under its lid, the shut box of L15 |
 
-`extract-store` holds the balance, the rack and the vial as `extract-weigh` states them, and the box `vial-box-empty` of the injection scenes 260 units to the right of the close shot of the balance, which keeps each out of the frame of the other. The mark of place A1 and the vial seen from above ride the box.
+`extract-store` holds the balance, the rack and the vial as `extract-weigh` states them, and the box `vial-box-empty` of the injection scenes 260 units to the right of the close shot of the balance, which keeps each out of the frame of the other. The mark of place A1 and the vial seen from above ride the box. The box seen from its front stands at 228 / 188 of its drawings, `WIDE` of `extract_store.rs`, with its strokes at that size, so its lid is as wide as the box seen from above, 228 units.
 
 | Seconds | What happens in `extract-store` |
 | --- | --- |
@@ -1109,13 +1109,13 @@ Four drawings are new, all exported from `plans/animations/style/lcms_forms.py` 
 
 | Seconds | What happens in `vial-box-freeze` |
 | --- | --- |
-| 0 to 0.4 | the shut box as `extract-store` leaves it, the camera on the box at 5.56 times, which shows the box as large as its drawing |
+| 0 to 0.4 | the shut box as `extract-store` leaves it, the camera on the box at 6.74 times, which shows the box at `WIDE` of its drawing |
 | 0.4 to 1.3 | the camera draws back, on the box until it shows it at 1.8 times at 0.9 s, then to the frame of the freezer, the box beside the open door |
 | 1.45 to 2.9 | the scanner reads the code of the freezer |
 | from 3.05 | the box draws back, slides onto the upper shelf and drops level |
 | from 4.05 | the door swings back, comes round and slams, the three flakes come and the check pops |
 
-Seven tests of `aps-animations/tests/fixtures.rs` hold the two scenes.
+Eight tests of `aps-animations/tests/fixtures.rs` hold the two scenes.
 
 | Test | What it holds |
 | --- | --- |
@@ -1123,6 +1123,7 @@ Seven tests of `aps-animations/tests/fixtures.rs` hold the two scenes.
 | `extract_store_turns_the_vial_over_where_it_waits` | the vial from above first shows inside what the vial spans from its side, whole in the frame and clear of the rack |
 | `extract_store_sets_the_vial_in_the_place_its_mark_shows` | when the box starts to turn the vial stands on the mark of A1 at the size of its drawing, the mark showed before the vial came down, and the frame holds the box whole |
 | `extract_store_shuts_the_box_before_its_code_is_read` | the lid, the body and the camera hold still while the line of the scanner goes down inside the front of the body, and the scene ends with the lid level on the body and the check whole in the frame, clear of the box |
+| `extract_store_keeps_the_width_of_the_box_as_it_turns` | the lid that shuts the box ends as wide as the box seen from above opens, over the same middle |
 | `vial_box_freeze_opens_as_extract_store_ends` | the shut box spans of its frame what the body and the lid span of the last frame of `extract-store`, and neither the freezer nor its door shows |
 | `vial_box_freeze_draws_back_before_the_code_of_the_freezer_is_read` | the box stays whole in the frame while the camera moves, and the camera holds the frame of the freezer while the code is read, the box beside it |
 | `vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it` | the box and the door end as far from the freezer as `vial-box-retrieve` opens with them, the door as shut |
@@ -1131,10 +1132,10 @@ Measures of the two joins, on frames of the playlist from headless Chromium at 7
 
 | Join | Pixels more than 40 of 255 apart | Pixels more than 12 apart | Largest | Where |
 | --- | --- | --- | --- | --- |
-| into `extract-store` | 675 | 1935 | 97 | the outline of the vial, its cap and its code |
-| into `vial-box-freeze` | 1255 | 3653 | 69 | the outline of the box and of its code |
+| into `extract-store` | 675 | 1947 | 97 | the outline of the vial, its cap and its code |
+| into `vial-box-freeze` | 1377 | 6272 | 54 | the outline of the box and of its code |
 
-No drawing moves at either join. The states `extract-weigh` ends in and `extract-store` opens in print the vial, its cap and its strap alike, and the two scene files draw them with the same shapes. Chromium draws the vial softer while it carries the opacity keyframes of the `flip` that later turns it over. With those keyframes taken out of the scene file, the first frame of `extract-store` has no pixel more than 12 apart from the last of `extract-weigh`. At the second join the left and right edges of the box lie sharp between two pixels on the last frame of `extract-store` and spread over two pixels on the first of `vial-box-freeze`, where the camera shows a box drawn at 0.18 of its size 5.56 times as large. The four edges of the box stand within 0.07 of a pixel of where `extract-store` leaves them.
+No drawing moves at either join. The states `extract-weigh` ends in and `extract-store` opens in print the vial, its cap and its strap alike, and the two scene files draw them with the same shapes. Chromium draws the vial softer while it carries the opacity keyframes of the `flip` that later turns it over. With those keyframes taken out of the scene file, the first frame of `extract-store` has no pixel more than 12 apart from the last of `extract-weigh`. At the second join the edges of the box are drawn with different antialiasing on the last frame of `extract-store` and on the first of `vial-box-freeze`, where the camera shows a box drawn at 0.18 of its size 6.74 times as large. The four edges of the box stand within 0.25 of a pixel of where `extract-store` leaves them.
 
 `vial-box-retrieve` of `freezer-to-cloud` opens on the drawing `shut-vial-box`, which shows the box with no code on its front. `packed-vial-box` shows the code, 4.3 units square on the shelf.
 

@@ -50,9 +50,14 @@ const BEAT: f64 = 1.3;
 const LID_AWAY: ([f64; 2], f64) = ([95.0, -160.0], -6.0);
 /// Offset from its seat at which the lid hovers.
 const LID_OVER: [f64; 2] = [8.0, -44.0];
+/// The size of the box seen from its front against its drawing, the width of
+/// the box seen from above over the width of its lid, so the box keeps its
+/// width as it turns.
+pub(super) const WIDE: f64 = 228.0 / 188.0;
 /// Where the middle of the code plate stands from the middle of the box seen
-/// from its front, and units from there out to the brackets of the scanner.
-const PLATE: ([f64; 2], f64) = ([0.0, 18.0], 21.0);
+/// from its front, and units from there out to the brackets of the scanner,
+/// which stand 9 units clear of the plate.
+const PLATE: ([f64; 2], f64) = ([0.0, 18.0 * WIDE], 12.0 * WIDE + 9.0);
 /// The scanner on the code plate of the box.
 const SCANNER: Scanner = {
     let ([across, down], reach) = PLATE;
@@ -99,8 +104,12 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::new("top", "extract-top", TURNS).attach("box", "origin").scale(NEAR),
         )
-        .instance("front", "vial-box-body", MIDDLE)
-        .instance("lid", "vial-box-lid", MIDDLE)
+        .instance_spec(
+            InstanceSpec::new("front", "vial-box-body", MIDDLE).scale(WIDE).strokes_follow_size(),
+        )
+        .instance_spec(
+            InstanceSpec::new("lid", "vial-box-lid", MIDDLE).scale(WIDE).strokes_follow_size(),
+        )
 }
 
 /// Adds the steps by which the vial rises out of the rack on the pan, the

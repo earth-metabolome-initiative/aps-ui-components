@@ -1,5 +1,6 @@
 """Draws the ink silhouette style sheet for the collection animations."""
 
+import hashlib
 import math
 import re
 import sys
@@ -783,17 +784,39 @@ def held_tool(tool, opening):
     return scissors(opening) if tool == "scissors" else {"scalpel": scalpel, "gouge": gouge}[tool]()
 
 
+# The things that carry a code. Each has a code of its own, given by its place in the list, so a new one goes at the end.
+CODE_BEARERS = ("tube", "box", "dewar", "freezer", "deep-freezer", "freeze-dryer", "balance", "grinding-vial", "extract-vial", "mill", "centrifuge", "ethanol-bottle", "aliquot-vial", "vial-box", "liquid-chromatograph", "asset-model")
+# The marks of a code on a plate of 30 units. The squares of three corners stand at `CODE_SQUARES`, and the marks that tell one code from another stand on some of the nine cells of `CODE_CELLS`, each `CODE_CELL` wide.
+CODE_SQUARES = ((3.5, 3.5), (17.5, 3.5), (3.5, 17.5))
+CODE_CELL = 3.3
+CODE_CELLS = tuple((14.2 + 4.5 * column, 14.2 + 4.5 * row) for row in range(3) for column in range(3))
+
+
+def code_words():
+    """Returns the cells that carry a mark on the code of each bearer, as the bits of a word. The words are taken in the order of their digests, which scatters the marks, and a word is kept when four or five of its cells carry a mark and it differs by three cells or more from every word kept before it."""
+    scattered = sorted(range(1 << len(CODE_CELLS)), key=lambda word: hashlib.sha256(word.to_bytes(2, "big")).digest())
+    kept = []
+    for word in scattered:
+        if word.bit_count() in (4, 5) and all((word ^ other).bit_count() >= 3 for other in kept):
+            kept.append(word)
+    return {bearer: kept[place] for place, bearer in enumerate(CODE_BEARERS)}
+
+
+CODE_WORDS = code_words()
+
+
 @made
-def code_plate(left, top, size=30, tone="ink"):
-    """Returns a label plate carrying a coded glyph."""
+def code_plate(left, top, size=30, tone="ink", *, bearer):
+    """Returns a label plate carrying the code of its bearer, one of `CODE_BEARERS`."""
     unit = size / 30
     plate = f'<rect class="{haloed(tone)}" x="{left}" y="{top}" width="{size}" height="{size}" rx="{number(3 * unit)}"/>'
     marks = ""
-    for column, row in ((3.5, 3.5), (17.5, 3.5), (3.5, 17.5)):
+    for column, row in CODE_SQUARES:
         marks += f'<rect class="hole" x="{number(left + column * unit)}" y="{number(top + row * unit)}" width="{number(9 * unit)}" height="{number(9 * unit)}"/>'
         marks += f'<rect class="{tone}" x="{number(left + (column + 2.9) * unit)}" y="{number(top + (row + 2.9) * unit)}" width="{number(3.2 * unit)}" height="{number(3.2 * unit)}"/>'
-    for column, row in ((17.5, 17.5), (22.8, 22.8), (17.5, 22.8), (14.2, 14.2)):
-        marks += f'<rect class="hole" x="{number(left + column * unit)}" y="{number(top + row * unit)}" width="{number(3.7 * unit)}" height="{number(3.7 * unit)}"/>'
+    for place, (column, row) in enumerate(CODE_CELLS):
+        if CODE_WORDS[bearer] >> place & 1:
+            marks += f'<rect class="hole" x="{number(left + column * unit)}" y="{number(top + row * unit)}" width="{number(CODE_CELL * unit)}" height="{number(CODE_CELL * unit)}"/>'
     return plate + marks
 
 
@@ -852,7 +875,7 @@ TUBE_REST = (120, 154)
 def tube(content="", capped=False, tone="ink", coded=True):
     """Returns the see-through tube as content, shell, cap and, where a scan is expected, code plate."""
     top = group(cap(True, tone), "translate(120 54)") if capped else ""
-    plate = code_plate(105, 70, 30, tone) if coded else ""
+    plate = code_plate(105, 70, 30, tone, bearer="tube") if coded else ""
     return f'{content}<path class="{outlined(tone)}" d="{TUBE_OUTLINE}"/>{plate}{top}'
 
 
@@ -1030,7 +1053,7 @@ def box(content="", lid_pose="translate(120 108)", coded=True):
     """Returns the insulated box as a thick wall around its cavity, with its plug lid and, where a scan is expected, its code plate."""
     wall = f'<path class="ink" d="{BOX_OUTLINE}"/>'
     lid = group(f'<path class="mass" d="{LID_OUTLINE}"/>', lid_pose)
-    return wall + content + (code_plate(70, 124, 24) if coded else "") + lid
+    return wall + content + (code_plate(70, 124, 24, bearer="box") if coded else "") + lid
 
 
 DEWAR_OUTLINE = "M99 95Q99 91 103 91H109V111L96 120Q88 126 88 140V153H152V140Q152 126 144 120L131 111V91H137Q141 91 141 95V104L156 115Q166 124 166 142V182Q166 199 150 199H90Q74 199 74 182V142Q74 124 84 115L99 104Z"
@@ -1051,7 +1074,7 @@ def dewar(cap_pose=None, opened=False, coded=False, symbol=None, fog=True):
             for character in symbol
         )
         label = f'<text class="hole" x="{134 if coded else 120}" y="185" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="bold" font-size="28">{lettering}</text>'
-    plate = code_plate(80, 164, 25) if coded else ""
+    plate = code_plate(80, 164, 25, bearer="dewar") if coded else ""
     vapour = f'<path class="light" d="{DEWAR_OVERFLOW if opened else DEWAR_SEEP}"/>' if fog else ""
     return f'<path class="ink" d="{DEWAR_OUTLINE}"/>' + label + plate + group((DEWAR_PLUG if opened else "") + DEWAR_CAP, placement) + vapour
 
@@ -1393,15 +1416,15 @@ def reading(text, corner, height):
     return drawn
 
 
-def freezer(tone="ink", *, temperature=FREEZER_READING[0]):
-    """Returns the upright freezer seen from the front with its door away, a thick wall around two shelves, the reading of its display above them, and its code plate and its grille below."""
+def freezer(tone="ink", *, temperature=FREEZER_READING[0], bearer="freezer"):
+    """Returns the upright freezer seen from the front with its door away, a thick wall around two shelves, the reading of its display above them, and its code plate and its grille below. Its code is the one of `bearer`, which tells one freezer from another."""
     left, top, wide, tall = FREEZER
     feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (10, wide - 26))
     body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="8"/>'
     shelves = "".join(f'<rect class="hole" x="{across}" y="{down}" width="{broad}" height="{high}" rx="3"/>' for across, down, broad, high in FREEZER_SHELVES)
     start, end, heights = FREEZER_GRILLE
     grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
-    return feet + body + shelves + grille + code_plate(*FREEZER_PLATE, tone) + reading(temperature, *FREEZER_READING[1:])
+    return feet + body + shelves + grille + code_plate(*FREEZER_PLATE, tone, bearer=bearer) + reading(temperature, *FREEZER_READING[1:])
 
 
 def freezer_door(tone="ink"):
@@ -1429,7 +1452,7 @@ def packed_box():
     wall = scaled(f'<path class="accent" d="{BOX_OUTLINE}"/>', BOX_SIZE, BOX_CORNER)
     drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
     load = group(group(group(drawn, f"scale({number(BOX_SIZE * BOX_TUBE)})"), "rotate(90)"), f"translate({point(boxed(BOX_LAID))})")
-    plate = scaled(code_plate(*BOX_PLATE, "accent"), BOX_SIZE, BOX_CORNER)
+    plate = scaled(code_plate(*BOX_PLATE, "accent", bearer="box"), BOX_SIZE, BOX_CORNER)
     lid = group(scaled(f'<path class="{haloed("accent")}" d="{LID_OUTLINE}"/>', BOX_SIZE), f"translate({point(boxed(BOX_MOUTH))})")
     return group(back + wall + load + plate + lid, f"translate({point((-middle[0], -middle[1]))})")
 
@@ -1463,7 +1486,7 @@ def freeze_dryer(tone="ink"):
     left, top, wide, tall = DRYER
     feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (12, wide - 28))
     body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="8"/>'
-    return feet + body + code_plate(*DRYER_PLATE, tone) + reading(*DRYER_COLD)
+    return feet + body + code_plate(*DRYER_PLATE, tone, bearer="freeze-dryer") + reading(*DRYER_COLD)
 
 
 def dryer_chamber():
@@ -1516,7 +1539,7 @@ def balance(tone="ink"):
     feet = "".join(f'<rect class="{tone}" x="{left + inset}" y="{top + tall - 4}" width="16" height="10" rx="2"/>' for inset in (12, wide - 28))
     body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="10"/>'
     keys = "".join(f'<circle class="hole" cx="{across}" cy="{down}" r="5.5"/>' for across, down in BALANCE_KEYS)
-    return feet + body + keys + code_plate(*BALANCE_PLATE, tone)
+    return feet + body + keys + code_plate(*BALANCE_PLATE, tone, bearer="balance")
 
 
 @made
@@ -1606,7 +1629,7 @@ def vial_body():
     """Returns the grinding vial without its cap and its strap in its own units, drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = VIAL_RIM
     rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
-    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE) + rim
+    return f'<path class="shell" d="{VIAL_OUTLINE}"/>' + code_plate(*VIAL_CODE, bearer="grinding-vial") + rim
 
 
 def vial_cap():
@@ -1651,7 +1674,7 @@ def extract_body():
     """Returns the extract vial without its cap and its strap in its own units, a short microtube drawn over what it holds, with its code on its side below where its rack holds it, and its rim."""
     left, top, wide, tall, corner = EXTRACT_RIM
     rim = f'<rect class="mass" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
-    return f'<path class="shell" d="{EXTRACT_OUTLINE}"/>' + code_plate(*EXTRACT_CODE) + rim
+    return f'<path class="shell" d="{EXTRACT_OUTLINE}"/>' + code_plate(*EXTRACT_CODE, bearer="extract-vial") + rim
 
 
 def extract_cap():
@@ -1758,7 +1781,7 @@ def mill(tone="ink"):
     body = f'<rect class="{tone}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="10"/>'
     key = f'<circle class="hole" cx="{across}" cy="{down}" r="{radius}"/>'
     grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
-    return feet + body + key + grille + code_plate(*MILL_CODE, tone)
+    return feet + body + key + grille + code_plate(*MILL_CODE, tone, bearer="mill")
 
 
 @made
@@ -1873,7 +1896,7 @@ def centrifuge_bowl():
     )
     start, end, heights = CENTRIFUGE_GRILLE
     grille = "".join(f'<path class="cut" d="M{start} {height}H{end}"/>' for height in heights)
-    return f'<path class="ink" d="{wall}"/>' + code_plate(*CENTRIFUGE_CUT_CODE) + grille
+    return f'<path class="ink" d="{wall}"/>' + code_plate(*CENTRIFUGE_CUT_CODE, bearer="centrifuge") + grille
 
 
 def centrifuge_lid():
@@ -2002,7 +2025,7 @@ def dispenser_code():
     """Returns the code plate of the bottle."""
     left, top, size = DISPENSER_CODE
     left, top = (round(side, 2) for side in dispenser_place((left, top)))
-    return code_plate(left, top, round(DISPENSER_SIZE * size, 2))
+    return code_plate(left, top, round(DISPENSER_SIZE * size, 2), bearer="ethanol-bottle")
 
 
 def dispenser_spout():

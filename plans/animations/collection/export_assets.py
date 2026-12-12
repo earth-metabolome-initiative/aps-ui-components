@@ -354,7 +354,7 @@ def box_lid():
 
 def code_plate():
     """Returns the code plate of the box, placed by its top left corner."""
-    return asset(style.code_plate(0, 0, style.BOX_PLATE[2]), {"origin": (0, 0)})
+    return asset(style.code_plate(0, 0, style.BOX_PLATE[2], bearer="box"), {"origin": (0, 0)})
 
 
 def loaded_tube():
@@ -385,7 +385,7 @@ def packed_box():
 
 def deep_freezer():
     """Returns the upright freezer of the vial boxes with its door away, its display at their temperature, placed by its top left corner."""
-    return asset(style.freezer(temperature=forms.COLD_READING), {"origin": style.FREEZER[:2]})
+    return asset(forms.deep_freezer(), {"origin": style.FREEZER[:2]})
 
 
 def shut_vial_box():

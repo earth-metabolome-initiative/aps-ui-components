@@ -181,7 +181,7 @@ def screw_cap(tone="ink"):
 def aliquot_vial(content="sample", tone="second", coded=True, part=style.unmoved):
     """Returns the capped glass vial of an aliquot seen from the side as the extract it holds, its see-through shell, its code plate and its screw cap. The extract goes through `part` with its name, which returns it as what a scene colours on its own."""
     extract = part("extract", f'<path class="{content}" d="{ALIQUOT_EXTRACT}"/>') if content else ""
-    plate = style.code_plate(*ALIQUOT_PLATE, tone) if coded else ""
+    plate = style.code_plate(*ALIQUOT_PLATE, tone, bearer="aliquot-vial") if coded else ""
     top = style.group(screw_cap(tone), f"translate({style.point(ALIQUOT_NECK)})")
     return extract + f'<path class="{style.outlined(tone)}" d="{ALIQUOT_GLASS}"/>' + plate + top
 
@@ -214,7 +214,7 @@ def vial_box(filled=None, tone="accent", vials="second"):
 
 def vial_box_body(tone="accent", coded=True):
     """Returns the body of the vial box seen from the front and, where a scan is expected, its code plate on its front."""
-    plate = style.code_plate(*VIAL_BOX_PLATE, tone) if coded else ""
+    plate = style.code_plate(*VIAL_BOX_PLATE, tone, bearer="vial-box") if coded else ""
     return block(style.haloed(tone), *VIAL_BOX_BODY) + plate
 
 
@@ -434,7 +434,7 @@ def stack(sampler, shut, seam, plate, lines, bottled=True, fed=False):
     """Returns a liquid chromatograph seen from the front, a stack around its sampler and the door over it, with its seam, its code plate and its grille below. Four solvent bottles stand on it when `bottled`. When `fed`, a tube leaves the cap of each bottle that stands on it, and the line that gathers the tubes goes down its left side into it."""
     top, stood = BOTTLES
     bottles = "".join(style.group(solvent_bottle(space) + (bottle_tube() if fed else ""), f"translate({left} {top})") for left, space in stood) if bottled else ""
-    below = f'<path class="cut" d="{seam}"/>' + style.code_plate(*plate) + grille(*lines)
+    below = f'<path class="cut" d="{seam}"/>' + style.code_plate(*plate, bearer="liquid-chromatograph") + grille(*lines)
     return (feed_line() if fed else "") + feet(*CHROMATOGRAPH) + block("ink", *CHROMATOGRAPH) + bottles + sampler + shut + below
 
 
@@ -481,10 +481,15 @@ def cold_box():
     return drawing, (style.FREEZE_SHELF[0], top + tall - COLD_BOX * (VIAL_BOX_FOOT[1] - middle))
 
 
+def deep_freezer():
+    """Returns the upright freezer of the vial boxes with its door away, its display at their temperature, with a code of its own."""
+    return style.freezer(temperature=COLD_READING, bearer="deep-freezer")
+
+
 def cold_store():
     """Returns the upright freezer of the vial boxes, its display at their temperature, with the small vial box on its upper shelf."""
     drawing, place = cold_box()
-    return style.freezer(temperature=COLD_READING) + style.group(drawing, f"translate({style.point(place)})")
+    return deep_freezer() + style.group(drawing, f"translate({style.point(place)})")
 
 
 FORMS = {

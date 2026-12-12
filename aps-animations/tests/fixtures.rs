@@ -2947,6 +2947,30 @@ fn extract_store_shuts_the_box_before_its_code_is_read() {
     );
 }
 
+/// Units of paper on either side of the lid of the vial box in its drawing,
+/// which its bounds count.
+const LID_PAPER: f64 = 3.0;
+
+/// `extract-store` shows one box from above and from its front. The lid that
+/// shuts it ends as wide as the box seen from above opens, over the same
+/// middle.
+#[test]
+fn extract_store_keeps_the_width_of_the_box_as_it_turns() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
+    let (above, cover) = (opens.instances["box"].bounds, &ends.instances["lid"]);
+    let wide = cover.bounds.width - 2.0 * LID_PAPER * cover.scale_x;
+    assert!(
+        (above.width - wide).abs() < TOLERANCE
+            && (above.center().x - cover.bounds.center().x).abs() < TOLERANCE,
+        "The box is {} units wide from above about {} and its lid {wide} about {}",
+        above.width,
+        above.center().x,
+        cover.bounds.center().x
+    );
+}
+
 /// Returns what `bounds` spans of `frame`, as shares of its width and of its
 /// height.
 fn share_of(frame: Rect, bounds: Rect) -> [f64; 4] {

@@ -7,6 +7,7 @@ use svgoat::{BuildError, Built, Params, Registry, SceneBuilder, StandardScene, T
 use super::{
     ARRIVE, GRAVITY, after,
     cold::{chilled_after, flurried},
+    extract_store::WIDE,
     freezer::{AWAY, Freezer, OPEN, READING, SAMPLES, SCANNER, STOWED, shaken},
     housing::{JOLT, shut, slams, slid_in},
 };
@@ -88,7 +89,7 @@ pub fn vial_box_freeze(
     let [draws, turns, holds] = DRAWING;
     frozen("vial-box-freeze", &STOWED, Duration::from_millis(6450), LATER, registry, theme)
         .instance("frame", "frame", [0.0, 0.0])
-        .camera("box", STOWED.close())
+        .camera("box", STOWED.close() * WIDE)
         .step(
             "camera",
             &["box"],

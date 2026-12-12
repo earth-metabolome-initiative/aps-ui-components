@@ -78,9 +78,9 @@ pub(super) const STANDS: f64 = 0.5246;
 /// foot of the vial, in the units of the vial, and by the degrees it leaves
 /// it turned by.
 const BALLS: [(&str, [f64; 2], f64); 3] = [
-    ("ball-0", [-5.741, -34.630], 123.75),
-    ("ball-1", [-0.002, -16.654], 224.35),
-    ("ball-2", [7.317, -39.537], 254.93),
+    ("ball-0", [0.025, -16.721], 174.55),
+    ("ball-1", [6.813, -37.829], 259.36),
+    ("ball-2", [-7.077, -38.650], 315.82),
 ];
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.

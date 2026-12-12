@@ -176,7 +176,7 @@ def asset_model(tone="ink"):
     body = f'<rect class="{ink.haloed(tone)}" x="62" y="55" width="112" height="140" rx="34"/>'
     tether = f'<path class="{ink.outlined(tone)}" d="M153 73Q185 40 192 70Q194 89 173 98"/>'
     tag = f'<path class="{ink.haloed(tone)}" d="M162 85L183 85L198 103L198 141Q198 147 192 147H162Q156 147 156 141V91Q156 85 162 85Z"/><circle class="hole" cx="175" cy="96" r="3"/>'
-    return body + tether + tag + ink.code_plate(162, 108, 30, tone)
+    return body + tether + tag + ink.code_plate(162, 108, 30, tone, bearer="asset-model")
 
 
 def icon_tiles():
