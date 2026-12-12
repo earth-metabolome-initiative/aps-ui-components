@@ -2219,9 +2219,10 @@ fn extract_take_reads_the_code_before_the_pipette_comes() {
 /// Returns the seconds between which the tip of the pipette of `composed`
 /// fills and between which it empties. What the tip holds is read as the
 /// rise of the surface of its liquid on the axis of the tip over where it
-/// stands as the scene opens. A stretch runs from the last instant the tip
-/// holds under the share `SWING` of the most it ever holds to the first
-/// instant it holds all but that share, or the other way.
+/// stands as the scene opens, the highest place at which the outline of the
+/// liquid crosses or touches the axis. A stretch runs from the last instant
+/// the tip holds under the share `SWING` of the most it ever holds to the
+/// first instant it holds all but that share, or the other way.
 fn strokes(composed: &Built<StandardScene>) -> [Vec<(f64, f64)>; 2] {
     /// Share of the most the tip holds that the swing of the liquid of a
     /// carried tip moves its surface by on the axis, at most.
@@ -2230,10 +2231,12 @@ fn strokes(composed: &Built<StandardScene>) -> [Vec<(f64, f64)>; 2] {
     let stands = |instant: f64| {
         let corners = tip.outline_at(instant).expect("The liquid of the tip is outlined.");
         let sides = corners.iter().zip(corners.iter().cycle().skip(1));
-        sides
+        let crossed = sides
             .filter(|(corner, next)| (corner.x <= 0.0) != (next.x <= 0.0))
-            .map(|(corner, next)| corner.y - (next.y - corner.y) * corner.x / (next.x - corner.x))
-            .fold(f64::INFINITY, f64::min)
+            .map(|(corner, next)| corner.y - (next.y - corner.y) * corner.x / (next.x - corner.x));
+        let touched =
+            corners.iter().filter(|corner| corner.x.abs() < NOTHING).map(|corner| corner.y);
+        crossed.chain(touched).fold(f64::INFINITY, f64::min)
     };
     let (instants, dry) = (instants(composed), stands(0.0));
     let rises: Vec<f64> = instants.iter().map(|&instant| dry - stands(instant)).collect();
