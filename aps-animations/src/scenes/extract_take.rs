@@ -60,10 +60,10 @@ const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
 const TAKEN: [f64; 2] = [CENTRIFUGE[0] + WAITS[0], CENTRIFUGE[1] + WAITS[1]];
 /// Share of the liquid the vial holds when full that the rotor packed into
 /// the pellet as `centrifuge-spin` ends.
-const PACKED: f64 = 0.1301;
+pub(super) const PACKED: f64 = 0.1301;
 /// Radians, in the units of the vial, of the way from the extract into the
 /// pellet as `centrifuge-spin` ends.
-const TOWARDS: f64 = 0.8346;
+pub(super) const TOWARDS: f64 = 0.8346;
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
 /// Where the end of the tip stands in the drawing of the grinding vial while

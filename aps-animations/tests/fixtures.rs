@@ -2639,6 +2639,95 @@ fn extract_take_draws_the_pipette_under_the_vials_and_their_codes() {
     }
 }
 
+/// `beads-wash` opens with the grinding vial above the frame, holding what
+/// `extract-take` leaves in it. It is as full of an extract tinted as much by
+/// the same paint, its pellet packed the same way, and its balls lie in it
+/// where they lay.
+#[test]
+fn beads_wash_opens_holding_what_extract_take_leaves() {
+    /// Share the scene, which states the end of `extract-take` as numbers,
+    /// may open off it by.
+    const READ: f64 = 0.001;
+    /// Units of the vial a ball may open off where it lay.
+    const LAIN: f64 = 0.01;
+    let (registry, theme) = cast();
+    let before = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let after = scenes::beads_wash(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let held = |state: &SceneState| {
+        let vial = &state.instances["vial"];
+        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        let sediment = vial.sediment.as_ref().expect("The powder is packed.");
+        (
+            [
+                vial.parts["liquid"].scale_y,
+                tint.share,
+                sediment.afloat,
+                sediment.pellet,
+                sediment.towards,
+            ],
+            tint.paint.clone(),
+        )
+    };
+    let ((left, paint), (holds, painted)) = (held(ends), held(opens));
+    assert_eq!(paint, painted, "The extract is tinted otherwise");
+    let measures = ["level", "tint", "powder afloat", "pellet", "way of the pellet"];
+    for ((measure, ended), opened) in measures.into_iter().zip(left).zip(holds) {
+        assert!(
+            (ended - opened).abs() < READ,
+            "The {measure} ends at {ended} and opens at {opened}"
+        );
+    }
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let (lay, lies) = (offset(ends, ball, "vial"), offset(opens, ball, "vial"));
+        assert_eq!(
+            opens.instances[ball].inside.as_deref(),
+            Some("vial"),
+            "{ball} opens outside the vial"
+        );
+        assert!(
+            (lay[0] - lies[0]).abs() < LAIN && (lay[1] - lies[1]).abs() < LAIN,
+            "{ball} lay {lay:?} from the foot of the vial and opens {lies:?} from it"
+        );
+    }
+    let (view, reaches) = (after.output.spec().view_box, opens.instances["vial"].bounds.bottom());
+    assert!(reaches < view.y, "The vial opens down to {reaches}, the frame from {}", view.y);
+}
+
+/// `beads-wash` ends with the washed beads in the jar of clean beads under
+/// its shut lid. Nothing is spilled on the way, what carried the beads or the
+/// washes has left the frame, and the check shows whole in the frame, clear
+/// of the jar.
+#[test]
+fn beads_wash_ends_with_the_beads_in_the_jar() {
+    let (registry, theme) = cast();
+    let composed = scenes::beads_wash(&registry, &theme).expect("The scene builds.");
+    let raised = warnings(&composed);
+    assert!(!raised.contains_key("Spilled"), "The washes raise {raised:?}");
+    let (view, ends) = (composed.output.spec().view_box, composed.output.exit_state());
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        assert_eq!(
+            ends.instances[ball].inside.as_deref(),
+            Some("jar"),
+            "{ball} ends outside the jar"
+        );
+    }
+    let lid = ends.instances["lid"].rotate;
+    assert!(lid.abs() < TOLERANCE, "The lid ends turned {lid} degrees");
+    for thing in ["vial", "beaker", "waste", "tray", "detergent", "water", "ethanol"] {
+        let spans = ends.instances[thing].bounds;
+        assert!(apart(view, spans), "The {thing} ends over {spans:?} in a frame of {view:?}");
+    }
+    let [check, jar] = ["check", "jar"].map(|thing| &ends.instances[thing]);
+    let outside = view.overhang(&check.bounds);
+    assert!(
+        check.scale_x > NOTHING && outside <= 0.0 && apart(jar.bounds, check.bounds),
+        "The check spans {:?}, {outside} units outside the frame, and the jar {:?}",
+        check.bounds,
+        jar.bounds
+    );
+}
+
 /// Returns the longest stretch of `composed` over which no track changes its
 /// pose, as the second it starts at and the seconds it lasts.
 fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
@@ -3287,7 +3376,7 @@ fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 38] = [
+const SCENES: [(&str, Compose); 39] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -3328,6 +3417,7 @@ const SCENES: [(&str, Compose); 38] = [
     ("vial-box-freeze", |registry, theme| {
         scenes::vial_box_freeze(registry, theme, Displays::default())
     }),
+    ("beads-wash", scenes::beads_wash),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene
@@ -3400,7 +3490,7 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
 fn ball_scenes(
     registry: &Registry,
     theme: &Theme,
-) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 7] {
+) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 8] {
     [
         ("balls-drop", scenes::balls_drop(registry, theme)),
         ("vial-clamp", scenes::vial_clamp(registry, theme)),
@@ -3409,6 +3499,7 @@ fn ball_scenes(
         ("wet-grind", scenes::wet_grind(registry, theme)),
         ("centrifuge-spin", scenes::centrifuge_spin(registry, theme)),
         ("extract-take", scenes::extract_take(registry, theme)),
+        ("beads-wash", scenes::beads_wash(registry, theme)),
     ]
 }
 
@@ -3428,7 +3519,8 @@ fn steel_balls_draw_their_lines_in_proportion() {
 
 /// The glint of every steel ball faces the daylight, which comes from the
 /// upper left, where each scene that shows the balls opens and where it
-/// ends, however far the ball has rolled.
+/// ends, however far the ball has rolled. A ball that is let go shows as the
+/// copy held before it until then, each with its glint.
 #[test]
 fn steel_balls_shine_towards_the_daylight() {
     /// Direction from a ball towards the daylight.
@@ -3443,9 +3535,21 @@ fn steel_balls_shine_towards_the_daylight() {
         let instants = [(built.output.entry_state(), 0.0), (built.output.exit_state(), length)];
         for (state, instant) in instants {
             for ball in ["ball-0", "ball-1", "ball-2"] {
+                let copy = |name: &str| {
+                    name.strip_prefix(ball)
+                        .and_then(|rest| rest.strip_prefix("--held"))
+                        .is_some_and(|number| {
+                            !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit())
+                        })
+                };
+                let (shown, _) = tracks
+                    .iter()
+                    .filter(|(name, _)| name.as_str() == ball || copy(name))
+                    .find(|(_, track)| !hidden(&track.pose_at(instant)))
+                    .unwrap_or_else(|| panic!("{ball} of {scene} shows at {instant} s"));
                 let glint = tracks
-                    .get(&format!("{ball}--shine--daylight--0"))
-                    .unwrap_or_else(|| panic!("{ball} of {scene} carries no glint of daylight"));
+                    .get(&format!("{shown}--shine--daylight--0"))
+                    .unwrap_or_else(|| panic!("{shown} of {scene} carries no glint of daylight"));
                 let corners = glint.outline_at(instant).expect("The glint has an outline.");
                 let (across, down) = corners.iter().fold((0.0, 0.0), |(across, down), corner| {
                     (across + corner.x, down + corner.y)
@@ -4016,7 +4120,7 @@ fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
     }
 }
 
-/// The playlist of the lab runs through the seventeen scenes of the
+/// The playlist of the lab runs through the eighteen scenes of the
 /// procedure. It states every join, so `svgoat` bridges none with a fade of
 /// its own, and a join that leaves a scene with a check fades that check
 /// before the next scene shows.
@@ -4032,7 +4136,7 @@ fn lab_playlist_states_every_join_and_fades_every_check() {
         .count();
     assert_eq!(unjoined, 0, "`svgoat` bridges {unjoined} joins with a fade of its own");
     let (scenes, joins) = (played.output.scenes(), played.output.joins());
-    assert_eq!(scenes.len(), 17);
+    assert_eq!(scenes.len(), 18);
     for (join, pair) in joins.iter().zip(scenes.windows(2)) {
         let (leaves, enters) = (pair[0].id(), pair[1].id());
         let fades = join

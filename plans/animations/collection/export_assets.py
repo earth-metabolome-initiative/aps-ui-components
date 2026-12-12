@@ -592,6 +592,52 @@ def extract_strap():
     return asset(style.extract_strap(), {"origin": style.EXTRACT_FOOT})
 
 
+def held_liquid(room, mouth, wide):
+    """Returns the liquid of a vessel that stands on its foot about the middle of it, the part `liquid` cut to the inside of its wall, which fills from the foot up to its mouth in the paint a scene gives it, with that inside as the room bodies and contents lie in."""
+    inside = f'<defs><path id="inside" d="{room(mouth)}"/><clipPath id="inner"><path d="{room(mouth - 1)}"/></clipPath></defs>'
+    return inside + f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="{style.number(-wide / 2)}" y="{mouth}" width="{wide}" height="{-mouth}" fill="slot:liquid"/>""")}</g>'
+
+
+def beaker(size):
+    """Returns a glass beaker of a size as a vessel liquids are poured into and out of, placed by the middle of its foot and drawn over what it holds. Its mouth spans its rim, and its liquid is the part `liquid`."""
+
+    def drawn():
+        mouth = -size[1]
+        places = {"origin": (0, 0), "inside": (0, 0), "mouth": (0, mouth), "pivot-liquid": (0, 0), "pivot": (0, 0)}
+        return asset(held_liquid(lambda top: style.beaker_room(top, size), mouth, size[0]) + f'<g id="front">{style.beaker(size)}</g>', places, tags="container")
+
+    return drawn
+
+
+def reagent_bottle():
+    """Returns the glass reagent bottle as the vessel that pours a wash into the beaker, placed by the middle of its foot and drawn over what it holds. Its mouth is the top of its neck, and its liquid is the part `liquid`."""
+    mouth = style.reagent_mouth()
+    places = {"origin": (0, 0), "inside": (0, 0), "mouth": (0, mouth), "pivot-liquid": (0, 0), "pivot": (0, 0)}
+    return asset(held_liquid(style.reagent_room, mouth, style.REAGENT_BODY[0]) + f'<g id="front">{style.reagent_bottle()}</g>', places, tags="container")
+
+
+def bead_tray():
+    """Returns the open steel tray the beads dry in, placed by the middle of its foot and drawn over what it holds. Its mouth spans its rim."""
+    room = f'<defs><path id="inside" d="{style.tray_room()}"/></defs>'
+    return asset(room + f'<g id="front">{style.tray()}</g>', {"origin": (0, 0), "inside": (0, 0), "mouth": (0, -style.TRAY[1]), "pivot": (0, 0)}, tags="container")
+
+
+def bead_jar():
+    """Returns the glass jar of clean beads, placed by the middle of its foot and drawn over what it holds. Its mouth spans its neck."""
+    room = f'<defs><path id="inside" d="{style.jar_room()}"/></defs>'
+    return asset(room + f'<g id="front">{style.jar()}</g>', {"origin": (0, 0), "inside": (0, 0), "mouth": (0, -style.JAR[1])}, tags="container")
+
+
+def jar_lid():
+    """Returns the lid of the jar of clean beads shut on its mouth, placed and turned by its hinge at the left end of its lower edge."""
+    return asset(style.jar_lid(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def surface_mark(drawing):
+    """Returns the asset of the marks of a liquid or of warm air, placed by the middle of the surface they lie on."""
+    return lambda: asset(drawing(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
 def pipette():
     """Returns the micropipette pointing down, placed by the end of its tip. What its tip holds is the part `liquid`, which fills from the end of the tip in the paint a scene gives it, and its button with its rod is the part `button`, drawn up. It draws a liquid and lets it out at the point `tip`, the end of its tip."""
     left, top, wide, tall = style.pipette_dose()
@@ -931,6 +977,15 @@ ASSETS = {
     "extract-cap": extract_cap,
     "extract-strap": extract_strap,
     "pipette": pipette,
+    "wash-beaker": beaker(style.BEAKER),
+    "waste-beaker": beaker(style.WASTE_BEAKER),
+    "reagent-bottle": reagent_bottle,
+    "bead-tray": bead_tray,
+    "bead-jar": bead_jar,
+    "jar-lid": jar_lid,
+    "soap-bubbles": surface_mark(style.soap_bubbles),
+    "water-waves": surface_mark(style.water_waves),
+    "warm-air": surface_mark(style.warm_air),
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
 
 

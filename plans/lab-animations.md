@@ -1039,6 +1039,39 @@ The pipette is drawn under the vials and the rack, which a test holds it to. The
 
 Approved by Luca on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`. The grinding vial leaves with its cap open. The pipette keeps its tip and leaves by the top. The paints follow the scene of L11.
 
+## The beads after L12, a scene of lab practice
+
+Luca asked for the beads cleanup on 2026-12-12 and chose by `ask` that it is a scene of its own after `extract-take`. No step of the schema cleans the beads, so the scene fills no slot of the procedure. Labs take the beads out of the grinding vial and wash them for reuse, as the sources under "What written sources say of the steel balls" have it.
+
+### The storyboard of the beads, a draft on stills
+
+Three storyboards stand on `plans/animations/style/options/beads-clean-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/beads_clean.py`. Every storyboard opens with the grinding vial of `extract-take` coming back down from the top, where that scene leaves it, its extract taken, its pellet in its foot and its cap swung back. It tips, the three beads drop out, and it leaves by the top again with its pellet, so `extract-take` keeps P3 as approved. The vial is drawn at 0.62 of its drawing, as in L12, and the beads at 0.62 of theirs.
+
+| Row | Storyboard |
+| --- | --- |
+| A | the beads drop into a sieve resting on a beaker, the wash bottle of `blade-clean` rinses them, they glint clean, and the sieve tips them into the jar of clean beads, which glints too |
+| B | the beads drop into a beaker of ethanol, the beaker swirls, the ethanol is poured off, they glint clean and go into the jar of clean beads |
+| C | the beads drop into a jar of beads to be washed later, marked by a drop, and its lid shuts. No wash is drawn |
+
+What the rows cost. A draws three new things, the beaker, the sieve and the jar, and B draws the beaker and the jar. B paints the ethanol in `accent` as L9 does. C draws the jar alone and is the shortest. F11 leaves the jar no word, so a glint marks the beads clean and a drop marks them for washing.
+
+Luca chose on 2026-12-12 by `ask` that the scene plays at the end of `freezer-to-balance`, after `vial-box-freeze`, once the extract is stored. On the row he answered "Is that the standard procedure? If so, ok". The guide "Cleaning Your Beads" of RPI, read again that day, washes steel beads in laboratory detergent for a few minutes, rinses them in water as briefly, takes the water off with three changes of absolute ethanol, isopropanol or acetone, and dries them in air or a warm oven. No source read describes a sieve under a wash bottle, so row A is not the standard procedure. Row B is the nearest, a soak in a beaker poured off, with one change of ethanol for the whole wash and no drying.
+
+Luca then chose by `ask` that the scene shows the wash of the guide. Its storyboard, row D, stands on `plans/animations/style/options/beads-wash-storyboard.png` and the points it leaves open on `beads-wash-point-stills.png`, both drawn by the same script. The vial comes back down, tips and leaves by the top, and the beads drop into the empty beaker. A bottle tipped in from the left pours detergent over them for a short wash. The detergent leaves, a bottle pours water, the water leaves, and a bottle pours ethanol three times, each change leaving before the next. The beads go into an open steel tray, where warm air rises over them, and then into the jar of clean beads, which glints. The check confirms.
+
+| Point | Stills |
+| --- | --- |
+| P, how a liquid leaves the beaker | P1, the beaker tips to the left on its foot and the liquid runs off its lip out of the frame, the beads held back in its foot. P2, the level sinks away and no pour is drawn |
+| T, how the three liquids tell apart | T1, detergent in `bloom` with bubbles on its surface. T2, water clear with two paper waves. T3, ethanol in `accent`, as in L9 |
+
+Luca chose on 2026-12-12 by `ask` row D as drawn, P1 and T1 to T3. Each liquid leaves by the beaker tipping to the left on its foot, its liquid running off the lip out of the frame and the beads held back in its foot. Detergent is painted in `bloom` with bubbles on its surface, water clear with two paper waves, ethanol in `accent`.
+
+`svgoat` warns `Spilled` when liquid poured off a lip falls out of the frame, which P1 as drawn would raise five times. Luca chose by `ask` the same day that a waste beaker stands on the bench at the left and takes every pour in view, through the `pour` motion of `svgoat`.
+
+### `beads-wash`, composed
+
+`beads_wash` of `aps-animations/src/scenes/beads_wash.rs` composes the scene in 34 s, with no scene file. It opens with the grinding vial above the frame holding what `extract-take` leaves in it, which `beads_wash_opens_holding_what_extract_take_leaves` of `aps-animations/tests/fixtures.rs` holds, and `beads_wash_ends_with_the_beads_in_the_jar` holds its end. The vial tips in two moves, first to 80 degrees while its mouth comes over the wash beaker and then to 140 degrees about its mouth, since a vial that travels while it pours flings the stream past the rim of the beaker. Each bottle hangs over the waste beaker and pours 0.9 of its liquid into the wash beaker, which swirls under the marks of the wash and pours 0.7 of what it holds off into the waste beaker, the beads held in its foot. `svgoat` at `54653c7` paints a poured liquid with the paint of the vessel it lands in, so every wash shows in `bloom` until `svgoat` takes https://github.com/LucaCappelletti94/svgoat/pull/131. `freezer-to-balance` of `aps-animations/src/playlists.rs` ends on the scene, entered on the frame it opens on after the check of `vial-box-freeze` fades.
+
 ## L13, the extract on the balance
 
 ### The storyboard of L13, a draft on stills

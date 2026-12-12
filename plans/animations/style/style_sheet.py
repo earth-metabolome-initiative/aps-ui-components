@@ -1682,6 +1682,122 @@ def extract_cap():
     return f'<rect class="{haloed(EXTRACT_VIAL_TONE)}" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="{corner}"/>'
 
 
+BEAKER = (54, 66)
+WASTE_BEAKER = (90, 50)
+BEAKER_LIP = (5, 4)
+BEAKER_MARKS = (22, 14, 12)
+REAGENT_BODY = (36, 52, 8)
+REAGENT_NECK = (14, 12)
+REAGENT_LABEL = (24, 18, -34)
+TRAY = (104, 12, 6)
+JAR = (40, 52)
+JAR_LID = (38, 9, 3)
+WAVES = (6, 16)
+BUBBLES = ((-16, 4), (-6, 3), (6, 5), (16, 3))
+AIR = (-20, 0, 20)
+
+
+def beaker_room(top, size=BEAKER):
+    """Returns the inside of the wall of a beaker of a size about the middle of its foot, from a height down to its floor."""
+    half, floor = size[0] / 2 - STROKE / 2, -STROKE / 2
+    return f"M{number(-half)} {number(top)}L{number(-half)} {number(floor - CORNER)}Q{number(-half)} {number(floor)} {number(-half + CORNER)} {number(floor)}L{number(half - CORNER)} {number(floor)}Q{number(half)} {number(floor)} {number(half)} {number(floor - CORNER)}L{number(half)} {number(top)}Z"
+
+
+@made
+def beaker(size=BEAKER):
+    """Returns a glass beaker of a size about the middle of its foot, open at its top with its lip turned out on the left, and the marks of its graduation on the right of its wall, the lowest `BEAKER_MARKS[0]` above its foot, the next each `BEAKER_MARKS[1]` higher, up to `BEAKER_MARKS[2]` under its rim."""
+    half, tall = size[0] / 2, size[1]
+    out, up = BEAKER_LIP
+    lowest, apart, clear = BEAKER_MARKS
+    wall = f"M{number(-half - out)} {number(-tall - up)}L{number(-half)} {number(-tall)}L{number(-half)} 0L{number(half)} 0L{number(half)} {number(-tall)}"
+    marks = "".join(f'<path class="light" d="M{number(half - 12)} {-height}H{number(half - 4)}"/>' for height in range(lowest, tall - clear + 1, apart))
+    return f'<path class="shell" d="{wall}"/>' + marks
+
+
+def reagent_room(top):
+    """Returns the inside of the wall of the reagent bottle about the middle of its foot, from a height down its neck to its floor."""
+    wide, tall, shoulder = REAGENT_BODY
+    neck, _ = REAGENT_NECK
+    half, throat, floor, body = wide / 2 - STROKE / 2, neck / 2 - STROKE / 2, -STROKE / 2, -tall + STROKE / 2
+    return f"M{number(-throat)} {number(top)}L{number(-throat)} {number(body)}L{number(-half)} {number(body + shoulder)}L{number(-half)} {number(floor)}L{number(half)} {number(floor)}L{number(half)} {number(body + shoulder)}L{number(throat)} {number(body)}L{number(throat)} {number(top)}Z"
+
+
+def reagent_mouth():
+    """Returns the height of the mouth of the reagent bottle above the middle of its foot."""
+    return -REAGENT_BODY[1] - REAGENT_NECK[1]
+
+
+@made
+def reagent_bottle():
+    """Returns the glass reagent bottle about the middle of its foot, its body under a shoulder and a short open neck, with the label on its front."""
+    wide, tall, shoulder = REAGENT_BODY
+    half, throat, mouth = wide / 2, REAGENT_NECK[0] / 2, reagent_mouth()
+    wall = f"M{number(-throat)} {number(mouth)}L{number(-throat)} {number(-tall)}L{number(-half)} {number(-tall + shoulder)}L{number(-half)} 0L{number(half)} 0L{number(half)} {number(-tall + shoulder)}L{number(throat)} {number(-tall)}L{number(throat)} {number(mouth)}"
+    label_wide, label_tall, label_top = REAGENT_LABEL
+    label = f'<rect class="mass" x="{number(-label_wide / 2)}" y="{label_top}" width="{label_wide}" height="{label_tall}" rx="2"/>'
+    return f'<path class="shell" d="{wall}"/>' + label
+
+
+def tray_room():
+    """Returns the inside of the open steel tray about the middle of its foot, from high above its rim down to its floor."""
+    wide, tall, slope = TRAY
+    half, floor = wide / 2 - STROKE / 2, -STROKE / 2
+    return f"M{number(-half)} {-4 * tall}L{number(-half)} {-tall}L{number(-half + slope)} {number(floor)}L{number(half - slope)} {number(floor)}L{number(half)} {-tall}L{number(half)} {-4 * tall}Z"
+
+
+@made
+def tray():
+    """Returns the open steel tray about the middle of its foot, a shallow pan whose sides slope out to its rim."""
+    wide, tall, slope = TRAY
+    half = wide / 2
+    return f'<path class="shell" d="M{number(-half)} {-tall}L{number(-half + slope)} 0L{number(half - slope)} 0L{number(half)} {-tall}"/>'
+
+
+def jar_room():
+    """Returns the inside of the jar of clean beads about the middle of its foot, from high above its mouth down to its floor."""
+    wide, tall = JAR
+    half, floor = wide / 2 - STROKE / 2, -STROKE / 2
+    return f"M{number(-half + 4)} {-2 * tall}L{number(-half + 4)} {-tall + 4}L{number(-half)} {-tall + 14}L{number(-half)} {number(floor)}L{number(half)} {number(floor)}L{number(half)} {-tall + 14}L{number(half - 4)} {-tall + 4}L{number(half - 4)} {-2 * tall}Z"
+
+
+@made
+def jar():
+    """Returns the glass jar of clean beads about the middle of its foot, a wide mouth over its shoulders."""
+    wide, tall = JAR
+    half = wide / 2
+    wall = f"M{number(-half + 4)} {-tall}L{number(-half + 4)} {-tall + 4}L{number(-half)} {-tall + 14}L{number(-half)} 0L{number(half)} 0L{number(half)} {-tall + 14}L{number(half - 4)} {-tall + 4}L{number(half - 4)} {-tall}"
+    return f'<path class="shell" d="{wall}"/>'
+
+
+@made
+def jar_lid():
+    """Returns the lid of the jar of clean beads shut on its mouth, about the left end of its lower edge, where it hinges."""
+    wide, tall, corner = JAR_LID
+    return f'<rect class="mass" x="0" y="{-tall}" width="{wide}" height="{tall}" rx="{corner}"/>'
+
+
+def soap_bubbles():
+    """Returns the bubbles of the detergent about the middle of its surface, each sitting on it."""
+    return "".join(f'<circle class="light" cx="{across}" cy="{-radius}" r="{radius}"/>' for across, radius in BUBBLES)
+
+
+def water_waves():
+    """Returns the two paper lines that mark clear water about the middle of its surface, each a row of waves under it."""
+    half = BEAKER[0] / 2 - STROKE
+
+    def row(below):
+        step = half / 2
+        crests = "".join(f"Q{number(-half + step * (index + 0.5))} {below + (-3 if index % 2 == 0 else 3)} {number(-half + step * (index + 1))} {below}" for index in range(4))
+        return f'<path class="light" d="M{number(-half)} {below}{crests}"/>'
+
+    return "".join(row(below) for below in WAVES)
+
+
+def warm_air():
+    """Returns the wavy lines of warm air that rise over the tray about the middle of its foot."""
+    return "".join(f'<path class="light" d="M{across} -22Q{across - 4} -28 {across} -34Q{across + 4} -40 {across} -46"/>' for across in AIR)
+
+
 def extract_strap():
     """Returns the strap that holds the cap of the extract vial in the units of the vial, as it bends while the cap is shut."""
     return f'<path class="{lined(EXTRACT_VIAL_TONE)}" d="{EXTRACT_STRAP_SHUT}"/>'
