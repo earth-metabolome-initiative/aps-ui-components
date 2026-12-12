@@ -1001,13 +1001,13 @@ The view box is the close shot of the balance, as in L5. The frame of the bench 
 | 4.1 to 4.65 | the pan gives 3 units under the rack and the vial and comes back to where it rests, and the line of the display swings and lies level |
 | 4.8 to 5.12 | the check pops |
 
-The scene opens on what `extract-take` leaves, which a test holds it to, the vial as far from its rack, full to 0.367 of its depth of an extract tinted as much by the same paint, its cap shut under its strap, and the rack where the frame of `extract-take` holds it. Three more tests hold the vial and the camera still while the code is read, with the vial whole in the frame above the rack, the pan still until the vial hangs in the rack, and the vial hung on the pan as high over the foot of the rack as on the bench when the scene ends.
+The scene opens on what `extract-take` leaves, which a test holds it to, the vial as far from its rack, full to 0.367 of its depth of an extract tinted as much by the same paint, its cap shut under its strap, and the rack where the frame of `extract-take` holds it. Four more tests hold the vial and the camera still while the code is read, with the vial whole in the frame above the rack, the pan still until the vial hangs in the rack, the vial hung on the pan as high over the foot of the rack as on the bench when the scene ends, and the extract in the foot of the vial all the way.
 
 Measures of the join, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. A frame of `extract-take` that holds its last pose and the first frame of this scene differ in the check of `extract-take` and in 74 pixels along the strap of the cap, the largest 72 of 255 apart. At 240 pixels none is more than 12 of 255 apart outside the check.
 
-`svgoat` swings the extract in the carried vial. The surface leans by about 40 degrees as the vial comes to rest over the rack and settles while the code is read.
+The extract states the `gravity` of `wet-grind`, 30000 units a second squared, in the vial and in the tip of the pipette, as the ethanol of the grinding vial does. `extract_weigh_keeps_the_extract_in_the_foot_of_the_vial` holds that at no instant the extract leaves the foot of the vial bare or reaches more than a ninth of the depth of the vial over where it rests.
 
-Open on the clip, Luca's to choose. How much the extract swings on the way, which a slower carry lessens. The join from L12.
+Open on the clip, Luca's to choose. The join from L12.
 
 ## L14 and L15, the extract put away
 
@@ -1071,6 +1071,7 @@ What Luca saw on the clip of 2026-12-11, and what answers each point.
 6. The continuity from the wet grind to the centrifuge, which he named on the second clip the same day. `centrifuge-spin` opens on the frame `wet-grind` ends on and carries the vial from the mill to the centrifuge, the camera with it. The ethanol stands as high in `centrifuge-spin` and `extract-take` as the balls raise it in `wet-grind`.
 7. The cap of the tube, which he named on the third clip on 2026-12-12. `packet-weigh` unscrews it with `cap-off`, as the section of L5 states. On the fourth and fifth clips he found the unscrewing still odd. The ribs of the capped tube of the scenes before stand where `packet-weigh` draws them, so no rib moves at the join, and the cap turns a fifth of a turn, slowly enough for the eye to follow its ribs, here and in `tube-scan`.
 8. A gap between the ethanol and the foot of the vial while the vial travels to the centrifuge, which he named on the fourth clip the same day. For one frame at 87.48 s the foot of the vial showed bare under the ethanol, which swung up both walls. The ethanol of `centrifuge-spin` and `extract-take` states the `gravity` of `wet-grind` and stays in the foot of the vial, as the section of `centrifuge-spin` states.
+9. A hollow at the foot of the extract vial while it is carried to the balance, which he named a cavitation on the clip of 2026-12-12. Under the `gravity` of 4000 that `svgoat` gives a liquid, the extract ran up the left wall of the vial at 110.15 s and 110.22 s and left its foot bare. The extract states the `gravity` of `wet-grind` and stays in the foot of the vial, as the section of `extract-weigh` states.
 
 Open, Luca's to choose. The name of the playlist once L14 and L15 end it in the freezer.
 

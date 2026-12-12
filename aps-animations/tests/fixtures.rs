@@ -2669,6 +2669,45 @@ fn extract_weigh_ends_with_the_vial_hung_on_the_balance() {
     );
 }
 
+/// The extract of `extract-weigh` stays in the foot of its vial while the
+/// vial rises out of the rack on the bench, is carried to the balance and
+/// comes down into the rack on the pan. At no instant does it leave the foot
+/// of the vial bare, or reach higher in the vial than where the scene opens
+/// it at rest by more than a ninth of the depth of the vial.
+#[test]
+fn extract_weigh_keeps_the_extract_in_the_foot_of_the_vial() {
+    /// Share of the depth of the vial the extract may reach over where it
+    /// opens at rest.
+    const RISE: f64 = 1.0 / 9.0;
+    /// Units of the drawing of the vial the extract may stand off the foot
+    /// by.
+    const BARE: f64 = 1.0;
+    let (registry, theme) = cast();
+    let composed = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let liquid = &composed.output.timeline().tracks["extract-vial--surface-liquid"];
+    let spans = |instant: f64| {
+        let outline = liquid.outline_at(instant).expect("The liquid has an outline.");
+        outline.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(top, foot), corner| {
+            (top.min(corner.y), foot.max(corner.y))
+        })
+    };
+    let (rests, foot) = spans(0.0);
+    let full = composed.output.entry_state().instances["extract-vial"].parts["liquid"].scale_y;
+    let depth = (foot - rests) / full;
+    for instant in instants(&composed) {
+        let (top, lowest) = spans(instant);
+        assert!(
+            lowest > foot - BARE,
+            "The extract leaves the foot of the vial bare at {instant:.3} s, down to {lowest} of {foot} only"
+        );
+        let reaches = (rests - top) / depth;
+        assert!(
+            reaches < RISE,
+            "The extract reaches {reaches} of the depth of the vial over where it rests at {instant:.3} s"
+        );
+    }
+}
+
 /// A function that composes a scene from a registry and a theme.
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 

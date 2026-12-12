@@ -129,11 +129,11 @@ const DISCARDING: (f64, f64) = (10.1, 10.7);
 const CONFIRMING: (f64, f64) = (10.7, 11.02);
 
 /// Returns a clear liquid tinted as the extract is once the powder has
-/// settled out of it.
+/// settled out of it, pulled down as the ethanol of `centrifuge-spin` is.
 fn tinted() -> Liquid {
     Liquid {
         extract: Some(Extract { paint: PAINTS.1.to_owned(), share: TINTED }),
-        ..Liquid::default()
+        ..centrifuge_spin::ethanol()
     }
 }
 

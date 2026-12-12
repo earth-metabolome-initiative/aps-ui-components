@@ -194,7 +194,7 @@ fn bored<'a>(
 
 /// Returns ethanol, pulled down as `wet-grind` pulls it, which keeps it in
 /// the foot of a vial that is carried.
-fn ethanol() -> Liquid {
+pub(super) fn ethanol() -> Liquid {
     Liquid { gravity: PULL, ..Liquid::default() }
 }
 
