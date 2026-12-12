@@ -7,24 +7,24 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_OVER, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
     balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
-    cold::jolted_part,
 };
 
 /// Where the mouth of the tube stands, beside the balance.
 const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
-/// Units the tube gives by, upwards, under the pull of its cap.
-const PULL: f64 = 3.0;
+/// Units above its seat that `cap-off` leaves the cap at, one and a half
+/// times the height of its drawing.
+const UNSCREWED: f64 = 57.0;
 /// Units the packet rises by until its foot clears the mouth of the tube.
 const CLEAR: f64 = 131.5;
 /// Units above where it rests in the tube that the packet stands at on the
 /// empty pan.
 const LANDED: f64 = 39.5;
 
-/// Seconds at which the cap lifts off, hovers, leaves and is outside the
-/// frame.
-const UNCAPPING: [f64; 4] = [0.5, 0.7, 0.8, 1.2];
+/// Seconds at which the cap starts to turn on its thread, starts aside, ends
+/// its lift and is outside the frame.
+const UNCAPPING: [f64; 4] = [0.5, 1.05, 1.2, 1.4];
 /// Seconds between which the packet rises out of the tube.
 const RISING: (f64, f64) = (0.95, 1.4);
 /// Seconds at which the packet draws back, is carried, starts down, leans the
@@ -37,37 +37,31 @@ const WEIGHING: (f64, f64) = (4.1, 4.25);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (4.95, 5.27);
 
-/// Adds the steps by which the cap lifts off the tube, which gives under the
-/// pull, hovers and leaves by the top right.
+/// Adds the steps by which the cap is unscrewed, its ribs going round its
+/// grip while it rises on its thread, lifts straight off the tube and leaves
+/// by the top. It goes aside and tilts from the middle of its lift on, and
+/// goes on up once the lift ends.
 fn uncapped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let [lifts, hovers, leaves, gone] = UNCAPPING;
+    let [turns, aside, lifted, gone] = UNCAPPING;
     let (away, turned) = CAP_AWAY;
-    jolted_part(scene, "tube", "body", lifts, [0.0, -PULL])
+    scene
+        .step("cap-off", &["cap"], turns, lifted, Params::new().with("turns", CAP_TWIST))
         .step(
             "tween",
             &["cap"],
-            lifts,
-            hovers,
+            aside,
+            gone,
             Params::new()
-                .with("translate", [CAP_OVER[0], 0.0])
+                .with("translate", [away[0], 0.0])
                 .with("rotate", turned)
                 .with("easing", GLIDE),
         )
         .step(
             "tween",
             &["cap"],
-            lifts,
-            hovers,
-            Params::new().with("translate", [0.0, CAP_OVER[1]]).with("easing", ARRIVE),
-        )
-        .step(
-            "tween",
-            &["cap"],
-            leaves,
+            lifted,
             gone,
-            Params::new()
-                .with("translate", [away[0] - CAP_OVER[0], away[1] - CAP_OVER[1]])
-                .with("easing", GLIDE),
+            Params::new().with("translate", [0.0, away[1] + UNSCREWED]).with("easing", ARRIVE),
         )
 }
 
@@ -123,7 +117,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 
 /// Composes the scene of the packet taken out of its tube and weighed. The
 /// camera opens on the capped tube, which stands beside the balance. The cap
-/// lifts off and leaves by the top right. The packet rises out of the tube and
+/// is unscrewed and leaves by the top. The packet rises out of the tube and
 /// travels to the balance, the camera with it, to hover over the pan. The
 /// scanner reads the code of the balance. The packet drops on the pan, which
 /// gives under it while the display swings and settles, and the check

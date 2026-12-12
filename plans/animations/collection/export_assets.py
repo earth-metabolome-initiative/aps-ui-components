@@ -309,13 +309,20 @@ def packet():
     return asset(style.packet(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits)})
 
 
-CAP_TURNS = (-72, -36, 0, 36, 72)
+def turning_cap(place=None):
+    """Returns the vented cap of the tube with the middle of its lower edge at a place, or at the origin. Its band is the part `grip` and every ridge is a part inside it, drawn where it stands on a cylinder as wide as the band at its turn in degrees from the front, so a scene screws the cap with its ridges going round it."""
+
+    def put(drawing):
+        """Returns a drawing of the cap moved to the place."""
+        return style.group(drawing, f"translate({style.point(place)})") if place else drawing
+
+    ridges = "".join(part(f"rib-{index}", put(style.cap_ridge(offset))) for index, offset in enumerate(style.CAP_RIDGES))
+    return put(style.cap_vent()) + part("grip", put(style.cap_band()) + ridges)
 
 
 def vented_cap():
-    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge. Its band is the part `grip` and every ridge is a part inside it, drawn where it stands on a cylinder as wide as the band at its turn in degrees from the front, so a scene screws the cap with its ridges going round it."""
-    ridges = "".join(part(f"rib-{index}", style.cap_ridge(style.number(style.CAP_RADIUS * math.sin(math.radians(turn))))) for index, turn in enumerate(CAP_TURNS))
-    return asset(style.cap_vent() + part("grip", style.cap_band() + ridges), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge."""
+    return asset(turning_cap(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def scan_bracket():
@@ -351,9 +358,9 @@ def code_plate():
 
 
 def loaded_tube():
-    """Returns the capped tube with its code plate and the packet it holds, placed and turned by its middle. The packet is a part, so a scene gives it a colour of its own. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
+    """Returns the capped tube with its code plate and the packet it holds, placed and turned by its middle. The packet is a part, so a scene gives it a colour of its own. Its cap is the cap of `vented_cap` on its mouth, with the same parts. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
     load = part("packet", style.group(style.packet(), f"translate({style.point(style.TUBE_REST)})"))
-    return asset(style.tube(load, True), {"origin": style.TUBE_MIDDLE, "pivot": style.TUBE_MIDDLE, "focus": style.TUBE_FOCUS})
+    return asset(style.tube(load) + turning_cap(style.TUBE_MOUTH), {"origin": style.TUBE_MIDDLE, "pivot": style.TUBE_MIDDLE, "focus": style.TUBE_FOCUS})
 
 
 def snowflake():

@@ -8,13 +8,13 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, GRAVITY, SWAY,
+    FRAME, GLIDE, SWAY,
     balls_drop::SWUNG,
     ground,
     scanner::Scanner,
     vial::{ETHANOL, FOOT, HINGE, SHARE, held, racked, vessel},
     vial_clamp::{BASE, CLAMPS, LIFTED, PLATE, RAISED},
-    vial_grind::{self, BOUNCE, ELEMENTS, STEEL},
+    vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
 };
 
 /// Where the middle of the foot of the rack stands on the bench once the vial
@@ -50,9 +50,6 @@ const SCANNER: Scanner = Scanner {
     line: ("scan-bar", 18.0 / 17.0),
     margin: 7.0,
 };
-/// Where the check stands in the frame that shows the vial at the size of its
-/// drawing, and its scale there.
-const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 
 /// Seconds between which the camera draws back to the mill.
 const DRAWING_BACK: (f64, f64) = (0.4, 1.3);
@@ -61,27 +58,24 @@ const OPENING: [f64; 4] = [0.6, 0.85, 0.95, 1.35];
 /// Seconds between which the bar goes up its posts.
 const UNBARRING: (f64, f64) = (1.4, 1.7);
 /// Seconds between which the vial rises out of the mill.
-const LIFTING: (f64, f64) = (1.8, 2.4);
+pub(super) const LIFTING: (f64, f64) = (1.8, 2.4);
 /// Seconds at which the vial is above the rack on the bench and hangs in it.
 const ARRIVING: (f64, f64) = (3.3, 3.95);
-/// Seconds between which the rack slides the vial under the spout.
-const SLIDING: (f64, f64) = (4.05, 4.5);
-/// Seconds at which the cap starts to swing back, the strap lies and the cap
-/// is open.
-const UNCAPPING: [f64; 3] = [4.6, 4.75, 4.9];
+/// Seconds at which the cap starts to swing back, the strap starts to lie
+/// and the cap is open, the vial still clear of the spout.
+const UNCAPPING: [f64; 3] = [4.05, 4.35, 4.65];
+/// Seconds between which the rack slides the open vial under the spout.
+const SLIDING: (f64, f64) = (4.75, 5.2);
 /// Seconds between which the scanner reads the code of the bottle.
-const READING: (f64, f64) = (5.0, 6.45);
+const READING: (f64, f64) = (5.3, 6.75);
 /// Seconds between which the piston rises and the dose shows in the cylinder.
-const DRAWING: (f64, f64) = (6.55, 7.15);
+const DRAWING: (f64, f64) = (6.85, 7.45);
 /// Seconds between which the camera closes in on the vial.
-const CLOSING: (f64, f64) = (7.25, 8.15);
+const CLOSING: (f64, f64) = (7.55, 8.45);
 /// Seconds between which the piston comes down and the dose falls.
-const DOSING: (f64, f64) = (8.25, 9.85);
-/// Seconds at which the cap starts to swing, the strap starts to bend and the
-/// cap is shut.
-const CAPPING: [f64; 3] = [10.1, 10.25, 10.4];
+const DOSING: (f64, f64) = (8.55, 10.15);
 /// Seconds between which the check pops.
-const CONFIRMING: (f64, f64) = (10.7, 11.02);
+const CONFIRMING: (f64, f64) = (10.45, 10.77);
 
 /// Returns where a place of the drawing of the vial stands in the frame while
 /// the vial hangs in the rack under the spout.
@@ -157,7 +151,7 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// Adds the steps by which the camera draws back to the mill while the hood
 /// rises, hovers and leaves, the bar goes up its posts and the vial rises out
 /// of its seat.
-fn opened(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+pub(super) fn opened(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let [rises, hovers, leaves, gone] = OPENING;
     scene
         .step(
@@ -198,11 +192,10 @@ fn opened(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 }
 
 /// Adds the steps by which the vial travels to the bench, the camera with it,
-/// comes down into the rack that waits clear of the spout, and the rack
-/// slides it under the spout.
+/// and comes down into the rack that waits clear of the spout.
 fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let (clear, (above, hangs)) = (LIFTING.1, ARRIVING);
-    let mut scene = scene
+    scene
         .step(
             "tween",
             &["vial"],
@@ -219,14 +212,25 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             above,
             hangs,
             Params::new().with("translate", [0.0, LIFT + SEAT[1] - PLATE[1]]).with("easing", SWAY),
-        );
-    for thing in ["bench-rack", "vial"] {
+        )
+}
+
+/// Adds the steps by which the rack on the bench slides each of `free`, which
+/// hangs in it and rides nothing, by `way` units across between the seconds
+/// of `span`.
+pub(super) fn slid<'a>(
+    mut scene: SceneBuilder<'a>,
+    free: &[&str],
+    way: f64,
+    span: (f64, f64),
+) -> SceneBuilder<'a> {
+    for thing in [["bench-rack"].as_slice(), free].concat() {
         scene = scene.step(
             "tween",
             &[thing],
-            SLIDING.0,
-            SLIDING.1,
-            Params::new().with("translate", [-ASIDE, 0.0]).with("easing", GLIDE),
+            span.0,
+            span.1,
+            Params::new().with("translate", [way, 0.0]).with("easing", GLIDE),
         );
     }
     scene
@@ -257,11 +261,13 @@ pub(super) fn swung<'a>(
 /// opens close on the shut vial in the shut mill and draws back. The hood
 /// lifts off, the bar goes up its posts and the vial rises out of its seat and
 /// travels to the bench, the camera with it, where the bottle of ethanol
-/// stands under its dispenser. The vial comes down into a rack, which slides
-/// it under the spout, and its cap swings back. The scanner reads the code of
-/// the bottle. The piston rises and the dose shows in the cylinder, the
-/// camera closes in on the vial, the piston comes down and the dose falls
-/// from the spout onto the powder. The cap swings shut and the check confirms.
+/// stands under its dispenser. The vial comes down into a rack clear of the
+/// spout, its cap swings back, and the rack slides it under the spout. The
+/// scanner reads the code of the bottle. The piston rises and the dose shows
+/// in the cylinder, the camera closes in on the vial, the piston comes down
+/// and the dose falls from the spout onto the powder. The check confirms
+/// beside the open vial, which `wet-grind` shuts once it is clear of the
+/// spout.
 ///
 /// The vial stands in the frame, since a vessel that bodies meet rides
 /// nothing. Both racks are drawn over it.
@@ -280,7 +286,7 @@ pub fn ethanol_dose(
     theme: &Theme,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
-        SceneBuilder::new("ethanol-dose", FRAME, Duration::from_millis(11_500), registry, theme)
+        SceneBuilder::new("ethanol-dose", FRAME, Duration::from_millis(11_250), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .element_limit(ELEMENTS)
@@ -297,7 +303,8 @@ pub fn ethanol_dose(
         ["strap-shut", "strap-open"],
         SWAY,
     );
-    let scene = SCANNER
+    let scene = slid(scene, &["vial"], -ASIDE, SLIDING);
+    SCANNER
         .reads(scene, READING.0, READING.1)
         .step("draw", &["dispenser"], DRAWING.0, DRAWING.1, Params::new())
         .step(
@@ -317,8 +324,7 @@ pub fn ethanol_dose(
             CLOSING.1,
             Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
         )
-        .step("expel", &["dispenser"], DOSING.0, DOSING.1, Params::new());
-    swung(scene, -SWUNG, CAPPING, ["strap-open", "strap-shut"], GRAVITY)
+        .step("expel", &["dispenser"], DOSING.0, DOSING.1, Params::new())
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

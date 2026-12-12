@@ -100,6 +100,11 @@ const CAP_AWAY: ([f64; 2], f64) = ([95.0, -135.0], -14.0);
 /// Offset from its seat on a tube at which a cap hovers.
 const CAP_OVER: [f64; 2] = [7.0, -18.0];
 
+/// Turns a cap makes on the thread of a tube, the way from one rib to the
+/// second next, which leaves the ribs where they are drawn and slow enough
+/// to follow.
+const CAP_TWIST: f64 = 0.2;
+
 /// Units a thing held from above draws back by and degrees it tilts by before
 /// it is carried.
 const DRAW_BACK: (f64, f64) = (4.0, 3.0);

@@ -817,7 +817,10 @@ def packet(tone="ink"):
 
 
 CAP_RADIUS = 35
-CAP_RIDGES = (-24, -12, 0, 12, 24)
+# The turn of each ridge of the tube cap, in degrees round its band from the front.
+CAP_TURNS = (-72, -36, 0, 36, 72)
+# How far across from the middle of the band each ridge stands, on a cylinder as wide as the band.
+CAP_RIDGES = tuple(CAP_RADIUS * math.sin(math.radians(turn)) for turn in CAP_TURNS)
 
 
 def cap_band(tone="ink"):
@@ -827,7 +830,7 @@ def cap_band(tone="ink"):
 
 def cap_ridge(offset):
     """Returns one ridge of the band of the tube cap, an offset across from the middle of the band."""
-    return f'<path class="cut" d="M{offset} -16L{offset} -6"/>'
+    return f'<path class="cut" d="M{number(offset)} -16L{number(offset)} -6"/>'
 
 
 def cap_vent(tone="ink"):

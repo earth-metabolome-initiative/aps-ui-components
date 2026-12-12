@@ -4,15 +4,19 @@
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
-use aps_animations::scenes::{
-    self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox,
+use aps_animations::{
+    playlists,
+    scenes::{self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox},
 };
 use svgoat::{
-    BuildError, Built, Rect, Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity,
+    BuildError, Built, CameraMove, DiagnosticCode, Dissolve, Easing, Fade, FadeOut, Join, MoveFade,
+    MoveFadeOut, Rect, Reframe, Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity,
     StandardScene, SvgAsset, Theme, ThemeSpec,
-    state::DifferenceKind,
+    animation::parse_easing,
+    state::{CameraState, DifferenceKind},
     timeline::{Pose, Strokes, Track},
 };
 
@@ -23,6 +27,10 @@ const NOTHING: f64 = 0.002;
 const TOLERANCE: f64 = 0.002;
 /// Instants compared in a second.
 const RATE: u32 = 60;
+/// Codes of the warnings that count the steps and the instances a scene is
+/// stated in, which a scene of the crate and its fixture state otherwise for
+/// one motion.
+const STATED: [&str; 4] = ["Brief", "Crowded", "Rushed", "Speeding"];
 
 /// A measure of a track that a scene plays otherwise than its fixture, by the
 /// track, the measure and the seconds between which the two differ.
@@ -128,7 +136,8 @@ fn plays_as_its_fixture(
 /// for `departures`. It has the tracks of the fixture but those left out, and
 /// those added, each placed alike unless it is listed as placed otherwise,
 /// the warnings of the fixture and those listed, and the same pose wherever
-/// the fixture shows a track, but for the differences.
+/// the fixture shows a track, but for the differences. The warnings of
+/// [`STATED`] are left out.
 fn departs_from_its_fixture(
     name: &str,
     compose: impl Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>,
@@ -141,11 +150,15 @@ fn departs_from_its_fixture(
     let fixture =
         SceneBuilder::from_spec(fixture, &registry, &theme).build().expect("The fixture builds.");
     let composed = compose(&registry, &theme).expect("The scene builds.");
-    let mut raised = warnings(&fixture);
+    let (mut raised, mut plays) = (warnings(&fixture), warnings(&composed));
     for &(code, count) in warned {
         *raised.entry(code.to_owned()).or_default() += count;
     }
-    assert_eq!(warnings(&composed), raised);
+    for code in STATED {
+        raised.remove(code);
+        plays.remove(code);
+    }
+    assert_eq!(plays, raised);
     let (approved, played) = (fixture.output.timeline(), composed.output.timeline());
     let kept = || approved.tracks.iter().filter(|(track, _)| !left.contains(&track.as_str()));
     assert_eq!(
@@ -617,9 +630,157 @@ fn tube_dried_plays_as_its_fixture() {
     plays_as_its_fixture("tube-dried", scenes::tube_dried, &[], &[]);
 }
 
+/// The scene unscrews the cap, its ribs going round its grip while it rises
+/// on its thread, and lifts it off a tube that stands still, where the
+/// fixture pulls the cap off with a tilt and the tube gives under the pull.
+/// The cap is outside the frame at 1.4 s in both.
 #[test]
 fn packet_weigh_plays_as_its_fixture() {
-    plays_as_its_fixture("packet-weigh", scenes::packet_weigh, &[], &[]);
+    plays_as_its_fixture(
+        "packet-weigh",
+        scenes::packet_weigh,
+        &[
+            ("cap", "offset across", 0.5, 1.4),
+            ("cap", "offset down", 0.5, 1.4),
+            ("cap", "turn", 0.5, 1.4),
+            ("tube--part-body", "offset down", 0.5, 0.9),
+        ],
+        &[
+            "cap--part-rib-0",
+            "cap--part-rib-1",
+            "cap--part-rib-2",
+            "cap--part-rib-3",
+            "cap--part-rib-4",
+        ],
+    );
+}
+
+/// `packet-weigh` unscrews the cap of the tube before it takes it away. The
+/// cap stays level over its seat and rises no more than its thread while its
+/// ribs go round its grip, and it lifts straight off its thread once they
+/// have.
+#[test]
+fn packet_weigh_unscrews_the_cap_of_the_tube() {
+    /// Seconds between which the cap turns on its thread.
+    const TURNING: (f64, f64) = (0.5, 0.95);
+    /// Units the cap rises by on its thread, at most.
+    const THREAD: f64 = 6.0;
+    /// Units the middle rib goes across the grip by, at least.
+    const ACROSS: f64 = 20.0;
+    let (registry, theme) = cast();
+    let composed = scenes::packet_weigh(&registry, &theme).expect("The scene builds.");
+    let timeline = composed.output.timeline();
+    let cap = &timeline.tracks["cap"];
+    let rib = timeline.tracks.get("cap--part-rib-2").expect("The ribs of the cap move.");
+    let seated = cap.pose_at(TURNING.0);
+    assert!(seated.translate_y.abs() < TOLERANCE, "The cap is off its seat before it turns");
+    let mut across = 0.0_f64;
+    let mut instant = TURNING.0;
+    while instant <= TURNING.1 {
+        let pose = cap.pose_at(instant);
+        assert!(
+            pose.translate_x.abs() < TOLERANCE && pose.rotate.abs() < TOLERANCE,
+            "The cap leaves the axis of the tube at {instant:.3} s, while it turns"
+        );
+        assert!(
+            (-THREAD..=TOLERANCE).contains(&pose.translate_y),
+            "The cap stands {} units over its seat at {instant:.3} s, off its thread",
+            -pose.translate_y
+        );
+        across = across.max(rib.pose_at(instant).translate_x.abs());
+        instant += 1.0 / f64::from(RATE);
+    }
+    assert!(across >= ACROSS, "The middle rib goes {across} units across the grip");
+    let lifted = cap.pose_at(TURNING.1 + 0.1);
+    assert!(
+        lifted.translate_y < -THREAD && lifted.translate_x.abs() < TOLERANCE,
+        "The cap does not lift straight off its thread"
+    );
+}
+
+/// The ribs of a cap that turns on its thread go round slowly enough to
+/// follow. From one frame to the next, at 30 frames a second, no rib of the
+/// cap of `tube-scan` or of `packet-weigh` goes as far round the grip as half
+/// the way to the next rib, past which the ribs seem to turn the other way.
+#[test]
+fn caps_turn_slowly_enough_to_follow_their_ribs() {
+    /// Units from the axis of the grip of `vented-cap` to its edge.
+    const GRIP: f64 = 35.0;
+    /// Units across the grip at which each rib of `vented-cap` is drawn.
+    const RIBS: [f64; 5] = [-33.29, -20.57, 0.0, 20.57, 33.29];
+    /// Degrees round the grip from one rib to the next.
+    const APART: f64 = 36.0;
+    /// Share of the way to the next rib that a rib goes between two frames,
+    /// at most.
+    const FOLLOWED: f64 = 0.4;
+    let (registry, theme) = cast();
+    for (name, composed) in [
+        ("tube-scan", scenes::tube_scan(&registry, &theme)),
+        ("packet-weigh", scenes::packet_weigh(&registry, &theme)),
+    ] {
+        let composed = composed.expect("The scene builds.");
+        let timeline = composed.output.timeline();
+        let frames: Vec<f64> = instants(&composed).into_iter().step_by(2).collect();
+        for (rib, drawn) in RIBS.into_iter().enumerate() {
+            let track = &timeline.tracks[&format!("cap--part-rib-{rib}")];
+            let round = |instant: f64| {
+                let across = (drawn + track.pose_at(instant).translate_x) / GRIP;
+                across.clamp(-1.0, 1.0).asin().to_degrees()
+            };
+            for pair in frames.windows(2) {
+                let turned = (round(pair[1]) - round(pair[0])).rem_euclid(180.0);
+                let turned = turned.min(180.0 - turned);
+                assert!(
+                    turned < FOLLOWED * APART,
+                    "Rib {rib} of the cap of `{name}` goes {turned:.1} degrees round at {:.3} s",
+                    pair[1]
+                );
+            }
+        }
+    }
+}
+
+/// The capped tube and the cap that a scene screws show one cap. Each rib of
+/// `loaded-tube` stands where the rib of that name stands in `vented-cap`,
+/// measured from the middle of the grip, so no rib moves where a scene that
+/// shows the capped tube joins one that turns the cap.
+#[test]
+fn the_capped_tube_shows_the_ribs_of_the_cap_that_turns() {
+    /// Units a rib may stand apart in the two drawings.
+    const ALIKE: f64 = 0.01;
+    let (registry, _) = cast();
+    let ribs = |drawing: &str| -> BTreeMap<String, [f64; 3]> {
+        let info = registry.asset(drawing).expect("The drawing is registered.").info();
+        let grip = info
+            .part("grip")
+            .unwrap_or_else(|| panic!("`{drawing}` draws the grip of its cap as a part."))
+            .bounds
+            .center();
+        info.parts
+            .iter()
+            .filter(|part| part.within.as_deref() == Some("grip"))
+            .map(|part| {
+                let middle = part.bounds.center();
+                (part.name.clone(), [middle.x - grip.x, middle.y - grip.y, part.bounds.height])
+            })
+            .collect()
+    };
+    let (capped, turning) = (ribs("loaded-tube"), ribs("vented-cap"));
+    assert!(!turning.is_empty(), "`vented-cap` draws ribs inside its grip.");
+    assert_eq!(
+        capped.keys().collect::<Vec<_>>(),
+        turning.keys().collect::<Vec<_>>(),
+        "The two drawings name other ribs."
+    );
+    for (name, stands) in &turning {
+        for (drawn, expected) in capped[name].iter().zip(stands) {
+            assert!(
+                (drawn - expected).abs() < ALIKE,
+                "`{name}` stands at {:?} in `loaded-tube` and at {stands:?} in `vented-cap`",
+                capped[name]
+            );
+        }
+    }
 }
 
 #[test]
@@ -976,8 +1137,9 @@ fn ethanol_dose_opens_as_vial_grind_ends() {
 
 /// `ethanol-dose` ends with the ethanol on the ground sample. The dose falls
 /// from the spout as a stream and none of it is spilled. The vial ends 0.45
-/// full and shut in the rack on the bench, with the balls in it at rest to
-/// the eye, and the check shows whole in the frame beside it.
+/// full in the rack on the bench, open under the spout with its cap swung
+/// back, the balls in it at rest to the eye, and the check shows whole in the
+/// frame beside it.
 #[test]
 fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     /// Share of its depth the vial ends full to.
@@ -986,6 +1148,8 @@ fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     const NEAR: f64 = 0.01;
     /// Units a second under which a ball is at rest to the eye.
     const STILL: f64 = 5.0;
+    /// Degrees past which the cap is swung back.
+    const OPEN: f64 = 90.0;
     let (registry, theme) = cast();
     let composed = scenes::ethanol_dose(&registry, &theme).expect("The scene builds.");
     assert!(!warnings(&composed).contains_key("Spilled"), "Ethanol falls out of view");
@@ -1010,7 +1174,7 @@ fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     let swung = ends.instances["cap"].rotate - opens.instances["cap"].rotate;
     let (rode, rides) = (offset(opens, "cap", "vial"), offset(ends, "cap", "vial"));
     assert!(
-        swung.abs() < TOLERANCE
+        swung.abs() > OPEN
             && (rode[0] - rides[0]).abs() < TOLERANCE
             && (rode[1] - rides[1]).abs() < TOLERANCE,
         "The cap ends {swung} degrees open, {rides:?} from the vial where it opened {rode:?}"
@@ -1026,10 +1190,64 @@ fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     assert!(check.scale_x > NOTHING, "The check does not show");
     let outside = shown(ends, composed.output.spec().view_box).overhang(&check.bounds);
     assert!(
-        outside <= 0.0 && vial.bounds.right() < check.bounds.x,
+        outside <= 0.0 && vial.bounds.right() < check.x,
         "The check spans {:?}, {outside} units outside the frame, and the vial {:?}",
         check.bounds,
         vial.bounds
+    );
+}
+
+/// Returns the first and the last second at which the measure `measure` of
+/// the poses of the track `thing` of `composed` differs from what it is a
+/// frame before.
+fn changing(composed: &Built<StandardScene>, thing: &str, measure: fn(&Pose) -> f64) -> (f64, f64) {
+    let track = &composed.output.timeline().tracks[thing];
+    let instants = instants(composed);
+    let mut changed = instants
+        .iter()
+        .zip(&instants[1..])
+        .filter(|&(&before, &instant)| {
+            (measure(&track.pose_at(instant)) - measure(&track.pose_at(before))).abs() > TOLERANCE
+        })
+        .map(|(_, &instant)| instant);
+    let first = changed.next().unwrap_or_else(|| panic!("The {thing} holds still."));
+    (first, changed.next_back().unwrap_or(first))
+}
+
+/// The cap of `ethanol-dose` is open before the ethanol is poured. It swings
+/// back over half a second or more, and it is swung back before the rack
+/// slides the vial under the spout, which happens before the piston of the
+/// dispenser comes down on the dose.
+#[test]
+fn ethanol_dose_opens_the_cap_before_the_ethanol_is_poured() {
+    /// Degrees past which the cap is swung back.
+    const OPEN: f64 = 90.0;
+    /// Seconds the cap takes to swing back, at the least.
+    const SWING: f64 = 0.5;
+    let (registry, theme) = cast();
+    let composed = scenes::ethanol_dose(&registry, &theme).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    let (swings, open) = changing(&composed, "cap", |pose| pose.rotate);
+    let turned = tracks["cap"].pose_at(open).rotate - tracks["cap"].pose_at(0.0).rotate;
+    assert!(
+        open - swings > SWING && turned.abs() > OPEN,
+        "The cap swings by {turned} degrees between {swings:.3} s and {open:.3} s"
+    );
+    let (slides, _) = changing(&composed, "bench-rack", |pose| pose.translate_x);
+    let piston = &tracks["dispenser--part-plunger"];
+    let instants = instants(&composed);
+    let pours = instants
+        .iter()
+        .zip(&instants[1..])
+        .find(|&(&before, &instant)| {
+            piston.pose_at(instant).translate_y > piston.pose_at(before).translate_y + TOLERANCE
+        })
+        .map(|(_, &instant)| instant)
+        .expect("The piston comes down.");
+    assert!(
+        open < slides && slides < pours,
+        "The cap is open at {open:.3} s, the rack slides at {slides:.3} s and the ethanol is \
+         poured at {pours:.3} s"
     );
 }
 
@@ -1061,7 +1279,7 @@ fn wet_grind_opens_as_ethanol_dose_ends() {
         match difference.kind {
             DifferenceKind::Disappears => {
                 assert!(
-                    thing == "strap-open" || thing == "beam" || thing.starts_with("bracket"),
+                    thing == "beam" || thing.starts_with("bracket"),
                     "The {thing} is gone as the scene opens"
                 );
             }
@@ -1185,13 +1403,13 @@ fn wet_grind_ends_with_the_powder_in_the_ethanol() {
 #[test]
 fn wet_grind_takes_the_powder_up_in_the_shake() {
     /// Second at which the plate of the mill starts to shake.
-    const SHAKES: f64 = 6.9;
+    const SHAKES: f64 = 7.6;
     let (registry, theme) = cast();
     let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
     let timeline = composed.output.timeline();
     let veil = &timeline.tracks["vial--turbid-liquid"];
     let instants = instants(&composed);
-    for &instant in instants.iter().filter(|&&instant| instant <= SHAKES) {
+    for &instant in instants.iter().filter(|&&instant| instant < SHAKES) {
         let shows = veil.pose_at(instant).opacity;
         assert!(shows < NOTHING, "The powder veils the ethanol by {shows} at {instant:.3} s");
     }
@@ -1200,28 +1418,186 @@ fn wet_grind_takes_the_powder_up_in_the_shake() {
     assert!(shows > NOTHING, "The ethanol ends clear of the powder");
 }
 
-/// `centrifuge-spin` opens on the centrifuge cut open, its code still to be
-/// read. The vial of the sample waits upright over the bore right of the
-/// axis, inside the frame. The blank waits above the frame and the lid above
-/// the blank, and the centrifuge from above does not show.
+/// The cap of `wet-grind` shuts once the vial is clear of the spout. It
+/// starts to swing only when the rack has slid the vial aside, swings over
+/// half a second or more, and is shut before the vial rises out of the rack.
 #[test]
-fn centrifuge_spin_opens_cut_open_with_the_vial_over_its_bore() {
+fn wet_grind_shuts_the_cap_clear_of_the_spout() {
+    /// Seconds the cap takes to swing shut, at the least.
+    const SWING: f64 = 0.5;
+    let (registry, theme) = cast();
+    let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    let (_, aside) = changing(&composed, "bench-rack", |pose| pose.translate_x);
+    let (swings, shut) = changing(&composed, "cap", |pose| pose.rotate);
+    let (rises, _) = changing(&composed, "vial", |pose| pose.translate_y);
+    let open = composed.output.timeline().tracks["cap"].pose_at(shut).rotate;
+    assert!(
+        aside < swings && shut - swings > SWING && shut < rises && open.abs() < TOLERANCE,
+        "The rack has slid at {aside:.3} s, the cap swings between {swings:.3} s and {shut:.3} \
+         s, where it is {open} degrees open, and the vial rises at {rises:.3} s"
+    );
+}
+
+/// Returns how high the layer `layer` of the liquid of the vial of `composed`
+/// reaches at the second `instant`, in the units of the drawing of the vial,
+/// which count down from its top. The layer `surface` is the whole liquid and
+/// `turbid` what of it carries a solid afloat.
+fn surface(composed: &Built<StandardScene>, layer: &str, instant: f64) -> f64 {
+    let liquid = &composed.output.timeline().tracks[&format!("vial--{layer}-liquid")];
+    let outline = liquid.outline_at(instant).expect("The liquid has an outline.");
+    outline.iter().map(|corner| corner.y).fold(f64::INFINITY, f64::min)
+}
+
+/// The ethanol of `wet-grind` stays in the foot of the vial. At no instant,
+/// the shake of the plate included, does it reach higher in the vial than
+/// where it ends at rest by more than a ninth of the length of the vial.
+#[test]
+fn wet_grind_keeps_the_ethanol_in_the_foot_of_the_vial() {
+    /// Units of the drawing of the vial the ethanol may reach over where it
+    /// ends at rest.
+    const RISE: f64 = 15.0;
+    let (registry, theme) = cast();
+    let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    let top = |instant: f64| surface(&composed, "surface", instant);
+    let instants = instants(&composed);
+    let rests = top(*instants.last().expect("The scene lasts."));
+    for instant in instants {
+        let reaches = rests - top(instant);
+        assert!(
+            reaches < RISE,
+            "The ethanol reaches {reaches} units over where it rests at {instant:.3} s"
+        );
+    }
+}
+
+/// The ethanol of `centrifuge-spin` stays in the foot of the vial while the
+/// vial rises out of the mill and travels to the centrifuge. At no instant
+/// of the way does it leave the foot of the vial bare, or reach higher in the
+/// vial than where the scene opens it at rest by more than a ninth of the
+/// length of the vial.
+#[test]
+fn centrifuge_spin_keeps_the_ethanol_in_the_foot_of_the_vial_on_its_way() {
+    /// Units of the drawing of the vial the ethanol may reach over where it
+    /// opens at rest.
+    const RISE: f64 = 15.0;
+    /// Units of the drawing of the vial, down from its top, at which the
+    /// inside of its foot lies.
+    const FOOT: f64 = 205.4;
+    /// Units of the drawing of the vial the ethanol may stand off the foot
+    /// by.
+    const BARE: f64 = 1.0;
+    /// Seconds between which the vial rises and travels, and the ethanol
+    /// comes to rest over the bore.
+    const WAY: (f64, f64) = (1.8, 4.0);
+    let (registry, theme) = cast();
+    let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let liquid = &composed.output.timeline().tracks["vial--surface-liquid"];
+    let rests = surface(&composed, "surface", 0.0);
+    for instant in
+        instants(&composed).into_iter().filter(|instant| (WAY.0..=WAY.1).contains(instant))
+    {
+        let outline = liquid.outline_at(instant).expect("The liquid has an outline.");
+        let lowest = outline.iter().map(|corner| corner.y).fold(f64::NEG_INFINITY, f64::max);
+        assert!(
+            lowest > FOOT - BARE,
+            "The ethanol leaves the foot of the vial bare at {instant:.3} s, down to {lowest} only"
+        );
+        let reaches = rests - surface(&composed, "surface", instant);
+        assert!(
+            reaches < RISE,
+            "The ethanol reaches {reaches} units over where it rests at {instant:.3} s"
+        );
+    }
+}
+
+/// `centrifuge-spin` opens on the frame `wet-grind` ends on. Its camera is as
+/// close, and the hood, the base, the plate, the rack and the bar of the
+/// mill and the vial, with its strap, its cap and the balls, span in the
+/// frame what they spanned. The centrifuge, its rotor, its lid and the blank,
+/// which `wet-grind` does not show, open outside the frame.
+#[test]
+fn centrifuge_spin_opens_on_the_frame_wet_grind_ends_on() {
+    /// Units and ratio the scene, which reads the end of the wet grind from
+    /// a table, may open off it by.
+    const READ: f64 = 0.01;
+    let (registry, theme) = cast();
+    let before = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
+    let after = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let stays = [
+        "hood",
+        "mill",
+        "plate",
+        "mill-rack",
+        "bar",
+        "vial",
+        "strap-shut",
+        "cap",
+        "ball-0",
+        "ball-1",
+        "ball-2",
+    ];
+    for thing in stays {
+        let (stood, stands) = (spanned(ends, thing), spanned(opens, thing));
+        assert!(
+            stood.iter().zip(&stands).all(|(last, first)| (last - first).abs() < READ),
+            "The {thing} ends on {stood:?} from the camera and opens on {stands:?}"
+        );
+    }
+    let frame = shown(opens, after.output.spec().view_box);
+    for thing in ["centrifuge", "rotor", "lid", "blank", "blank-cap"] {
+        let bounds = opens.instances[thing].bounds;
+        assert!(apart(frame, bounds), "The {thing} opens on {bounds:?} in the frame {frame:?}");
+    }
+}
+
+/// Returns the first second at which the camera of `composed` is as far back
+/// as it gets.
+fn drawn_back(composed: &Built<StandardScene>) -> f64 {
+    let camera = &composed.output.timeline().tracks["camera--frame"];
+    let instants = instants(composed);
+    let widest = instants
+        .iter()
+        .map(|&instant| camera.pose_at(instant).scale_x)
+        .fold(f64::INFINITY, f64::min);
+    instants
+        .into_iter()
+        .find(|&instant| camera.pose_at(instant).scale_x - widest < TOLERANCE)
+        .expect("The scene lasts.")
+}
+
+/// `centrifuge-spin` carries the vial of the sample to the centrifuge before
+/// its code is read. Once the camera has drawn back to the centrifuge cut
+/// open, the vial waits upright over the bore right of the axis, inside the
+/// frame. The blank waits above the frame and the lid above the blank, and
+/// the centrifuge from above does not show.
+#[test]
+fn centrifuge_spin_draws_back_on_the_vial_over_its_bore() {
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let opens = composed.output.entry_state();
-    let frame = shown(opens, composed.output.spec().view_box);
-    let [bowl, vial, blank, lid] =
+    let tracks = &composed.output.timeline().tracks;
+    let drawn = drawn_back(&composed);
+    let frame = filmed(composed.output.spec().view_box, &tracks["camera--frame"].pose_at(drawn));
+    let [bowl, clamped, blank, lid] =
         ["centrifuge", "vial", "blank", "lid"].map(|thing| &opens.instances[thing]);
-    assert!(vial.rotate.abs() < TOLERANCE, "The vial waits turned {} degrees", vial.rotate);
-    let outside = frame.overhang(&vial.bounds);
+    let pose = tracks["vial"].pose_at(drawn);
+    assert!(pose.rotate.abs() < TOLERANCE, "The vial waits turned {} degrees", pose.rotate);
+    let waits = Rect::new(
+        clamped.bounds.x + pose.translate_x,
+        clamped.bounds.y + pose.translate_y,
+        clamped.bounds.width,
+        clamped.bounds.height,
+    );
+    let outside = frame.overhang(&waits);
     assert!(
-        vial.x > bowl.x && outside <= 0.0,
-        "The vial waits at {}, the axis stands at {}, and {outside} units of it are out of view",
-        vial.x,
+        waits.x > bowl.x && outside <= 0.0,
+        "The vial waits on {waits:?}, the axis stands at {}, and {outside} units of it are out \
+         of view",
         bowl.x
     );
-    for (thing, waits) in [("blank", blank), ("lid", lid)] {
-        let reaches = waits.bounds.bottom();
+    for (thing, hangs) in [("blank", blank), ("lid", lid)] {
+        let reaches = hangs.bounds.bottom();
         assert!(
             reaches < frame.y,
             "The {thing} opens down to {reaches}, the frame from {}",
@@ -1291,7 +1667,7 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
     /// by.
     const SNUG: f64 = 0.5;
     /// Second at which the rotor spins.
-    const SPUN: f64 = 4.4;
+    const SPUN: f64 = 8.2;
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let opens = composed.output.entry_state();
@@ -1340,8 +1716,8 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
 
 /// `centrifuge-spin` draws its camera back from the vial of the sample only
 /// while the vial comes out of its bore and stands upright. From when the
-/// camera is closest it draws back at no instant at which the vial is still,
-/// and it ends as far as it opens.
+/// camera is closest once the rotor has spun, it draws back at no instant at
+/// which the vial is still, and it ends as far back as it gets.
 #[test]
 fn centrifuge_spin_draws_back_while_the_vial_comes_out() {
     let (registry, theme) = cast();
@@ -1350,9 +1726,11 @@ fn centrifuge_spin_draws_back_while_the_vial_comes_out() {
     let (camera, vial) = (&tracks["camera--frame"], &tracks["vial"]);
     let instants = instants(&composed);
     let zoom = |seconds: f64| camera.pose_at(seconds).scale_x;
+    let spun = changing(&composed, "turntable--part-rotor", |pose| pose.rotate).1;
     let closest = instants
         .iter()
         .copied()
+        .filter(|&instant| instant > spun)
         .min_by(|first, second| zoom(*second).total_cmp(&zoom(*first)))
         .expect("The scene lasts.");
     let mut withdrawn = 0_usize;
@@ -1368,14 +1746,16 @@ fn centrifuge_spin_draws_back_while_the_vial_comes_out() {
         assert!(moved > TOLERANCE, "The camera draws back at {instant:.3} s, the vial still");
     }
     assert!(withdrawn > 0, "The camera never draws back once it is closest, at {closest:.3} s");
-    let (opens, ends) = (zoom(instants[0]), zoom(*instants.last().expect("The scene lasts.")));
-    assert!((opens - ends).abs() < TOLERANCE, "The camera opens at {opens} and ends at {ends}");
+    let (widest, ends) =
+        (zoom(drawn_back(&composed)), zoom(*instants.last().expect("The scene lasts.")));
+    assert!((widest - ends).abs() < TOLERANCE, "The camera ends at {ends}, {widest} at its widest");
 }
 
-/// `centrifuge-spin` keeps the vial of the sample in view. The foot and the
-/// lip of the vial lie inside the frame at every instant, clear of its edge
-/// by the half width of the cap, as the camera closes in on the vial and as
-/// it draws back while the vial comes out of its bore.
+/// `centrifuge-spin` keeps the vial of the sample in view once its camera
+/// has drawn back to the centrifuge. From then on the foot and the lip of
+/// the vial lie inside the frame at every instant, clear of its edge by the
+/// half width of the cap, as the camera closes in on the vial and as it
+/// draws back while the vial comes out of its bore.
 #[test]
 fn centrifuge_spin_keeps_the_vial_in_view() {
     /// Units the foot and the lip stay clear of the edge of the frame by.
@@ -1395,7 +1775,8 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
             && (first.width - whole.width).abs() < TOLERANCE,
         "The camera opens on {first:?}, and the scene on {whole:?}"
     );
-    for instant in instants(&composed) {
+    let drawn = drawn_back(&composed);
+    for instant in instants(&composed).into_iter().filter(|&instant| instant >= drawn) {
         let (pose, seen) = (vial.pose_at(instant), frame(instant));
         let [foot, lip] = vial_ends([waits.x, waits.y], &pose);
         for (end, [across, down]) in [("foot", foot), ("lip", lip)] {
@@ -1487,14 +1868,17 @@ fn centrifuge_spin_takes_the_vial_out_while_the_lid_rises() {
 }
 
 /// `centrifuge-spin` opens with the vial holding what `wet-grind` leaves in
-/// it. It is as full of ethanol, which carries as much powder under the same
-/// paint and is tinted as much by the same paint, with as much of the powder
-/// afloat and none packed.
+/// it. Its ethanol stands as high over the balls, carries as much powder
+/// under the same paint and is tinted as much by the same paint, with the
+/// powder afloat in all of it and none packed.
 #[test]
 fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
     /// Share the scene, which reads the end of the wet grind from a table,
     /// may open off it by.
     const READ: f64 = 0.001;
+    /// Units of the drawing of the vial the ethanol may open off where it
+    /// ends by.
+    const LEVEL: f64 = 0.05;
     let (registry, theme) = cast();
     let before = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
     let after = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
@@ -1503,31 +1887,38 @@ fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
         let solid = vial.carries.as_ref().expect("The ethanol carries the powder.");
         let tint = vial.extract.as_ref().expect("The ethanol is tinted.");
         let sediment = vial.sediment.as_ref().expect("The powder is afloat or packed.");
-        (
-            [
-                vial.parts["liquid"].scale_y,
-                solid.share,
-                tint.share,
-                sediment.afloat,
-                sediment.pellet,
-            ],
-            [solid.paint.clone(), tint.paint.clone()],
-        )
+        ([solid.share, tint.share, sediment.pellet], [solid.paint.clone(), tint.paint.clone()])
     };
     let (ground, paints) = held(before.output.exit_state());
     let (loaded, painted) = held(after.output.entry_state());
     assert_eq!(paints, painted, "The powder and the tint are painted otherwise");
-    let measures = ["level", "powder carried", "tint", "powder afloat", "pellet"];
+    let measures = ["powder carried", "tint", "pellet"];
     for ((measure, ends), opens) in measures.into_iter().zip(ground).zip(loaded) {
         assert!((ends - opens).abs() < READ, "The {measure} ends at {ends} and opens at {opens}");
     }
+    let ended = before.output.spec().duration.as_secs_f64();
+    for (scene, composed, instant) in
+        [("wet-grind", &before, ended), ("centrifuge-spin", &after, 0.0)]
+    {
+        let (stands, clouded) =
+            (surface(composed, "surface", instant), surface(composed, "turbid", instant));
+        assert!(
+            (stands - clouded).abs() < LEVEL,
+            "The ethanol of `{scene}` stands up to {stands} and its powder is afloat up to {clouded}"
+        );
+    }
+    let (stood, stands) = (surface(&before, "surface", ended), surface(&after, "surface", 0.0));
+    assert!(
+        (stood - stands).abs() < LEVEL,
+        "The ethanol ends up to {stood} of the vial and opens up to {stands}"
+    );
 }
 
 /// `centrifuge-spin` ends with the vial of the sample taken out of its bore,
-/// upright where it waited, inside the frame, the powder packed under a
-/// clear extract. None of the powder is left afloat, the pellet lies towards
-/// the outer wall of the foot, and the vial is as full as it opened. The
-/// blank stays in its bore left of the axis, leaning with it, fuller than
+/// upright over the bore where it waited, inside the frame, the powder packed
+/// under a clear extract. None of the powder is left afloat, the pellet lies
+/// towards the outer wall of the foot, and the vial is as full as it opened.
+/// The blank stays in its bore left of the axis, leaning with it, fuller than
 /// the vial and with nothing in its ethanol. The lid is back above the
 /// frame, the centrifuge from above does not show, no ethanol is spilled,
 /// and the check shows in the frame, clear of both vials. The scene does not
@@ -1542,6 +1933,9 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     const OUTER: (f64, f64) = (0.5, 1.1);
     /// Degrees the bores of the rotor lean towards its axis by.
     const LEAN: f64 = 45.0;
+    /// Where the foot of the vial of the sample waits over its bore, from
+    /// the foot of the axis of the rotor.
+    const WAITS: [f64; 2] = [105.0, -120.0];
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let raised = warnings(&composed);
@@ -1563,7 +1957,8 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     );
     let (was, level) = (waited.parts["liquid"].scale_y, vial.parts["liquid"].scale_y);
     assert!((was - level).abs() < NEAR, "The vial opens {was} full and ends {level} full");
-    let moved = [vial.x - waited.x, vial.y - waited.y, vial.rotate - waited.rotate];
+    let axis = &ends.instances["centrifuge"];
+    let moved = [vial.x - axis.x - WAITS[0], vial.y - axis.y - WAITS[1], vial.rotate];
     assert!(
         moved.iter().all(|measure| measure.abs() < TOLERANCE),
         "The vial ends {moved:?} off where it waited"
@@ -1667,6 +2062,116 @@ fn extract_take_opens_holding_what_centrifuge_spin_leaves() {
     );
 }
 
+/// Whether nothing of `bounds` shows in `frame`.
+fn apart(frame: Rect, bounds: Rect) -> bool {
+    bounds.x > frame.right()
+        || bounds.right() < frame.x
+        || bounds.y > frame.bottom()
+        || bounds.bottom() < frame.y
+}
+
+/// Returns what `thing` spans in `state` from the camera, and how close the
+/// camera is.
+fn spanned(state: &SceneState, thing: &str) -> [f64; 5] {
+    let camera = state.camera.expect("The camera is not on the whole view.");
+    let bounds = state.instances[thing].bounds;
+    [bounds.x - camera.x, bounds.y - camera.y, bounds.width, bounds.height, camera.zoom]
+}
+
+/// `extract-take` opens on the frame `centrifuge-spin` ends on. Its camera
+/// is as close, and the centrifuge, its rotor, its lid, the blank and the
+/// grinding vial, with their caps and the balls, span in the frame what they
+/// spanned. The rack, the extract vial and the pipette, which
+/// `centrifuge-spin` does not show, open outside the frame.
+#[test]
+fn extract_take_opens_on_the_frame_centrifuge_spin_ends_on() {
+    /// Units and ratio the scene, which reads the end of the spin from a
+    /// table, may open off it by.
+    const READ: f64 = 0.01;
+    let (registry, theme) = cast();
+    let before = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
+    let after = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let stays = [
+        "centrifuge",
+        "rotor",
+        "lid",
+        "blank",
+        "blank-cap",
+        "vial",
+        "cap",
+        "ball-0",
+        "ball-1",
+        "ball-2",
+    ];
+    for thing in stays {
+        let (stood, stands) = (spanned(ends, thing), spanned(opens, thing));
+        assert!(
+            stood.iter().zip(&stands).all(|(last, first)| (last - first).abs() < READ),
+            "The {thing} ends on {stood:?} from the camera and opens on {stands:?}"
+        );
+    }
+    let frame = shown(opens, after.output.spec().view_box);
+    for thing in ["rack", "extract-vial", "extract-cap", "pipette"] {
+        let bounds = opens.instances[thing].bounds;
+        assert!(apart(frame, bounds), "The {thing} opens on {bounds:?} in the frame {frame:?}");
+    }
+}
+
+/// `extract-take` carries the grinding vial from the centrifuge to the rack,
+/// the camera with it. Until the cap of the vial swings back, the shut vial
+/// stays whole in the frame and the pipette out of it. By then the camera
+/// shows the whole view, and the vial hangs in the rack, as far right of its
+/// middle as the extract vial hangs left of it.
+#[test]
+fn extract_take_carries_the_vial_to_the_rack_with_the_camera() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let (camera, vial) = (&tracks["camera--frame"], &tracks["vial"]);
+    let [waits, lid, tool, rack, empty] =
+        ["vial", "cap", "pipette", "rack", "extract-vial"].map(|thing| &opens.instances[thing]);
+    let (uncaps, _) = changing(&composed, "cap", |pose| pose.rotate);
+    let (left, top) = (waits.bounds.x.min(lid.bounds.x), waits.bounds.y.min(lid.bounds.y));
+    let (right, bottom) = (
+        waits.bounds.right().max(lid.bounds.right()),
+        waits.bounds.bottom().max(lid.bounds.bottom()),
+    );
+    for instant in instants(&composed).into_iter().filter(|&instant| instant <= uncaps) {
+        let (frame, pose) = (filmed(view, &camera.pose_at(instant)), vial.pose_at(instant));
+        let carried =
+            Rect::new(left + pose.translate_x, top + pose.translate_y, right - left, bottom - top);
+        let cut = frame.overhang(&carried);
+        assert!(
+            cut <= 0.0 && apart(frame, tool.bounds),
+            "{cut} units of the vial are out of the frame {frame:?} at {instant:.3} s, and the \
+             pipette spans {:?}",
+            tool.bounds
+        );
+    }
+    let frame = filmed(view, &camera.pose_at(uncaps));
+    assert!(
+        (frame.x - view.x).abs() < TOLERANCE
+            && (frame.y - view.y).abs() < TOLERANCE
+            && (frame.width - view.width).abs() < TOLERANCE,
+        "The camera shows {frame:?} of the view {view:?} once the vial hangs in the rack"
+    );
+    let seated = vial.pose_at(uncaps);
+    let middle = rack.bounds.x + rack.bounds.width / 2.0;
+    let (right, left) = (waits.x + seated.translate_x - middle, middle - empty.x);
+    let foot = waits.y + seated.translate_y;
+    assert!(
+        right > 0.0
+            && (right - left).abs() < TOLERANCE
+            && rack.bounds.y < foot
+            && foot < rack.bounds.bottom(),
+        "The vial hangs {right} units right of the middle of the rack, its foot at {foot}, the \
+         extract vial {left} units left of it, and the rack spans {:?}",
+        rack.bounds
+    );
+}
+
 /// `extract-take` reads the code of the empty extract vial before the
 /// pipette comes. The line of the scanner goes down between the sides of the
 /// vial, and until it has gone the pipette waits above the frame.
@@ -1751,18 +2256,17 @@ fn strokes(composed: &Built<StandardScene>) -> [Vec<(f64, f64)>; 2] {
 
 /// `extract-take` carries the clear extract over in one stroke. The tip of
 /// the pipette fills once and empties once, and ends empty. The level of the
-/// grinding vial falls to the notch between its two upper balls, its pellet
-/// stays packed, and the extract vial ends holding a clear liquid tinted as
-/// the one that was taken. No stroke asks for more than the tip reaches, and
-/// nothing is spilled.
+/// grinding vial falls and stays over its balls, its pellet stays packed, and
+/// the extract vial ends holding a clear liquid tinted as the one that was
+/// taken. No stroke asks for more than the tip reaches, and nothing is
+/// spilled.
 #[test]
 fn extract_take_carries_the_extract_over_in_one_stroke() {
     /// Share of the depth of a vial over which a liquid shows, and which a
     /// pellet may change by.
     const NEAR: f64 = 0.01;
-    /// Shares of the depth of the grinding vial between which the notch
-    /// between its two upper balls lies.
-    const NOTCH: (f64, f64) = (0.32, 0.36);
+    /// Share of the depth of the grinding vial its balls reach up to.
+    const BALLS: f64 = 0.42;
     let (registry, theme) = cast();
     let composed = scenes::extract_take(&registry, &theme).expect("The scene builds.");
     let raised = warnings(&composed);
@@ -1784,7 +2288,7 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
     );
     let (was, left) = (holds(opens, "vial"), holds(ends, "vial"));
     assert!(
-        was > NOTCH.1 && NOTCH.0 < left && left < NOTCH.1,
+        was > left + NEAR && left > BALLS,
         "The grinding vial opens {was} full and ends {left} full"
     );
     let [packed, stays] = [opens, ends]
@@ -2237,7 +2741,6 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
     let (registry, theme) = cast();
     let composed = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let opens = composed.output.entry_state();
-    let frame = shown(opens, composed.output.spec().view_box);
     let tracks = &composed.output.timeline().tracks;
     let instants = instants(&composed);
     let changes = |thing: &str, before: f64, instant: f64| {
@@ -2251,6 +2754,7 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
         .rfind(|&(&before, &instant)| changes("blank", before, instant))
         .map(|(_, &instant)| instant)
         .expect("The blank moves.");
+    let frame = filmed(composed.output.spec().view_box, &tracks["camera--frame"].pose_at(sits));
     let (lid, hangs) = (&tracks["lid"], opens.instances["lid"].bounds.bottom());
     let raised = lid.pose_at(0.0).translate_y;
     let held = instants
@@ -2801,5 +3305,122 @@ fn sequence_start_reaches_the_vial_it_injects() {
                 "A part of the arm is {got} units off at {instant} s, and {wanted} is where it stands"
             );
         }
+    }
+}
+
+/// Returns the curve an entry of `playlists.toml`, or a fade of one, states,
+/// which is the smooth one when it states none.
+fn curve(stated: &toml::Table) -> Easing {
+    stated.get("easing").map_or(Easing::SMOOTH, |easing| {
+        parse_easing(easing.as_str().expect("A curve is a text.")).expect("The curve is known.")
+    })
+}
+
+/// Returns the time the number `key` of a table of `playlists.toml` states
+/// in seconds.
+fn seconds(stated: &toml::Table, key: &str) -> Duration {
+    Duration::from_secs_f64(stated[key].as_float().expect("Seconds are a number."))
+}
+
+/// Returns the instances a fade of `playlists.toml` names.
+fn faded(stated: &toml::Table) -> Vec<String> {
+    let instances = stated["instances"].as_array().expect("The instances are listed.");
+    instances.iter().map(|name| name.as_str().expect("An instance is named.").to_owned()).collect()
+}
+
+/// Returns the join an entry of a playlist of `playlists.toml` states, as
+/// `svgoat` reads an entry that moves the camera through a stated framing.
+fn stated_join(entry: &toml::Table) -> Join {
+    let framing = |key: &str| {
+        entry.get(key).map(|framing| {
+            let number = |name: &str| framing[name].as_float().expect("A framing holds numbers.");
+            CameraState { x: number("x"), y: number("y"), zoom: number("zoom") }
+        })
+    };
+    let table = |value: &toml::Value| value.as_table().expect("A fade is a table.").clone();
+    let span = |fade: &toml::Table| {
+        MoveFade { start: seconds(fade, "start"), end: seconds(fade, "end"), easing: curve(fade) }
+    };
+    let fade_out = entry.get("fade-out").map(table).map(|fade| {
+        FadeOut {
+            instances: faded(&fade),
+            fade: Fade { duration: seconds(&fade, "seconds"), easing: curve(&fade) },
+        }
+    });
+    let dissolve = entry.get("dissolve").map(table).map_or_else(Dissolve::default, |dissolve| {
+        let leaving = dissolve.get("fade-out").and_then(toml::Value::as_array);
+        Dissolve {
+            fade_in: dissolve.get("fade-in").map(table).map(|fade| span(&fade)),
+            fade_out: leaving
+                .into_iter()
+                .flatten()
+                .map(table)
+                .map(|fade| MoveFadeOut { instances: faded(&fade), fade: span(&fade) })
+                .collect(),
+        }
+    });
+    Join::Reframe(Box::new(Reframe {
+        to: framing("to"),
+        from: framing("from"),
+        camera: CameraMove { duration: seconds(entry, "camera"), easing: curve(entry) },
+        fade_out,
+        dissolve,
+    }))
+}
+
+/// The playlist of the lab opens with the scenes of `freezer-to-balance` of
+/// `playlists.toml` in their order, and enters each through the join its
+/// entry states there.
+#[test]
+fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
+    let (registry, theme) = cast();
+    let played = playlists::freezer_to_balance(&registry, &theme).expect("The playlist builds.");
+    let file = std::fs::read_to_string(collection().join("playlists.toml"))
+        .expect("The playlists are read.");
+    let file: toml::Table = toml::from_str(&file).expect("The playlists parse.");
+    let stated = file["playlist"]
+        .as_array()
+        .expect("The playlists are listed.")
+        .iter()
+        .find(|playlist| playlist["id"].as_str() == Some("freezer-to-balance"))
+        .expect("The playlist is stated.");
+    let entries = stated["scenes"].as_array().expect("The scenes are listed.");
+    let (scenes, joins) = (played.output.scenes(), played.output.joins());
+    assert_eq!(Some(scenes[0].id()), entries[0].as_str());
+    assert!(entries.len() > 1 && scenes.len() >= entries.len());
+    for (index, entry) in entries.iter().enumerate().skip(1) {
+        let entry = entry.as_table().expect("A later scene states its entry.");
+        let name = entry["scene"].as_str().expect("The scene is named.");
+        assert_eq!(scenes[index].id(), name);
+        assert_eq!(joins[index - 1], stated_join(entry), "The playlist enters `{name}` otherwise");
+    }
+}
+
+/// The playlist of the lab runs through the fourteen scenes of the
+/// procedure. It states every join, so `svgoat` bridges none with a fade of
+/// its own, and a join that leaves a scene with a check fades that check
+/// before the next scene shows.
+#[test]
+fn lab_playlist_states_every_join_and_fades_every_check() {
+    let (registry, theme) = cast();
+    let played = playlists::freezer_to_balance(&registry, &theme).expect("The playlist builds.");
+    let unjoined = played
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.code == DiagnosticCode::StateMismatch)
+        .count();
+    assert_eq!(unjoined, 0, "`svgoat` bridges {unjoined} joins with a fade of its own");
+    let (scenes, joins) = (played.output.scenes(), played.output.joins());
+    assert_eq!(scenes.len(), 14);
+    for (join, pair) in joins.iter().zip(scenes.windows(2)) {
+        let (leaves, enters) = (pair[0].id(), pair[1].id());
+        let fades = join
+            .reframe()
+            .and_then(|reframe| reframe.fade_out.as_ref())
+            .is_some_and(|fade| fade.instances.iter().any(|instance| instance == "check"));
+        assert!(
+            fades || !pair[0].exit_state().instances.contains_key("check"),
+            "The check of `{leaves}` still shows when `{enters}` is entered"
+        );
     }
 }

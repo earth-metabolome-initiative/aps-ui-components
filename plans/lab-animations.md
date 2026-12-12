@@ -29,7 +29,7 @@ The shot of every scene is `bench`, containers and instruments only, unless its 
 | L2 | Tube out of the box | retrieval | `box`, `box-lid`, `loaded-tube`, the marks of the scanner | the scene `tube-retrieve`. The lid lifts off a box that holds no dry ice, the tube rises from its floor and turns upright, the camera closes in on it, a line of light sweeps its code, check |
 | L3 | Tube into the freeze dryer | freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, `drop`, the readings `time-0h` to `time-24h`, the marks of the scanner | the scene `tube-dry`. A line of light sweeps the code of the freeze dryer while the tube waits beside it, the chamber lifts off, the tube drops into the rack on the base, the chamber comes down, the display reads the cold and counts the time through five readings up to the duration of the step while three drops leave the tube, check |
 | L4 | Tube out of the freeze dryer | none of its own, the end of the freeze-drying | `loaded-tube` with `vented-cap`, `freeze-dryer`, `dryer-chamber`, `tube-rack`, the reading `time-24h`, the marks of the scanner | the scene `tube-dried`. The chamber lifts off, the tube rises out of its rack and comes out to the right, the camera closes in on it, a line of light sweeps its code, check |
-| L5 | Weigh the packet | weighing | the balance B2 with a code plate, `tube` with `vented-cap`, `packet`, the marks of the scanner | the storyboard of "L5, the packet on the balance". The cap lifts off and leaves by the top, the packet rises out of the tube, the camera follows it to the balance, a line of light sweeps the code of the balance while the packet waits above the pan, the packet lands and stands alone on the pan, the pan gives and comes back, the line of the display swings and lies level, check (S1) |
+| L5 | Weigh the packet | weighing | the balance B2 with a code plate, `tube` with `vented-cap`, `packet`, the marks of the scanner | the storyboard of "L5, the packet on the balance". The cap is unscrewed and leaves by the top, the packet rises out of the tube, the camera follows it to the balance, a line of light sweeps the code of the balance while the packet waits above the pan, the packet lands and stands alone on the pan, the pan gives and comes back, the line of the display swings and lies level, check (S1) |
 | L6 | Fraction into the grinding vial | fractioning | the balance B2, a rack of two plates, the grinding vial G1 with its code, `packet`, the open filter, tweezers, pieces of the dried sample, the marks of the scanner | the storyboard of "L6, the fraction into the grinding vial". The packet leaves the pan and unfolds with the camera on it, tweezers take a piece and the camera follows it to the vial that hangs in its rack on the balance, a line of light sweeps the code of the vial while the piece waits above it, the pieces go in one by one and the pan gives under each, the line of the display swings and lies level, check (S2) |
 | L7 | Three steel balls | the beads of ball milling, `bead_count` 3 | the balance B2, the rack of two plates, the grinding vial with its pieces, three steel balls | the scene `balls-drop`, on the storyboard of "L7, the three steel balls". The camera closes in on the vial, three balls wait in a row above its mouth and drop in one after the other, the pan gives under each and the pieces hop, the cap swings shut, check |
 | L8 | Dry grind | ball milling | the grinding vial, a mill | the vial is clamped into the mill, the mill shakes, the pieces turn to powder, check |
@@ -38,6 +38,8 @@ The shot of every scene is `bench`, containers and instruments only, unless its 
 | L11 | Centrifuge | centrifuging | a centrifuge, the grinding vial, a blank vial | the vial goes into the rotor and a blank vial of the same weight goes in facing it, the lid shuts, the rotor spins, the pellet settles under a clear liquid, check (S4) |
 | L12 | Take the extract | supernatant collection | the grinding vial, a pipette, an extract vial | the pipette draws the liquid above the pellet and releases it into the extract vial, a line of light sweeps the code of the vial, check |
 | L13 | Weigh the extract | weighing | a balance, the extract vial | the full vial goes on the balance once, the balance settles, check (S5) |
+| L14 | Extract vial into its container | storage | the extract vial, its container | none yet. Luca named the step on 2026-12-11, under "L14 and L15, the extract put away" |
+| L15 | Container into the fridge | freezing | the container, the fridge | none yet. Luca named the step on 2026-12-11, under "L14 and L15, the extract put away" |
 
 Defaults of the schema that a scene may show. Freeze-drying runs at 203.15 K and 4 Pa for 259,200 s. Ball milling runs at 25 Hz for 150 s with three beads. Centrifuging runs at 13,000 rpm for 120 s at 293.15 K.
 
@@ -184,7 +186,7 @@ The join from L3. Luca approved it on `plans/animations/collection/proof/dryer-i
 
 Luca chose the storyboard on stills, row A of `plans/animations/style/options/weigh-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/weigh.py`. He chose what the display of the balance shows on `balance-reading-stills.png` and where the caps go on `cap-stills.png`, both beside it and drawn by `lab/weigh_reading.py` and `lab/caps.py`.
 
-The scene stays close. It opens on the capped tube as L4 ends on it, at its full size with its code read, so the two scenes meet pose for pose. The vented cap lifts off, tilts and leaves by the top of the frame, as the lid of the box does in L2. The packet rises out of the tube and the camera follows it to the balance, as `tube-scan` follows it into the tube, which takes the tube out of the frame. The packet waits above the pan while a line of light sweeps the code plate on the base of the balance. The weighing step of the schema names the balance as its instrument, in the slot `weighed_with`, and the reading is what fills it. The packet lands, the pan gives under it and comes back to rest, and the check shows at the top right. The packet stands alone on the pan, as S1 asks.
+The scene stays close. It opens on the capped tube as L4 ends on it, at its full size with its code read, so the two scenes meet pose for pose. The vented cap is unscrewed, its ribs going round its grip, lifts off and leaves by the top of the frame. The packet rises out of the tube and the camera follows it to the balance, as `tube-scan` follows it into the tube, which takes the tube out of the frame. The packet waits above the pan while a line of light sweeps the code plate on the base of the balance. The weighing step of the schema names the balance as its instrument, in the slot `weighed_with`, and the reading is what fills it. The packet lands, the pan gives under it and comes back to rest, and the check shows at the top right. The packet stands alone on the pan, as S1 asks.
 
 The display. It shows a paper line that lies level while the pan is empty, swings while the pan moves and lies level again once the balance holds. It reads no numerals, so F11 of the style stands as it is. The mass is the outcome of the step, `mass_kg` of the weighing procedure, which the app does not know while the scene plays. L13 shows the same display.
 
@@ -208,7 +210,7 @@ The scene. `packet-weigh` plays L5 on the engine of D13. Luca approved it on `pl
 | Beat | Seconds | Motion |
 | --- | --- | --- |
 | rest | 0 to 0.5 | the capped tube with the packet in it, the pose L4 ends on |
-| cap | 0.5 to 1.2 | lifts 18 units and 7 to the right by 0.7 s while it tilts 14 degrees with its right side up, hovers, and leaves by the top right from 0.8 s on `GLIDE`, 135 units up and 95 across. The tube gives 3 units upwards under the pull by 0.58 s and is back by 0.9 s |
+| cap | 0.5 to 1.4 | `cap-off` turns it a fifth of a turn on its thread until 0.95 s, its five ribs going two ribs' worth round its grip while it rises 5.7 units, and lifts it straight up to 57 units over its seat by 1.2 s. From 1.05 s it goes 95 units aside on `GLIDE` and tilts 14 degrees with its right side up. From 1.2 s, where 4 units of it still show under the top edge of the frame, it goes 78 units further up on `ARRIVE` and stands 135 units up and 95 across at 1.4 s. The tube stands still |
 | rise | 0.95 to 1.4 | the packet rises 131.5 units on `GLIDE`, until its foot stands 6 units above the mouth |
 | travel | 1.4 to 2.45 | the packet draws back 4 units and tilts 3 degrees by 1.55 s, then travels 204 units to the left on `GLIDE`. It keeps its height and leans 3 degrees into the way until 1.91 s, where it is clear of the tube, then leans 10 degrees and comes down 78 units to a hover 14 units above the pan, and levels as it arrives |
 | camera | 1.55 to 2.45 | travels the 200 units from the tube to the balance on `GLIDE`, with the packet |
@@ -216,6 +218,12 @@ The scene. `packet-weigh` plays L5 on the engine of D13. Luca approved it on `pl
 | land | 4.1 to 4.8 | the packet drops onto the pan on `GRAVITY` by 4.25 s. The pan gives 6 units by 4.33 s, comes back to 1 unit by 4.55 s and rests at 3 units by 4.8 s, and the packet goes with it. The line of the display swings 7 units high, then 3, and lies level at the same instants |
 | check | 4.95 | pops at (214, 40) |
 | seam | 5.77 to 6.17 | fades out and in |
+
+The cap unscrewed. Luca's words on the playlist clip of 2026-12-12, "The animation of unscrewing the cap of the falcon is still wrong", after "when the cap is unscrewed that seems to happen without the animations" on the clip of the day before. `packet-weigh` unscrews the vented cap with `cap-off` of `svgoat`, the motion that screws it on in `tube-scan` played the other way, in the 0.7 s `tube-scan` gives it. The scene file pulls the cap off with a tilt while the tube gives 3 units under the pull, and `packet_weigh_plays_as_its_fixture` lists the cap until 1.4 s, the body of the tube until 0.9 s and the five ribs as what the scene plays otherwise. `packet_weigh_unscrews_the_cap_of_the_tube` holds that the cap stays level over its seat and within its thread while its ribs go round, and that it lifts straight off. It waits for Luca's word on `plans/animations/collection/proof/packet-weigh-cap-unscrewed.mp4`, three loops of 6.17 s. A rib that goes behind one edge of the grip showed as a hairline across it for a frame or two of the turn, in `tube-scan` as in `packet-weigh`, which `upstream/svgoat-rib-of-a-turning-closure-streaks-across-its-face.md` holds. Luca asked for the fix on 2026-12-12, which pull request 126 of `svgoat` carries, merged the same day at `9c3e011`. The lock holds it, and the playlist shows no hairline.
+
+The pace of the turn. Luca's words on the fourth clip of the playlist, on 2026-12-12, "there is still something odd going on with the cap unscrewing animations". The five ribs of `vented-cap` stand 36 degrees apart round a grip 35 units from its axis to its edge. A whole turn in the 0.45 s of the turning takes a rib up to 64 degrees round between two frames at 30 a second and 35 degrees at 60, further than half the way to the next rib, so the ribs seem to jump either way. `CAP_TWIST` of `aps-animations/src/scenes/mod.rs` states a fifth of a turn, the way from one rib to the second next, as the `turns` of `cap-off` here and of `cap-on` in `tube-scan`. A rib then goes 12.8 degrees at most between two frames at 30 a second, and the ribs end where they are drawn. `caps_turn_slowly_enough_to_follow_their_ribs` holds for both scenes that no rib goes 0.4 of the way to the next between two frames.
+
+The ribs at the join. Luca's guess on the fourth clip, "possibly the first frame of the unskrewing animation does not line up with the frame of the cap ribs", and his words on the fifth, on 2026-12-12, "While in the second animation you gave me the skrewing is fixed, in the longer one you just sent me it still has the bug". The scenes before `packet-weigh` show the capped tube as the drawing `loaded-tube`, and `packet-weigh` shows `tube` under `vented-cap`. Where the two drawings draw other ribs, the ribs jump at the join, at 24.40 s of the playlist, which a clip of the scene alone cannot show. `CAP_RIDGES` of `plans/animations/style/style_sheet.py` holds the places of the ribs for every drawing of the cap, on a cylinder as wide as the band at −72, −36, 0, 36 and 72 degrees, and `turning_cap` of `plans/animations/collection/export_assets.py` draws the cap of `vented-cap` and of `loaded-tube` with the same parts. `packed-box` shows the same ribs. `the_capped_tube_shows_the_ribs_of_the_cap_that_turns` holds that each rib stands alike in the two drawings. On the frames of the playlist at 720 pixels, the region of the cap differs between 24.37 s and 24.40 s on 713 pixels, lines one pixel wide along its edges.
 
 Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. The first frame of the scene and a frame of `tube-scan` that holds its last pose differ in the check of `tube-scan` alone. While the packet travels no part of it stands over the left wall of the tube below the mouth. Risen and tilted, its upper corner reaches 0.05 units under the top edge of the frame. `check` warns `OutOfBounds` three times for the scene, for the tube and the cap over the whole scene and for the packet until 2.0 s, and notes `NeverVisible` for the tube and the cap. All five name instances that stand in the frame the camera shows and past 240 across, the edge of the view box, which the engine measures without the camera (`upstream/svgoat-out-of-bounds-ignores-camera.md`).
 
@@ -443,7 +451,7 @@ What each instance is in each beat.
 | `strap-shut` | attached to the vial | rides the vial | rides the vial |
 | `ball-0` to `ball-2` | bodies of density 8, released at 0 s | thrown | on the powder, inside the vial |
 | `piece-0` to `piece-2` | bodies that state a `Fracture` and grind into `powder`, released at 0 s | break into chips, which grind into grains | gone |
-| `powder` | a mass of no grain, `inside` the vial | takes the grains of the chips | 158 grains in the foot |
+| `powder` | a mass of no grain, `inside` the vial | takes the grains of the chips | 153 grains in the foot |
 | `check` | at no size | at no size | pops at 3.0 s and stays |
 | camera | close on the vial, 1.613 times | holds | holds |
 
@@ -456,7 +464,7 @@ Settled. `balls-drop` and `vial-clamp` end on the pose the bodies rest in, under
 Proposed, Luca's to approve on the clip, as the choices of `vial-clamp` were.
 
 1. The name of the scene, `vial-grind`, and the seconds of the shake, 2 s.
-2. The pace of the grind. The pieces take `4.4e4` for a unit of crack, `BRITTLE` of the scene. The first piece breaks 0.4 s into the shake, chips show until about 1.4 s into it, and no chip is left.
+2. The pace of the grind. The pieces take `3.6e4` for a unit of crack, `BRITTLE` of the scene. On instants 30 a second the three pieces stand whole until 0.13 s into the shake and are broken at 0.17 s, chips show until 1.6 s into it, and no chip is left.
 3. The weight of the scene, 863 KB at `5117edd`, more than twice the heaviest approved scene. The scene states a limit of 800 elements, which the build stays under.
 
 The pace against the toughness, read at `16cf353` on `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/grind_scene_probe.rs` with the pose of rest, the strokes on `SWAY` and a scene of 12 s. The probe counts the tracks of pieces and chips that show every 0.1 s.
@@ -485,11 +493,24 @@ The pace against the toughness at `3cb3456`, with the daylight on the balls, rea
 
 The shake ends at 2.4 s. The mouth of the vial stands inside the cap, whose drawing leaves a gap between its lid and its ring. At `4.3e4` a chip shows through that gap for one frame at 1.2 s, and at `4.4e4` one grain does.
 
+The toughness at `88fcef1`, read from the state the scene ends in with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/grind_left.rs`. That build of `svgoat` takes every `f64` operation through `libm`, so that a scene composes to one motion on every target, which moves the last digits of the motion. The grind is chaotic and plays otherwise from the first blows. At `9c3e011`, which the lock holds, the scene ends in the same state.
+
+| Toughness | Chips left as the scene ends | Grains |
+| --- | --- | --- |
+| `3.2e4` | 1 | 136 |
+| `3.6e4` | 0 | 153 |
+| `3.8e4` | 1 | 133 |
+| `4.0e4` | 1 | 137 |
+| `4.2e4` | 1 | 137 |
+| `4.4e4` | 1 | 138 |
+
+The scene states `3.6e4`. A toughness that leaves no chip on one build of the engine leaves one on another, so the table is read again whenever the lock moves, with the tables of `ground.rs` and `dosed.rs` and what `centrifuge-spin` and `extract-take` state of the scene before them. A grind of more strokes, which would leave no chip over a span of toughness, is Luca's to choose.
+
 The tests. Two tests of `aps-animations/tests/fixtures.rs` hold the scene. `vial_grind_opens_as_vial_clamp_ends` compares the state `vial-clamp` ends in with the state this scene opens in, by `SceneState::diff` at 0.002 units, under the same camera. What `vial-clamp` shows stands alike, only the vial is drawn by another drawing, what is gone stood outside the frame, the powder opens with no grain and the check at no size. `vial_grind_ends_with_the_powder_in_the_foot_of_the_vial` reads the state the scene ends in, with no piece and no chip left, every grain under the code of the vial, each ball inside the vial under 5 units a second, what the shake moves where it stood, and the check beside the vial between the posts of the rack.
 
 Measures at `5117edd`. The build raises 61 diagnostics. Three are `Settling`, one for each ball, and the others are `OutOfBounds` and `NeverVisible` for what stands outside the view box of the scene, which the camera leaves for the mill. It raises no `ElementLimit`. The scene holds 172 steps, 165 of them the strokes of the shake, writes 863 KB and ends with 157 grains. As it ends the balls move 0.4 to 0.8 units a second and turn 5 to 6 degrees a second.
 
-The proof. `plans/animations/collection/proof/vial-grind-short-shake.mp4` plays three loops of 4.4 s. The style sheet shows the scene in the row "The dried sample ground in the mill, four key poses", held at 0.2 s, 0.9 s, 1.5 s and 3.7 s. `ground.rs` holds the state the scene ends in, the three balls and the 158 grains, which `ethanol-dose` opens on, and `ethanol-dose-after-short-grind.mp4` beside the proof plays that scene on it.
+The proof. `plans/animations/collection/proof/vial-grind-short-shake.mp4` plays three loops of 4.4 s. The style sheet shows the scene in the row "The dried sample ground in the mill, four key poses", held at 0.2 s, 0.9 s, 1.5 s and 3.7 s. `ground.rs` holds the state the scene ends in, the three balls and the 153 grains, which `ethanol-dose` opens on, and `ethanol-dose-after-short-grind.mp4` beside the proof plays that scene on it.
 
 A finding. Bodies that lie on each other keep turning in place for seconds after they stop, and the build warns `Settling` for them. On the probe, after the shake, a ball stays within 0.01 units of its place for 7 s while it turns 1 to 6 degrees a second, and each of seven runs of 6 s at other settings warns `Settling` for one to three balls. The scene as composed at `5117edd` warns for all three. `upstream/svgoat-bodies-at-rest-keep-turning.md` holds the finding with its reproduction, three discs in a still tube with no grain, read at `16cf353` and at `main` at `f777732`. It is not requested.
 
@@ -539,7 +560,7 @@ The dose in the cylinder. The engine keeps the area of the liquid from the cylin
 
 ### `ethanol-dose`, its beats and what is open
 
-The scene opens on the pose `vial-grind` ends on and carries L9 from the open mill to the check. `ethanol_dose` of `aps-animations/src/scenes/ethanol_dose.rs` composes it, 11.5 s long, with no scene file. It reads where the grind leaves the balls and the 158 grains of the powder from the table of `aps-animations/src/scenes/ground.rs`, which the scratch binary `grind_exit` prints from the end of `vial-grind`, so the table is read again whenever the grind changes.
+The scene opens on the pose `vial-grind` ends on and carries L9 from the open mill to the check. `ethanol_dose` of `aps-animations/src/scenes/ethanol_dose.rs` composes it, 11.25 s long, with no scene file. It reads where the grind leaves the balls and the 153 grains of the powder from the table of `aps-animations/src/scenes/ground.rs`, which the scratch binary `grind_exit` prints from the end of `vial-grind`, so the table is read again whenever the grind changes.
 
 | Beat | Seconds | Motion |
 | --- | --- | --- |
@@ -550,15 +571,14 @@ The scene opens on the pose `vial-grind` ends on and carries L9 from the open mi
 | lift | 1.8 to 2.4 | the shut vial rises 105 units out of its seat on `GLIDE`, until all but its foot is above the frame |
 | travel | 2.4 to 3.3 | the vial goes 185 units left on `GLIDE`, and the camera goes to the dispenser on the same curve |
 | down | 3.3 to 3.95 | the vial comes down 183 units on `SWAY` into the rack on the bench, which waits 30 units to the right of the spout |
-| under | 4.05 to 4.5 | the rack and the vial slide 30 units left on `GLIDE`, under the spout |
-| open | 4.6 to 4.9 | the cap swings 150 degrees back on `SWAY`, and the bent strap takes the place of the shut one from 4.75 s |
-| read | 5.0 to 6.45 | the scanner reads the code of the bottle |
-| draw | 6.55 to 7.15 | the piston rises 18.95 units, the dose shows in the cylinder in `accent` and the level line of the bottle falls 6.45 units |
-| close | 7.25 to 8.15 | the camera closes in 1.613 times on `GLIDE`, onto the vial, which takes the cylinder out of the frame |
-| dose | 8.25 to 9.85 | the piston comes down and the dose falls from the spout as a stream. The level shows over the powder from 9.35 s and stands at 0.45 of the depth of the vial by 9.75 s, and the last of the stream lands by 10.05 s |
-| shut | 10.1 to 10.4 | the cap swings shut on `GRAVITY`, and the shut strap takes the place of the bent one from 10.25 s |
-| check | 10.7 to 11.02 | the check pops at the upper right of the close frame, beside the cap |
-| hold | to 11.5 | the pose L10 opens on. The seam fades out and in over 0.2 s |
+| open | 4.05 to 4.65 | the cap swings 150 degrees back on `SWAY`, clear of the spout, and the bent strap takes the place of the shut one from 4.35 s |
+| under | 4.75 to 5.2 | the rack and the open vial slide 30 units left on `GLIDE`, under the spout |
+| read | 5.3 to 6.75 | the scanner reads the code of the bottle |
+| draw | 6.85 to 7.45 | the piston rises 18.95 units, the dose shows in the cylinder in `accent` and the level line of the bottle falls 6.45 units |
+| close | 7.55 to 8.45 | the camera closes in 1.613 times on `GLIDE`, onto the vial, which takes the cylinder out of the frame |
+| dose | 8.55 to 10.15 | the piston comes down and the dose falls from the spout as a stream. The level rises from 8.7 s and stands at 0.45 of the depth of the vial by 10.2 s |
+| check | 10.45 to 10.77 | the check pops beside the foot of the vial, between the posts of the rack, where the check of `vial-grind` stands from its vial |
+| hold | to 11.25 | the pose L10 opens on, the vial open under the spout. The seam fades out and in over 0.2 s |
 
 Choices the storyboard does not make, which Luca approved on 2026-12-10 with the clip `plans/animations/collection/proof/ethanol-dose.mp4`, three loops of 11.9 s.
 
@@ -572,7 +592,9 @@ Choices the storyboard does not make, which Luca approved on 2026-12-10 with the
 8. The powder stays a heap under the ethanol and the balls lie on it, ringed in the colour of the paper where the ethanol covers them. Nothing is taken up before the wet grind of L10.
 9. The scene is named `ethanol-dose`.
 
-Two tests of `aps-animations/tests/fixtures.rs` hold the scene. `ethanol_dose_opens_as_vial_grind_ends` compares the state `vial-grind` ends in with the state this scene opens in, under the same camera, the balls and the grains within the rounding of the table. `ethanol_dose_ends_with_the_ethanol_over_the_powder` holds that a stream leaves the spout, that nothing is reported `Spilled`, that the vial ends 0.45 full and shut in the rack on the bench with the balls at rest to the eye, and that the check shows whole in the frame. The style sheet shows the scene in the row "Ethanol onto the ground sample, four key poses", held at 5.7 s, 7.2 s, 9.5 s and 11.3 s.
+The order of the cap. On 2026-12-11 Luca asked, on the clip of the playlist, for the cap to be open before the ethanol is poured and for its swing to show. The cap swings over 0.6 s while the rack waits clear of the spout, since a cap that swings under the spout goes through it, and the scene ends open. `wet-grind` shuts the cap once the rack has slid the vial out.
+
+Three tests of `aps-animations/tests/fixtures.rs` hold the scene. `ethanol_dose_opens_as_vial_grind_ends` compares the state `vial-grind` ends in with the state this scene opens in, under the same camera, the balls and the grains within the rounding of the table. `ethanol_dose_opens_the_cap_before_the_ethanol_is_poured` holds that the cap swings back over half a second or more, before the rack slides, and that the rack slides before the piston comes down. `ethanol_dose_ends_with_the_ethanol_over_the_powder` holds that a stream leaves the spout, that nothing is reported `Spilled`, that the vial ends 0.45 full and open in the rack on the bench with the balls at rest to the eye, and that the check shows whole in the frame. The style sheet shows the scene in the row "Ethanol onto the ground sample, four key poses", held at 6.0 s, 7.3 s, 9.6 s and 11.0 s.
 
 Measures at `5117edd`. The scene writes 271 KB in 23 steps. The build raises no `Settling`.
 
@@ -639,28 +661,29 @@ Read on the runs of the sheet. With a sedimentation of 0 and a shake of 4 s the 
 
 ### `wet-grind`, its beats and what is open
 
-The scene opens on the pose `ethanol-dose` ends on and carries L10 from the bench back into the mill and to the check, row A of the storyboard. `wet_grind` of `aps-animations/src/scenes/wet_grind.rs` composes it, 10.32 s long, with no scene file. It reads where the dose leaves the balls and the 158 grains of the powder from the table of `aps-animations/src/scenes/dosed.rs`, which the scratch binary `dose_table` prints from the end of `ethanol-dose`, so the table is read again whenever the dose changes.
+The scene opens on the pose `ethanol-dose` ends on and carries L10 from the bench back into the mill and to the check, row A of the storyboard. `wet_grind` of `aps-animations/src/scenes/wet_grind.rs` composes it, 11.02 s long, with no scene file. It reads where the dose leaves the balls and the 153 grains of the powder from the table of `aps-animations/src/scenes/dosed.rs`, which the scratch binary `dose_table` prints from the end of `ethanol-dose`, so the table is read again whenever the dose changes.
 
 | Beat | Seconds | Motion |
 | --- | --- | --- |
-| rest | 0 to 0.4 | the pose `ethanol-dose` ends on without its check, close on the shut vial in the rack under the spout |
+| rest | 0 to 0.4 | the pose `ethanol-dose` ends on without its check, close on the open vial in the rack under the spout |
 | back | 0.4 to 1.3 | the camera draws back on `GLIDE`, onto the dispenser |
-| aside | 1.4 to 1.85 | the rack and the vial slide 30 units right on `GLIDE`, out from under the spout |
-| lift | 1.95 to 2.6 | the shut vial rises 183 units out of the rack on `GLIDE` |
-| travel | 2.6 to 3.5 | the vial goes 185 units right on `GLIDE`, and the camera goes to the mill on the same curve |
-| down | 3.5 to 4.1 | the vial comes down 105 units on `SWAY` into its seat in the open mill, and the plate gives under it |
-| bar | 4.3 to 4.6 | the bar comes down onto the cap |
-| hood | 4.8 to 5.55 | the hood comes back, hovers from 5.2 s to 5.3 s and sits on the base |
-| close | 5.8 to 6.7 | the camera closes in 1.613 times on `GLIDE`, onto the vial |
-| shake | 6.9 to 8.9 | the plate goes 5 units up and down 16 times, 8 times a second, with the rack, the bar, the vial and its cap. The ethanol takes the powder up and turns a cloudy green. The veil of the powder shows from 6.97 s, stands at half its end at 7.2 s and at nine tenths at 8.27 s |
-| check | 9.5 to 9.82 | the check pops beside the vial, between the posts of the rack |
-| hold | to 10.32 | the ethanol carries all the powder and the balls lie in the foot. The seam fades in over 0.2 s |
+| aside | 1.4 to 1.85 | the rack and the open vial slide 30 units right on `GLIDE`, out from under the spout |
+| shut | 1.95 to 2.55 | the cap swings 150 degrees shut on `SWAY`, and the shut strap takes the place of the bent one from 2.25 s |
+| lift | 2.65 to 3.3 | the shut vial rises 183 units out of the rack on `GLIDE` |
+| travel | 3.3 to 4.2 | the vial goes 185 units right on `GLIDE`, and the camera goes to the mill on the same curve |
+| down | 4.2 to 4.8 | the vial comes down 105 units on `SWAY` into its seat in the open mill, and the plate gives under it |
+| bar | 5.0 to 5.3 | the bar comes down onto the cap |
+| hood | 5.5 to 6.25 | the hood comes back, hovers from 5.9 s to 6.0 s and sits on the base |
+| close | 6.5 to 7.4 | the camera closes in 1.613 times on `GLIDE`, onto the vial |
+| shake | 7.6 to 9.6 | the plate goes 5 units up and down 16 times, 8 times a second, with the rack, the bar, the vial and its cap. The ethanol stays in the foot of the vial, takes the powder up and turns a cloudy green within the first strokes |
+| check | 10.2 to 10.52 | the check pops beside the vial, between the posts of the rack |
+| hold | to 11.02 | the ethanol carries all the powder and the balls lie in the foot. The seam fades in over 0.2 s |
 
-What stirs the ethanol. Its `Uptake` states 0.04 s a layer, a `shaking` of 2.0 and a `stirring` of 300. With the `gravity` of 4000 the slide of the rack peaks at 0.47 of it, the lift at 1.38, the travel at 0.73 and the seating at 0.36, and a stroke of the shake at 3.1, so the way to the mill stays under the `shaking` and the shake passes it. The balls roll on the powder while the vial is carried. With a `stirring` of 50 they cloud the ethanol from 2.4 s, and with 150 nothing shows before the shake. The ethanol carries the powder in `sample` with a sedimentation of 0 and is tinted in `bloom`. The scene ends with no grain, the ethanol carrying a share of 0.342 under a veil of 0.58.
+What stirs the ethanol, and what keeps it in the foot. A stroke of the shake speeds the vial up by about 12600 units a second squared. Under the `gravity` of 4000 that `svgoat` gives a liquid, the pull on the ethanol turns over at every stroke and the ethanol goes to the cap, the spikes Luca saw on the clip of the playlist on 2026-12-11. The ethanol of this scene states a `gravity` of 30000. Its `Uptake` states 0.04 s a layer, a `shaking` of 0.27 and a `stirring` of 400. The slide of the rack peaks at 0.06 of that pull, the lift at 0.18, the travel at 0.10 and the seating at 0.05, and a stroke of the shake at 0.42, so the way to the mill stays under the `shaking` and the shake passes it. The balls roll on the powder while the vial is carried. With a `stirring` of 50 they cloud the ethanol on the way. At `88fcef1` a ball passes 300 units a second against the vial as the lift ends, and with a `stirring` of 300 a veil of 0.04 shows from 3.4 s. With 400 nothing shows before the shake. The ethanol carries the powder in `sample` with a sedimentation of 0 and is tinted in `bloom`. The scene ends with no grain, the ethanol carrying what `centrifuge-spin` opens on, which a test holds.
 
 What shuts the vial. The cap is a body the balls meet, and `svgoat` lets no body ride another, so the cap cannot be the closure of the vessel. The shut strap is. Its drawing `vial-strap-shut` carries the tag `closure`, and this scene hangs it from the `mouth` of the vessel. A vial with no closure loses ethanol in the shake while the powder still lies in it as a heap. The level ends at 0.32 of the depth and the build warns `Spilled`. `ethanol-dose` hangs its straps from the foot of the vial, where the tag does nothing.
 
-Three tests of `aps-animations/tests/fixtures.rs` hold the scene. `wet_grind_opens_as_ethanol_dose_ends` compares the state `ethanol-dose` ends in with the state this scene opens in, and holds that the ethanol opens carrying nothing. `wet_grind_takes_the_powder_up_in_the_shake` holds that the veil of the powder shows nothing up to 6.9 s and shows as the scene ends. `wet_grind_ends_with_the_powder_in_the_ethanol` holds that no grain is left, that nothing is reported `Spilled`, that the vial ends as full as it opened in the rack of the shut mill with the balls at rest to the eye, and that the check shows between the posts of the rack. The style sheet shows the scene in the row "The ground sample ground wet in the ethanol, four key poses", held at 2.3 s, 4.7 s, 7.6 s and 10.3 s.
+Five tests of `aps-animations/tests/fixtures.rs` hold the scene. `wet_grind_opens_as_ethanol_dose_ends` compares the state `ethanol-dose` ends in with the state this scene opens in, and holds that the ethanol opens carrying nothing. `wet_grind_shuts_the_cap_clear_of_the_spout` holds that the cap starts to swing once the rack has slid, swings over half a second or more and is shut before the vial rises. `wet_grind_keeps_the_ethanol_in_the_foot_of_the_vial` holds that the ethanol never reaches more than 15 units of the vial over where it rests. `wet_grind_takes_the_powder_up_in_the_shake` holds that the veil of the powder shows nothing up to 7.6 s and shows as the scene ends. `wet_grind_ends_with_the_powder_in_the_ethanol` holds that no grain is left, that nothing is reported `Spilled`, that the vial ends as full as it opened in the rack of the shut mill with the balls at rest to the eye, and that the check shows between the posts of the rack. The style sheet shows the scene in the row "The ground sample ground wet in the ethanol, four key poses", held at 2.3 s, 5.2 s, 8.3 s and 10.8 s.
 
 Measures at `2438e20`, which holds pull request 110 of `svgoat`, the answer to `upstream/svgoat-liquid-takes-powder-up-while-carried.md`. The scene writes 774 KB in 216 steps. The build raises no `Settling` and no `Spilled`. `vial-grind` and `ethanol-dose` compose there to the bytes they compose to at `5117edd`.
 
@@ -670,7 +693,7 @@ Luca approved the scene on 2026-12-10 with the clip `plans/animations/collection
 
 Probed on 2026-12-10 at `2438e20`, ahead of its storyboard, with `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/spin_probe.rs`. The probe hangs the vessel of the wet grind and a blank on a plain rotor drawn in section, each turned with its mouth towards the axis, the vessel holding what `wet-grind` leaves in it, and spins the rotor 120 turns from 1 s to 5 s of 8 s.
 
-What `wet-grind` leaves in the vial, read from its exit state. Ethanol at 0.45 of the depth, a `Carried` share of 0.3436 in `role:sample` with a sedimentation of 0, an `Extract` share of 0.3436 in `role:bloom`, a `Sediment` afloat of 0.2905 with no pellet, no grain, and the three balls inside the vial at (−0.05, −21.47), (−7.04, −43.38) and (8.84, −49.14) from its foot.
+What `wet-grind` leaves in the vial, read from its exit state with the scratch binary `wet_exit`. Ethanol at 0.45 of the depth, a `Carried` share of 0.3390 in `role:sample` with a sedimentation of 0, an `Extract` share of 0.3390 in `role:bloom`, a `Sediment` afloat of 0.2905 with no pellet, no grain, and the three balls inside the vial at (0.06, −21.44), (−7.36, −44.48) and (8.81, −49.04) from its foot. The balls raise the surface of that ethanol to 0.5575 of the depth, and the powder is afloat in all of it.
 
 - A `spin` step whose `axis` is `upright` whirls the rotor drawn in section. Nothing the rotor draws moves. The liquid of each vial it carries swings onto its outer wall while the rotor turns and lies level again once it stops.
 - With a sedimentation of `1e-5` the solid packs towards the outer wall into a pellet of 0.0992 of the full vial, a third of the liquid, with none left afloat, and the liquid over it clears to the tint of its extract. The engine paints the veiled ethanol `#399C60`, the clear extract `#89A157` and the pellet `#009966`. Gravity alone packs a pellet of 0.002 in 6 s.
@@ -825,29 +848,36 @@ Composed on 2026-12-11 at `2438e20`, in `aps-animations/src/scenes/centrifuge_sp
 
 | Seconds | Beat |
 | --- | --- |
-| 0.2 to 1.65 | the section. The scanner reads the code plate while the vial of the sample waits upright over the bore right of the axis |
-| 1.65 to 2.0 | the vial turns 45 degrees to the lean of its bore, its foot over the mouth, 86 units up the axis of the bore from the seat |
-| 2.0 to 2.4 | the vial slides down the bore along its axis |
-| 2.3 to 2.7 | the blank comes down from above the frame and turns to the lean of the bore left of the axis, its foot over the mouth. It starts while the vial still slides, which leads the eye to it |
-| 2.7 to 3.05 | the blank slides down its bore |
-| 3.05 to 3.55 | the two facing vials are held, as Luca asked on the clip on 2026-12-11. A test holds that the vials, the centrifuge and the camera keep their poses and that the lid stays above the frame |
-| 3.35 to 3.95 | the lid comes down 230 units onto the rim, from above the frame, where it shows from about 3.65 s. A test holds its underside 14 units or more above the lip of both vials at every instant |
-| 3.95 to 4.29 | the view tips to the centrifuge from above |
-| 4.29 to 6.29 | the rotor makes 4 turns under the lid, the caps of the two vials going round |
-| 6.29 to 6.63 | the view tips back to the section |
-| 6.63 to 7.33 | the camera closes in on the vial of the sample, to 1.45, the ethanol clear over the pellet |
-| 7.43 to 8.03 | the lid rises |
-| 7.58 to 7.98 | the vial slides up out of its bore along its axis, under the rising lid |
-| 7.98 to 8.48 | the vial stands upright again where it waited |
-| 7.58 to 8.48 | the camera draws back to 0.6 while the vial moves, as Luca asked on the clip on 2026-12-11. It moves fastest first, on the curve `ARRIVE`, so the vial stays whole in the frame, which a test holds for the foot and the lip of the vial at every instant. Another test holds that the camera draws back at no instant at which the vial is still |
-| 8.23 to 8.55 | the check pops, left of the centrifuge and above it, while the vial still rights itself |
+| 0 to 0.4 | the frame `wet-grind` ends on, without its check. The camera is close on the shut vial in the shut mill, which stands 340 units left of the axis of the centrifuge |
+| 0.4 to 2.4 | the camera draws back to the mill, the hood lifts off, the bar goes up its posts and the vial rises 105 units out of its seat, on the spans of `ethanol-dose` |
+| 2.4 to 3.4 | the vial goes 445 units right and 13 down on `GLIDE`, to upright over the bore right of the axis. The camera follows it, as far from it as it stood over the mill, which keeps the raised hood and bar out of the frame |
+| 3.4 to 4.0 | the camera draws back to the whole section, at 0.6 |
+| 4.0 to 5.45 | the section. The scanner reads the code plate while the vial of the sample waits upright over the bore right of the axis |
+| 5.45 to 5.8 | the vial turns 45 degrees to the lean of its bore, its foot over the mouth, 86 units up the axis of the bore from the seat |
+| 5.8 to 6.2 | the vial slides down the bore along its axis |
+| 6.1 to 6.5 | the blank comes down from above the frame and turns to the lean of the bore left of the axis, its foot over the mouth. It starts while the vial still slides, which leads the eye to it |
+| 6.5 to 6.85 | the blank slides down its bore |
+| 6.85 to 7.35 | the two facing vials are held, as Luca asked on the clip on 2026-12-11. A test holds that the vials, the centrifuge and the camera keep their poses and that the lid stays above the frame |
+| 7.15 to 7.75 | the lid comes down 230 units onto the rim, from above the frame, where it shows from about 7.45 s. A test holds its underside 14 units or more above the lip of both vials at every instant |
+| 7.75 to 8.09 | the view tips to the centrifuge from above |
+| 8.09 to 10.09 | the rotor makes 4 turns under the lid, the caps of the two vials going round |
+| 10.09 to 10.43 | the view tips back to the section |
+| 10.43 to 11.13 | the camera closes in on the vial of the sample, to 1.45, the ethanol clear over the pellet |
+| 11.23 to 11.83 | the lid rises |
+| 11.38 to 11.78 | the vial slides up out of its bore along its axis, under the rising lid |
+| 11.78 to 12.28 | the vial stands upright again where it waited |
+| 11.38 to 12.28 | the camera draws back to 0.6 while the vial moves, as Luca asked on the clip on 2026-12-11. It moves fastest first, on the curve `ARRIVE`, so the vial stays whole in the frame, which a test holds for the foot and the lip of the vial at every instant from when the camera first shows the whole section. Another test holds that the camera draws back at no instant at which the vial is still once the rotor has spun |
+| 12.03 to 12.35 | the check pops, left of the centrifuge and above it, while the vial still rights itself |
 
-The scene lasts 9.05 s. Its spans follow `plans/stale-intervals.md`, which Luca asked for on 2026-12-11 on the clips of the scene. A step that tells something starts once the one before it has ended and its grace has passed, and the motion that only serves a step plays over it. On the frames of the clip four rests show, 0.2 s on the opening pose under the seam, 0.37 s on the dwell of the scanner, which is that of `read-code`, 0.4 s on the two facing vials and 0.5 s on the check. The test `no_scene_rests_longer_than_half_a_second` holds on the poses of the tracks that nothing stands still for longer than half a second before the seam fades, and `centrifuge_spin_takes_the_vial_out_while_the_lid_rises` that the vial does not wait for the lid. The rotor at full speed shows pictures already seen for 0.86 s, over the 0.5 s put forward for a recurrence. The scene does not wait for the ethanol to come to rest, and the engine warns `Sloshing` on the vial where the scene ends.
+The scene opens on the frame `wet-grind` ends on, which the test `centrifuge_spin_opens_on_the_frame_wet_grind_ends_on` holds for the mill, the vial, its cap and its balls. Luca asked for that continuity on 2026-12-11, on the second clip of the playlist. The mill stands 340 units left of the axis of the centrifuge, so neither shows in the frame of the other. The balls are drawings the vial holds, each where `wet-grind` leaves it and turned as it leaves it. A drawing takes no room in a liquid and the balls of `wet-grind` are bodies, which do, so the vial is filled to 0.5575 of its depth, where the ethanol of `wet-grind` stands over its balls. A test holds the two surfaces 0.05 units of the vial apart or less. The carry tilts the ethanol by up to 15 units of the vial between its walls.
+
+The scene lasts 12.85 s. Its spans follow `plans/stale-intervals.md`, which Luca asked for on 2026-12-11 on the clips of the scene. A step that tells something starts once the one before it has ended and its grace has passed, and the motion that only serves a step plays over it. The spans rest 0.4 s on the opening pose, 0.37 s on the dwell of the scanner, which is that of `read-code`, 0.4 s on the two facing vials and 0.5 s on the check. The test `no_scene_rests_longer_than_half_a_second` holds on the poses of the tracks that nothing stands still for longer than half a second before the seam fades, and `centrifuge_spin_takes_the_vial_out_while_the_lid_rises` that the vial does not wait for the lid. The rotor at full speed shows pictures already seen for 0.86 s, over the 0.5 s put forward for a recurrence.
 
 - The section and the centrifuge from above stand at the one place, the axis of the view from above 47 units over the foot of the axis of the section, on the middle of the body. `flip` of the crate tips the view in 0.34 s. The rotor, the vials and the lid of the section ride the bowl and thin with it, and the rotor, the caps and the lid from above ride the body from above.
 - The rotor from above turns by `twirl`, a motion of the crate, which states the turn of the part `rotor` at the pace of `whirl` and dims nothing. A test holds that the two views never show together, and that the rotor turns one way, only under the view from above, and rests on whole turns.
 - While the view from above shows, `whirl` turns the rotor of the section 120 turns, unseen, which packs the powder. No pose is stated for the pellet.
-- The vial opens holding what `wet-grind` leaves, ethanol at 0.45, a `Carried` share of 0.3436, an `Extract` share of 0.3436 and 0.2905 afloat, which a test holds against the exit state of `wet-grind`. Its sedimentation is `3e-6`. The blank holds ethanol at 0.62 and nothing else.
+- The vial opens holding what `wet-grind` leaves, ethanol up to 0.5575, a `Carried` share of 0.3390 and an `Extract` share of 0.3390, the powder afloat in all of it, which a test holds against the exit state of `wet-grind` and against the surfaces of the two scenes. A `Sediment` counts areas of the liquid as drawn, the room of the balls included, so the vial opens with 0.4264 afloat and ends with a pellet of 0.1446. Its sedimentation is `3e-6`. The blank holds ethanol at 0.62 and nothing else.
+- The ethanol of the vial and of the blank states the `gravity` of `wet-grind`, 30000 units a second squared, the pull of the earth at the scale of the drawing of the vial. The vial travels 445 units from the mill to the centrifuge in 1 s, and `centrifuge_spin_keeps_the_ethanol_in_the_foot_of_the_vial_on_its_way` holds that over the rise and the way the ethanol stays within a unit of the foot of the vial and reaches less than 15 units over where it rests. The pellet ends towards 0.8303 rad, which `extract-take` opens on.
 - A vial goes into its bore and comes out of it by two `tween`s. One turns it to the lean of the bore while its foot stays clear of the mouth, which lies 77 units up the axis from the seat, and the other slides it along the axis. `seat` takes back what the turn about the middle of the drawing moves the foot by. The balls are drawings inside the vial at the places the probe read from `wet-grind`.
 - Luca found on the clip of 2026-12-11 that a vial taken straight into its bore cut through the wall of the rotor, and asked for a way to detect such a breach of the solids. He chose a build diagnostic of `svgoat`. `upstream/svgoat-keyed-bodies-cross-without-a-warning.md` holds the request, launched the same day on the branch `upstream/crossing-solids-raise-a-warning`. Until the lock holds it, the test `centrifuge_spin_slides_the_vials_along_their_bores` holds that a vial whose foot lies under the mouth of its bore is turned with the bore and on its axis, and another holds that the lid waits above the blank.
 - The build raises neither `Spilled` nor `Sloshing`. A test holds it with the pellet against the outer wall of the foot, none afloat, the level kept, the vial back upright where it waited and in the frame, the blank in its bore, fuller and clean, the lid above the frame, the view from above unseen and the check in the frame, clear of both vials.
@@ -886,13 +916,13 @@ Luca chose row A on 2026-12-11. Both vials and the whole pipette stay in the fra
 
 On point P he answered the same day. "I believe it would be thrown out? I am not sure what are the standard practices at labs, but I do not believe such things are reused and as such the vial is most likely binned". The grinding vial with its pellet is waste once the extract is taken. He then chose P3 by `ask`, with the sources on the steel balls below before him. The vial leaves by the top of the frame before the check, its pellet and its three balls inside, and the scene draws no bin and no wash. On point S he chose S1 the same day. One stroke of the micropipette carries the extract over.
 
-On the depth of the tip he chose T2 of `plans/animations/style/options/extract-tip-stills.png` the same day. `svgoat` lets a tool draw liquid only while its tip lies under the surface, so the level of the grinding vial falls no lower than the end of the tip. `centrifuge-spin` leaves the level at 0.45 of the depth of the vial, the pellet on the lower right wall and the top ball 7 units of the vial under the surface, and the gap between the two upper balls is narrower than the end of the tip. The tip goes down into the notch between those two balls, and about two thirds of the clear extract goes over. The scene is named `extract-take`, his choice by `ask`.
+On the depth of the tip he chose T2 of `plans/animations/style/options/extract-tip-stills.png` the same day. `svgoat` lets a tool draw liquid only while its tip lies under the surface, so the level of the grinding vial falls no lower than the end of the tip. The gap between the two upper balls is narrower than the end of the tip, which goes down into the notch between those two balls, and about two thirds of the clear extract goes over. The stills of T2 fill the vial to 0.45 of its depth, the ethanol without the room the balls take, and show the level ending in the notch. `centrifuge-spin` leaves the level at 0.5575, as high as the balls raise it in `wet-grind`. On 2026-12-12 he chose by `ask`, on `plans/animations/style/options/extract-level-stills.png`, that the stroke stays as large. Two thirds of the ethanol go over, the level ends at 0.47 and the balls stay covered. The scene is named `extract-take`, his choice by `ask`.
 
 What written sources say of the steel balls, read on 2026-12-11. The protocol of the Stanford ChEMH for metabolite extraction from plant tissue grinds in Eppendorf tubes with one 5 mm steel ball on a Retsch MM 400. It keeps the ball in the tube through the centrifuge, and after the extract is drawn it takes the balls out and cleans them "before returning them to the container of steel balls labeled clean" (step 14 of <https://github.com/Stanford-ChEMH-MCAC/protocols/blob/master/sample_preparation/general_metabolite_extraction_from_plant_tissue.md>, whose cleaning protocol is an unwritten `TODO`). The manual of the Retsch MM 400 cleans grinding balls "with alcohol, petroleum ether or normal household washing-up liquid" and allows a household dishwasher (section 10.1.5 of <https://www.wolflabs.co.uk/documents/Retsch_Mixer-Mills_MM400-manual.pdf>). The guide "Cleaning Your Beads" gives steel beads a wash in laboratory detergent of a few minutes, a rinse as short, three changes of absolute ethanol, isopropanol or acetone to take the water off, then air or a warm oven, and counts about ten uses before a bead wears down (<https://d2gdaxkudte5p.cloudfront.net/system/product_documents/Cleaning%20Your%20Beads_1.pdf>). A care note for steel grinding parts asks that they be dried quickly after cleaning (<https://labfriendcoredataprod.blob.core.windows.net/labfriendcore-data-prod/files/Cleaning_grinding_parts_EN_D_web.pdf>). A search excerpt of the handbook of the QIAGEN TissueLyser LT reads "Do not reuse the stainless steel beads" at the end of a protein protocol, and the handbook itself did not open to confirm it. No source read here is the protocol of the laboratory this procedure belongs to.
 
 ### `extract-take`, composed
 
-Composed on 2026-12-11 in `aps-animations/src/scenes/extract_take.rs`, 8.77 s, with no camera move. The clip is `plans/animations/collection/proof/extract-take.mp4`.
+Composed on 2026-12-11 in `aps-animations/src/scenes/extract_take.rs`, 11.52 s.
 
 | Drawing | What it holds |
 | --- | --- |
@@ -902,19 +932,22 @@ Composed on 2026-12-11 in `aps-animations/src/scenes/extract_take.rs`, 8.77 s, w
 | `extract-strap` | the strap of the shut cap |
 | `pipette` | the micropipette, a tool whose origin and point `tip` are the end of its tip. The part `liquid` is the lower 44 units of the cone, and the part `button` goes down 9 units |
 
-The scene opens on what `centrifuge-spin` leaves, which a test holds it to. The grinding vial hangs in the right seat with its level at 0.45, its pellet and its three balls, and the extract vial hangs empty and open in the left seat. Drawn at 0.8 of its drawing the pipette is 168 units tall in a frame of 240, and the rims of the vials stand at 136. The code of the extract vial stands 21 of its units under its rim, as far as the code of the grinding vial stands under its own, which shows it whole under the front plate of the rack.
+The scene opens on the frame `centrifuge-spin` ends on, which two tests hold it to. The centrifuge stands cut open, the shut grinding vial upright over its bore with its level at 0.5575, its pellet and its three balls. Luca asked for that continuity on 2026-12-11, on the clip of the playlist. The centrifuge stands 340 units left of the rack, so the rack, the extract vial and the pipette open outside that frame. The extract vial hangs empty and open in the left seat of the rack. Drawn at 0.8 of its drawing the pipette is 168 units tall in a frame of 240, and the rims of the vials stand at 136. It waits with the end of its tip 90 units above the frame, over what the camera shows while it is drawn back. The code of the extract vial stands 21 of its units under its rim, as far as the code of the grinding vial stands under its own, which shows it whole under the front plate of the rack.
 
 | Seconds | What happens |
 | --- | --- |
-| 0.2 to 1.65 | the scanner reads the code of the extract vial |
-| 1.7 to 2.0 | the cap of the grinding vial swings back |
-| 1.8 to 2.7 | the pipette comes down from above the frame, its button pressed on the way, its tip into the notch between the two upper balls |
-| 2.8 to 3.7 | the button rises and the tip draws 0.85 of what it holds. The level of the grinding vial falls from 0.45 to 0.345, and the end of the tip lies at 0.335 |
-| 3.8 to 5.75 | the pipette rises, crosses over the open cap of the extract vial and comes down into it |
-| 5.85 to 6.65 | the button goes down and the extract vial fills to 0.37 of its depth |
-| 6.75 to 7.45 | the pipette leaves by the top of the frame, and the cap of the extract vial swings shut from 7.1 |
-| 7.35 to 7.95 | the grinding vial leaves by the top of the frame with its pellet and its balls |
-| 7.95 to 8.27 | the check pops |
+| 0 to 0.4 | the frame `centrifuge-spin` ends on, without its check |
+| 0.4 to 1.4 | the grinding vial goes 271 units right on `GLIDE`, to over its seat in the rack, and the camera goes to the rack on the same curve, as far back |
+| 1.4 to 2.0 | the vial comes down 166 units on `SWAY` into the right seat, and the camera closes in on the rack on the same curve |
+| 2.2 to 3.65 | the scanner reads the code of the extract vial |
+| 3.7 to 4.3 | the cap of the grinding vial swings back |
+| 4.1 to 5.0 | the pipette comes down from above the frame, its button pressed on the way, its tip into the notch between the two upper balls |
+| 5.1 to 6.0 | the button rises and the tip draws 0.85 of what it holds. The level of the grinding vial falls from 0.5575 to 0.47, over the balls, and the end of the tip lies at 0.335 |
+| 6.1 to 8.05 | the pipette rises, crosses over the open cap of the extract vial and comes down into it |
+| 8.15 to 8.95 | the button goes down and the extract vial fills to 0.37 of its depth |
+| 9.05 to 9.75 | the pipette leaves by the top of the frame, and the cap of the extract vial swings shut from 9.55 to 10.15 |
+| 10.1 to 10.7 | the grinding vial leaves by the top of the frame with its pellet and its balls |
+| 10.7 to 11.02 | the check pops |
 
 The whole pipette is in the frame while it draws and while it gives, which a test holds it to. While it crosses only its tip is in the frame, since the tip has to clear the open cap of the extract vial, whose top stands at 86.
 
@@ -976,6 +1009,71 @@ Measures of the join, on frames of headless Chromium at 720 pixels square, count
 
 Open on the clip, Luca's to choose. How much the extract swings on the way, which a slower carry lessens. The join from L12.
 
+## L14 and L15, the extract put away
+
+Luca's words of 2026-12-11, on the choice of one playlist from L1 to L13. "Consider we still lack the putting the vial in its container and the container in the fridge". The procedure so ends with two more scenes, and the playlist ends on the second.
+
+What stands already, read on 2026-12-11.
+
+| Thing | Where it stands |
+| --- | --- |
+| the two procedure kinds | `asset-procedure-schema` has `storage`, with the slots `stored_asset` and `stored_into`, and `freezing`, with the slots `frozen_container` and `frozen_with` |
+| the same two steps for the tube | `box-preserve` puts the tube into its box and `box-freeze` the box into the freezer, in the playlists of the collection |
+| a freezer of the extracts | `EXTRACTS` of `aps-animations/src/scenes/freezer.rs`, the drawing `deep-freezer` with the drawing `shut-vial-box` on its shelf. `vial-box-retrieve`, the first scene of `freezer-to-cloud`, takes that box out of it |
+| a vial box seen from above | the drawings `open-vial-box` and `vial-box-empty`, with places 22 units apart that hold the vials of the injection, `vial-top` from above and `aliquot-vial` from the side |
+| the vial of L12 and L13 | `extract-vial` with `extract-cap` and `extract-strap`, a vial with a pointed foot, 73 units tall with its cap. No drawing shows it from above |
+
+Settled by Luca on 2026-12-11, by `ask`.
+
+| Point | Answer |
+| --- | --- |
+| the container of L14 | the vial box of the injection scenes |
+| the fridge of L15 | the one upright freezer, "I believe the freezers are the same asset no?". `freezer` and `deep-freezer` are one drawing with one door, and differ in the reading of the display, −70° and −80° |
+| the reading of L15 | "that number is always configurable, is it not? Use 80 for now". L15 plays on `deep-freezer`, the freezer `EXTRACTS` |
+
+The reading and `svgoat`. The engine fills values a scene names. A scene states a placeholder with a key, such as `freezer.temperature`, on an anchor of an instance, the values come at the build, and the engine draws the value as text through the drawing `lcd`, `dial` or `tag`. The scenes here state no placeholder. `freezer` of `style_sheet.py` cuts the reading into the drawing in signs of its own, built from lines and arcs, so each reading is a drawing of its own and a scene picks one. A reading the app sets is a placeholder on the display of the freezer, drawn as text in a font, and the same holds for the hours of the freeze dryer of open point 1. Whether the display reads in a font or in the cut signs is Luca's to choose.
+
+Open, for the storyboards. How the vial goes into the box and from where the box is seen, the drawing of `extract-vial` for its places, and which codes the two steps read.
+
+L14 and L15 wait for their storyboards. The playlist is assembled up to L13 first and takes the two scenes as they are composed.
+
+## The playlist of the lab scenes, what stands in its way
+
+Read on 2026-12-11, on Luca's choice of one playlist from L1 to L13. `svgoat` builds a playlist of `plans/animations/collection/playlists.toml` from the scene files of `collection/scenes/`, on its standard registry. `vial-clamp`, `vial-grind`, `ethanol-dose`, `wet-grind`, `centrifuge-spin`, `extract-take` and `extract-weigh` have no scene file, and the scenes of `aps-animations` play motions the standard registry lacks, `give` and `weigh` of the balance among them. No entry of `playlists.toml` can name them, so `freezer-to-balance` ends on `balls-drop` there.
+
+`SequenceBuilder` of `svgoat` joins scenes composed in Rust with the same entries, a camera move, a reframing with its fades, or a cut. The reading of an entry of `playlists.toml` is private to the binary of `svgoat`.
+
+Settled by Luca on 2026-12-11, by `ask`, "Agent writes the playlist in Rust". The app composes its scenes in Rust, as D10 of `plans/collection-animations.md` says, and joins them there.
+
+### The playlist, built
+
+`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the fourteen scenes from `box-retrieve` to `extract-weigh`, 115.07 s. `plans/animations/collection/proof/freezer-to-balance-to-the-extract.mp4` plays it once. It waits for Luca's word.
+
+Its first seven scenes are entered as `freezer-to-balance` of `playlists.toml` states, which the test `lab_playlist_enters_its_first_scenes_as_the_playlist_file_states` reads from that file. Every later scene is entered on the frame it opens on, after the check of the scene before fades over 0.2 s, the form of the entry of `tube-dried`. `vial-grind` follows `vial-clamp`, which ends with no check, on a cut. The test `lab_playlist_states_every_join_and_fades_every_check` holds that `svgoat` bridges no join with a fade of its own and that no check is left when a scene is entered.
+
+| Scene | Opens at, s | How it is entered |
+| --- | --- | --- |
+| `vial-clamp` | 49.19 | on the frame it opens on, once the check of `balls-drop` has faded |
+| `vial-grind` | 57.49 | on a cut, on the frame `vial-clamp` ends on |
+| `ethanol-dose` | 61.61 | on the frame it opens on |
+| `wet-grind` | 73.16 | on the frame it opens on, the vial open under the spout |
+| `centrifuge-spin` | 84.48 | on the frame `wet-grind` ends on, from which the vial is carried from the mill to the centrifuge, the camera with it |
+| `extract-take` | 97.63 | on the frame `centrifuge-spin` ends on, from which the camera goes to the bench with the vial |
+| `extract-weigh` | 109.45 | on the frame it opens on |
+
+What Luca saw on the clip of 2026-12-11, and what answers each point.
+
+1. A glitch just after the ethanol is poured. It was the first frame of `wet-grind`. At 73.10 s and 73.17 s of the clip, the tenth of a second the join holds that frame, the ethanol stood 14 units of the drawing of the vial lower than `ethanol-dose` leaves it and the upper ball showed no paper outline. `svgoat` drew a liquid at 0 s without the bodies at rest in it, which `upstream/svgoat-liquid-starts-level-without-the-bodies-at-rest-in-it.md` holds with its reproduction. Luca saw it again on the second clip and asked for the fix the same day, which <https://github.com/LucaCappelletti94/svgoat/pull/124> carries, merged at `88fcef1` on 2026-12-12. The lock holds `9c3e011`, two commits later. On the frames of the playlist, 30 a second at 720 pixels, the top of the ethanol stands on one row of pixels from 72.67 s to 73.50 s.
+2. Spikes during the wet grind. The ethanol went to the cap at every stroke of the shake. It states a `gravity` of 30000 and stays in the foot of the vial.
+3. The cap skipped from shut to open. The caps of `ethanol-dose`, `wet-grind` and `extract-take` each swing over 0.6 s on `SWAY`.
+4. The cap open before the ethanol is poured. `ethanol-dose` swings the cap back while the rack waits clear of the spout and ends open, and `wet-grind` shuts it once the rack has slid the vial out.
+5. The continuity from the centrifuge to the extract. `extract-take` opens on the frame `centrifuge-spin` ends on and carries the vial to the rack, the camera with it.
+6. The continuity from the wet grind to the centrifuge, which he named on the second clip the same day. `centrifuge-spin` opens on the frame `wet-grind` ends on and carries the vial from the mill to the centrifuge, the camera with it. The ethanol stands as high in `centrifuge-spin` and `extract-take` as the balls raise it in `wet-grind`.
+7. The cap of the tube, which he named on the third clip on 2026-12-12. `packet-weigh` unscrews it with `cap-off`, as the section of L5 states. On the fourth and fifth clips he found the unscrewing still odd. The ribs of the capped tube of the scenes before stand where `packet-weigh` draws them, so no rib moves at the join, and the cap turns a fifth of a turn, slowly enough for the eye to follow its ribs, here and in `tube-scan`.
+8. A gap between the ethanol and the foot of the vial while the vial travels to the centrifuge, which he named on the fourth clip the same day. For one frame at 87.48 s the foot of the vial showed bare under the ethanol, which swung up both walls. The ethanol of `centrifuge-spin` and `extract-take` states the `gravity` of `wet-grind` and stays in the foot of the vial, as the section of `centrifuge-spin` states.
+
+Open, Luca's to choose. The name of the playlist once L14 and L15 end it in the freezer.
+
 ## Three changes Luca asked for on 2026-12-10
 
 Luca asked for them on the playlist clip `freezer-to-balance-with-balls-pose-of-rest.mp4`. Each is composed, shown on a clip and approved before the next.
@@ -1029,6 +1127,8 @@ Left for the storyboards.
 11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
 12. The joins from L2 to L3, from L3 to L4 and from L4 to L5. Luca chose or approved each, under "L3, the tube into the freeze dryer", "L4, the tube out of the freeze dryer" and "L5, the packet on the balance", and all stand in `freezer-to-balance`.
 13. The size of the open filter in L6. Luca chose a camera that closes in 1.57 times while the packet unfolds and pulls back with the piece, under "L6, the fraction into the grinding vial".
+14. The two scenes after L13, the extract vial into its container and the container into the fridge, under "L14 and L15, the extract put away".
+15. Where the playlist of the lab scenes is stated, under "The playlist of the lab scenes, what stands in its way".
 
 ## Order of work, each step on Luca's word
 

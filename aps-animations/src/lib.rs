@@ -3,6 +3,7 @@
 mod curves;
 pub mod habitat;
 pub mod motions;
+pub mod playlists;
 pub mod scenes;
 
 use svgoat::Registry;

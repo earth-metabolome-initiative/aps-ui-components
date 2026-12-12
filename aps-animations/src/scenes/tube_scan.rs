@@ -7,7 +7,7 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{ARRIVE, CAP_AWAY, CAP_OVER, FRAME, GLIDE, TUBE_MOUTH, scanner::Framing};
+use super::{ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, FRAME, GLIDE, TUBE_MOUTH, scanner::Framing};
 
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
@@ -82,6 +82,6 @@ pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardSce
             2.35,
             Params::new().with("rotate", -CAP_AWAY.1).with("easing", GLIDE),
         )
-        .step("cap-on", &["cap"], 2.1, 2.8, Params::new());
+        .step("cap-on", &["cap"], 2.1, 2.8, Params::new().with("turns", CAP_TWIST));
     framing.confirms(scene).build()
 }

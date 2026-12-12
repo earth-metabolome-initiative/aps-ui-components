@@ -28,7 +28,7 @@ pub(super) const STEEL: f64 = 8.0;
 /// Energy a unit of crack takes of the blow that breaks a piece of the
 /// sample, and the side in units of the square that the smallest chip covers,
 /// under which a chip turns into powder.
-const BRITTLE: (f64, f64) = (4.4e4, 4.0);
+const BRITTLE: (f64, f64) = (3.6e4, 4.0);
 /// Elements the scene holds at most, the chips and the grains of the powder
 /// among them.
 pub(super) const ELEMENTS: usize = 800;
