@@ -25,6 +25,13 @@ at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
+id = "tube"
+asset = "tube"
+at = [320.0, 58.0]
+role = "second"
+strokes_follow_size = true
+
+[[instances]]
 id = "filter"
 asset = "folding-filter"
 at = [120.0, 74.325]
@@ -57,9 +64,38 @@ scale = 0.972549
 role = "sample"
 
 [[instances]]
+id = "rest-0"
+asset = "sample-piece-0"
+inside = "filter"
+at = [-12.0, -44.0]
+scale = 0.972549
+role = "sample"
+
+[[instances]]
+id = "rest-1"
+asset = "sample-piece-1"
+inside = "filter"
+at = [9.0, -43.5]
+scale = 0.972549
+role = "sample"
+
+[[instances]]
+id = "rest-2"
+asset = "sample-piece-2"
+inside = "filter"
+at = [31.0, -48.0]
+scale = 0.972549
+role = "sample"
+
+[[instances]]
+id = "between"
+asset = "frame"
+at = [154.0, 8.0]
+
+[[instances]]
 id = "tweezers"
 asset = "tweezers"
-at = [339.0, -8.0]
+at = [262.0, -8.0]
 pose = { rotate = 14.0, scale_x = 1.35, scale_y = 1.0 }
 
 [[instances]]
@@ -139,7 +175,7 @@ animation = "tween"
 targets = ["filter"]
 start = 0.85
 end = 1.75
-params = { translate = [204.0, 0.0], easing = "bezier(0.65,0,0.35,1)" }
+params = { translate = [127.0, 0.0], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
@@ -575,14 +611,14 @@ animation = "tween"
 targets = ["tweezers"]
 start = 4.3
 end = 5.55
-params = { translate = [-205.757, 0.0], easing = "bezier(0.65,0,0.35,1)" }
+params = { translate = [-128.757, 0.0], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
 targets = ["piece-0"]
 start = 4.3
 end = 5.55
-params = { translate = [-205.757, 0.0], easing = "bezier(0.65,0,0.35,1)" }
+params = { translate = [-128.757, 0.0], easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "tween"
@@ -692,7 +728,7 @@ animation = "tween"
 targets = ["piece-1"]
 start = 7.75
 end = 7.8999999999999995
-params = { translate = [-48.0125, -83.6595], easing = "bezier(0.37,0,0.63,1)" }
+params = { translate = [28.9875, -83.6595], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"
@@ -809,7 +845,7 @@ animation = "tween"
 targets = ["piece-2"]
 start = 9.200000000000001
 end = 9.350000000000001
-params = { translate = [-72.79, -81.9425], easing = "bezier(0.37,0,0.63,1)" }
+params = { translate = [4.21, -81.9425], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "tween"
@@ -1134,14 +1170,14 @@ params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
 animation = "camera"
-targets = ["filter"]
+targets = ["between"]
 start = 0.85
 end = 1.75
 params = { easing = "bezier(0.65,0,0.35,1)" }
 
 [[steps]]
 animation = "camera"
-targets = ["filter"]
+targets = ["between"]
 start = 1.85
 end = 3.7
 params = { zoom = 1.568627, easing = "bezier(0.65,0,0.35,1)" }

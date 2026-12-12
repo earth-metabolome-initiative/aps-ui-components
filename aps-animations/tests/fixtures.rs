@@ -841,6 +841,221 @@ fn fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial() {
     }
 }
 
+/// Returns `bounds` moved by the offset `by`.
+fn moved_by(bounds: Rect, by: [f64; 2]) -> Rect {
+    Rect::new(bounds.x + by[0], bounds.y + by[1], bounds.width, bounds.height)
+}
+
+/// `fraction-weigh` unfolds the filter left of the open tube, which stands
+/// where `packet-weigh` leaves it. Once the camera has closed in, the frame
+/// shows the whole open filter and the tube from wall to wall.
+#[test]
+fn fraction_weigh_unfolds_the_filter_left_of_the_open_tube() {
+    /// Second at which the filter is open and the camera has closed in.
+    const OPEN: f64 = 3.75;
+    let (registry, theme) = cast();
+    let composed = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let before = scenes::packet_weigh(&registry, &theme).expect("The scene builds.");
+    let (ends, left) = (composed.output.exit_state(), before.output.exit_state());
+    let (tube, stood) = (&ends.instances["tube"], &left.instances["tube"]);
+    assert!(
+        (tube.x - stood.x).abs() < TOLERANCE && (tube.y - stood.y).abs() < TOLERANCE,
+        "The tube stands at ({}, {}), and `packet-weigh` leaves it at ({}, {})",
+        tube.x,
+        tube.y,
+        stood.x,
+        stood.y
+    );
+    let filter = ends.instances["filter"].bounds;
+    assert!(
+        filter.right() < tube.bounds.x,
+        "The open filter reaches {} across, past the left wall of the tube at {}",
+        filter.right(),
+        tube.bounds.x
+    );
+    let camera = &composed.output.timeline().tracks["camera--frame"];
+    let frame = filmed(composed.output.spec().view_box, &camera.pose_at(OPEN));
+    for (thing, bounds) in [("filter", filter), ("tube", tube.bounds)] {
+        assert!(
+            bounds.x >= frame.x && bounds.right() <= frame.right(),
+            "The {thing} spans {} to {} across, and the frame {} to {}",
+            bounds.x,
+            bounds.right(),
+            frame.x,
+            frame.right()
+        );
+    }
+}
+
+/// The tweezers of `fraction-weigh` come down to the first piece left of the
+/// tube. While they are free in the frame before they reach into the filter,
+/// at 3.8 s, they never pass in front of it.
+#[test]
+fn fraction_weigh_brings_the_tweezers_down_left_of_the_tube() {
+    /// Second at which the filter takes the tweezers in.
+    const REACHED: f64 = 3.8;
+    let (registry, theme) = cast();
+    let composed = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let opens = composed.output.entry_state();
+    let (waits, tube) = (opens.instances["tweezers"].bounds, opens.instances["tube"].bounds);
+    let tweezers = &composed.output.timeline().tracks["tweezers"];
+    let start = tweezers.pose_at(0.0);
+    for instant in instants(&composed).into_iter().filter(|&instant| instant <= REACHED) {
+        let pose = tweezers.pose_at(instant);
+        let by = [pose.translate_x - start.translate_x, pose.translate_y - start.translate_y];
+        let bounds = moved_by(waits, by);
+        assert!(
+            !bounds.intersects(&tube),
+            "The tweezers stand over the tube at {instant:.3} s, at {bounds:?}"
+        );
+    }
+}
+
+/// `packet-return` opens on the frame `fraction-weigh` ends on. Of what that
+/// frame shows only the check is gone, what stays stands alike under the same
+/// camera, and what is new stands outside the frame, the check of the scene
+/// too. The tweezers and the scanner, idle outside the frame, are left out.
+#[test]
+fn packet_return_opens_as_fraction_weigh_ends() {
+    /// What `fraction-weigh` ends with that `packet-return` leaves out.
+    const GONE: [&str; 6] =
+        ["tweezers", "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"];
+    let (registry, theme) = cast();
+    let before = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let after = scenes::packet_return(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let camera = &after.output.timeline().tracks["camera--frame"];
+    let frame = filmed(after.output.spec().view_box, &camera.pose_at(0.0));
+    for difference in ends.diff(opens, TOLERANCE) {
+        let thing = &difference.instance;
+        match difference.kind {
+            _ if thing == "check" => {
+                assert!(
+                    !opens.instances[thing].bounds.intersects(&frame),
+                    "The check of the scene shows in the frame as the scene opens"
+                );
+            }
+            DifferenceKind::Disappears => {
+                assert!(GONE.contains(&thing.as_str()), "The {thing} is gone as the scene opens");
+            }
+            DifferenceKind::Appears => {
+                assert!(
+                    !opens.instances[thing].bounds.intersects(&frame),
+                    "The {thing} shows in the frame as the scene opens"
+                );
+            }
+            DifferenceKind::Parent | DifferenceKind::Inside => {}
+            _ => panic!("The {thing} differs as the scene opens, {}", difference.detail),
+        }
+    }
+}
+
+/// `packet-return` folds the filter in the frame `fraction-weigh` unfolds it
+/// in, the camera closed in on the open filter beside the tube.
+#[test]
+fn packet_return_folds_the_filter_in_the_frame_it_unfolds_in() {
+    /// Second at which `fraction-weigh` has unfolded the filter.
+    const UNFOLDED: f64 = 3.75;
+    /// Seconds between which `packet-return` folds the filter.
+    const FOLDING: (f64, f64) = (1.5, 3.35);
+    let (registry, theme) = cast();
+    let before = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let composed = scenes::packet_return(&registry, &theme).expect("The scene builds.");
+    let frame = |built: &Built<StandardScene>, instant: f64| {
+        let camera = &built.output.timeline().tracks["camera--frame"];
+        filmed(built.output.spec().view_box, &camera.pose_at(instant))
+    };
+    let unfolds = frame(&before, UNFOLDED);
+    for instant in
+        instants(&composed).into_iter().filter(|instant| (FOLDING.0..=FOLDING.1).contains(instant))
+    {
+        let folds = frame(&composed, instant);
+        assert!(
+            (folds.x - unfolds.x).abs() < TOLERANCE
+                && (folds.y - unfolds.y).abs() < TOLERANCE
+                && (folds.width - unfolds.width).abs() < TOLERANCE,
+            "The camera shows {folds:?} at {instant:.3} s, and the filter unfolds in {unfolds:?}"
+        );
+    }
+}
+
+/// The folded packet of `packet-return` rises clear of the tube before it
+/// travels over it. Until the tube takes it in, at 4.5 s, the box of the
+/// drawing of the filter, which holds the folded packet, stays off the tube.
+#[test]
+fn packet_return_lifts_the_packet_clear_of_the_tube() {
+    /// Second from which the filter is folded into the packet.
+    const FOLDED: f64 = 3.35;
+    /// Second at which the tube takes the packet in.
+    const TAKEN: f64 = 4.5;
+    let (registry, theme) = cast();
+    let composed = scenes::packet_return(&registry, &theme).expect("The scene builds.");
+    let opens = composed.output.entry_state();
+    let (drawn, tube) = (opens.instances["filter"].bounds, opens.instances["tube"].bounds);
+    let filter = &composed.output.timeline().tracks["filter"];
+    let start = filter.pose_at(0.0);
+    for instant in
+        instants(&composed).into_iter().filter(|instant| (FOLDED..TAKEN).contains(instant))
+    {
+        let pose = filter.pose_at(instant);
+        let by = [pose.translate_x - start.translate_x, pose.translate_y - start.translate_y];
+        let bounds = moved_by(drawn, by);
+        assert!(
+            !bounds.intersects(&tube),
+            "The packet stands over the tube at {instant:.3} s, at {bounds:?}"
+        );
+    }
+}
+
+/// `packet-return` ends on the capped tube with the rest folded in the
+/// filter inside it. Below where it stands on the pan as `fraction-weigh`
+/// opens, the packet goes as deep into the tube as the packet of
+/// `packet-weigh` comes out of it. The cap sits on its seat and the camera
+/// shows the frame `packet-weigh` opens on.
+#[test]
+fn packet_return_ends_with_the_rest_in_the_capped_tube() {
+    let (registry, theme) = cast();
+    let composed = scenes::packet_return(&registry, &theme).expect("The scene builds.");
+    let later = scenes::packet_weigh(&registry, &theme).expect("The scene builds.");
+    let unfolding = scenes::fraction_weigh(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (composed.output.exit_state(), later.output.entry_state());
+    assert_eq!(ends.instances["filter"].inside.as_deref(), Some("tube"), "The filter ends out");
+    for rest in ["rest-0", "rest-1", "rest-2"] {
+        let holder = ends.instances[rest].inside.as_deref();
+        assert_eq!(holder, Some("filter"), "{rest} ends outside the filter");
+    }
+    let weighed = later.output.exit_state();
+    let (stood, sunk) =
+        (opens.instances["packet"].y - weighed.instances["packet"].y, ends.instances["filter"].y);
+    let (on_pan, tube) =
+        (unfolding.output.entry_state().instances["filter"].y, &ends.instances["tube"]);
+    assert!(
+        (sunk - on_pan - stood).abs() < TOLERANCE
+            && (ends.instances["filter"].x - tube.x).abs() < TOLERANCE,
+        "The packet ends {} units under where it stands on the pan, and `packet-weigh` takes it {stood} up",
+        sunk - on_pan
+    );
+    let (cap, seated) = (&ends.instances["cap"], &opens.instances["cap"]);
+    for (measure, got, expected) in [
+        ("across", cap.x, seated.x),
+        ("down", cap.y, seated.y),
+        ("turn", cap.rotate, seated.rotate),
+    ] {
+        assert!(
+            (got - expected).abs() < TOLERANCE,
+            "The cap ends at {got} {measure}, and sits on the tube at {expected}"
+        );
+    }
+    let (view, wanted) = (composed.output.spec().view_box, later.output.spec().view_box);
+    let (ends_on, opens_on) = (shown(ends, view), shown(opens, wanted));
+    assert!(
+        (ends_on.x - opens_on.x).abs() < TOLERANCE
+            && (ends_on.y - opens_on.y).abs() < TOLERANCE
+            && (ends_on.width - opens_on.width).abs() < TOLERANCE,
+        "The scene ends on {ends_on:?}, and `packet-weigh` opens on {opens_on:?}"
+    );
+}
+
 /// `balls-drop` ends on a pose that bodies rest in. The model of the grind
 /// keeps two balls apart by their outlines, so no ball ends nearer another
 /// than the outlines of two balls reach, from middle to middle.
@@ -3071,7 +3286,7 @@ fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 37] = [
+const SCENES: [(&str, Compose); 38] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -3099,6 +3314,7 @@ const SCENES: [(&str, Compose); 37] = [
     ("tube-dried", scenes::tube_dried),
     ("packet-weigh", scenes::packet_weigh),
     ("fraction-weigh", scenes::fraction_weigh),
+    ("packet-return", scenes::packet_return),
     ("balls-drop", scenes::balls_drop),
     ("vial-clamp", scenes::vial_clamp),
     ("vial-grind", scenes::vial_grind),
@@ -3796,7 +4012,7 @@ fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
     }
 }
 
-/// The playlist of the lab runs through the sixteen scenes of the
+/// The playlist of the lab runs through the seventeen scenes of the
 /// procedure. It states every join, so `svgoat` bridges none with a fade of
 /// its own, and a join that leaves a scene with a check fades that check
 /// before the next scene shows.
@@ -3811,7 +4027,7 @@ fn lab_playlist_states_every_join_and_fades_every_check() {
         .count();
     assert_eq!(unjoined, 0, "`svgoat` bridges {unjoined} joins with a fade of its own");
     let (scenes, joins) = (played.output.scenes(), played.output.joins());
-    assert_eq!(scenes.len(), 16);
+    assert_eq!(scenes.len(), 17);
     for (join, pair) in joins.iter().zip(scenes.windows(2)) {
         let (leaves, enters) = (pair[0].id(), pair[1].id());
         let fades = join

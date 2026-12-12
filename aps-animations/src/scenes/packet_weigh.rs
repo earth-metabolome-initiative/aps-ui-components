@@ -7,17 +7,15 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY,
     balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
 };
 
-/// Where the mouth of the tube stands, beside the balance.
-const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
 /// Units above its seat that `cap-off` leaves the cap at, one and a half
 /// times the height of its drawing.
-const UNSCREWED: f64 = 57.0;
+pub(super) const UNSCREWED: f64 = 57.0;
 /// Units the packet rises by until its foot clears the mouth of the tube.
-const CLEAR: f64 = 131.5;
+pub(super) const CLEAR: f64 = 131.5;
 /// Units above where it rests in the tube that the packet stands at on the
 /// empty pan.
 const LANDED: f64 = 39.5;
@@ -141,13 +139,11 @@ pub fn packet_weigh(
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)
-        .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second").strokes_follow_size())
+        .instance_spec(balance::tube())
         .instance_spec(
             InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
         )
-        .instance_spec(
-            InstanceSpec::new("cap", "vented-cap", TUBE).role("second").strokes_follow_size(),
-        );
+        .instance_spec(balance::cap());
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));

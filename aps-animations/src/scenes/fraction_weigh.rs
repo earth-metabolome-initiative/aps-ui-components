@@ -9,22 +9,14 @@ use svgoat::{
 
 use super::{
     ARRIVE, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY,
-    balance::{self, BESIDE, CHECK, HOVER, LEAN, LOADED, PAN},
-    filter::{self, FOLDS},
+    balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
+    filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
     scanner::Scanner,
     vial::{self, MOUTH, PIECES, SHARE},
 };
 
-/// Size of the filter folded into a packet against its drawing.
-const PACKET: f64 = 0.6375;
 /// Where the mouth of the filter stands while the packet rests on the pan.
 const RESTS: [f64; 2] = [PAN[0], 74.325];
-/// Where the mouth of the filter stands while the filter unfolds beside the
-/// balance.
-const UNFOLDS: [f64; 2] = [PAN[0] + BESIDE, 96.125];
-/// Units under its mouth, in the drawing of the filter, that the filter
-/// holds its contents from.
-const HOLLOW: f64 = 57.0;
 /// The scanner on the code of the vial. Its line reaches to 4 units from the
 /// brackets.
 const SCANNER: Scanner = Scanner {
@@ -34,8 +26,9 @@ const SCANNER: Scanner = Scanner {
     margin: 7.0,
 };
 /// Where the tips of the tweezers wait above the frame before the first
-/// piece, and beside it between two pieces.
-const WAITS: [[f64; 2]; 2] = [[339.0, -8.0], [262.0, 24.0]];
+/// piece, over the open filter and left of the tube, and beside the frame
+/// between two pieces.
+const WAITS: [[f64; 2]; 2] = [[262.0, -8.0], [262.0, 24.0]];
 /// Degrees the tweezers are turned by as they come down, as they are level
 /// and as they hold a piece over the vial.
 const TURNS: [f64; 3] = [14.0, -14.0, -56.0];
@@ -136,35 +129,34 @@ fn within(from: [f64; 2], to: [f64; 2]) -> [f64; 2] {
     [(to[0] - from[0]) / SHARE, (to[1] - from[1]) / SHARE]
 }
 
-/// Adds the balance with its loaded pan, the packet on the pan with the
-/// pieces inside it, which the filter draws behind its front wall, the
-/// tweezers where they wait, the rack with the vial, the scanner and the
-/// check.
+/// Adds the balance with its loaded pan, the open tube beside it, the packet
+/// on the pan with the pieces of the fraction and of the rest inside it,
+/// which the filter draws behind its front wall, the tweezers where they
+/// wait, the rack with the vial, the scanner and the check.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let [waits, _] = WAITS;
     let [steep, ..] = TURNS;
-    let mut scene = balance::weighing(scene, LOADED).instance_spec(
+    let mut scene = balance::weighing(scene, LOADED).instance_spec(balance::tube()).instance_spec(
         InstanceSpec::new("filter", "folding-filter", RESTS).scale(PACKET).role("accent"),
     );
     for (piece, take) in PIECES.iter().zip(&TAKES) {
-        let [across, down] = take.lies;
-        scene =
-            scene.instance_spec(piece.held_by("filter", [across, down - HOLLOW], SHARE / PACKET));
+        scene = scene.instance_spec(piece.held_by("filter", hollowed(take.lies), SHARE / PACKET));
     }
-    let scene =
-        scene.instance_spec(InstanceSpec::new("tweezers", "tweezers", waits).pose(PartState {
+    let scene = filter::rested(scene).instance_spec(
+        InstanceSpec::new("tweezers", "tweezers", waits).pose(PartState {
             rotate: steep,
             scale_x: OPEN,
             ..PartState::default()
-        }));
+        }),
+    );
     let scene = vial::hanging(scene, "grinding-vial");
     SCANNER.placed(scene).instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the steps by which the packet lifts off the pan, which springs up
-/// while the display swings, draws back and tilts, and travels to the place
-/// beside the balance, the camera with it, leaning on the way. The rack then
-/// shows on the pan, which takes its load.
+/// while the display swings, draws back and tilts, and travels to its place
+/// left of the tube, the camera with it onto the frame between the two,
+/// leaning on the way. The rack then shows on the pan, which takes its load.
 fn unloaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let [lifts, draws, leaves, stands] = LEAVING;
     let (back, tilt) = DRAW_BACK;
@@ -195,7 +187,7 @@ fn unloaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             stands,
             Params::new().with("translate", travel).with("easing", GLIDE),
         )
-        .step("camera", &["filter"], leaves, stands, Params::new().with("easing", GLIDE))
+        .step("camera", &["between"], leaves, stands, Params::new().with("easing", GLIDE))
         .step(
             "tween",
             &["filter"],
@@ -226,13 +218,14 @@ fn unloaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         )
 }
 
-/// Adds the steps by which the camera closes in on the filter until it shows
-/// at the size of its drawing and the filter unfolds, the wrap played
-/// backwards. The pieces open with the mouth that holds them.
+/// Adds the steps by which the camera closes in on the frame between the
+/// filter and the tube until the filter shows at the size of its drawing,
+/// and the filter unfolds, the wrap played backwards. The pieces open with
+/// the mouth that holds them.
 fn opened(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene = scene.step(
         "camera",
-        &["filter"],
+        &["between"],
         CLOSING.0,
         CLOSING.1,
         Params::new().with("zoom", 1.0 / PACKET).with("easing", GLIDE),
@@ -402,21 +395,24 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 
 /// Composes the scene of a fraction of the dried sample taken into the
 /// grinding vial. The packet lifts off the pan, which springs up, and travels
-/// to the place beside the balance, the camera with it. The camera closes in
-/// while the filter unfolds, the wrap played backwards, and the pieces of the
-/// dried sample show low in its mouth, behind its front wall. Meanwhile the
-/// rack with the vial shows on the pan. Tweezers go into the filter, take the
-/// first piece out over the rim and carry it to above the mouth of the vial,
-/// the camera going back to the balance with them. The scanner reads the code
-/// of the vial. The tweezers drop the piece and fetch the two others one
-/// after the other. Under each the pan and the rack give while the display
-/// swings and settles, and the check confirms.
+/// to its place left of the open tube, the camera with it. The camera closes
+/// in on the filter and the tube while the filter unfolds, the wrap played
+/// backwards, and the pieces of the dried sample show low in its mouth,
+/// behind its front wall. Meanwhile the rack with the vial shows on the pan.
+/// Tweezers come down left of the tube into the filter, take the first piece
+/// out over the rim and carry it to above the mouth of the vial, the camera
+/// going back to the balance with them. The scanner reads the code of the
+/// vial. The tweezers drop the piece and fetch the two others one after the
+/// other. Under each the pan and the rack give while the display swings and
+/// settles, and the check confirms. The rest of the dried sample stays in the
+/// open filter.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `folding-filter`, `tweezers`, `pan-rack`,
-/// `grinding-vial`, `sample-piece-0`, `sample-piece-1`, `sample-piece-2`,
-/// `fine-bracket`, `scan-bar` and `check`.
+/// `balance-level`, `balance-wave`, `tube`, `folding-filter`, `frame`,
+/// `tweezers`, `pan-rack`, `grinding-vial`, `sample-piece-0`,
+/// `sample-piece-1`, `sample-piece-2`, `fine-bracket`, `scan-bar` and
+/// `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the

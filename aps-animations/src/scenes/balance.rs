@@ -3,7 +3,7 @@
 
 use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
-use super::scanner::Scanner;
+use super::{TUBE_MOUTH, scanner::Scanner};
 
 /// Where the top of the empty pan stands.
 pub(super) const PAN: [f64; 2] = [120.0, 144.0];
@@ -33,6 +33,9 @@ pub(super) const HOVER: f64 = 14.0;
 pub(super) const LEAN: f64 = 10.0;
 /// Where the check of a scene that weighs stands, and its scale.
 pub(super) const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
+/// Where the mouth of the tube stands beside the balance, the place it has in
+/// the frame that shows it whole, beside the balance.
+pub(super) const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
 /// The scanner on the code of the balance. Its line reaches to 4 units from
 /// the brackets, as the one of the freezer does around a code 2 units
 /// narrower.
@@ -58,6 +61,17 @@ fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilde
 /// plays.
 pub(super) fn weighing(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     staged(scene, down, InstanceSpec::new("wave", "balance-wave", DISPLAY))
+}
+
+/// Returns the tube `tube` that stands beside the balance, at the size of its
+/// drawing.
+pub(super) fn tube() -> InstanceSpec {
+    InstanceSpec::new("tube", "tube", TUBE).role("second").strokes_follow_size()
+}
+
+/// Returns the vented cap `cap` of the tube beside the balance, on its seat.
+pub(super) fn cap() -> InstanceSpec {
+    InstanceSpec::new("cap", "vented-cap", TUBE).role("second").strokes_follow_size()
 }
 
 /// Adds the balance of a scene whose display stays level, its pan `down` units

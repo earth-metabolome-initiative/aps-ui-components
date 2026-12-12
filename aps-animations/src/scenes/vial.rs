@@ -38,6 +38,11 @@ pub(super) const PIECES: [Piece; 3] = [
 ];
 
 impl Piece {
+    /// Returns a piece drawn as this one, under the name `id`.
+    pub(super) const fn renamed(&self, id: &'static str) -> Self {
+        Self { id, drawing: self.drawing, home: self.home }
+    }
+
     /// Returns the piece free in the frame at `place`, at `size` of its
     /// drawing.
     pub(super) fn free(&self, place: [f64; 2], size: f64) -> InstanceSpec {

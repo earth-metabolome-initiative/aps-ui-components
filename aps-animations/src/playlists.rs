@@ -62,6 +62,18 @@ fn dissolved(shows: (u64, u64), leaving: &[&str], leaves: (u64, u64), easing: &E
     }
 }
 
+/// Returns the join into a scene entered on `opens`, the frame it opens on,
+/// once the check of the scene before it is gone.
+fn entered_on(opens: CameraState) -> Reframe {
+    Reframe {
+        to: None,
+        from: Some(opens),
+        camera: CameraMove::new(HELD),
+        fade_out: Some(cleared(&["check"])),
+        dissolve: Dissolve::default(),
+    }
+}
+
 /// Returns `builder` with `scene` entered on the frame it opens on. The
 /// check `leaves`, the scene before it, ends with is gone first, and a scene
 /// that follows one with no check is cut to.
@@ -75,27 +87,18 @@ fn held(builder: SequenceBuilder, leaves: &dyn Scene, scene: Arc<dyn Scene>) -> 
         y: view.y + view.height / 2.0,
         zoom: 1.0,
     });
-    builder.reframe(
-        scene,
-        Reframe {
-            to: None,
-            from: Some(opens),
-            camera: CameraMove::new(HELD),
-            fade_out: Some(cleared(&["check"])),
-            dissolve: Dissolve::default(),
-        },
-    )
+    builder.reframe(scene, entered_on(opens))
 }
 
 /// Composes the playlist of the lab procedure, from the box taken out of the
 /// freezer to the box of the extract put in the deep freezer.
 ///
-/// The camera travels from the box beside the freezer to the box close, and
-/// from the tube close to the tube beside the freeze dryer, while the scene
-/// it leaves dissolves into the next. The packet unfolds and the balls drop
-/// in the frame the scene before ends on, which dissolves into them. Every
-/// other scene is entered on the frame it opens on. The check of a scene
-/// fades before the next scene is entered.
+/// The camera travels from the box beside the freezer to the box close, from
+/// the tube close to the tube beside the freeze dryer and from the capped
+/// tube back to the vial on the balance, while the scene it leaves dissolves
+/// into the next. The packet unfolds in the frame the scene before ends on,
+/// which dissolves into it. Every other scene is entered on the frame it
+/// opens on. The check of a scene fades before the next scene is entered.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings its scenes name.
@@ -136,26 +139,8 @@ pub fn freezer_to_balance(
                 dissolve: dissolved((300, 500), &["tube"], (500, 700), &SWAY),
             },
         )
-        .reframe(
-            composed(scenes::tube_dried)?,
-            Reframe {
-                to: None,
-                from: Some(framing(120.0, 120.0, 1.0)),
-                camera: CameraMove::new(HELD),
-                fade_out: Some(cleared(&["check"])),
-                dissolve: Dissolve::default(),
-            },
-        )
-        .reframe(
-            composed(scenes::packet_weigh)?,
-            Reframe {
-                to: None,
-                from: Some(framing(320.0, 120.0, 1.0)),
-                camera: CameraMove::new(HELD),
-                fade_out: Some(cleared(&["check"])),
-                dissolve: Dissolve::default(),
-            },
-        )
+        .reframe(composed(scenes::tube_dried)?, entered_on(framing(120.0, 120.0, 1.0)))
+        .reframe(composed(scenes::packet_weigh)?, entered_on(framing(320.0, 120.0, 1.0)))
         .reframe(
             composed(scenes::fraction_weigh)?,
             Reframe {
@@ -170,19 +155,20 @@ pub fn freezer_to_balance(
                     &Easing::Linear,
                 ),
             },
-        );
+        )
+        .reframe(composed(scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0)));
     let mut leaves = composed(scenes::balls_drop)?;
     builder = builder.reframe(
         Arc::clone(&leaves),
         Reframe {
             to: Some(framing(120.0, 120.0, 1.0)),
             from: None,
-            camera: CameraMove::new(SHARED),
+            camera: CameraMove { duration: TRAVEL, easing: GLIDE },
             fade_out: Some(cleared(&["check"])),
             dissolve: dissolved(
-                (0, 100),
-                &["balance", "level", "pan", "rack", "wave"],
-                (100, 200),
+                (500, 600),
+                &["balance", "between", "level", "pan", "rack", "wave"],
+                (600, 700),
                 &Easing::Linear,
             ),
         },

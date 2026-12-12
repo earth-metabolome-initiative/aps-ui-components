@@ -28,6 +28,7 @@ mod housing;
 mod label_photo;
 mod lcms;
 mod leaf_wrap;
+mod packet_return;
 mod packet_weigh;
 mod photograph;
 mod plant;
@@ -71,6 +72,7 @@ pub use self::{
     holder_dock::holder_dock,
     label_photo::label_photo,
     leaf_wrap::leaf_wrap,
+    packet_return::packet_return,
     packet_weigh::packet_weigh,
     record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},
     sample_photo::{labelled_sample_photo, sample_photo},

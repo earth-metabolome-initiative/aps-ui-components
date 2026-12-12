@@ -49,7 +49,7 @@ A balance, tweezers, a grinding vial, a rack of two plates for the vials, a stee
 
 ## Stills of the forms
 
-Two sheets hold one row per instrument and one still per form, `plans/animations/style/options/lab-instrument-forms-one.png` and `lab-instrument-forms-two.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/forms.py`. Every instrument is ink, the tube is `second`, the packet is `accent`, and the sample and the extract are `sample`. The colours of the two vials wait for a sheet of tones. Tweezers, the steel ball and the blank vial have one form each and stand on no sheet.
+Two sheets hold one row per instrument and one still per form, `plans/animations/style/options/lab-instrument-forms-one.png` and `lab-instrument-forms-two.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/forms.py`. Every instrument is ink, the tube is `second`, the packet is `accent`, and the sample and the extract are `sample`. The sheets draw the two vials in ink, and their colours stand under open point 9. Tweezers, the steel ball and the blank vial have one form each and stand on no sheet.
 
 | Row | Instrument | 1 | 2 | 3 | Luca's choice |
 | --- | --- | --- | --- | --- | --- |
@@ -245,25 +245,25 @@ Measures of the stills, in the units of the frame. The balance stands where L5 h
 
 The size of the open filter. Luca chose it on stills, row A of `plans/animations/style/options/fraction-filter-size-stills.png`, drawn by `lab/fraction_size.py`, where every thing keeps one size in the world of the scene. The folded packet of L5 is the filter at 0.6375 of its drawing, so at the size of the balance it unfolds to a filter 86.7 wide. The camera closes in 1.5686 times while the packet unfolds, which shows the filter 136 wide and the pieces in it 13 to 20 units large, and it pulls back to the size of L5 while it follows the piece to the balance. Halfway it stands at 1.25 times. A piece has the size it has in the vial, 0.62 of its drawing and 8 to 13 units large at the size of L5, between the tweezers too, where the storyboard sheet draws it larger. Row B of the sheet keeps the distance of L5 all along, and the scene keeps instead the size of the pieces where the tweezers take them. On Luca's word the pieces lie low inside the open filter, behind its front wall, with their top edges 3 units over its front rim, and the tweezers go inside the filter to take them.
 
-The scene. `fraction-weigh` plays L6 on the engine of D13. Luca approved it on `plans/animations/collection/proof/fraction-weigh-pieces-in-the-filter.mp4`, three loops of 12.4 s, on 2026-12-10, with eight frames of the pick on `fraction-weigh-pieces-in-the-filter-contact.png` beside it. `fraction_weigh` of `aps-animations/src/scenes/fraction_weigh.rs` composes it, and the test `fraction_weigh_plays_as_its_fixture` of `aps-animations/tests/fixtures.rs` holds it to the scene file `plans/animations/collection/scenes/fraction-weigh.toml`. The view box of that file is the close shot of the balance, which it opens on. Three `camera` steps move the camera. Two target the filter, whose asset `folding-filter` has its anchor `focus` at (120, 134), the middle of the open filter, and one targets the balance. It holds seventeen instances, the balance, its pan, the level line and the wave of its display, the filter, three pieces, the tweezers, the rack, the vial, the four brackets of the scanner, its line and the check, and 136 `tween` steps, five `contain` steps, five `release` steps and one `fade` step beside the three `camera` steps. The assets `pan-rack`, `grinding-vial`, `tweezers` and `sample-piece-0` to `sample-piece-2` come from `export_assets.py`. The vial is `inside` the rack, so the rack, the vial and the settled pieces give with the pan on one track. Every piece is `inside` the filter, 9.2 to 15.2 units under its mouth and at 0.9725 of its drawing against the filter, the size it has in the vial. The filter holds what is inside it on its part `mouth`, behind its front wall, so the pieces fold flat with the packet. A `release` step frees a piece of the filter as the tweezers take it, and a `contain` step puts it inside the vial at the instant of its drop, where it falls in the units of the vial. The test `fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial` holds the pieces stated inside the filter and ending inside the vial where `balls-drop` opens with them, at the same size. The rack starts unseen and the `fade` step shows it, with what it holds, from 2.0 s to 2.1 s, while the camera is on the filter. The packet is the asset `folding-filter` at 0.6375 of its drawing with every panel folded, and it unfolds as the wrap played backwards. The style sheet shows the scene in the row "Fraction into the grinding vial, four key poses", held at 4.0 s, 4.85 s, 6.45 s and 11.5 s.
+The scene. `fraction-weigh` plays L6 on the engine of D13. Luca approved it on 2026-12-12 with `packet-return` on `plans/animations/collection/proof/packet-return-l5-to-l7.mp4`, which plays the playlist from 24.4 s to 56.3 s, `packet-weigh` to `balls-drop`. `fraction_weigh` of `aps-animations/src/scenes/fraction_weigh.rs` composes it, and the test `fraction_weigh_plays_as_its_fixture` of `aps-animations/tests/fixtures.rs` holds it to the scene file `plans/animations/collection/scenes/fraction-weigh.toml`. The view box of that file is the close shot of the balance, which it opens on. Three `camera` steps move the camera. Two target `between`, an instance of the drawing `frame` whose middle stands between the open filter and the tube, and one targets the balance. It holds 22 instances, the balance, its pan, the level line and the wave of its display, the tube, the filter, the three pieces of the fraction, the three pieces of the rest, `between`, the tweezers, the rack, the vial, the four brackets of the scanner, its line and the check, and 136 `tween` steps, five `contain` steps, five `release` steps and one `fade` step beside the three `camera` steps. The assets `pan-rack`, `grinding-vial`, `tweezers` and `sample-piece-0` to `sample-piece-2` come from `export_assets.py`. The vial is `inside` the rack, so the rack, the vial and the settled pieces give with the pan on one track. Every piece is `inside` the filter, 9.2 to 15.2 units under its mouth and at 0.9725 of its drawing against the filter, the size it has in the vial. The filter holds what is inside it on its part `mouth`, behind its front wall, so the pieces fold flat with the packet. A `release` step frees a piece of the fraction from the filter as the tweezers take it, and a `contain` step puts it inside the vial at the instant of its drop, where it falls in the units of the vial. The pieces of the rest stay in the filter. The test `fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial` holds the pieces stated inside the filter and ending inside the vial where `balls-drop` opens with them, at the same size. The rack starts unseen and the `fade` step shows it, with what it holds, from 2.0 s to 2.1 s, while the camera is on the filter. The packet is the asset `folding-filter` at 0.6375 of its drawing with every panel folded, and it unfolds as the wrap played backwards. The style sheet shows the scene in the row "Fraction into the grinding vial, four key poses", held at 4.0 s, 4.85 s, 6.45 s and 11.5 s.
 
-In the world of the scene the balance stands in the view box and the open filter 200 units to its right, its middle at (320, 128). The tips of the tweezers wait at (339, −8) before the first piece, above the frame the camera shows then, and at (262, 24) between the drops, past the right edge of the view box.
+In the world of the scene the balance stands in the view box, the open filter 123 units to its right with its middle at (243, 128), and the open tube right of the filter with its mouth at (320, 58). The tips of the tweezers wait at (262, −8) before the first piece, above the frame the camera shows then, and at (262, 24) between the drops, past the right edge of the view box.
 
 | Beat | Seconds | Motion |
 | --- | --- | --- |
 | rest | 0 to 0.4 | the packet alone on the pan, the pose L5 ends on |
 | lift | 0.4 to 0.85 | the packet lifts 14 units by 0.7 s, then draws back 4 units and tilts 3 degrees. The pan, freed at 0.5 s, comes up 4 units by 0.58 s, falls back to 2.5 by 0.8 s and holds at its empty height, 3 units up, by 1.05 s. The line of the display swings from 0.5 s |
-| carry | 0.85 to 1.75 | the packet travels 200 units to the right and 35.8 down on `GLIDE`, leans 10 degrees into the way until 1.3 s and levels as it arrives. The camera travels with it, 200 units across and 8 down, onto the middle of the filter |
+| carry | 0.85 to 1.75 | the packet travels 123 units to the right and 35.8 down on `GLIDE`, leans 10 degrees into the way until 1.3 s and levels as it arrives. The camera travels with it, 154 units across and 8 down, onto `between` |
 | unfold | 1.85 to 3.75 | the wrap played backwards. The right side opens from 1.9 s, the left side from 2.35 s, the band from 2.8 s and the top from 3.25 s, each over 0.5 s. The camera closes in 1.5686 times on `GLIDE` until 3.7 s. The three pieces lie inside the filter, flat with its mouth, and open with it from 3.45 s, their top edges over the front rim |
 | rack | 2.0 to 2.1 | outside the frame the rack shows on the pan with the vial, and the pan comes down to where it rests under a load |
 | pick | 3.5 to 4.3 | the tips of the tweezers glide to 16 units above where they take the first piece by 3.8 s, leaning 14 degrees and open 1.35 times. There two `contain` steps put the tweezers inside the filter and the first piece over them, so the filter draws both behind its front wall and the piece over the tips. The tips go down behind the front wall by 3.95 s, close on the piece by 4.07 s and lift it 16 units from 4.1 s, over the front rim. At 4.3 s two `release` steps free the tweezers and the piece of the filter |
-| return | 4.3 to 5.55 | the camera pulls back to the size of L5 and returns to the balance by 5.3 s on `GLIDE`. The tips travel 205.8 units to the left on `GLIDE`. They hold their height until 4.55 s, rise to 14 units down by 5.15 s, which clears the swung cap, and come down to (118, 38.7), above the mouth of the vial. The tweezers turn to −14 degrees by 4.8 s and to −56 degrees as they arrive, and the piece goes with the tips |
+| return | 4.3 to 5.55 | the camera pulls back to the size of L5 and returns to the balance by 5.3 s on `GLIDE`. The tips travel 128.8 units to the left on `GLIDE`. They hold their height until 4.55 s, rise to 14 units down by 5.15 s, which clears the swung cap, and come down to (118, 38.7), above the mouth of the vial. The tweezers turn to −14 degrees by 4.8 s and to −56 degrees as they arrive, and the piece goes with the tips |
 | scan | 5.6 to 7.05 | the scanner of `tube-scan` at its beats, on the code of the vial, its line 0.73 times as long as on the freezer |
 | drops | 7.15, 8.6 and 10.05 | the tweezers open over 0.1 s and the piece falls on `GRAVITY` from 0.03 s to 0.31 s after the drop, to its place in the vial. The pan gives 3 units by 0.08 s after the landing, comes back 2 units past where it rests by 0.3 s and rests by 0.55 s. The line of the display swings each time. From 0.15 s to 0.6 s after the drop the tweezers leave over the cap to (262, 24), where the next piece reaches them outside the frame 0.85 s before its drop. They close on it and come back the same way over 0.5 s |
 | check | 11.0 | pops at (214, 40) |
 | seam | 11.82 to 12.22 | fades out and in |
 
-Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. The first frame of the scene and a frame of `packet-weigh` that holds its last pose differ in the check of `packet-weigh` and in 349 pixels along the edges and the lines of the packet, which `packet-weigh` draws as the one drawing `packet` and this scene as the folded panels of `folding-filter`. At twelve times the size the two packets span the same box, 103.4 to 136.5 across and 96.0 to 146.9 down. From 1.9 s to 3.5 s no pixel of the frame is dark, so neither the balance nor the tweezers show while the packet unfolds. While the tweezers wait between the drops no pixel past 200 across and above 60 down is dark or green. `check` warns `OutOfBounds` eleven times for the scene, for the filter from 1.30 s, and for the tweezers and each piece once for every span they are held or free in, a piece until it nears the vial. All eleven name instances past 240 across, the edge of the view box, which the engine measures without the camera (`upstream/svgoat-out-of-bounds-ignores-camera.md`).
+Measures, on frames of headless Chromium at 720 pixels square, counting a pixel whose channel is more than 40 of 255 apart. The first frame of the scene and a frame of `packet-weigh` that holds its last pose differ in the check of `packet-weigh` and in 349 pixels along the edges and the lines of the packet, which `packet-weigh` draws as the one drawing `packet` and this scene as the folded panels of `folding-filter`. At twelve times the size the two packets span the same box, 103.4 to 136.5 across and 96.0 to 146.9 down. The balance shows at the left edge of the frame while the camera closes in on `between`, until it closes in more than 1.54 times. While the tweezers wait between the drops no pixel past 200 across and above 60 down is dark or green. `check` warns `OutOfBounds` fifteen times for the scene, for the tube, for the filter from 1.30 s, for each piece of the rest, and for the tweezers and each piece of the fraction once for every span they are held or free in, a piece until it nears the vial. All fifteen name instances that reach past 240 across, the edge of the view box, which the engine measures without the camera (`upstream/svgoat-out-of-bounds-ignores-camera.md`).
 
 Luca approved these with the clip, each a choice the storyboard does not make.
 
@@ -282,6 +282,82 @@ The entry stands in `freezer-to-balance`, on Luca's word. There the join runs fr
 | Alternative on the sheet | What the join keeps instead |
 | --- | --- |
 | A, the scenes switch on the held pose over 0.3 s, with `camera = 0.1` and `from = { x = 120.0, y = 120.0, zoom = 1.0 }`, the form of the entries of `tube-dried` and `packet-weigh`, played whole in `weigh-to-fraction-held.mp4` | a packet that changes over the 0.2 s of the two fades. In form A 349 pixels along its edges and lines are more than 40 of 255 apart in the one frame of the switch at 720 pixels square, and 2 pixels at 240, where the largest difference is 161 of 255 |
+
+## The rest of the packet back into the Falcon tube, between L6 and L7
+
+Luca chose the storyboard on stills on 2026-12-12, row B of `plans/animations/style/options/rest-of-packet-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/rest.py`. The open filter of L6 holds more dried sample than the three pieces of the fraction, and what stays in it is the rest. After the check of L6 the camera goes back to the rest in the open filter, the filter folds up with it into the packet, the packet goes back into the Falcon tube, the cap goes on and the check shows. It is a scene of its own between L6 and L7.
+
+| Alternative on the sheet | What the scene keeps instead |
+| --- | --- |
+| A, the rest stays in the open filter outside the frame and no scene shows it | where the rest of the dried sample goes |
+| C, B carried on until the tube lies in its shut box, as L2 played backwards | a scene that ends with the tube, which L7 does not follow |
+| D, the filter folds up with the rest and drops into a pedal bin | the rest kept in the tube |
+
+What the storyboard leaves open, each settled by Luca on 2026-12-12 through `ask`.
+
+1. Where the tube stands while L6 unfolds the filter. `packet-weigh` leaves it open beside the balance with its mouth at (320, 58). Luca chose "Tube stays, filter unfolds to its left". The tube stays where L5 leaves it, `fraction-weigh` draws it there and carries and unfolds the packet to its left, so both show while the camera is on the filter.
+2. How the scene joins L7, which opens on the vial in its rack on the pan. Luca chose "Camera glides back at the join". The scene ends on the capped tube with its check, and the entry of `balls-drop` glides the camera back to the vial over 0.7 s, as `tube-retrieve` is entered.
+3. Which cap goes on. Luca chose "The vented cap, back from the top". The vented cap that left by the top of the frame in L5 comes back down the way it left and screws on, `cap-off` played backwards.
+4. The name of the scene. Luca chose `packet-return`.
+5. How the camera frames the open filter beside the tube, on stills of `plans/animations/style/options/filter-beside-tube.png` drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/tube_place.py`. Luca chose row B, "Camera 1.57 between filter and tube". The open filter stands with its middle at (243, 128) and the camera closes in 1/0.6375 times on a point between the filter and the tube, about x 274, so the balance leaves the frame and the foot of the tube is cut by the bottom edge.
+
+The world the scene shares with L6. The balance stands in the view box as in L5 and L6. The open filter stands at 0.6375 of its drawing with its mouth at (243, 96.125) and its middle at (243, 128), 47 units right of the right edge of the balance. The tube stands open where L5 leaves it, at its full size with its mouth at (320, 58), and the vented cap waits where L5 sends it, 95 units across and 135 up from its seat, turned by −14 degrees. The camera frames the open filter on the instance `between` of the drawing `frame`, placed at (154, 8) so its middle stands at (274, 128), the form of `above` in `extract-store`. The packet stands in the tube with the mouth of the filter at (320, 110.825), 36.5 units under where it stands on the loaded pan of L6, the depth `packet` has in the tube in L5.
+
+What every instance does in each part of the run, the state table the scene and its two joins are built from.
+
+| Instance | As L6 ends | In `packet-return` | As L7 opens |
+| --- | --- | --- | --- |
+| `balance`, `pan`, `level`, `wave` | loaded, the line level | still | fade out under `balls-drop` |
+| `rack`, `vial` and the three pieces in it | in the rack on the pan, the cap swung back | still | as L7 draws them |
+| `filter` | open at (243, 128) | folds, travels to the tube, goes in | outside the frame |
+| `rest-0`, `rest-1`, `rest-2` | lying in the open filter | fold flat with the mouth and go with the filter | outside the frame |
+| `tube` | open, mouth at (320, 58) | takes the packet and its cap | outside the frame |
+| `cap` | waiting above the frame | comes back and screws on | outside the frame |
+| `tweezers` | waiting at (262, 24), outside the frame | not drawn | not drawn |
+| `scanner` | idle | not drawn | not drawn |
+| `between` | the point the camera closes in on | the point the camera closes in on | fades out with the balance |
+| `check` | popped, fades before the switch | pops at (414, 40) | fades before the camera moves |
+
+| Beat | Seconds | Motion |
+| --- | --- | --- |
+| rest | 0 to 0.4 | the pose L6 ends on, the camera on the balance at the size of L5 with the vial and its three pieces in the rack on the pan |
+| camera | 0.4 to 1.4 | travels 154 units across and 8 down onto `between` on `GLIDE` and closes in 1.5686 times, the frame of row B |
+| fold | 1.5 to 3.35 | the wrap of `leaf-wrap`, its four folds starting at 1.5 s, 1.95 s, 2.4 s and 2.85 s, the unfold of L6 played forwards. The top folds down from 1.5 s and the three pieces of the rest fold flat with the mouth by 1.7 s, then the band, the left side and the right side |
+| draw back | 3.45 to 3.6 | the packet draws back 4 units to the left and tilts 3 degrees, as in L6 |
+| camera | 3.45 to 4.15 | pulls back to the size of L5 onto `tube` on `GLIDE`, the frame L5 opens on |
+| rise | 3.6 to 4.1 | the packet rises 116.8 units on `GLIDE`, until its foot stands 6 units above the mouth of the tube |
+| travel | 3.85 to 4.5 | the packet travels 81 units to the right on `GLIDE`, leans 10 degrees into the way until 4.175 s and levels as it arrives over the mouth. Its foot clears the mouth before its right edge reaches the left wall of the tube |
+| in | 4.5 | a `contain` step puts the filter inside the tube, so the tube draws it behind its front wall |
+| sink | 4.55 to 5.0 | the packet goes 131.5 units down into the tube on `GLIDE`, the rise of L5 played backwards |
+| cap | 4.55 to 5.6 | the cap of L5 played backwards. From 4.55 s it comes 78 units down on `ARRIVE` played backwards, `bezier(0.64,0,0.78,0)`, until 4.75 s, and goes 95 units to the left on `GLIDE` while it turns back the 14 degrees, until 4.9 s. From 4.9 s `cap-on` takes it over its seat in 0.25 s and turns it a fifth of a turn while it comes down onto its seat. `cap-on` moves a cap from where it stands as it starts, so it starts once the cap has stopped |
+| check | 5.7 | pops at (414, 40), where the check of L5 stands in the frame of the tube |
+| seam | 6.52 to 6.92 | fades out and in |
+
+The join from L6. The entry of `packet-return` takes the form of the entry of `tube-dried`, with `camera = 0.1`, `from = { x = 120.0, y = 120.0, zoom = 1.0 }` and a fade-out of the check of L6 over 0.2 s. Both scenes hold the same pose in that frame, the tweezers of L6 waiting outside it.
+
+The join into L7. The entry of `balls-drop` glides the camera from the tube back to the vial, `to = { x = 120.0, y = 120.0, zoom = 1.0 }` over 0.7 s on `GLIDE`, after the check of `packet-return` fades over 0.2 s, the form of the entry of `tube-retrieve`. Over the last 0.2 s of the move `balls-drop` fades in from 500 to 600 ms and `balance`, `between`, `level`, `pan`, `rack` and `wave` fade out under it from 600 to 700 ms, both linear. `between` draws nothing and fades with them so no instance is left in the frame at the switch.
+
+What `fraction-weigh` takes on for the scene, which Luca approved with it.
+
+1. The filter unfolds with its middle at (243, 128). The carry takes the packet 123 units across and 35.8 down, and the camera travels with it onto `between`, 154 across and 8 down, then closes in on `between`.
+2. The open tube stands at its full size with its mouth at (320, 58) from the start of the scene. It stays outside the frame of the balance, whose right edge stands at 240.
+3. The three pieces of the rest lie in the filter among the three of the fraction, under its mouth and behind its front wall with their top edges over the front rim, as the pieces of the fraction lie. The storyboard draws them at (101, 94), (124, 95) and (145, 91) of the drawing of the filter, the corners of their drawings, and the scene places them by `lies` the way `TAKES` places the pieces of the fraction. They open with the mouth at 3.45 s and stay in the filter.
+4. The tweezers wait above the filter before the first piece at (262, −8), 19 units right of its middle as in the approved clip, so they come down left of the tube. Between the drops they wait at (262, 24), outside the frame of the balance.
+5. The balance shows at the left edge of the frame while the camera closes in, until it closes in more than 1.54 times.
+
+The scene. `packet-return` plays the storyboard on the engine of D13, composed by `packet_return` of `aps-animations/src/scenes/packet_return.rs` in 6.52 s. Luca approved it on 2026-12-12 on `plans/animations/collection/proof/packet-return-l5-to-l7.mp4`, which plays the playlist from 24.4 s to 56.3 s, `packet-weigh` to `balls-drop`. The open filter, its place, the pieces of the rest and `between` live in `aps-animations/src/scenes/filter.rs`, shared with `fraction-weigh`, and the tube beside the balance and its cap in `balance.rs`, shared with `packet-weigh`. It has no scene file, since it folds the filter with `unfold` of `aps-animations`, which the standard registry lacks. `freezer-to-balance` of `aps-animations/src/playlists.rs` plays it between `fraction-weigh` and `balls-drop`, and `playlists.toml` ends its `freezer-to-balance` on `fraction-weigh`.
+
+The tests of `aps-animations/tests/fixtures.rs` hold these.
+
+| Test | What it holds |
+| --- | --- |
+| `fraction_weigh_unfolds_the_filter_left_of_the_open_tube` | the tube stands where `packet-weigh` leaves it, the open filter left of it, and the closed-in frame shows both across |
+| `fraction_weigh_brings_the_tweezers_down_left_of_the_tube` | the tweezers never stand over the tube while they come down to the first piece |
+| `fraction_weigh_plays_as_its_fixture` | the scene plays as its scene file |
+| `packet_return_opens_as_fraction_weigh_ends` | the two scenes meet pose for pose, the tweezers and the scanner left out outside the frame |
+| `packet_return_folds_the_filter_in_the_frame_it_unfolds_in` | the camera of the fold is the camera of the unfold of L6 |
+| `packet_return_lifts_the_packet_clear_of_the_tube` | the box of the drawing of the filter stays off the tube until the tube takes the packet in |
+| `packet_return_ends_with_the_rest_in_the_capped_tube` | the rest ends in the filter inside the tube, as deep as the packet of L5 comes out of it, the cap on its seat and the camera on the frame L5 opens on |
 
 ## L7, the three steel balls
 
@@ -1141,7 +1217,7 @@ No drawing moves at either join. The states `extract-weigh` ends in and `extract
 
 ## The playlist of the lab scenes, what stands in its way
 
-Read on 2026-12-11, on Luca's choice of one playlist from L1 to L13. `svgoat` builds a playlist of `plans/animations/collection/playlists.toml` from the scene files of `collection/scenes/`, on its standard registry. `vial-clamp`, `vial-grind`, `ethanol-dose`, `wet-grind`, `centrifuge-spin`, `extract-take` and `extract-weigh` have no scene file, and the scenes of `aps-animations` play motions the standard registry lacks, `give` and `weigh` of the balance among them. No entry of `playlists.toml` can name them, so `freezer-to-balance` ends on `balls-drop` there.
+Read on 2026-12-11, on Luca's choice of one playlist from L1 to L13. `svgoat` builds a playlist of `plans/animations/collection/playlists.toml` from the scene files of `collection/scenes/`, on its standard registry. `packet-return`, `vial-clamp`, `vial-grind`, `ethanol-dose`, `wet-grind`, `centrifuge-spin`, `extract-take` and `extract-weigh` have no scene file, and the scenes of `aps-animations` play motions the standard registry lacks, `give` and `weigh` of the balance among them. No entry of `playlists.toml` can name them, so `freezer-to-balance` ends on `fraction-weigh` there.
 
 `SequenceBuilder` of `svgoat` joins scenes composed in Rust with the same entries, a camera move, a reframing with its fades, or a cut. The reading of an entry of `playlists.toml` is private to the binary of `svgoat`.
 
@@ -1149,21 +1225,23 @@ Settled by Luca on 2026-12-11, by `ask`, "Agent writes the playlist in Rust". Th
 
 ### The playlist, built
 
-`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the sixteen scenes from `box-retrieve` to `vial-box-freeze`, 129.14 s. `plans/animations/collection/proof/freezer-to-balance-to-the-deep-freezer.mp4` plays it once. Luca approved it on that clip.
+`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the seventeen scenes from `box-retrieve` to `vial-box-freeze`, 136.46 s. Luca approved the other sixteen on `plans/animations/collection/proof/freezer-to-balance-to-the-deep-freezer.mp4`, which plays them once, and `packet-return` with its two joins on `packet-return-l5-to-l7.mp4`.
 
-Its first seven scenes are entered as `freezer-to-balance` of `playlists.toml` states, which the test `lab_playlist_enters_its_first_scenes_as_the_playlist_file_states` reads from that file. Every later scene is entered on the frame it opens on, after the check of the scene before fades over 0.2 s, the form of the entry of `tube-dried`. `vial-grind` follows `vial-clamp`, which ends with no check, on a cut. The test `lab_playlist_states_every_join_and_fades_every_check` holds that `svgoat` bridges no join with a fade of its own and that no check is left when a scene is entered.
+Its first six scenes are entered as `freezer-to-balance` of `playlists.toml` states, which the test `lab_playlist_enters_its_first_scenes_as_the_playlist_file_states` reads from that file. `balls-drop` is entered as the section of `packet-return` states. Every other later scene is entered on the frame it opens on, after the check of the scene before fades over 0.2 s, the form of the entry of `tube-dried`. `vial-grind` follows `vial-clamp`, which ends with no check, on a cut. The test `lab_playlist_states_every_join_and_fades_every_check` holds that `svgoat` bridges no join with a fade of its own and that no check is left when a scene is entered.
 
 | Scene | Opens at, s | How it is entered |
 | --- | --- | --- |
-| `vial-clamp` | 49.19 | on the frame it opens on, once the check of `balls-drop` has faded |
-| `vial-grind` | 57.49 | on a cut, on the frame `vial-clamp` ends on |
-| `ethanol-dose` | 61.61 | on the frame it opens on |
-| `wet-grind` | 73.16 | on the frame it opens on, the vial open under the spout |
-| `centrifuge-spin` | 84.48 | on the frame `wet-grind` ends on, from which the vial is carried from the mill to the centrifuge, the camera with it |
-| `extract-take` | 97.63 | on the frame `centrifuge-spin` ends on, from which the camera goes to the bench with the vial |
-| `extract-weigh` | 109.45 | on the frame it opens on |
-| `extract-store` | 115.37 | on the frame it opens on, the close shot of the balance |
-| `vial-box-freeze` | 122.69 | on the frame it opens on, close on the shut box |
+| `packet-return` | 42.77 | on the frame it opens on, once the check of `fraction-weigh` has faded |
+| `balls-drop` | 50.19 | the camera glides from the capped tube back to the vial over 0.7 s, once the check of `packet-return` has faded |
+| `vial-clamp` | 56.51 | on the frame it opens on, once the check of `balls-drop` has faded |
+| `vial-grind` | 64.81 | on a cut, on the frame `vial-clamp` ends on |
+| `ethanol-dose` | 68.93 | on the frame it opens on |
+| `wet-grind` | 80.48 | on the frame it opens on, the vial open under the spout |
+| `centrifuge-spin` | 91.80 | on the frame `wet-grind` ends on, from which the vial is carried from the mill to the centrifuge, the camera with it |
+| `extract-take` | 104.95 | on the frame `centrifuge-spin` ends on, from which the camera goes to the bench with the vial |
+| `extract-weigh` | 116.77 | on the frame it opens on |
+| `extract-store` | 122.69 | on the frame it opens on, the close shot of the balance |
+| `vial-box-freeze` | 130.01 | on the frame it opens on, close on the shut box |
 
 What Luca saw on the clip of 2026-12-11, and what answers each point.
 
@@ -1224,7 +1302,7 @@ Left for the storyboards.
 3. Whether L4 is a scene of its own or the last beats of L3. Luca chose a scene of its own, under "L4, the tube out of the freeze dryer".
 4. Where the caps go, the vented cap of the tube after the freeze dryer and the caps of the two vials. Luca chose both, under "L5, the packet on the balance". The vented cap leaves by the top of the frame, and the caps of the vials stay on their hinge.
 5. In which scenes the codes of the two vials are scanned. Each vial carries its code on its side, above what it holds. Luca chose L6 for the grinding vial, under "L6, the fraction into the grinding vial", and L12 for the extract vial, before the pipette comes, with row A of its storyboard.
-6. What happens to the rest of the packet after L6, which the description does not name. The pellet after L12 leaves the frame with the grinding vial, P3 under "L12, the extract off the pellet".
+6. What happens to the rest of the packet after L6, which the description does not name. Luca chose on 2026-12-12 that the filter folds up with the rest and goes back into the Falcon tube, under "The rest of the packet back into the Falcon tube, between L6 and L7", whose own open points remain. The pellet after L12 leaves the frame with the grinding vial, P3 under "L12, the extract off the pellet".
 7. Whether the lab playlist follows `box-freeze` of the collection. The lab scenes form one playlist, `freezer-to-balance`, which Luca chose on 2026-12-11. It holds L1 to L15, and he approved it on its clip on 2026-12-12.
 8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate, which Luca approved on the playlist clip on 2026-12-12.
 9. The colours of the grinding vial and of the extract vial. Luca chose on 2026-12-12, on `plans/animations/style/options/vial-tones.png` and `vial-tones-deuteranopia.png`, the grinding vial in `second` and the extract vial in `third`, a teal of its own. Neither can be `accent`, since the grinding vial meets the blue packet in L6 and the extract vial stands in the blue box in L14, and they cannot share one tone, since both stand in the rack in L12. `GRINDING_VIAL_TONE` and `EXTRACT_VIAL_TONE` of `plans/animations/style/style_sheet.py` state them.
