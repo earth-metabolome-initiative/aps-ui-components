@@ -219,7 +219,7 @@ The scene. `packet-weigh` plays L5 on the engine of D13. Luca approved it on `pl
 | check | 4.95 | pops at (214, 40) |
 | seam | 5.77 to 6.17 | fades out and in |
 
-The cap unscrewed. Luca's words on the playlist clip of 2026-12-12, "The animation of unscrewing the cap of the falcon is still wrong", after "when the cap is unscrewed that seems to happen without the animations" on the clip of the day before. `packet-weigh` unscrews the vented cap with `cap-off` of `svgoat`, the motion that screws it on in `tube-scan` played the other way, in the 0.7 s `tube-scan` gives it. The scene file pulls the cap off with a tilt while the tube gives 3 units under the pull, and `packet_weigh_plays_as_its_fixture` lists the cap until 1.4 s, the body of the tube until 0.9 s and the five ribs as what the scene plays otherwise. `packet_weigh_unscrews_the_cap_of_the_tube` holds that the cap stays level over its seat and within its thread while its ribs go round, and that it lifts straight off. It waits for Luca's word on `plans/animations/collection/proof/packet-weigh-cap-unscrewed.mp4`, three loops of 6.17 s. A rib that goes behind one edge of the grip showed as a hairline across it for a frame or two of the turn, in `tube-scan` as in `packet-weigh`, which `upstream/svgoat-rib-of-a-turning-closure-streaks-across-its-face.md` holds. Luca asked for the fix on 2026-12-12, which pull request 126 of `svgoat` carries, merged the same day at `9c3e011`. The lock holds it, and the playlist shows no hairline.
+The cap unscrewed. Luca's words on the playlist clip of 2026-12-12, "The animation of unscrewing the cap of the falcon is still wrong", after "when the cap is unscrewed that seems to happen without the animations" on the clip of the day before. `packet-weigh` unscrews the vented cap with `cap-off` of `svgoat`, the motion that screws it on in `tube-scan` played the other way, in the 0.7 s `tube-scan` gives it. The scene file pulls the cap off with a tilt while the tube gives 3 units under the pull, and `packet_weigh_plays_as_its_fixture` lists the cap until 1.4 s, the body of the tube until 0.9 s and the five ribs as what the scene plays otherwise. `packet_weigh_unscrews_the_cap_of_the_tube` holds that the cap stays level over its seat and within its thread while its ribs go round, and that it lifts straight off. Luca approved it on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`, which plays it. A rib that goes behind one edge of the grip showed as a hairline across it for a frame or two of the turn, in `tube-scan` as in `packet-weigh`, which `upstream/svgoat-rib-of-a-turning-closure-streaks-across-its-face.md` holds. Luca asked for the fix on 2026-12-12, which pull request 126 of `svgoat` carries, merged the same day at `9c3e011`. The lock holds it, and the playlist shows no hairline.
 
 The pace of the turn. Luca's words on the fourth clip of the playlist, on 2026-12-12, "there is still something odd going on with the cap unscrewing animations". The five ribs of `vented-cap` stand 36 degrees apart round a grip 35 units from its axis to its edge. A whole turn in the 0.45 s of the turning takes a rib up to 64 degrees round between two frames at 30 a second and 35 degrees at 60, further than half the way to the next rib, so the ribs seem to jump either way. `CAP_TWIST` of `aps-animations/src/scenes/mod.rs` states a fifth of a turn, the way from one rib to the second next, as the `turns` of `cap-off` here and of `cap-on` in `tube-scan`. A rib then goes 12.8 degrees at most between two frames at 30 a second, and the ribs end where they are drawn. `caps_turn_slowly_enough_to_follow_their_ribs` holds for both scenes that no rib goes 0.4 of the way to the next between two frames.
 
@@ -430,7 +430,7 @@ Read on 2026-12-10 at `9827d6e` with `/mnt/nvme/scratch/luca/collection-engine/p
 
 ### The grind scene, its beats and what is open
 
-The scene opens on the pose `vial-clamp` ends on and carries L8 from the shake to the check. Luca asked for it to be composed on 2026-12-10. `vial_grind` of `aps-animations/src/scenes/vial_grind.rs` composes it, 3.82 s long, with no scene file. Luca read the clip on 2026-12-10 and refused the look of the powder, extremely spiky and reading as a liquid, under "The powder through the shake" below. `svgoat` at `5117edd` draws grains in flight apart from the powder they leave. On the clip composed there he asked the same day for the shake to "stop earlier and last less once the whole thing is grounded", so the shake ends 0.3 s after the last chip is gone. The scene waits for his word on `plans/animations/collection/proof/vial-grind-short-shake.mp4`, three loops of 4.4 s, and its name, its pace and its weight wait with it.
+The scene opens on the pose `vial-clamp` ends on and carries L8 from the shake to the check. Luca asked for it to be composed on 2026-12-10. `vial_grind` of `aps-animations/src/scenes/vial_grind.rs` composes it, 3.82 s long, with no scene file. Luca read the clip on 2026-12-10 and refused the look of the powder, extremely spiky and reading as a liquid, under "The powder through the shake" below. `svgoat` at `5117edd` draws grains in flight apart from the powder they leave. On the clip composed there he asked the same day for the shake to "stop earlier and last less once the whole thing is grounded", so the shake ends 0.3 s after the last chip is gone. Luca approved the scene, its name, its pace and its weight on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`, which plays it.
 
 | Beat | Seconds | Motion |
 | --- | --- | --- |
@@ -640,7 +640,7 @@ The vial in the mill, `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/we
 
 Two findings of these probes are answered in `svgoat`. `upstream/svgoat-veil-level-under-waves.md` is answered on `main` at `1717242`, which holds pull request 82. `upstream/svgoat-liquid-takes-up-its-powder-in-one-frame.md` is answered on pull request 75, whose head `7206459` stands on that `main`. The probe of the vial in the mill, run at `7206459` with a sedimentation of 0, draws the top of the veil on the surface at each of the 1755 places read over its keys. With the sedimentation of `1.0e-4` its frames, `plans/animations/style/options/wet-scene-in-mill-veil-frames.png`, show a thin layer in the tint of the extract over the veil once the vial rests. L10 waits for pull request 75 and for the stream of L9.
 
-Open for the storyboards of L9 and L10, Luca's to choose. How far the ethanol stands over the powder, which sets how green the liquid ends and how much of the vial stays empty over it. The paint of the ethanol, `accent` on the probes, and the paint of the extract. Whether the vial of L10 states a sedimentation, or the liquid stays veiled to its top until the centrifuge of L11. How long the powder takes to go in. Whether the shake of the wet grind is as hard as the shake of the dry grind.
+Open for the storyboards of L9 and L10, and settled by Luca's approval of the playlist clip on 2026-12-12 as `ethanol-dose` and `wet-grind` play them. How far the ethanol stands over the powder, which sets how green the liquid ends and how much of the vial stays empty over it. The paint of the ethanol, `accent` on the probes, and the paint of the extract. Whether the vial of L10 states a sedimentation, or the liquid stays veiled to its top until the centrifuge of L11. How long the powder takes to go in. Whether the shake of the wet grind is as hard as the shake of the dry grind.
 
 ### The storyboard of L10, a draft on stills
 
@@ -733,7 +733,7 @@ What the rows cost. From above the two vials show as two ink caps, and only the 
 | Q, how far the bores lean | Q1, 35 degrees. Q2, 45 degrees, on which the storyboards are drawn |
 | S, what the blank holds | S1, ethanol to the level of the sample. S2, ethanol to 0.62 of the depth, for the weight of the balls |
 
-Open beside the sheets, Luca's to choose. Whether the centrifuge shows its time or its speed, as the freeze dryer of L3 shows its cold and its time, or nothing, as the mill of L8. The display of L3 draws digits, `h`, `°` and `−`, so a reading in seconds or in turns a minute asks for new signs. Whether the load from above ends on a check of its own in rows A, B and D.
+Open beside the sheets, and settled by Luca's approval of the playlist clip on 2026-12-12 as `centrifuge-spin` plays them. Whether the centrifuge shows its time or its speed, as the freeze dryer of L3 shows its cold and its time, or nothing, as the mill of L8. The display of L3 draws digits, `h`, `°` and `−`, so a reading in seconds or in turns a minute asks for new signs. Whether the load from above ends on a check of its own in rows A, B and D.
 
 Luca asked on 2026-12-10, before choosing a row, to see how the rows move and whether the vial turns horizontal. Four clips play them on draft drawings, `centrifuge-preview-C-cut-open-fixed-angle.mp4`, `centrifuge-preview-cut-open-swing-out.mp4`, `centrifuge-preview-A-above-then-cut-open.mp4` and `centrifuge-preview-D-spin-from-above.mp4` in `plans/animations/style/options/`. `/mnt/nvme/scratch/luca/collection-engine/lab/centrifuge_assets.py` writes the drafts and `/mnt/nvme/scratch/luca/collection-engine/pilot/src/bin/centrifuge_story.rs` plays them at `2438e20`, with a sedimentation of `3e-6` and no scanner. Row B moves as row A.
 
@@ -916,7 +916,7 @@ What the rows cost. Held in the frame, the vials show at 0.62 of their drawings 
 | P, what becomes of the grinding vial and its pellet | P1, it stays open in its seat to the check. P2, its cap shuts too and it stays. P3, it leaves by the top before the check |
 | S, how the extract goes over | S1, one stroke takes all of it. S2, two strokes |
 
-Open beside the sheets, Luca's to choose. The paints of the clear extract and of the pellet, which the stills take from the sheets of L11. How much the tip leaves over the pellet, since the three balls lie in the foot and the tip stops above them. Whether the micropipette drops its tip once the extract is given.
+Open beside the sheets, and settled by Luca's choices below and his approval of the playlist clip on 2026-12-12 as `extract-take` plays them. The paints of the clear extract and of the pellet, which the stills take from the sheets of L11. How much the tip leaves over the pellet, since the three balls lie in the foot and the tip stops above them. Whether the micropipette drops its tip once the extract is given.
 
 Luca chose row A on 2026-12-11. Both vials and the whole pipette stay in the frame, and the scanner reads the code of the empty extract vial before the pipette comes.
 
@@ -961,7 +961,7 @@ The pipette is drawn under the vials and the rack, which a test holds it to. The
 
 `svgoat` swings the liquid of a carried tip as it does the liquid of an open vessel, where a real tip holds its liquid by the air above it and its surface does not lean. The crossing takes 1 s, which leans the surface in the tip by a few degrees on the frames of the clip. A crossing of 0.55 s leans it by about 25.
 
-Open on the clip, Luca's to choose. The grinding vial leaves with its cap open. The pipette keeps its tip and leaves by the top. The paints follow the scene of L11.
+Approved by Luca on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`. The grinding vial leaves with its cap open. The pipette keeps its tip and leaves by the top. The paints follow the scene of L11.
 
 ## L13, the extract on the balance
 
@@ -987,7 +987,7 @@ What stands behind K. The weighing step of the schema names the balance in its s
 
 Luca chose row A on 2026-12-11, and K1 the same day, both by `ask`. The scene stays close and the camera follows the vial from the bench to the balance, and the scanner reads the code of the balance while the vial waits above the rack. The rack waits on the pan when the camera arrives, as row A draws it. The scene is named `extract-weigh`, after `packet-weigh` and `fraction-weigh`.
 
-Open beside the sheets, Luca's to choose. The join from L12.
+The join from L12, which was open beside the sheets, Luca approved on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`.
 
 ### `extract-weigh`, composed
 
@@ -1013,7 +1013,7 @@ Measures of the join, on frames of headless Chromium at 720 pixels square, count
 
 The extract states the `gravity` of `wet-grind`, 30000 units a second squared, in the vial and in the tip of the pipette, as the ethanol of the grinding vial does. `extract_weigh_keeps_the_extract_in_the_foot_of_the_vial` holds that at no instant the extract leaves the foot of the vial bare or reaches more than a ninth of the depth of the vial over where it rests.
 
-Open on the clip, Luca's to choose. The join from L12.
+The join from L12, which was open on the clip, Luca approved on 2026-12-12 on the playlist clip `freezer-to-balance-to-the-deep-freezer.mp4`.
 
 ## L14 and L15, the extract put away
 
@@ -1224,9 +1224,9 @@ Left for the storyboards.
 3. Whether L4 is a scene of its own or the last beats of L3. Luca chose a scene of its own, under "L4, the tube out of the freeze dryer".
 4. Where the caps go, the vented cap of the tube after the freeze dryer and the caps of the two vials. Luca chose both, under "L5, the packet on the balance". The vented cap leaves by the top of the frame, and the caps of the vials stay on their hinge.
 5. In which scenes the codes of the two vials are scanned. Each vial carries its code on its side, above what it holds. Luca chose L6 for the grinding vial, under "L6, the fraction into the grinding vial", and L12 for the extract vial, before the pipette comes, with row A of its storyboard.
-6. What happens to the rest of the packet after L6 and to the pellet after L12, which the description does not name.
-7. Whether the lab scenes form one playlist from L1 to L13, and whether it follows `box-freeze` of the collection. `freezer-to-balance` holds L1 to L7, on Luca's word.
-8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate.
+6. What happens to the rest of the packet after L6, which the description does not name. The pellet after L12 leaves the frame with the grinding vial, P3 under "L12, the extract off the pellet".
+7. Whether the lab playlist follows `box-freeze` of the collection. The lab scenes form one playlist, `freezer-to-balance`, which Luca chose on 2026-12-11. It holds L1 to L15, and he approved it on its clip on 2026-12-12.
+8. How the rack of two plates and the code share the side of a vial. On the stills of the forms the upper plate of the rack covers the top of the code. The storyboard of L6 draws the code 12 units lower on the vial, clear of the plate, which Luca approved on the playlist clip on 2026-12-12.
 9. The colours of the grinding vial and of the extract vial, on a sheet of tones.
 10. How many values the time of L3 shows while it counts up. Luca chose five, under "L3, the tube into the freeze dryer".
 11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
