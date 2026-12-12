@@ -30,13 +30,16 @@ const TAKES: f64 = 0.04;
 /// the vial through the shake and on its way between the stations.
 pub(super) const PULL: f64 = 30_000.0;
 /// Share of its pull the vial speeds up by past which the ethanol is
-/// stirred, over what the way to the mill reaches and under what the shake
-/// of the plate does.
+/// stirred, under what the shake of the plate does. The way to the mill
+/// reaches it only for the frame in which the vial lands in its seat, the
+/// frame in which the bar lands on the cap and the frame in which the hood
+/// lands on the base.
 const SHAKING: f64 = 0.27;
 /// Units a second a ball moves at against the vial past which it stirs the
-/// ethanol, over what the balls roll at on the way to the mill and under
-/// what the shake throws them at.
-const STIRRING: f64 = 400.0;
+/// ethanol, over what the ethanol lifts the balls at as the vial ends its
+/// rise and over what the shake throws them at, which leaves the stirring
+/// to the plate.
+const STIRRING: f64 = 600.0;
 /// The paint of the powder the ethanol carries, and the paint of what the
 /// ethanol takes out of it.
 pub(super) const PAINTS: (&str, &str) = ("role:sample", "role:bloom");

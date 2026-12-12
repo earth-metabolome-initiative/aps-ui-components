@@ -1399,7 +1399,7 @@ fn wet_grind_ends_with_the_powder_in_the_ethanol() {
 
 /// The ethanol of `wet-grind` stays clear on the way to the mill and takes
 /// the powder up once the plate shakes. The veil of the powder shows nothing
-/// before the shake and shows as the scene ends.
+/// up to the instant the plate starts to shake and shows as the scene ends.
 #[test]
 fn wet_grind_takes_the_powder_up_in_the_shake() {
     /// Second at which the plate of the mill starts to shake.
@@ -1409,7 +1409,7 @@ fn wet_grind_takes_the_powder_up_in_the_shake() {
     let timeline = composed.output.timeline();
     let veil = &timeline.tracks["vial--turbid-liquid"];
     let instants = instants(&composed);
-    for &instant in instants.iter().filter(|&&instant| instant < SHAKES) {
+    for &instant in instants.iter().filter(|&&instant| instant <= SHAKES) {
         let shows = veil.pose_at(instant).opacity;
         assert!(shows < NOTHING, "The powder veils the ethanol by {shows} at {instant:.3} s");
     }
