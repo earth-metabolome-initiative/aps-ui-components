@@ -1,0 +1,64 @@
+[[playlist]]
+id = "site-to-box"
+scenes = [
+    "ecosystem-photo",
+    { scene = "sample-photo", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 124.729, y = 138.035, zoom = 1.976744 }, fade-out = { instances = ["check", "photograph", "picture-back", "picture-plant", "picture-front", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["habitat-back", "habitat-front"], start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["habitat-plant"], start = 0.3, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "detail-photo-flower", camera = 0.3, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["plant"], start = 0.2, end = 0.3, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "detail-photo-herbivory", camera = 0.3, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["feature", "check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["plant"], start = 0.2, end = 0.3, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "blade-clean", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["plant", "feature", "check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "leaf-cut-scalpel", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["scalpel", "sheet", "drop-0", "drop-1", "bottle", "sparkle-0", "sparkle-1", "sparkle-2", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "leaf-wrap", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 163.93, y = 154.032, zoom = 1.806452 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "tube-scan", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = -32.668, zoom = 1.756863 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "box-preserve", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = 57.11, zoom = 2.083333 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["ice", "tube"], start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["box", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
+]
+
+[[playlist]]
+id = "site-to-box-labelled"
+scenes = [
+    "ecosystem-photo",
+    { scene = "labelled-sample-photo", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 124.729, y = 138.035, zoom = 1.976744 }, fade-out = { instances = ["check", "photograph", "picture-back", "picture-plant", "picture-front", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["habitat-back", "habitat-front"], start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["habitat-plant"], start = 0.3, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "label-photo", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check", "photograph", "picture", "picture-plate", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "detail-photo-flower", camera = 0.3, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["plate", "check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["plant"], start = 0.2, end = 0.3, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "detail-photo-herbivory", camera = 0.3, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["feature", "check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["plant"], start = 0.2, end = 0.3, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "blade-clean", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["plant", "feature", "check", "photograph", "picture", "glint", "bracket-0", "bracket-1", "bracket-2", "bracket-3"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "leaf-cut-scalpel", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["scalpel", "sheet", "drop-0", "drop-1", "bottle", "sparkle-0", "sparkle-1", "sparkle-2", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "leaf-wrap", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 163.93, y = 154.032, zoom = 1.806452 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "tube-scan", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = -32.668, zoom = 1.756863 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "box-preserve", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", from = { x = 120.0, y = 57.11, zoom = 2.083333 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "box-freeze", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = -80.053, y = 265.592, zoom = 0.4167 }, fade-out = { instances = ["check", "flake-0", "flake-1", "flake-2"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["ice", "tube"], start = 0.0, end = 0.2, easing = "bezier(0.37,0,0.63,1)" }, { instances = ["box", "plate", "lid"], start = 0.2, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }] } },
+]
+
+[[playlist]]
+id = "freezer-to-balance"
+scenes = [
+    "box-retrieve",
+    { scene = "tube-retrieve", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 203.376, y = 59.332, zoom = 2.399808 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.35, end = 0.36, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["freezer", "box", "door"], start = 0.5, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "tube-dry", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 32.0, y = 95.28, zoom = 1.0 }, fade-out = { instances = ["check", "box", "plate", "lid"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.3, end = 0.5, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["tube"], start = 0.5, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "tube-dried", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "packet-weigh", camera = 0.1, from = { x = 320.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+    { scene = "fraction-weigh", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.1, easing = "linear" }, fade-out = [{ instances = ["balance", "level", "packet", "pan", "wave"], start = 0.1, end = 0.2, easing = "linear" }] } },
+    { scene = "balls-drop", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.1, easing = "linear" }, fade-out = [{ instances = ["balance", "level", "pan", "rack", "wave"], start = 0.1, end = 0.2, easing = "linear" }] } },
+]
+
+[[playlist]]
+id = "freezer-to-cloud"
+scenes = [
+    "vial-box-retrieve",
+    { scene = "system-scan", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["freezer", "box", "door", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "vial-place", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["chromatograph", "spectrometer", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "holder-dock", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["box", "holder", "mark", "vial", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "cap", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "sequence-start-positive", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 160.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["chromatograph"], start = 0.4, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "data-push", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+]
+
+[[playlist]]
+id = "freezer-to-cloud-negative"
+scenes = [
+    "vial-box-retrieve",
+    { scene = "system-scan", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["freezer", "box", "door", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "vial-place", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["chromatograph", "spectrometer", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "holder-dock", camera = 0.2, to = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["box", "holder", "mark", "vial", "bracket-0", "bracket-1", "bracket-2", "bracket-3", "beam", "cap", "check"], seconds = 0.2, easing = "linear" }, dissolve = { fade-in = { start = 0.0, end = 0.2, easing = "linear" } } },
+    { scene = "sequence-start-negative", camera = 0.7, easing = "bezier(0.65,0,0.35,1)", to = { x = 160.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" }, dissolve = { fade-in = { start = 0.0, end = 0.4, easing = "bezier(0.37,0,0.63,1)" }, fade-out = [{ instances = ["chromatograph"], start = 0.4, end = 0.7, easing = "bezier(0.37,0,0.63,1)" }] } },
+    { scene = "data-push", camera = 0.1, from = { x = 120.0, y = 120.0, zoom = 1.0 }, fade-out = { instances = ["check"], seconds = 0.2, easing = "bezier(0.37,0,0.63,1)" } },
+]

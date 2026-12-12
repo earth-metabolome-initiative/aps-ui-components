@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-animations = { path = "../aps-animations" }
 aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
 aps-ui-components = { path = ".." }
@@ -19,7 +20,9 @@ rosetta-utc = { version = "0.3.0", features = ["diesel", "sqlite"] }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+svgoat = { git = "https://github.com/LucaCappelletti94/svgoat", branch = "main", default-features = false }
 thiserror = "2.0"
+toml = "1"
 ureq = { version = "3.5.2", default-features = false, features = ["json"] }
 
 [lints]

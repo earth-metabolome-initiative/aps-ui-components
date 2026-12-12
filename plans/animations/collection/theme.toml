@@ -1,0 +1,25 @@
+min_delta_e = 8.0
+
+[roles.ink]
+color = "#0F172B"
+
+[roles.paper]
+color = "#FFFFFF"
+
+[roles.sample]
+color = "#009966"
+
+[roles.accent]
+color = "#0084D1"
+
+[roles.second]
+color = "#6E37D2"
+
+[roles.bloom]
+color = "#EBB500"
+
+[roles.berry]
+color = "#A6004C"
+
+[roles.bark]
+color = "#A86A2C"

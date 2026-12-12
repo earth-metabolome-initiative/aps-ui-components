@@ -1,0 +1,278 @@
+id = "leaf-cut-scissors-release"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 4.47
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "filter"
+asset = "filter"
+at = [137.94, 129.958]
+scale = 0.62
+role = "accent"
+pose = { translate_x = 46.0, translate_y = 18.0 }
+
+[[instances]]
+id = "plant"
+asset = "plant"
+at = [64.0, 151.4]
+scale = 0.85
+part_roles = { leaf = "sample" }
+
+[[instances]]
+id = "scissors"
+asset = "scissors"
+at = [312.0, -84.0]
+pose = { rotate = -30.0 }
+parts = { upper = { rotate = 4.0 }, lower = { rotate = -4.0 } }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [214.0, 104.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 0.0
+end = 0.55
+params = { part = "top", rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 0.55
+end = 1.1
+params = { part = "top", rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 2.24
+end = 2.36
+params = { part = "top", rotate = -5.0, easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 2.36
+end = 2.58
+params = { part = "top", rotate = 8.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 2.58
+end = 2.8
+params = { part = "top", rotate = -5.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 2.8
+end = 3.02
+params = { part = "top", rotate = 2.6, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 3.02
+end = 3.24
+params = { part = "top", rotate = -0.8, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 3.7
+end = 4.2
+params = { part = "top", rotate = -1.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["plant"]
+start = 4.2
+end = 4.47
+params = { part = "top", rotate = 0.751935, easing = "bezier(0.37469,0,0.674175,0.606146)" }
+
+[[steps]]
+animation = "tween"
+targets = ["filter"]
+start = 0.5
+end = 1.1
+params = { translate = [-46.0, -18.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["filter"]
+start = 2.54
+end = 2.64
+params = { translate = [0.0, 5.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["filter"]
+start = 2.64
+end = 2.94
+params = { translate = [0.0, -5.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["filter"]
+start = 3.1
+end = 3.55
+params = { translate = [26.0, 8.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "release"
+targets = ["plant"]
+start = 2.24
+end = 2.24
+params = { part = "leaf", as = "leaf" }
+
+[[steps]]
+animation = "tween"
+targets = ["leaf"]
+start = 2.24
+end = 2.54
+params = { translate = [13.3015, 23.412], rotate = 27.886267, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["leaf"]
+start = 2.54
+end = 2.64
+params = { translate = [0.0, 5.0], rotate = 5.0, easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["leaf"]
+start = 2.64
+end = 2.94
+params = { translate = [0.0, -5.0], rotate = -5.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["leaf"]
+start = 3.1
+end = 3.55
+params = { translate = [26.0, 8.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.1
+end = 1.75
+params = { translate = [-179.426116, 145.204142], rotate = -13.0, easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.75
+end = 1.95
+params = { translate = [4.596267, -3.856726], rotate = -2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.95
+end = 2.12
+params = { translate = [-13.7888, 11.570177], rotate = 5.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.34
+end = 2.59
+params = { translate = [12.256711, -10.284602], rotate = -2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.59
+end = 3.09
+params = { translate = [176.361938, -142.632991], rotate = 12.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.1
+end = 1.75
+params = { part = "upper", rotate = 13.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.75
+end = 1.95
+params = { part = "upper", rotate = 4.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.12
+end = 2.24
+params = { part = "upper", rotate = -20.0, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.34
+end = 2.59
+params = { part = "upper", rotate = 11.0, easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.59
+end = 3.09
+params = { part = "upper", rotate = -8.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.1
+end = 1.75
+params = { part = "lower", rotate = -13.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 1.75
+end = 1.95
+params = { part = "lower", rotate = -4.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.12
+end = 2.24
+params = { part = "lower", rotate = 20.0, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.34
+end = 2.59
+params = { part = "lower", rotate = -11.0, easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["scissors"]
+start = 2.59
+end = 3.09
+params = { part = "lower", rotate = 8.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 3.65
+end = 3.83
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 3.83
+end = 3.97
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

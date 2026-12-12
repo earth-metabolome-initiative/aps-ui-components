@@ -1,0 +1,164 @@
+//! The scene of the packet taken out of its tube and weighed.
+
+use core::time::Duration;
+
+use svgoat::{
+    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+};
+
+use super::{
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, TUBE_MOUTH,
+    balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
+};
+
+/// Where the mouth of the tube stands, beside the balance.
+const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
+/// Units above its seat that `cap-off` leaves the cap at, one and a half
+/// times the height of its drawing.
+const UNSCREWED: f64 = 57.0;
+/// Units the packet rises by until its foot clears the mouth of the tube.
+const CLEAR: f64 = 131.5;
+/// Units above where it rests in the tube that the packet stands at on the
+/// empty pan.
+const LANDED: f64 = 39.5;
+
+/// Seconds at which the cap starts to turn on its thread, starts aside, ends
+/// its lift and is outside the frame.
+const UNCAPPING: [f64; 4] = [0.5, 1.05, 1.2, 1.4];
+/// Seconds between which the packet rises out of the tube.
+const RISING: (f64, f64) = (0.95, 1.4);
+/// Seconds at which the packet draws back, is carried, starts down, leans the
+/// most and hovers over the pan.
+const CARRYING: [f64; 5] = [1.4, 1.55, 1.91, 2.18, 2.45];
+/// Seconds between which the scanner reads the code of the balance.
+const READING: (f64, f64) = (2.6, 4.05);
+/// Seconds at which the packet drops and lands on the pan.
+const WEIGHING: (f64, f64) = (4.1, 4.25);
+/// Seconds between which the check pops.
+const CONFIRMING: (f64, f64) = (4.95, 5.27);
+
+/// Adds the steps by which the cap is unscrewed, its ribs going round its
+/// grip while it rises on its thread, lifts straight off the tube and leaves
+/// by the top. It goes aside and tilts from the middle of its lift on, and
+/// goes on up once the lift ends.
+fn uncapped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let [turns, aside, lifted, gone] = UNCAPPING;
+    let (away, turned) = CAP_AWAY;
+    scene
+        .step("cap-off", &["cap"], turns, lifted, Params::new().with("turns", CAP_TWIST))
+        .step(
+            "tween",
+            &["cap"],
+            aside,
+            gone,
+            Params::new()
+                .with("translate", [away[0], 0.0])
+                .with("rotate", turned)
+                .with("easing", GLIDE),
+        )
+        .step(
+            "tween",
+            &["cap"],
+            lifted,
+            gone,
+            Params::new().with("translate", [0.0, away[1] + UNSCREWED]).with("easing", ARRIVE),
+        )
+}
+
+/// Adds the steps by which the packet rises out of the tube, draws back and
+/// tilts, travels to the balance with the camera, leaning forward as it comes
+/// down, and hovers upright over the pan.
+fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let [draws, leaves, lowers, leans, hovers] = CARRYING;
+    let (back, tilt) = DRAW_BACK;
+    let mut scene = scene
+        .step(
+            "tween",
+            &["packet"],
+            RISING.0,
+            RISING.1,
+            Params::new().with("translate", [0.0, -CLEAR]).with("easing", GLIDE),
+        )
+        .step(
+            "tween",
+            &["packet"],
+            draws,
+            leaves,
+            Params::new().with("translate", [back, 0.0]).with("rotate", tilt).with("easing", SWAY),
+        )
+        .step(
+            "tween",
+            &["packet"],
+            leaves,
+            hovers,
+            Params::new().with("translate", [-BESIDE - back, 0.0]).with("easing", GLIDE),
+        )
+        .step("camera", &["balance"], leaves, hovers, Params::new().with("easing", GLIDE))
+        .step(
+            "tween",
+            &["packet"],
+            lowers,
+            hovers,
+            Params::new().with("translate", [0.0, CLEAR - LANDED - HOVER]).with("easing", SWAY),
+        );
+    for (start, end, by) in
+        [(leaves, lowers, -2.0 * tilt), (lowers, leans, tilt - LEAN), (leans, hovers, LEAN)]
+    {
+        scene = scene.step(
+            "tween",
+            &["packet"],
+            start,
+            end,
+            Params::new().with("rotate", by).with("easing", SWAY),
+        );
+    }
+    scene
+}
+
+/// Composes the scene of the packet taken out of its tube and weighed. The
+/// camera opens on the capped tube, which stands beside the balance. The cap
+/// is unscrewed and leaves by the top. The packet rises out of the tube and
+/// travels to the balance, the camera with it, to hover over the pan. The
+/// scanner reads the code of the balance. The packet drops on the pan, which
+/// gives under it while the display swings and settles, and the check
+/// confirms.
+///
+/// The registry holds the standard animations of `svgoat`, the animations of
+/// [`crate::register`] and the drawings `balance-pan`, `balance`,
+/// `balance-level`, `balance-wave`, `tube`, `packet`, `vented-cap`,
+/// `fine-bracket`, `scan-bar` and `check`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn packet_weigh(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    let (drops, lands) = WEIGHING;
+    let scene =
+        SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5770), registry, theme)
+            .seam(Duration::ZERO, Duration::from_millis(200))
+            .camera("tube", 1.0);
+    let scene = balance::weighing(scene, 0.0)
+        .instance_spec(InstanceSpec::new("tube", "tube", TUBE).role("second").strokes_follow_size())
+        .instance_spec(
+            InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
+        )
+        .instance_spec(
+            InstanceSpec::new("cap", "vented-cap", TUBE).role("second").strokes_follow_size(),
+        );
+    let scene = SCANNER
+        .placed(scene)
+        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+    let scene = SCANNER.reads(carried(uncapped(scene)), READING.0, READING.1).step(
+        "tween",
+        &["packet"],
+        drops,
+        lands,
+        Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
+    );
+    balance::weighed(scene, &["packet"], 0.0, lands)
+        .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
+        .build()
+}

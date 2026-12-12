@@ -1,0 +1,440 @@
+//! The scene of the grinding vial spun in the centrifuge.
+
+use core::time::Duration;
+
+use svgoat::{
+    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    liquid::{Carried, Extract, Liquid},
+    state::PartState,
+};
+
+use super::{
+    ARRIVE, FRAME, GLIDE,
+    ethanol_dose::{LIFT, LIFTING, opened},
+    scanner::Scanner,
+    vial::{FOOT, HINGE, LIP, SHARE, filled, held, racked},
+    vial_clamp::{BASE, CLAMPS, PLATE},
+    wet_grind::{PAINTS, PULL},
+};
+
+/// Where the foot of the axis of the rotor stands in the frame.
+const AXIS: [f64; 2] = [120.0, 160.0];
+/// Units from the foot of the axis up to the middle of the centrifuge cut
+/// open, which it thins to as the view tips, and where the axis of the
+/// centrifuge from above stands.
+const FOCUS: f64 = 47.0;
+/// Share of its size the camera shows the centrifuge at, which is drawn at
+/// the size of the vials it spins.
+pub(super) const WIDE: f64 = 0.6;
+/// Times its size the camera shows the vial of the sample at once it has
+/// closed in.
+const CLOSE: f64 = 1.45;
+/// Degrees from the upright that the bores of the rotor lean towards its
+/// axis by.
+const LEAN: f64 = 45.0;
+/// Units from the middle of the drawing of the vial, which a pose turns it
+/// about, down to its foot, at the size the vial is shown at.
+const HALF: f64 = 67.0 * SHARE;
+/// Where the vial of the sample waits upright from the seat of its bore, over
+/// the bore and inside the frame.
+const OVER: [f64; 2] = [-30.0, -96.0];
+/// Where the seat of the bore right of the axis lies from the foot of the
+/// axis of the rotor.
+const BORE: [f64; 2] = [135.0, -24.0];
+/// Where the foot of the vial of the sample stands from the foot of the axis
+/// of the rotor while it waits.
+pub(super) const WAITS: [f64; 2] = [BORE[0] + OVER[0], BORE[1] + OVER[1]];
+/// Where the plate of the mill stands, the mill on the bench far enough to
+/// the left of the centrifuge that neither shows in the frame of the other.
+const MILL: [f64; 2] = [AXIS[0] - 340.0, PLATE[1]];
+/// Where the vial of the sample hangs in the rack of the mill from the seat
+/// of its bore, as `wet-grind` leaves it.
+const CLAMPED: [f64; 2] =
+    [MILL[0] + racked(FOOT)[0] - AXIS[0] - BORE[0], MILL[1] + racked(FOOT)[1] - AXIS[1] - BORE[1]];
+/// Where the blank waits upright from the seat of its bore, above the frame
+/// and under the lid.
+const AWAY: [f64; 2] = [30.0, -231.0];
+/// Units up the axis of its bore from its seat at which the foot of a vial
+/// stands clear of the mouth of the bore, which lies 77 units up.
+const POISED: f64 = 86.0;
+/// Share of its width that the cap of a vial leaning in its bore shows from
+/// above, along the line to the axis.
+const LEANT: f64 = 0.84;
+/// Share of its amount the ethanol carries as powder once `wet-grind` has
+/// taken the powder up.
+const CARRIED: f64 = 0.339;
+/// Share the ethanol is tinted by what `wet-grind` took out of the powder.
+pub(super) const TINTED: f64 = 0.339;
+/// How fast the powder settles in the ethanol, which packs it against the
+/// outer wall while the rotor spins and leaves it afloat on the bench.
+const SETTLING: f64 = 3e-6;
+/// Share of its depth the blank is full of ethanol to, which weighs as much
+/// as the vial of the sample with its balls.
+const BALANCE: f64 = 0.62;
+/// Share of its depth the ethanol stands at in the vial of the sample, as
+/// high as `wet-grind` leaves it over the balls, which take room in it.
+pub(super) const STANDS: f64 = 0.5246;
+/// The balls by their names, each by where `wet-grind` leaves it from the
+/// foot of the vial, in the units of the vial, and by the degrees it leaves
+/// it turned by.
+const BALLS: [(&str, [f64; 2], f64); 3] = [
+    ("ball-0", [-0.009, -16.850], 242.78),
+    ("ball-1", [6.757, -37.805], 70.61),
+    ("ball-2", [-7.067, -38.819], 254.25),
+];
+/// Units above the rim of the bowl that the lid waits at, above the frame and
+/// above the blank.
+const RAISED: f64 = 230.0;
+/// Turns the rotor makes, which pack the powder.
+const TURNS: f64 = 120.0;
+/// Turns the rotor is seen to make from above, few enough to follow the caps
+/// of the vials round.
+const ROUNDS: f64 = 4.0;
+/// The scanner on the code of the centrifuge cut open.
+const SCANNER: Scanner = Scanner {
+    code: [AXIS[0] - 186.0, AXIS[1] + 15.0, AXIS[0] - 144.0, AXIS[1] + 57.0],
+    bracket: ("fine-bracket", 1.0),
+    line: ("scan-bar", 1.05),
+    margin: 6.5,
+};
+/// Where the check stands in the frame, and its scale.
+const CHECK: ([f64; 2], f64) = ([AXIS[0] - 133.0, AXIS[1] - 180.0], 1.2);
+
+/// Seconds between which the scanner reads the code of the centrifuge.
+const READING: (f64, f64) = (4.0, 5.45);
+/// Seconds between which the vial of the sample travels from over the mill
+/// to over its bore, the camera with it.
+const CARRYING: (f64, f64) = (LIFTING.1, 3.4);
+/// Seconds between which the camera draws back to the whole centrifuge.
+const REVEALING: (f64, f64) = (CARRYING.1, 4.0);
+/// Seconds between which the vial of the sample turns to the lean of its
+/// bore, over the mouth.
+const AIMING: (f64, f64) = (5.45, 5.8);
+/// Seconds between which the vial of the sample slides down its bore.
+const SEATING: (f64, f64) = (5.8, 6.2);
+/// Seconds between which the blank comes down and turns to the lean of the
+/// facing bore, over the mouth.
+const LOWERING: (f64, f64) = (6.1, 6.5);
+/// Seconds between which the blank slides down its bore.
+const BALANCING: (f64, f64) = (6.5, 6.85);
+/// Seconds between which the lid comes down onto the bowl.
+const SHUTTING: (f64, f64) = (7.15, 7.75);
+/// Seconds between which the view tips to the centrifuge from above.
+const TIPPING: (f64, f64) = (7.75, 8.09);
+/// Seconds between which the rotor spins.
+const SPINNING: (f64, f64) = (8.09, 10.09);
+/// Seconds between which the view tips back to the centrifuge cut open.
+const RETURNING: (f64, f64) = (10.09, 10.43);
+/// Seconds between which the camera closes in on the vial of the sample.
+const CLOSING: (f64, f64) = (10.43, 11.13);
+/// Seconds between which the camera draws back to the whole centrifuge,
+/// while the vial of the sample comes out of its bore and stands upright.
+const WIDENING: (f64, f64) = (TAKING.0, RIGHTING.1);
+/// Seconds between which the lid rises off the bowl.
+const OPENING: (f64, f64) = (11.23, 11.83);
+/// Seconds between which the vial of the sample slides up out of its bore.
+const TAKING: (f64, f64) = (11.38, 11.78);
+/// Seconds between which the vial of the sample stands upright again where
+/// it waited.
+const RIGHTING: (f64, f64) = (TAKING.1, 12.28);
+/// Seconds between which the check pops.
+const CONFIRMING: (f64, f64) = (12.03, 12.35);
+
+/// Returns where a vial turned by `turn` degrees stands from the seat its
+/// foot sits on, since a pose turns it about the middle of its drawing.
+fn seat(turn: f64) -> [f64; 2] {
+    let (sine, cosine) = turn.to_radians().sin_cos();
+    [HALF * sine, HALF * (1.0 - cosine)]
+}
+
+/// Returns the way up the axis of a bore that turns its vial by `turn`
+/// degrees, from the seat to where a vial stands clear of the mouth.
+fn out(turn: f64) -> [f64; 2] {
+    let (sine, cosine) = turn.to_radians().sin_cos();
+    [POISED * sine, -POISED * cosine]
+}
+
+/// Returns the way of a vial from where it waits upright, `waits` from the
+/// seat of its bore, to where it stands clear of the mouth of the bore,
+/// turned by `turn` degrees with it.
+fn aims(waits: [f64; 2], turn: f64) -> [f64; 2] {
+    let (lands, clear) = (seat(turn), out(turn));
+    [lands[0] + clear[0] - waits[0], lands[1] + clear[1] - waits[1]]
+}
+
+/// Adds the shut vial `id`, with ethanol up to `level` of its depth and what
+/// `liquid` carries, afloat in all of it, at `stands` from the seat `bore` of
+/// the rotor and turned by `lean` degrees. Its strap and its cap take the
+/// names `parts`.
+fn bored<'a>(
+    scene: SceneBuilder<'a>,
+    id: &str,
+    (bore, stands, lean): (&str, [f64; 2], f64),
+    [strap, cap]: [&str; 2],
+    level: f64,
+    liquid: Liquid,
+) -> SceneBuilder<'a> {
+    let vial = filled(id, stands, level)
+        .attach("rotor", bore)
+        .pose(PartState { rotate: lean, ..PartState::default() })
+        .liquid(liquid);
+    scene
+        .instance_spec(vial)
+        .instance_spec(
+            InstanceSpec::new(strap, "vial-strap-shut", [FOOT[0] - LIP[0], FOOT[1] - LIP[1]])
+                .attach(id, "mouth")
+                .strokes_follow_size(),
+        )
+        .instance_spec(
+            InstanceSpec::new(cap, "vial-cap", held(HINGE))
+                .attach(id, "origin")
+                .strokes_follow_size(),
+        )
+}
+
+/// Returns ethanol, pulled down as `wet-grind` pulls it, which keeps it in
+/// the foot of a vial that is carried.
+pub(super) fn ethanol() -> Liquid {
+    Liquid { gravity: PULL, ..Liquid::default() }
+}
+
+/// Returns the ethanol as `wet-grind` leaves it, which carries the powder
+/// and is tinted by what it took out of it, and in which the powder settles.
+pub(super) fn extract() -> Liquid {
+    let (carried, tint) = PAINTS;
+    Liquid {
+        carries: Some(Carried {
+            share: CARRIED,
+            sedimentation: SETTLING,
+            paint: carried.to_owned(),
+        }),
+        extract: Some(Extract { paint: tint.to_owned(), share: TINTED }),
+        ..ethanol()
+    }
+}
+
+/// Adds the centrifuge cut open from the front, the foot of its axis at
+/// `axis`, and its rotor, which rides it.
+fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
+    scene
+        .instance_spec(
+            InstanceSpec::new("centrifuge", "centrifuge-bowl", axis).strokes_follow_size(),
+        )
+        .instance_spec(
+            InstanceSpec::new("rotor", "centrifuge-rotor", [0.0, 0.0])
+                .attach("centrifuge", "origin")
+                .strokes_follow_size(),
+        )
+}
+
+/// Adds the shut blank, full of ethanol to [`BALANCE`], at `stands` from the
+/// seat of the bore left of the axis and turned by `lean` degrees, and the
+/// lid above the bowl. Both ride the centrifuge.
+fn balanced(scene: SceneBuilder<'_>, stands: [f64; 2], lean: f64) -> SceneBuilder<'_> {
+    let blank = ("left", stands, lean);
+    bored(scene, "blank", blank, ["blank-strap", "blank-cap"], BALANCE, ethanol()).instance_spec(
+        InstanceSpec::new("lid", "centrifuge-lid", [0.0, 0.0])
+            .attach("centrifuge", "lid")
+            .strokes_follow_size()
+            .pose(PartState { translate_y: -RAISED, ..PartState::default() }),
+    )
+}
+
+/// Adds the centrifuge cut open as the scene leaves it once the vial of the
+/// sample is out of it, the foot of its axis at `axis`. The blank leans in
+/// its bore and the lid waits above the bowl.
+pub(super) fn emptied(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
+    balanced(bowl(scene, axis), seat(LEAN), LEAN)
+}
+
+/// Adds the balls as drawings the vial holds, where `wet-grind` leaves them.
+pub(super) fn balls(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    for (id, lies, turn) in BALLS {
+        scene = scene.instance_spec(
+            InstanceSpec::new(id, "steel-ball", lies)
+                .inside("vial")
+                .strokes_follow_size()
+                .pose(PartState { rotate: turn, ..PartState::default() }),
+        );
+    }
+    scene
+}
+
+/// Adds the shut mill as `wet-grind` leaves it, its plate at [`MILL`].
+fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let base = [MILL[0] + BASE[0] - PLATE[0], BASE[1]];
+    scene.instance("hood", "mill-hood", [MILL[0], base[1]]).instance("mill", "mill", base).instance(
+        "plate",
+        "mill-plate",
+        MILL,
+    )
+}
+
+/// Adds the shut mill, the centrifuge cut open from the front and its rotor,
+/// the shut vial of the sample in the rack of the mill, with the ethanol, the
+/// powder it carries and the balls as `wet-grind` leaves them, the shut blank
+/// upright above the frame and the lid above the frame. The rotor, the vials
+/// and the lid ride the centrifuge. The rack of the mill and its bar, down on
+/// the cap of the vial, are drawn over the vial.
+fn section(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let sample = ("right", CLAMPED, 0.0);
+    let scene =
+        bored(bowl(mill(scene), AXIS), "vial", sample, ["strap-shut", "cap"], STANDS, extract());
+    balanced(balls(scene), AWAY, 0.0).instance("mill-rack", "mill-rack", MILL).instance(
+        "bar",
+        "mill-bar",
+        [MILL[0], MILL[1] - CLAMPS],
+    )
+}
+
+/// Adds the centrifuge from above, which shows nothing, where the middle of
+/// the centrifuge cut open stands. Its rotor carries the caps of the two
+/// vials in their bores, the strap of each on its outer side, under the lid,
+/// which is seen through. The rotor and the lid ride the body.
+fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let cap = |id: &str, place: &str, turn: f64| {
+        InstanceSpec::new(id, "grinding-vial-top", [0.0, 0.0])
+            .attach("turntable", place)
+            .strokes_follow_size()
+            .pose(PartState { rotate: turn, scale_x: LEANT, ..PartState::default() })
+    };
+    scene
+        .instance_spec(
+            InstanceSpec::new("above", "centrifuge-top", [AXIS[0], AXIS[1] - FOCUS])
+                .strokes_follow_size()
+                .pose(PartState { opacity: 0.0, ..PartState::default() }),
+        )
+        .instance_spec(
+            InstanceSpec::new("turntable", "centrifuge-top-rotor", [0.0, 0.0])
+                .attach("above", "origin")
+                .strokes_follow_size(),
+        )
+        .instance_spec(cap("vial-above", "sample", 0.0))
+        .instance_spec(cap("blank-above", "blank", 180.0))
+        .instance_spec(
+            InstanceSpec::new("cover", "centrifuge-cover", [0.0, 0.0])
+                .attach("above", "origin")
+                .strokes_follow_size(),
+        )
+}
+
+/// Adds the step that carries the vial `id` by `way` between the seconds of
+/// `span`, turning it by `turn` degrees.
+fn carried<'a>(
+    scene: SceneBuilder<'a>,
+    id: &str,
+    way: [f64; 2],
+    turn: f64,
+    span: (f64, f64),
+) -> SceneBuilder<'a> {
+    scene.step(
+        "tween",
+        &[id],
+        span.0,
+        span.1,
+        Params::new().with("translate", way).with("rotate", turn).with("easing", GLIDE),
+    )
+}
+
+/// Adds the step that moves the lid down by `down` units between the seconds
+/// of `span`.
+fn lidded(scene: SceneBuilder<'_>, down: f64, span: (f64, f64)) -> SceneBuilder<'_> {
+    scene.step(
+        "tween",
+        &["lid"],
+        span.0,
+        span.1,
+        Params::new().with("translate", [0.0, down]).with("easing", GLIDE),
+    )
+}
+
+/// Adds the step that brings the camera onto `thing` at `zoom` between the
+/// seconds of `span`, eased by `easing`.
+fn framed<'a>(
+    scene: SceneBuilder<'a>,
+    thing: &str,
+    zoom: f64,
+    span: (f64, f64),
+    easing: &str,
+) -> SceneBuilder<'a> {
+    scene.step(
+        "camera",
+        &[thing],
+        span.0,
+        span.1,
+        Params::new().with("zoom", zoom).with("easing", easing),
+    )
+}
+
+/// Composes the scene of the grinding vial spun in the centrifuge. The camera
+/// opens close on the shut vial in the shut mill, as `wet-grind` leaves it,
+/// and draws back. The hood lifts off, the bar goes up its posts and the vial
+/// rises out of its seat and travels to the centrifuge, the camera with it,
+/// to stand upright over the bore right of the axis. The camera draws back to
+/// the whole centrifuge, cut open from the front, and the scanner reads its
+/// code. The vial turns to the lean of its bore over the mouth and slides
+/// down the bore along its axis, the blank comes down and into the facing
+/// bore the same way, and the lid shuts. The view tips to the centrifuge from
+/// above, where the rotor spins under the lid, the caps of the two vials
+/// going round, and tips back to the centrifuge cut open once the rotor
+/// rests. The powder lies packed against the outer wall of the foot of the
+/// vial, under the clear ethanol, and the camera closes in on it. The lid
+/// rises. The vial slides up out of its bore and stands upright where it
+/// waited while the camera draws back, and the check confirms.
+///
+/// While the centrifuge shows from above, the rotor cut open whirls unseen,
+/// which packs the powder. The vials ride that rotor, which whirls only their
+/// liquids, so the balls are drawings the vial holds where `wet-grind` leaves
+/// them.
+///
+/// The registry holds the standard animations of `svgoat`, the animations
+/// `flip`, `whirl` and `twirl` of the crate and the drawings `mill-hood`,
+/// `mill`, `mill-plate`, `mill-rack`, `mill-bar`, `centrifuge-bowl`,
+/// `centrifuge-rotor`, `centrifuge-lid`, `centrifuge-top`,
+/// `centrifuge-top-rotor`, `centrifuge-cover`, `grinding-vial-top`,
+/// `vial-vessel`, `vial-strap-shut`, `vial-cap`, `steel-ball`,
+/// `fine-bracket`, `scan-bar` and `check`. The theme holds the role `bloom`.
+///
+/// # Errors
+/// [`BuildError`] when the registry lacks a drawing or an animation, or the
+/// theme a role.
+pub fn centrifuge_spin(
+    registry: &Registry,
+    theme: &Theme,
+) -> Result<Built<StandardScene>, BuildError> {
+    let scene =
+        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(12_850), registry, theme)
+            .seam(Duration::ZERO, Duration::from_millis(200))
+            .light(super::daylight())
+            .camera("vial", 1.0 / SHARE);
+    let scene = SCANNER
+        .placed(overhead(section(scene)))
+        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+    let way = [OVER[0] - CLAMPED[0], OVER[1] - CLAMPED[1] + LIFT];
+    let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(
+        "camera",
+        &["vial"],
+        CARRYING.0,
+        CARRYING.1,
+        Params::new().with("follow", true),
+    );
+    let scene = framed(scene, "centrifuge", WIDE, REVEALING, GLIDE);
+    let scene = SCANNER.reads(scene, READING.0, READING.1);
+    let (aimed, lowered) = (aims(OVER, -LEAN), aims(AWAY, LEAN));
+    let (rises, climbs) = (out(-LEAN), out(LEAN));
+    let scene = carried(scene, "vial", aimed, -LEAN, AIMING);
+    let scene = carried(scene, "vial", [-rises[0], -rises[1]], 0.0, SEATING);
+    let scene = carried(scene, "blank", lowered, LEAN, LOWERING);
+    let scene = carried(scene, "blank", [-climbs[0], -climbs[1]], 0.0, BALANCING);
+    let scene = lidded(scene, RAISED, SHUTTING)
+        .step("flip", &["centrifuge", "above"], TIPPING.0, TIPPING.1, Params::new())
+        .step("whirl", &["rotor"], SPINNING.0, SPINNING.1, Params::new().with("turns", TURNS))
+        .step("twirl", &["turntable"], SPINNING.0, SPINNING.1, Params::new().with("turns", ROUNDS))
+        .step("flip", &["above", "centrifuge"], RETURNING.0, RETURNING.1, Params::new());
+    let scene = framed(scene, "vial", CLOSE, CLOSING, GLIDE);
+    let scene = framed(scene, "centrifuge", WIDE, WIDENING, ARRIVE);
+    let scene = carried(lidded(scene, -RAISED, OPENING), "vial", rises, 0.0, TAKING);
+    carried(scene, "vial", [-aimed[0], -aimed[1]], LEAN, RIGHTING)
+        .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
+        .build()
+}
