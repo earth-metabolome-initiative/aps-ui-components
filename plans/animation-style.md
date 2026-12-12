@@ -49,7 +49,7 @@ Luca decided that `bloom`, `berry` and `bark` get tokens of their own and approv
 
 `second` has a token of its own too, a violet of the hue of `--color-role-intermediate` and darker than `accent`, which Luca chose on a still, `plans/animations/style/options/tube-tones.png`. The colour-blind check of the engine refuses `--color-role-intermediate` beside `accent`, since both have one lightness and a red-green blind eye sees two blues. The measures and the alternatives stand under "Colour-blind check" in `plans/collection-animations.md`. The name of the token is mine and waits for Luca's word.
 
-`third` is a teal that Luca chose for the extract vial on 2026-12-12, on `plans/animations/style/options/vial-tones.png` and `vial-tones-deuteranopia.png`. A deuteranope sees it as a slate grey, apart from the blue `accent` and from the violet `second`. The dark value and the name of the token are mine and wait for Luca's word.
+`third` is a teal that Luca chose for the extract vial on 2026-12-12, on `plans/animations/style/options/vial-tones.png` and `vial-tones-deuteranopia.png`. A deuteranope sees it as a slate grey, apart from the blue `accent` and from the violet `second`. Luca approved its dark value and its name on 2026-12-12.
 
 ## Frame
 
