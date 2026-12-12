@@ -3,7 +3,7 @@
 
 use svgoat::{InstanceSpec, Params, SceneBuilder};
 
-use super::{ARRIVE, SWAY};
+use super::{ARRIVE, SWAY, after};
 
 /// Seconds a thing takes to give under what strikes it, and to be back.
 const GIVING: (f64, f64) = (0.08, 0.4);
@@ -87,8 +87,13 @@ pub(super) fn flurried(mut scene: SceneBuilder<'_>, places: [[f64; 2]; 3]) -> Sc
 
 /// Adds the steps the scene ends in. The snowflakes appear one after the other
 /// and drift down, and the check confirms.
-pub(super) fn chilled(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let mut start = COLD.0;
+pub(super) fn chilled(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    chilled_after(scene, 0.0)
+}
+
+/// Adds the steps of [`chilled`], each `later` seconds after it has them.
+pub(super) fn chilled_after(mut scene: SceneBuilder<'_>, later: f64) -> SceneBuilder<'_> {
+    let mut start = after(COLD.0, later);
     for Flake { id, via: (via, swirl), to: (to, turn) } in FLAKES {
         scene = scene.step(
             "drift",
@@ -99,5 +104,11 @@ pub(super) fn chilled(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         );
         start += COLD.1;
     }
-    scene.step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
+    scene.step(
+        "pop",
+        &["check"],
+        after(CONFIRMING.0, later),
+        after(CONFIRMING.1, later),
+        Params::new(),
+    )
 }

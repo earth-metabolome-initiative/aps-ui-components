@@ -97,6 +97,19 @@ pub(super) fn weighed<'a>(
     swung(scene, load, lands, GIVING.map(|depth| depth - down))
 }
 
+/// Adds the step by which the pan, `down` units under where it stands empty,
+/// and what stays of its `load` spring up as a thing is lifted off the pan at
+/// the second `lifts` and come back to where they rest, while the display
+/// swings and settles.
+pub(super) fn lightened<'a>(
+    scene: SceneBuilder<'a>,
+    load: &[&str],
+    down: f64,
+    lifts: f64,
+) -> SceneBuilder<'a> {
+    swung(scene, load, lifts, GIVING.map(|depth| down - depth))
+}
+
 /// Adds the step by which the loaded pan springs up to where it stands empty
 /// once its load is lifted off at the second `lifts`, while the display swings
 /// and settles.

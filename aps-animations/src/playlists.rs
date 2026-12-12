@@ -88,7 +88,7 @@ fn held(builder: SequenceBuilder, leaves: &dyn Scene, scene: Arc<dyn Scene>) -> 
 }
 
 /// Composes the playlist of the lab procedure, from the box taken out of the
-/// freezer to the extract weighed on the balance.
+/// freezer to the box of the extract put in the deep freezer.
 ///
 /// The camera travels from the box beside the freezer to the box close, and
 /// from the tube close to the tube beside the freeze dryer, while the scene
@@ -187,7 +187,7 @@ pub fn freezer_to_balance(
             ),
         },
     );
-    let later: [Compose; 7] = [
+    let later: [Compose; 9] = [
         scenes::vial_clamp,
         scenes::vial_grind,
         scenes::ethanol_dose,
@@ -195,6 +195,8 @@ pub fn freezer_to_balance(
         scenes::centrifuge_spin,
         scenes::extract_take,
         scenes::extract_weigh,
+        scenes::extract_store,
+        scenes::vial_box_freeze,
     ];
     for compose in later {
         let scene = composed(compose)?;

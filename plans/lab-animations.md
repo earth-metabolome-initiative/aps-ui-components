@@ -38,8 +38,8 @@ The shot of every scene is `bench`, containers and instruments only, unless its 
 | L11 | Centrifuge | centrifuging | a centrifuge, the grinding vial, a blank vial | the vial goes into the rotor and a blank vial of the same weight goes in facing it, the lid shuts, the rotor spins, the pellet settles under a clear liquid, check (S4) |
 | L12 | Take the extract | supernatant collection | the grinding vial, a pipette, an extract vial | the pipette draws the liquid above the pellet and releases it into the extract vial, a line of light sweeps the code of the vial, check |
 | L13 | Weigh the extract | weighing | a balance, the extract vial | the full vial goes on the balance once, the balance settles, check (S5) |
-| L14 | Extract vial into its container | storage | the extract vial, its container | none yet. Luca named the step on 2026-12-11, under "L14 and L15, the extract put away" |
-| L15 | Container into the fridge | freezing | the container, the fridge | none yet. Luca named the step on 2026-12-11, under "L14 and L15, the extract put away" |
+| L14 | Extract vial into its box | storage | the extract vial, the vial box | the vial rises off the balance and turns its cap up, goes into place A1 of the box seen from above, the box is seen from its front, its lid comes down, a line of light sweeps the code of the box, check. `extract-store`, under "L14 and L15, the extract put away" |
+| L15 | Vial box into the deep freezer | freezing | the vial box, the deep freezer | the camera draws back from the shut box to the open freezer, a line of light sweeps the code of the freezer, the box goes onto the upper shelf, the door shuts, the flakes come, check. `vial-box-freeze`, under "L14 and L15, the extract put away" |
 
 Defaults of the schema that a scene may show. Freeze-drying runs at 203.15 K and 4 Pa for 259,200 s. Ball milling runs at 25 Hz for 150 s with three beads. Centrifuging runs at 13,000 rpm for 120 s at 293.15 K.
 
@@ -515,6 +515,10 @@ The proof. `plans/animations/collection/proof/vial-grind-short-shake.mp4` plays 
 A finding. Bodies that lie on each other keep turning in place for seconds after they stop, and the build warns `Settling` for them. On the probe, after the shake, a ball stays within 0.01 units of its place for 7 s while it turns 1 to 6 degrees a second, and each of seven runs of 6 s at other settings warns `Settling` for one to three balls. The scene as composed at `5117edd` warns for all three. `upstream/svgoat-bodies-at-rest-keep-turning.md` holds the finding with its reproduction, three discs in a still tube with no grain, read at `16cf353` and at `main` at `f777732`. It is not requested.
 
 A finding on the build. At `3cb3456` a debug build composes this scene and `ethanol-dose` to another motion than a release build, from the first frame, and each build repeats itself. The tests, the tables of `ground.rs` and `dosed.rs`, the toughness and the clips are read on release builds, and `build_sheet.py` draws the key poses of the style sheet with a release build of the `stills` task. `upstream/svgoat-scene-composes-differently-in-debug-and-release.md` holds the finding with its reproduction, three discs dropped into a still tube, which compose to four motions in the release and debug builds of the machine and of `wasm32-wasip1`. It is not requested.
+
+A finding on the playlist clip. At `e5e4880` 7 frames of this scene on `freezer-to-balance-to-the-extract-thin-beads.mp4`, between 0.41 s and 1.14 s of the scene, show a blue hairline among the pieces, 1 to 3 pixels tall and up to 28 wide at 720 pixels. The vial states a `liquid` part at `scale_y` 0 and holds none. The engine keys the outline of that liquid under the floor of the vial, and over its ceiling while a stroke speeds the vial down faster than the `gravity` of the liquid, and it moves the outline straight between two keys, through the inside of the vial. The track `vial--surface-liquid` has 60 keys, 35 under the floor and 25 over the ceiling, and read at 1001 instants the outline lies between the two at 293. `upstream/svgoat-empty-liquid-drawn-while-its-pull-turns-over.md` holds the finding with its reproduction, a shut tube with no liquid shaken 8 times a second, and a sheet of the 7 frames beside it. Luca asked on 2026-12-12 for its fix to be requested in `svgoat`, under the branch `upstream/empty-liquid-draws-nothing`, and the scene is left as it is.
+
+A second way the empty liquid is drawn, measured at `e5e4880`. In `ethanol-dose` the vial holds nothing at first, and it is slid sideways, which tilts the pull on its liquid to one side and then to the other. Between two keys of a different tilt the straight move of the corners lifts the outline off the foot. Read 16 times between each two keys that hold nothing, the outline lies inside the vial at 44 of 782 instants, at most 47.5 square units between 4.959 s and 4.993 s, where the vial speeds sideways by -1369 and then by 1475 units a second squared. Frames of the playlist rendered every 5 ms from 66.570 s to 66.600 s show no blue there, and of its frames at 30 a second the first with blue in this scene stands at 6.86 s. The session of `upstream/empty-liquid-draws-nothing` reports the like on a tube with no liquid turned upside down, drawn at 34 of 1921 instants, and its fix, pull request 128 of `svgoat`, treats the shake alone. Luca chose on 2026-12-12 to keep this case noted here, with no finding written and nothing requested.
 
 The powder through the shake, what Luca refused. The engine draws the grains of a mass that lie inside its container as one shape, each column filled from the bottom of the container up to the highest grain over it, when a grain is under 2 units in the scene. A grain that flies through the vial so raises a spike from the foot to itself, and a heap the stroke down leaves in the air is drawn standing on the foot. `plans/animations/collection/proof/vial-grind-spikes.png` pairs six instants of the composed scene with the same run on a diagnostic build of the engine that draws each grain alone, and `vial-grind-surface-against-grains.mp4` plays the two side by side. Where the powder shows a blade up a wall or a peak, grains fly there. From 4.4 s, the shake over, the surface is the one a heap has.
 
@@ -1035,7 +1039,102 @@ The reading and `svgoat`. The engine fills values a scene names. A scene states 
 
 Open, for the storyboards. How the vial goes into the box and from where the box is seen, the drawing of `extract-vial` for its places, and which codes the two steps read.
 
-L14 and L15 wait for their storyboards. The playlist is assembled up to L13 first and takes the two scenes as they are composed.
+The playlist is assembled up to L13 first and takes the two scenes as they are composed.
+
+### The storyboards of L14 and L15, a draft on stills
+
+Three storyboards of each scene stand on `plans/animations/style/options/extract-store-storyboards.png` for L14 and on `extract-freeze-storyboards.png` for L15, and the points they leave open on `extract-store-point-stills.png` beside them. `/mnt/nvme/scratch/luca/collection-engine/lab/store.py` writes the three sheets. The stills are drawn by hand, with the vial box of `plans/animations/style/lcms_forms.py`, open from above, cut open from the front and shut, the freezer of `style_sheet.py` reading −80°, and the extract vial and the balance as the sheets of L13 draw them.
+
+L14 puts the shut vial into the first place of the box, A1.
+
+| Row | Storyboard of L14 |
+| --- | --- |
+| A | the box from above, as the injection scenes show it. The scene opens on the pose `extract-weigh` ends on, the vial rises out of the rack on the pan and its code is read from its side, it turns its cap up while the box comes in, it goes into its place and the mark of the place beats, and the check pops over the open box |
+| B | the box cut open from the front, pose for pose as `box-preserve` plays the tube. A cut to the open box with the vial over it, the code of the box is read, the vial comes down into its place, the lid comes down, and the check pops over the shut box |
+| C | from above as A, with no reading of the vial, then the box seen from the front. The lid comes down, the code of the box is read on its front, and the check pops over the shut box |
+
+What the rows of L14 cost. A and C play the turn `vial-place` plays, from the side of the vial to its cap, and need the drawing of the extract vial from above, which point P chooses. A ends on the open box and shows no lid, so the shut box of L15 comes after a cut. B opens with a cut and never shows which place of the nine by nine the vial takes. In B the vial stands at 0.22 of its drawing, 26 units tall with a code 4.4 units square, in a box drawn 205 units wide. C changes the view inside the scene, from above to the front, between the vial in its place and the lid.
+
+| Row | Storyboard of L15 |
+| --- | --- |
+| A | a cut to a held shot of the deep freezer, pose for pose as `box-freeze` plays the box of the tubes. The box waits beside the open freezer, the code of the freezer is read, the box goes onto the upper shelf, the door swings shut, the flakes come and the check pops |
+| B | the scene opens on the shut box as L14 leaves it, the camera draws back and the freezer comes in from the left. From there as A |
+| C | the held shot of A, and the camera closes in 2.2 times on the upper shelf while the box lands, then draws back for the door |
+
+What the rows of L15 cost. On the shelf the shut box stands at 0.18 of its drawing in A and B, and at 0.4 in the close shot of C. B needs L14 to end on the shut box seen from the front, which its rows B and C do. After row A of L14, the open box from above, B has no pose to open on.
+
+| Point | Stills |
+| --- | --- |
+| P, the extract vial seen from above, in its place | P1, a plain cap. P2, the cap with the strap of its hinge. P3, the cap with its strap and its tab. P4, the cap of the vials of the injection |
+| K, which code L14 reads | K1, the vial, from its side before it turns. K2, the box, on its front. K3, the vial, then the box. K4, none |
+| F, which code L15 reads | F1, the freezer, as `box-freeze` reads it for the box of the tubes. F2, the box, close, then the freezer. F3, none |
+
+What stands behind the points. The cap of P is 14 units across, as the caps of the injection vials, and the rows draw P2. The step `storage` names the vial in `stored_asset` and the box in `stored_into`, and the step `freezing` names the box in `frozen_container` and the freezer in `frozen_with`. The box seen from above shows no code, so K2 and K3 need the box on its front, which rows B and C of L14 show. K1 and K3 need the vial from its side, which rows A and C show as it leaves the balance.
+
+Luca chose on 2026-12-12, by `ask`, row C for L14, row B for L15, and the points P2, K2 and F1. L14 opens on the pose `extract-weigh` ends on, the vial rises off the balance and turns its cap up, it goes into place A1 of the box seen from above, drawn as a cap with the strap of its hinge, then the box is seen from the front, its lid comes down and the scanner reads the code on its front. L15 opens on that shut box, the camera draws back until the freezer stands in the frame, the scanner reads the code of the freezer, the box goes onto the upper shelf and the door swings shut. Neither scene reads the code of the vial, and L15 does not read the box.
+
+L14 is named `extract-store`, after the extract and its step, and L15 `vial-box-freeze`, after the box it moves and `vial-box-retrieve`, which takes that box out again. Luca chose both names on 2026-12-12, by `ask`.
+
+### `extract-store` and `vial-box-freeze`, composed
+
+Composed on 2026-12-12 in `aps-animations/src/scenes/extract_store.rs`, 7.02 s, and as `vial_box_freeze` of `aps-animations/src/scenes/box_freeze.rs`, 6.45 s. `plans/animations/collection/proof/extract-weigh-to-the-deep-freezer.mp4` plays `extract-weigh` and the two scenes as the playlist joins them, from 109.45 s of the playlist to its end. They wait for Luca's word.
+
+Four drawings are new, all exported from `plans/animations/style/lcms_forms.py` by `plans/animations/collection/export_assets.py`.
+
+| Drawing | What it shows |
+| --- | --- |
+| `extract-top` | the extract vial from above, P2, a cap 14 units across with the strap of its hinge to its right |
+| `vial-box-body` | the body of the vial box from its front, 176 units by 66, with a code plate 24 units square |
+| `vial-box-lid` | the lid of the vial box from its front, 188 units by 34 |
+| `packed-vial-box` | the body under its lid, the shut box of L15 |
+
+`extract-store` holds the balance, the rack and the vial as `extract-weigh` states them, and the box `vial-box-empty` of the injection scenes 260 units to the right of the close shot of the balance, which keeps each out of the frame of the other. The mark of place A1 and the vial seen from above ride the box.
+
+| Seconds | What happens in `extract-store` |
+| --- | --- |
+| 0 to 0.4 | the pose `extract-weigh` ends on, the shut vial in the rack on the pan |
+| 0.4 to 0.9 | the vial rises 57.5 units out of the rack and the camera 20 units with it, to the frame in which `extract-weigh` shows the vial waiting. The pan springs up and comes back to where it rests, and the line of the display swings and lies level |
+| 0.95 to 1.25 | the vial turns from its side to its cap about the middle of its body. Its cap from above is as wide as its cap from the side, 2.83 times the drawing `extract-top` |
+| 1.3 to 2.1 | the camera travels 260 units to the open box seen from above, and the vial with it, to over place A1, where it stands at 1.5 times its drawing |
+| 1.5 to 2.2 | the mark of A1 pops until 1.82 s, beats to 1.3 times its drawing at 2.0 s and is back at its size |
+| 2.15 to 2.4 | the vial comes down into A1, to the size of its drawing |
+| 2.85 to 3.25 | the box turns from its top to its front |
+| 3.3 to 4.5 | the lid comes in from the top right, turned by 6 degrees, hovers, comes down level onto the body, and the body gives under it |
+| 4.65 to 6.1 | the scanner reads the code on the front of the box |
+| 6.2 to 6.52 | the check pops |
+
+`vial-box-freeze` plays the beats of `box-freeze` 0.95 s later, on the deep freezer of `EXTRACTS` with the drawing `packed-vial-box` at 0.18 of its size, which `STOWED` of `freezer.rs` states. `frozen` of `box_freeze.rs` composes both scenes.
+
+| Seconds | What happens in `vial-box-freeze` |
+| --- | --- |
+| 0 to 0.4 | the shut box as `extract-store` leaves it, the camera on the box at 5.56 times, which shows the box as large as its drawing |
+| 0.4 to 1.3 | the camera draws back, on the box until it shows it at 1.8 times at 0.9 s, then to the frame of the freezer, the box beside the open door |
+| 1.45 to 2.9 | the scanner reads the code of the freezer |
+| from 3.05 | the box draws back, slides onto the upper shelf and drops level |
+| from 4.05 | the door swings back, comes round and slams, the three flakes come and the check pops |
+
+Seven tests of `aps-animations/tests/fixtures.rs` hold the two scenes.
+
+| Test | What it holds |
+| --- | --- |
+| `extract_store_opens_as_extract_weigh_ends` | the vial, the rack, the pan and the balance stand as far from each other, the extract as high and as tinted, the cap shut under its strap, and the camera on the same frame |
+| `extract_store_turns_the_vial_over_where_it_waits` | the vial from above first shows inside what the vial spans from its side, whole in the frame and clear of the rack |
+| `extract_store_sets_the_vial_in_the_place_its_mark_shows` | when the box starts to turn the vial stands on the mark of A1 at the size of its drawing, the mark showed before the vial came down, and the frame holds the box whole |
+| `extract_store_shuts_the_box_before_its_code_is_read` | the lid, the body and the camera hold still while the line of the scanner goes down inside the front of the body, and the scene ends with the lid level on the body and the check whole in the frame, clear of the box |
+| `vial_box_freeze_opens_as_extract_store_ends` | the shut box spans of its frame what the body and the lid span of the last frame of `extract-store`, and neither the freezer nor its door shows |
+| `vial_box_freeze_draws_back_before_the_code_of_the_freezer_is_read` | the box stays whole in the frame while the camera moves, and the camera holds the frame of the freezer while the code is read, the box beside it |
+| `vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it` | the box and the door end as far from the freezer as `vial-box-retrieve` opens with them, the door as shut |
+
+Measures of the two joins, on frames of the playlist from headless Chromium at 720 pixels square, outside the corner that holds the check. The switch into `extract-store` falls between the frames of 115.25 s and 115.283 s, and the switch into `vial-box-freeze` between those of 122.583 s and 122.617 s.
+
+| Join | Pixels more than 40 of 255 apart | Pixels more than 12 apart | Largest | Where |
+| --- | --- | --- | --- | --- |
+| into `extract-store` | 675 | 1935 | 97 | the outline of the vial, its cap and its code |
+| into `vial-box-freeze` | 1255 | 3653 | 69 | the outline of the box and of its code |
+
+No drawing moves at either join. The states `extract-weigh` ends in and `extract-store` opens in print the vial, its cap and its strap alike, and the two scene files draw them with the same shapes. Chromium draws the vial softer while it carries the opacity keyframes of the `flip` that later turns it over. With those keyframes taken out of the scene file, the first frame of `extract-store` has no pixel more than 12 apart from the last of `extract-weigh`. At the second join the left and right edges of the box lie sharp between two pixels on the last frame of `extract-store` and spread over two pixels on the first of `vial-box-freeze`, where the camera shows a box drawn at 0.18 of its size 5.56 times as large. The four edges of the box stand within 0.07 of a pixel of where `extract-store` leaves them.
+
+`vial-box-retrieve` of `freezer-to-cloud` opens on the drawing `shut-vial-box`, which shows the box with no code on its front. `packed-vial-box` shows the code, 4.3 units square on the shelf.
 
 ## The playlist of the lab scenes, what stands in its way
 
@@ -1047,7 +1146,7 @@ Settled by Luca on 2026-12-11, by `ask`, "Agent writes the playlist in Rust". Th
 
 ### The playlist, built
 
-`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the fourteen scenes from `box-retrieve` to `extract-weigh`, 115.07 s. `plans/animations/collection/proof/freezer-to-balance-to-the-extract.mp4` plays it once. It waits for Luca's word.
+`freezer_to_balance` of `aps-animations/src/playlists.rs` joins the sixteen scenes from `box-retrieve` to `vial-box-freeze`, 129.14 s. `plans/animations/collection/proof/freezer-to-balance-to-the-deep-freezer.mp4` plays it once. It waits for Luca's word.
 
 Its first seven scenes are entered as `freezer-to-balance` of `playlists.toml` states, which the test `lab_playlist_enters_its_first_scenes_as_the_playlist_file_states` reads from that file. Every later scene is entered on the frame it opens on, after the check of the scene before fades over 0.2 s, the form of the entry of `tube-dried`. `vial-grind` follows `vial-clamp`, which ends with no check, on a cut. The test `lab_playlist_states_every_join_and_fades_every_check` holds that `svgoat` bridges no join with a fade of its own and that no check is left when a scene is entered.
 
@@ -1060,6 +1159,8 @@ Its first seven scenes are entered as `freezer-to-balance` of `playlists.toml` s
 | `centrifuge-spin` | 84.48 | on the frame `wet-grind` ends on, from which the vial is carried from the mill to the centrifuge, the camera with it |
 | `extract-take` | 97.63 | on the frame `centrifuge-spin` ends on, from which the camera goes to the bench with the vial |
 | `extract-weigh` | 109.45 | on the frame it opens on |
+| `extract-store` | 115.37 | on the frame it opens on, the close shot of the balance |
+| `vial-box-freeze` | 122.69 | on the frame it opens on, close on the shut box |
 
 What Luca saw on the clip of 2026-12-11, and what answers each point.
 
@@ -1073,7 +1174,7 @@ What Luca saw on the clip of 2026-12-11, and what answers each point.
 8. A gap between the ethanol and the foot of the vial while the vial travels to the centrifuge, which he named on the fourth clip the same day. For one frame at 87.48 s the foot of the vial showed bare under the ethanol, which swung up both walls. The ethanol of `centrifuge-spin` and `extract-take` states the `gravity` of `wet-grind` and stays in the foot of the vial, as the section of `centrifuge-spin` states.
 9. A hollow at the foot of the extract vial while it is carried to the balance, which he named a cavitation on the clip of 2026-12-12. Under the `gravity` of 4000 that `svgoat` gives a liquid, the extract ran up the left wall of the vial at 110.15 s and 110.22 s and left its foot bare. The extract states the `gravity` of `wet-grind` and stays in the foot of the vial, as the section of `extract-weigh` states.
 
-Open, Luca's to choose. The name of the playlist once L14 and L15 end it in the freezer.
+Open, Luca's to choose. The name of the playlist, which ends in the deep freezer.
 
 ## Three changes Luca asked for on 2026-12-10
 
@@ -1128,7 +1229,7 @@ Left for the storyboards.
 11. How the pointed foot of the tube stands on the base of the freeze dryer. Luca chose a rack of two plates, under "L3, the tube into the freeze dryer".
 12. The joins from L2 to L3, from L3 to L4 and from L4 to L5. Luca chose or approved each, under "L3, the tube into the freeze dryer", "L4, the tube out of the freeze dryer" and "L5, the packet on the balance", and all stand in `freezer-to-balance`.
 13. The size of the open filter in L6. Luca chose a camera that closes in 1.57 times while the packet unfolds and pulls back with the piece, under "L6, the fraction into the grinding vial".
-14. The two scenes after L13, the extract vial into its container and the container into the fridge, under "L14 and L15, the extract put away".
+14. The two scenes after L13, the extract vial into its box and the box into the deep freezer. Luca chose their storyboards and their names, under "L14 and L15, the extract put away", and both are composed.
 15. Where the playlist of the lab scenes is stated, under "The playlist of the lab scenes, what stands in its way".
 
 ## Order of work, each step on Luca's word

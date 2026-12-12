@@ -393,6 +393,22 @@ def shut_vial_box():
     return asset(forms.cold_box()[0], {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def vial_box_body():
+    """Returns the body of the vial box seen from the front with its code plate, placed and flattened by the middle of the shut box."""
+    return asset(forms.vial_box_body(), {"origin": forms.VIAL_BOX_MIDDLE, "pivot": forms.VIAL_BOX_MIDDLE})
+
+
+def vial_box_lid():
+    """Returns the lid of the vial box seen from the front as it sits on the body, placed by the middle of the shut box and turned by its own middle."""
+    left, top, wide, tall, _ = forms.VIAL_BOX_LID
+    return asset(forms.vial_box_lid(), {"origin": forms.VIAL_BOX_MIDDLE, "pivot": (left + wide / 2, top + tall / 2)})
+
+
+def packed_vial_box():
+    """Returns the shut vial box seen from the front with its code plate, as the scene that shuts it leaves it, placed, turned and shrunk by its middle, the point a camera centres on. Its strokes have the widths of that scene, so a scene that shows it smaller shrinks them with it."""
+    return asset(forms.vial_box_shut(), {"origin": forms.VIAL_BOX_MIDDLE, "pivot": forms.VIAL_BOX_MIDDLE, "focus": forms.VIAL_BOX_MIDDLE})
+
+
 def liquid_chromatograph():
     """Returns the liquid chromatograph, placed by the top left corner of its stack. The arm of its sampler with its needle, the holder and the door are parts. The door folds about its hinge, the holder tilts about its middle and the needle stretches from its top."""
     pivots = {f"pivot-{name}": place for name, place in forms.sampler_pivots().items()}
@@ -435,6 +451,11 @@ def vial_box_empty():
 def vial_top():
     """Returns an aliquot vial seen from above in ink, placed, sized and turned about the middle of its cap. A scene gives it its colour."""
     return asset(forms.caps([(0, 0)], "ink"), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def extract_top():
+    """Returns the shut extract vial seen from above in ink, placed, sized and turned about the middle of its cap."""
+    return asset(forms.extract_top(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def aliquot_vial():
@@ -839,6 +860,9 @@ ASSETS = {
     "packed-box": packed_box,
     "deep-freezer": deep_freezer,
     "shut-vial-box": shut_vial_box,
+    "vial-box-body": vial_box_body,
+    "vial-box-lid": vial_box_lid,
+    "packed-vial-box": packed_vial_box,
     "liquid-chromatograph": liquid_chromatograph,
     "liquid-chromatograph-rows": liquid_chromatograph_rows,
     "solvent-bottle": solvent_bottle,
@@ -846,6 +870,7 @@ ASSETS = {
     "open-vial-box": open_vial_box,
     "vial-box-empty": vial_box_empty,
     "vial-top": vial_top,
+    "extract-top": extract_top,
     "aliquot-vial": aliquot_vial,
     "vial-holder": vial_holder,
     "place-mark": place_mark,

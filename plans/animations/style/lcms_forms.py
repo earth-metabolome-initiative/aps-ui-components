@@ -13,6 +13,7 @@ SCREW_CAP_OPENING = (7, 8, 3)
 ROUNDING = 0.5523
 PITCH = 22
 PLACE = (7, 1.5)
+EXTRACT_TOP_STRAP = (4, -2.2, 6.5, 4.4, 1.5)
 COLUMNS = "123456789"
 ROWS = "ABCDEFGHI"
 SIGN = style.FREEZER_READING[2]
@@ -25,6 +26,7 @@ VIAL_BOX_BODY = (32, 98, 176, 66, 6)
 VIAL_BOX_LID = (26, 76, 188, 34, 6)
 VIAL_BOX_PLATE = (108, 126, 24)
 VIAL_BOX_FOOT = (120, 164)
+VIAL_BOX_MIDDLE = (VIAL_BOX_FOOT[0], (VIAL_BOX_LID[1] + VIAL_BOX_FOOT[1]) / 2)
 COLD_READING = "−80°"
 COLD_BOX = 0.18
 HOLDER_GRID = (9, 6)
@@ -192,6 +194,11 @@ def caps(centres, tone="second"):
     return f'<path class="{style.haloed(tone)}" d="{discs(centres, radius)}"/><path class="hole" d="{discs(centres, opening)}"/>'
 
 
+def extract_top(tone="ink"):
+    """Returns the shut extract vial seen from above about the middle of its cap, the cap as wide as the one of an aliquot vial over the strap of its hinge."""
+    return block(style.haloed(tone), *EXTRACT_TOP_STRAP) + f'<path class="{style.haloed(tone)}" d="{discs([(0, 0)], PLACE[0])}"/>'
+
+
 def place_mark(tone="second"):
     """Returns the mark of the place a vial is given, a dot of the colour of the vial about its middle."""
     return f'<circle class="{style.haloed(tone)}" cx="0" cy="0" r="{PLACE_MARK}"/>'
@@ -205,10 +212,20 @@ def vial_box(filled=None, tone="accent", vials="second"):
     return block(tone, *VIAL_BOX) + cells + headings(*BOX_GRID, VIAL_BOX_FIRST, VIAL_BOX_SIGNS) + standing
 
 
+def vial_box_body(tone="accent", coded=True):
+    """Returns the body of the vial box seen from the front and, where a scan is expected, its code plate on its front."""
+    plate = style.code_plate(*VIAL_BOX_PLATE, tone) if coded else ""
+    return block(style.haloed(tone), *VIAL_BOX_BODY) + plate
+
+
+def vial_box_lid(tone="accent"):
+    """Returns the lid of the vial box seen from the front, where it sits on the body."""
+    return block(style.haloed(tone), *VIAL_BOX_LID)
+
+
 def vial_box_shut(tone="accent", coded=True):
     """Returns the shut vial box seen from the front, its lid over its body and, where a scan is expected, its code plate on its front."""
-    plate = style.code_plate(*VIAL_BOX_PLATE, tone) if coded else ""
-    return block(style.haloed(tone), *VIAL_BOX_BODY) + block(style.haloed(tone), *VIAL_BOX_LID) + plate
+    return vial_box_body(tone, coded) + vial_box_lid(tone)
 
 
 @style.made
@@ -459,7 +476,7 @@ def lcms_system(part=style.unmoved):
 def cold_box():
     """Returns the shut vial box small about its middle, every stroke at its constant, and the place where its middle stands when the box rests on the upper shelf of the freezer."""
     _, top, _, tall = style.FREEZER_SHELVES[0]
-    across, middle = VIAL_BOX_FOOT[0], (VIAL_BOX_LID[1] + VIAL_BOX_FOOT[1]) / 2
+    across, middle = VIAL_BOX_MIDDLE
     drawing = style.scaled(vial_box_shut(coded=False), COLD_BOX, (-COLD_BOX * across, -COLD_BOX * middle))
     return drawing, (style.FREEZE_SHELF[0], top + tall - COLD_BOX * (VIAL_BOX_FOOT[1] - middle))
 

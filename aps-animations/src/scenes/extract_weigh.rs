@@ -21,19 +21,19 @@ const BENCH: [f64; 2] = [RACK[0] - APART, RACK[1]];
 /// Where the foot of the vial hangs in its seat on the bench.
 const SEATED: [f64; 2] = [EXTRACT[0] - APART, EXTRACT[1]];
 /// Where the middle of the foot of the rack stands on the loaded pan.
-const PANNED: [f64; 2] = [PAN[0], PAN[1] + LOADED];
+pub(super) const PANNED: [f64; 2] = [PAN[0], PAN[1] + LOADED];
 /// Where the foot of the vial hangs in the rack on the pan, as high over the
 /// foot of that rack as it hangs over the foot of the rack on the bench.
-const WEIGHED: [f64; 2] = [PANNED[0], PANNED[1] + EXTRACT[1] - RACK[1]];
+pub(super) const WEIGHED: [f64; 2] = [PANNED[0], PANNED[1] + EXTRACT[1] - RACK[1]];
 /// Share of its depth the vial is full to as `extract-take` ends.
-const GIVEN: f64 = 0.3667;
+pub(super) const GIVEN: f64 = 0.3667;
 /// Units above where it hangs in the rack on the pan that the vial waits at,
 /// the tip of its foot over the upper plate of the rack and its cap under
 /// the top of the frame.
-const OVER: f64 = 57.5;
+pub(super) const OVER: f64 = 57.5;
 /// Units the vial rises by while it is carried, the camera with it, which
 /// shows the balance that much above its close shot while the vial waits.
-const RAISED: f64 = 20.0;
+pub(super) const RAISED: f64 = 20.0;
 
 /// Seconds between which the vial rises out of its seat.
 const RISING: (f64, f64) = (0.4, 0.85);

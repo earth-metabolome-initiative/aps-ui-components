@@ -16,6 +16,7 @@ mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
 mod ethanol_dose;
+mod extract_store;
 mod extract_take;
 mod extract_weigh;
 mod filter;
@@ -50,7 +51,7 @@ use svgoat::{InstanceSpec, Light, Params, Rect, SceneBuilder};
 pub use self::{
     balls_drop::balls_drop,
     blade_clean::blade_clean,
-    box_freeze::box_freeze,
+    box_freeze::{box_freeze, vial_box_freeze},
     box_preserve::box_preserve,
     box_retrieve::{box_retrieve, vial_box_retrieve},
     centrifuge_spin::centrifuge_spin,
@@ -63,6 +64,7 @@ pub use self::{
     },
     ecosystem_photo::ecosystem_photo,
     ethanol_dose::ethanol_dose,
+    extract_store::extract_store,
     extract_take::extract_take,
     extract_weigh::extract_weigh,
     fraction_weigh::fraction_weigh,

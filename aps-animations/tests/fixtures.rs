@@ -12,9 +12,9 @@ use aps_animations::{
     scenes::{self, Carried, Cell, Content, Holder, Polarity, Seat, Solvents, VialBox},
 };
 use svgoat::{
-    BuildError, Built, CameraMove, DiagnosticCode, Dissolve, Easing, Fade, FadeOut, Join, MoveFade,
-    MoveFadeOut, Rect, Reframe, Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity,
-    StandardScene, SvgAsset, Theme, ThemeSpec,
+    BuildError, Built, CameraMove, DiagnosticCode, Dissolve, Easing, Fade, FadeOut, InstanceSpec,
+    Join, MoveFade, MoveFadeOut, Rect, Reframe, Registry, Scene, SceneBuilder, SceneSpec,
+    SceneState, Severity, StandardScene, SvgAsset, Theme, ThemeSpec,
     animation::parse_easing,
     state::{CameraState, DifferenceKind},
     timeline::{Pose, Strokes, Track},
@@ -2708,11 +2708,343 @@ fn extract_weigh_keeps_the_extract_in_the_foot_of_the_vial() {
     }
 }
 
+/// Returns what `composed` states of `thing`.
+fn stated<'a>(composed: &'a Built<StandardScene>, thing: &str) -> &'a InstanceSpec {
+    let instances = &composed.output.spec().instances;
+    instances.iter().find(|instance| instance.id == thing).expect("The thing stands in the scene.")
+}
+
+/// Returns where the origin of `thing` stands at the second `instant` of
+/// `composed`, from where the scene states it, on what it rides when it
+/// rides a thing that stands still at the size of its drawing.
+fn standing(composed: &Built<StandardScene>, thing: &str, instant: f64) -> [f64; 2] {
+    let own = stated(composed, thing);
+    let rides = own.attach.as_ref().map_or([0.0, 0.0], |attach| stated(composed, &attach.to).at);
+    let track = &composed.output.timeline().tracks[thing];
+    let (rest, pose) = (track.pose_at(0.0), track.pose_at(instant));
+    [
+        own.at[0] + rides[0] + pose.translate_x - rest.translate_x,
+        own.at[1] + rides[1] + pose.translate_y - rest.translate_y,
+    ]
+}
+
+/// Returns what the camera of `state` shows of a scene whose view box is
+/// `view`, the view box itself when the camera is on the whole of it.
+fn framed(state: &SceneState, view: Rect) -> Rect {
+    if state.camera.is_some() { shown(state, view) } else { view }
+}
+
+/// Returns the seconds of `composed` at which `track` moves, from the first
+/// to the last.
+fn stirring(composed: &Built<StandardScene>, track: &Track) -> Vec<f64> {
+    let instants = instants(composed);
+    instants
+        .iter()
+        .zip(&instants[1..])
+        .filter(|&(&before, &instant)| stirs(track, before, instant))
+        .map(|(_, &instant)| instant)
+        .collect()
+}
+
+/// `extract-store` opens on what `extract-weigh` ends on. The shut extract
+/// vial hangs as far from the rack on the pan, the rack and the pan stand as
+/// far from the balance, the vial is as full of an extract tinted as much by
+/// the same paint, its cap shut under its strap, and the camera shows the
+/// balance where the frame of `extract-weigh` holds it.
+#[test]
+fn extract_store_opens_as_extract_weigh_ends() {
+    /// Share the scene, which reads the end of `extract-weigh` from a table,
+    /// may open off it by.
+    const READ: f64 = 0.001;
+    let (registry, theme) = cast();
+    let before = scenes::extract_weigh(&registry, &theme).expect("The scene builds.");
+    let after = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    for (thing, other) in [("extract-vial", "rack"), ("rack", "pan"), ("pan", "balance")] {
+        let (stood, stands) = (offset(ends, thing, other), offset(opens, thing, other));
+        assert!(
+            (stood[0] - stands[0]).abs() < TOLERANCE && (stood[1] - stands[1]).abs() < TOLERANCE,
+            "The {thing} ends {stood:?} from the {other} and opens {stands:?} from it"
+        );
+    }
+    let (left, shows) =
+        (framed(ends, before.output.spec().view_box), framed(opens, after.output.spec().view_box));
+    let (stood, stands) = (&ends.instances["balance"], &opens.instances["balance"]);
+    let (was, is) =
+        ([stood.x - left.x, stood.y - left.y], [stands.x - shows.x, stands.y - shows.y]);
+    assert!(
+        (left.width - shows.width).abs() < TOLERANCE
+            && (was[0] - is[0]).abs() < TOLERANCE
+            && (was[1] - is[1]).abs() < TOLERANCE,
+        "The balance ends {was:?} into a frame {} wide and opens {is:?} into one {} wide",
+        left.width,
+        shows.width
+    );
+    for thing in ["extract-cap", "extract-strap"] {
+        let (ended, opened) = (&ends.instances[thing], &opens.instances[thing]);
+        assert!(
+            (ended.rotate - opened.rotate).abs() < TOLERANCE
+                && (ended.opacity - opened.opacity).abs() < TOLERANCE,
+            "The {thing} ends turned {} degrees and showing {}, and opens turned {} and showing {}",
+            ended.rotate,
+            ended.opacity,
+            opened.rotate,
+            opened.opacity
+        );
+    }
+    let held = |state: &SceneState| {
+        let vial = &state.instances["extract-vial"];
+        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        ([vial.parts["liquid"].scale_y, tint.share], tint.paint.clone())
+    };
+    let ((given, paint), (holds, painted)) = (held(ends), held(opens));
+    assert_eq!(paint, painted, "The extract is painted otherwise");
+    for ((measure, ends), opens) in ["level", "tint"].into_iter().zip(given).zip(holds) {
+        assert!((ends - opens).abs() < READ, "The {measure} ends at {ends} and opens at {opens}");
+    }
+}
+
+/// `extract-store` turns the vial over where it waits above the rack. The
+/// vial seen from above first shows inside what the vial spans from its
+/// side, which is gone by then, and a square as wide as the vial about its
+/// middle lies whole in the frame and clear of the rack.
+#[test]
+fn extract_store_turns_the_vial_over_where_it_waits() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let [vial, top, camera] = ["extract-vial", "top", "camera--frame"].map(|thing| &tracks[thing]);
+    let shows = instants(&composed)
+        .into_iter()
+        .find(|&instant| !hidden(&top.pose_at(instant)))
+        .expect("The vial shows from above.");
+    assert!(hidden(&vial.pose_at(shows)), "The vial shows from its side at {shows:.3} s");
+    let (hung, middle) =
+        (opens.instances["extract-vial"].bounds, standing(&composed, "top", shows));
+    let risen = vial.pose_at(shows).translate_y - vial.pose_at(0.0).translate_y;
+    assert!(
+        hung.x < middle[0]
+            && middle[0] < hung.right()
+            && hung.y + risen < middle[1]
+            && middle[1] < hung.bottom() + risen,
+        "The vial shows from above at {middle:?}, off the vial, which spans {hung:?} {risen} units down"
+    );
+    let seen = Rect::new(
+        middle[0] - hung.width / 2.0,
+        middle[1] - hung.width / 2.0,
+        hung.width,
+        hung.width,
+    );
+    let outside = filmed(view, &camera.pose_at(shows)).overhang(&seen);
+    let clear = opens.instances["rack"].bounds.y - seen.bottom();
+    assert!(
+        outside <= 0.0 && clear > 0.0,
+        "{outside} units of the vial seen from above are out of the frame, and it ends {clear} units above the rack"
+    );
+}
+
+/// `extract-store` sets the vial in the first place of the box. When the box
+/// starts to turn the vial seen from above stands on the mark of the place,
+/// at the size of its drawing, the mark showed before the vial came down,
+/// and the frame holds the box whole.
+#[test]
+fn extract_store_sets_the_vial_in_the_place_its_mark_shows() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let [top, mark, camera] = ["top", "mark", "camera--frame"].map(|thing| &tracks[thing]);
+    let (turns, _) = changing(&composed, "box", |pose| pose.scale_y);
+    let set = turns - 2.0 / f64::from(RATE);
+    let (stands, marked) = (standing(&composed, "top", set), standing(&composed, "mark", set));
+    assert!(
+        (stands[0] - marked[0]).abs() < TOLERANCE && (stands[1] - marked[1]).abs() < TOLERANCE,
+        "The vial stands at {stands:?} and the mark of its place at {marked:?}"
+    );
+    let (rest, pose) = (top.pose_at(0.0), top.pose_at(set));
+    let size = stated(&composed, "top").scale * pose.scale_x / rest.scale_x;
+    assert!(
+        (size - 1.0).abs() < TOLERANCE,
+        "The vial stands in its place at {size} of its drawing"
+    );
+    let marks = instants(&composed)
+        .into_iter()
+        .find(|&instant| !hidden(&mark.pose_at(instant)))
+        .expect("The mark shows.");
+    let lands = *stirring(&composed, top).last().expect("The vial moves.");
+    assert!(marks < lands, "The mark shows at {marks:.3} s and the vial is down at {lands:.3} s");
+    let outside = filmed(view, &camera.pose_at(set)).overhang(&opens.instances["box"].bounds);
+    assert!(outside <= 0.0, "{outside} units of the box are out of the frame at {set:.3} s");
+}
+
+/// `extract-store` shuts the box before its code is read. From the first
+/// move of the line of the scanner to its last the lid, the body and the
+/// camera hold still and the line goes down inside the front of the body.
+/// The scene ends with the lid level on the body, over its middle, the box
+/// seen from above gone, and the check whole in the frame, clear of the box.
+#[test]
+fn extract_store_shuts_the_box_before_its_code_is_read() {
+    let (registry, theme) = cast();
+    let composed = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let ends = composed.output.exit_state();
+    let tracks = &composed.output.timeline().tracks;
+    let [beam, lid, front, camera] =
+        ["beam", "lid", "front", "camera--frame"].map(|thing| &tracks[thing]);
+    let scans = stirring(&composed, beam);
+    let (Some(&reads), Some(&read)) = (scans.first(), scans.last()) else {
+        panic!("The line of the scanner never moves");
+    };
+    let [body, cover, check] = ["front", "lid", "check"].map(|thing| &ends.instances[thing]);
+    let instants = instants(&composed);
+    for (&before, &instant) in instants.iter().zip(&instants[1..]) {
+        if instant < reads || instant > read {
+            continue;
+        }
+        for (thing, track) in [("lid", lid), ("body", front), ("camera", camera)] {
+            assert!(
+                !stirs(track, before, instant),
+                "The {thing} moves at {instant:.3} s, the code is read from {reads:.3} s to {read:.3} s"
+            );
+        }
+        let line = standing(&composed, "beam", instant);
+        assert!(
+            body.bounds.x < line[0]
+                && line[0] < body.bounds.right()
+                && body.bounds.y < line[1]
+                && line[1] < body.bounds.bottom(),
+            "The line stands at {line:?} at {instant:.3} s and the body spans {:?}",
+            body.bounds
+        );
+    }
+    let off = cover.bounds.center().x - body.bounds.center().x;
+    assert!(
+        cover.rotate.abs() < TOLERANCE
+            && cover.opacity > 1.0 - NOTHING
+            && off.abs() < TOLERANCE
+            && cover.bounds.y < body.bounds.y
+            && cover.bounds.bottom() > body.bounds.y,
+        "The lid ends turned {} degrees, showing {}, {off} units off the middle of the body, over {:?} of a body over {:?}",
+        cover.rotate,
+        cover.opacity,
+        cover.bounds,
+        body.bounds
+    );
+    assert!(!ends.instances.contains_key("box"), "The box seen from above still shows");
+    let frame = shown(ends, composed.output.spec().view_box);
+    let outside = frame.overhang(&check.bounds);
+    assert!(
+        check.scale_x > NOTHING
+            && outside <= 0.0
+            && frame.overhang(&body.bounds.union(&cover.bounds)) <= 0.0
+            && check.bounds.bottom() < cover.bounds.y,
+        "The check spans {:?}, {outside} units outside the frame, and the lid {:?}",
+        check.bounds,
+        cover.bounds
+    );
+}
+
+/// Returns what `bounds` spans of `frame`, as shares of its width and of its
+/// height.
+fn share_of(frame: Rect, bounds: Rect) -> [f64; 4] {
+    [
+        (bounds.x - frame.x) / frame.width,
+        (bounds.y - frame.y) / frame.height,
+        bounds.width / frame.width,
+        bounds.height / frame.height,
+    ]
+}
+
+/// `vial-box-freeze` opens on what `extract-store` ends on. The shut box
+/// spans of its frame what the body and the lid span of the last frame of
+/// `extract-store`, and neither the freezer nor its door shows.
+#[test]
+fn vial_box_freeze_opens_as_extract_store_ends() {
+    let (registry, theme) = cast();
+    let before = scenes::extract_store(&registry, &theme).expect("The scene builds.");
+    let after = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    let (left, shows) =
+        (shown(ends, before.output.spec().view_box), shown(opens, after.output.spec().view_box));
+    let shut = ends.instances["front"].bounds.union(&ends.instances["lid"].bounds);
+    let (spanned, spans) = (share_of(left, shut), share_of(shows, opens.instances["box"].bounds));
+    for (was, is) in spanned.into_iter().zip(spans) {
+        assert!(
+            (was - is).abs() < TOLERANCE,
+            "The box ends over {spanned:?} of its frame and opens over {spans:?}"
+        );
+    }
+    for thing in ["freezer", "door"] {
+        let bounds = opens.instances[thing].bounds;
+        assert!(apart(shows, bounds), "The {thing} spans {bounds:?} of the frame {shows:?}");
+    }
+}
+
+/// `vial-box-freeze` draws back to the freezer before its code is read. The
+/// box stays whole in the frame while the camera moves, and from the first
+/// move of the line of the scanner to its last the camera holds the frame of
+/// the freezer and the box waits beside it.
+#[test]
+fn vial_box_freeze_draws_back_before_the_code_of_the_freezer_is_read() {
+    let (registry, theme) = cast();
+    let composed = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
+    let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
+    let tracks = &composed.output.timeline().tracks;
+    let [beam, kept, camera] = ["beam", "box", "camera--frame"].map(|thing| &tracks[thing]);
+    let (scans, moves) = (stirring(&composed, beam), stirring(&composed, camera));
+    let (Some(&reads), Some(&read), Some(&held)) = (scans.first(), scans.last(), moves.last())
+    else {
+        panic!("The line of the scanner or the camera never moves");
+    };
+    assert!(held < reads, "The camera moves until {held:.3} s, the code is read from {reads:.3} s");
+    let stows = *stirring(&composed, kept).first().expect("The box moves.");
+    assert!(read < stows, "The box moves at {stows:.3} s, the code is read until {read:.3} s");
+    let waits = opens.instances["box"].bounds;
+    for instant in instants(&composed).into_iter().filter(|&instant| instant <= held) {
+        let outside = filmed(view, &camera.pose_at(instant)).overhang(&waits);
+        assert!(
+            outside <= 0.0,
+            "{outside} units of the box are out of the frame at {instant:.3} s"
+        );
+    }
+    let frame = filmed(view, &camera.pose_at(reads));
+    assert!(
+        (frame.x - view.x).abs() < TOLERANCE
+            && (frame.y - view.y).abs() < TOLERANCE
+            && (frame.width - view.width).abs() < TOLERANCE,
+        "The camera holds {frame:?} while the code is read, the frame of the freezer is {view:?}"
+    );
+}
+
+/// `vial-box-freeze` ends with the box where `vial-box-retrieve` finds it,
+/// as far from the freezer on its shelf, behind a door as shut.
+#[test]
+fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
+    let (registry, theme) = cast();
+    let before = scenes::vial_box_freeze(&registry, &theme).expect("The scene builds.");
+    let after = scenes::vial_box_retrieve(&registry, &theme).expect("The scene builds.");
+    let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
+    for thing in ["box", "door"] {
+        let (stood, stands) = (offset(ends, thing, "freezer"), offset(opens, thing, "freezer"));
+        assert!(
+            (stood[0] - stands[0]).abs() < TOLERANCE && (stood[1] - stands[1]).abs() < TOLERANCE,
+            "The {thing} ends {stood:?} from the freezer and is found {stands:?} from it"
+        );
+    }
+    let (shut, found) = (&ends.instances["door"], &opens.instances["door"]);
+    assert!(
+        (shut.scale_x - found.scale_x).abs() < TOLERANCE,
+        "The door ends at {} of its width and is found at {}",
+        shut.scale_x,
+        found.scale_x
+    );
+}
+
 /// A function that composes a scene from a registry and a theme.
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 35] = [
+const SCENES: [(&str, Compose); 37] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -2748,6 +3080,8 @@ const SCENES: [(&str, Compose); 35] = [
     ("centrifuge-spin", scenes::centrifuge_spin),
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
+    ("extract-store", scenes::extract_store),
+    ("vial-box-freeze", scenes::vial_box_freeze),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene
@@ -3435,7 +3769,7 @@ fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
     }
 }
 
-/// The playlist of the lab runs through the fourteen scenes of the
+/// The playlist of the lab runs through the sixteen scenes of the
 /// procedure. It states every join, so `svgoat` bridges none with a fade of
 /// its own, and a join that leaves a scene with a check fades that check
 /// before the next scene shows.
@@ -3450,7 +3784,7 @@ fn lab_playlist_states_every_join_and_fades_every_check() {
         .count();
     assert_eq!(unjoined, 0, "`svgoat` bridges {unjoined} joins with a fade of its own");
     let (scenes, joins) = (played.output.scenes(), played.output.joins());
-    assert_eq!(scenes.len(), 14);
+    assert_eq!(scenes.len(), 16);
     for (join, pair) in joins.iter().zip(scenes.windows(2)) {
         let (leaves, enters) = (pair[0].id(), pair[1].id());
         let fades = join

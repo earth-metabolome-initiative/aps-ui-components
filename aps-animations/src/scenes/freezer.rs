@@ -38,6 +38,16 @@ pub(super) const EXTRACTS: Freezer = Freezer {
     sized: false,
 };
 
+/// The deep freezer with the box of vials as `extract-store` leaves it, shown
+/// small, which a camera closes in on.
+pub(super) const STOWED: Freezer = Freezer {
+    drawing: "deep-freezer",
+    keeps: "packed-vial-box",
+    shelf: [88.0, 102.08],
+    share: 0.18,
+    sized: true,
+};
+
 /// Where a freezer stands.
 const STANDS: [f64; 2] = [26.0, 22.0];
 /// Where the hinge of the door stands.
@@ -58,6 +68,12 @@ pub(super) const AWAY: [f64; 2] = [108.0, -4.0];
 pub(super) const OPEN: (f64, f64) = (-0.11, -0.2);
 
 impl Freezer {
+    /// Returns the size at which a camera shows the box as large as its
+    /// drawing.
+    pub(super) const fn close(&self) -> f64 {
+        1.0 / self.share
+    }
+
     /// Returns the scene `name` of `length` with the freezer, its box at the
     /// offset `waiting` from its place on the shelf, the door at `width` of
     /// its drawing and the scanner.
