@@ -12,7 +12,7 @@ use svgoat::{
 use crate::curves::{ARRIVE, GATHER, GLIDE, GRAVITY, SPEND, SWAY, SWITCH};
 
 /// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop`,
-/// `flip`, `snip`, `gouge`, `whirl` and `twirl`.
+/// `flip`, `snip`, `gouge`, `whirl`, `twirl`, `shimmer` and `tremble`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -26,7 +26,9 @@ pub fn register(registry: &mut Registry) {
         .register_animation("snip", Snip)
         .register_animation("gouge", Gouge)
         .register_animation("whirl", Whirl)
-        .register_animation("twirl", Twirl);
+        .register_animation("twirl", Twirl)
+        .register_animation("shimmer", Shimmer)
+        .register_animation("tremble", Tremble);
 }
 
 /// Seconds a part takes to open past its size.
@@ -78,6 +80,11 @@ const PUSH: f64 = 0.29;
 const RUN_ON: f64 = 0.16;
 /// Share of its step a rotor takes to gather its speed, and to lose it.
 const SPIN_UP: f64 = 0.2;
+/// Seconds the ripples of a shimmer take to rise from the flat surface, and to
+/// sink back into it.
+const STIR: f64 = 0.2;
+/// Seconds two ripples of a shimmer take to give way to each other.
+const FLICKER: f64 = 0.01;
 
 /// Seconds from the start of a `gouge` step to the start of its push.
 pub const GOUGE_SET: f64 = APPROACH + EDGE_SET;
@@ -781,4 +788,111 @@ fn turning(context: &mut AnimationContext<'_>) -> Result<Vec<Key>, AnimError> {
         Key::new(context.at(1.0 - SPIN_UP), angle * (1.0 - gathered)).eased(SPEND),
         Key::new(context.end(), angle),
     ])
+}
+
+/// Lets the surface of a liquid shimmer, the way the bath of an ultrasonic
+/// cleaner does while it runs. Its two targets are the ripples of the
+/// surface, each crest of the second where the first has a trough, each
+/// pivoting on the flat surface. The first rises from that surface over the
+/// first 0.2 s of the step. Every `swap` seconds from then the ripple that
+/// shows gives way to the other in 0.01 s, and the one that shows when no
+/// swap is left sinks back into the surface over the last 0.2 s.
+pub struct Shimmer;
+
+impl Animation for Shimmer {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("first"), TargetReq::new("second")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![ParamSpec::new(
+            "swap",
+            ParamKind::Number,
+            None,
+            "Seconds between two swaps of the ripples.",
+        )]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let swap = stated(context, "swap")?;
+        if swap < FLICKER {
+            return Err(AnimError(format!("swaps every {swap} s, under {FLICKER} s")));
+        }
+        long_enough(context, 2.0 * STIR + swap)?;
+        let (start, end) = (context.start(), context.end());
+        let mut shown = [vec![Key::new(start, 1.0)], vec![Key::new(start, 0.0)]];
+        let mut showing = 0;
+        let mut swapped = start + STIR + swap;
+        while swapped < end - STIR {
+            for (index, keys) in shown.iter_mut().enumerate() {
+                let before = if index == showing { 1.0 } else { 0.0 };
+                keys.push(Key::new(swapped - FLICKER, before));
+                keys.push(Key::new(swapped, 1.0 - before));
+            }
+            showing = 1 - showing;
+            swapped += swap;
+        }
+        let mut heights = [vec![Key::new(start, 0.0), Key::new(start + STIR, 1.0)], Vec::new()];
+        if showing == 1 {
+            heights[1].push(Key::new(end - STIR, 1.0));
+        } else {
+            heights[0].push(Key::new(end - STIR, 1.0));
+        }
+        heights[showing].push(Key::new(end, 0.0));
+        for (index, (opacity, height)) in shown.into_iter().zip(heights).enumerate() {
+            context.set(TargetPath::Root(index), Prop::Opacity, opacity);
+            context.set(TargetPath::Root(index), Prop::ScaleY, height);
+        }
+        Ok(())
+    }
+}
+
+/// Lets things tremble where they lie, the way beads do on the floor of the
+/// bath of an ultrasonic cleaner while it runs. Every `beat` seconds each
+/// target swings to `reach` units on one side of where it lies and then on
+/// the other, every third swing lifting it half that far, and it comes back
+/// to where it lies at the end of the step. Neighbouring targets swing to
+/// opposite sides and lift on different swings.
+pub struct Tremble;
+
+impl Animation for Tremble {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("thing")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new("reach", ParamKind::Number, None, "Units a thing swings by."),
+            ParamSpec::new("beat", ParamKind::Number, None, "Seconds between two swings."),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let (reach, beat) = (stated(context, "reach")?, stated(context, "beat")?);
+        if beat < FLICKER {
+            return Err(AnimError(format!("swings every {beat} s, under {FLICKER} s")));
+        }
+        long_enough(context, 2.0 * beat)?;
+        let (start, end) = (context.start(), context.end());
+        for index in 0..context.targets().len() {
+            let mut across = vec![Key::new(start, 0.0).eased(SWAY)];
+            let mut down = vec![Key::new(start, 0.0).eased(SWAY)];
+            let (mut swing, mut instant) = (index, start + beat);
+            while instant < end - beat + SAME_INSTANT {
+                across.push(
+                    Key::new(instant, if swing % 2 == 0 { reach } else { -reach }).eased(SWAY),
+                );
+                down.push(
+                    Key::new(instant, if swing % 3 == 0 { -reach / 2.0 } else { 0.0 }).eased(SWAY),
+                );
+                swing += 1;
+                instant += beat;
+            }
+            across.push(Key::new(end, 0.0));
+            down.push(Key::new(end, 0.0));
+            context.change(TargetPath::Root(index), Prop::TranslateX, across);
+            context.change(TargetPath::Root(index), Prop::TranslateY, down);
+        }
+        Ok(())
+    }
 }

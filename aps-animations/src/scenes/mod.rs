@@ -3,6 +3,7 @@
 
 mod balance;
 mod balls_drop;
+mod beads_sonicate;
 mod beads_wash;
 mod blade_clean;
 mod box_freeze;
@@ -53,6 +54,7 @@ use svgoat::{InstanceSpec, Light, Params, Rect, SceneBuilder};
 
 pub use self::{
     balls_drop::balls_drop,
+    beads_sonicate::beads_sonicate,
     beads_wash::beads_wash,
     blade_clean::blade_clean,
     box_freeze::{box_freeze, vial_box_freeze},

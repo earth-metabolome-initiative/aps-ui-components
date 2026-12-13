@@ -2740,6 +2740,84 @@ fn beads_wash_ends_with_the_beads_in_the_jar() {
     );
 }
 
+/// `beads-sonicate` runs the ultrasonic bath over the beads lying on the
+/// floor of its basin. Each bubble shows only in the detergent, between the
+/// walls of the basin and under the surface its shimmer marks. The beads
+/// tremble while the bath runs, never sinking into the floor nor leaving
+/// where they lie by more than a fifth of their width, and lie where they
+/// lay once it stops.
+#[test]
+fn beads_sonicate_raises_bubbles_in_the_detergent() {
+    let (registry, theme) = cast();
+    let composed = scenes::beads_sonicate(&registry, &theme).expect("The scene builds.");
+    let (spec, tracks) = (composed.output.spec(), &composed.output.timeline().tracks);
+    let spans = |thing: &str, instant: f64| {
+        let placed = spec
+            .instances
+            .iter()
+            .find(|placed| placed.id == thing)
+            .expect("The thing is in the scene.");
+        let view =
+            registry.asset(&placed.asset).expect("The drawing is registered.").info().view_box;
+        let pose = tracks[thing].pose_at(instant);
+        let [across, down] = placed.at;
+        let bounds = Rect::new(
+            view.x + across + pose.translate_x,
+            view.y + down + pose.translate_y,
+            view.width,
+            view.height,
+        );
+        (bounds, pose)
+    };
+    let (detergent, _) = spans("shimmer-rising", 0.0);
+    let surface = detergent.y + detergent.height / 2.0;
+    let bubbles: Vec<&str> =
+        tracks.keys().filter(|name| name.starts_with("bubble-")).map(String::as_str).collect();
+    assert!(!bubbles.is_empty(), "No bubble rises");
+    let (mut trembled, instants) = (false, instants(&composed));
+    for &instant in &instants {
+        for &bubble in &bubbles {
+            let (bounds, pose) = spans(bubble, instant);
+            assert!(
+                hidden(&pose)
+                    || (bounds.bottom() > surface
+                        && bounds.y > surface
+                        && bounds.x > detergent.x
+                        && bounds.right() < detergent.right()),
+                "{bubble} spans {bounds:?} at {instant:.3} s, the detergent from {surface} down between {} and {}",
+                detergent.x,
+                detergent.right()
+            );
+        }
+        for ball in ["ball-0", "ball-1", "ball-2"] {
+            let (lay, lies) = (tracks[ball].pose_at(0.0), tracks[ball].pose_at(instant));
+            let reach = spans(ball, 0.0).0.width * lay.scale_x / 5.0;
+            let (across, down) =
+                (lies.translate_x - lay.translate_x, lies.translate_y - lay.translate_y);
+            assert!(
+                down < TOLERANCE && across.hypot(down) <= reach,
+                "{ball} stands {across} across and {down} down from where it lies at {instant:.3} s, beyond {reach}"
+            );
+            for ((measure, lay), (_, lies)) in
+                measures(&lay).into_iter().zip(measures(&lies)).skip(2)
+            {
+                assert!(
+                    (lay - lies).abs() < TOLERANCE,
+                    "The {measure} of {ball} goes from {lay} to {lies} by {instant:.3} s"
+                );
+            }
+            trembled |= across.hypot(down) > TOLERANCE;
+        }
+    }
+    assert!(trembled, "No bead trembles");
+    let stops = *instants.last().expect("The scene lasts.");
+    for ball in ["ball-0", "ball-1", "ball-2"] {
+        let (lay, lies) = (tracks[ball].pose_at(0.0), tracks[ball].pose_at(stops));
+        let moved = (lies.translate_x - lay.translate_x).hypot(lies.translate_y - lay.translate_y);
+        assert!(moved < TOLERANCE, "{ball} ends {moved} units from where it lay");
+    }
+}
+
 /// Returns the longest stretch of `composed` over which no track changes its
 /// pose, as the second it starts at and the seconds it lasts.
 fn longest_rest(composed: &Built<StandardScene>) -> (f64, f64) {
@@ -3388,7 +3466,7 @@ fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
 type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 39] = [
+const SCENES: [(&str, Compose); 40] = [
     ("ecosystem-photo", scenes::ecosystem_photo),
     ("sample-photo", scenes::sample_photo),
     ("labelled-sample-photo", scenes::labelled_sample_photo),
@@ -3430,6 +3508,7 @@ const SCENES: [(&str, Compose); 39] = [
         scenes::vial_box_freeze(registry, theme, Displays::default())
     }),
     ("beads-wash", scenes::beads_wash),
+    ("beads-sonicate", scenes::beads_sonicate),
 ];
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene
@@ -3502,7 +3581,7 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
 fn ball_scenes(
     registry: &Registry,
     theme: &Theme,
-) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 8] {
+) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 9] {
     [
         ("balls-drop", scenes::balls_drop(registry, theme)),
         ("vial-clamp", scenes::vial_clamp(registry, theme)),
@@ -3512,6 +3591,7 @@ fn ball_scenes(
         ("centrifuge-spin", scenes::centrifuge_spin(registry, theme)),
         ("extract-take", scenes::extract_take(registry, theme)),
         ("beads-wash", scenes::beads_wash(registry, theme)),
+        ("beads-sonicate", scenes::beads_sonicate(registry, theme)),
     ]
 }
 

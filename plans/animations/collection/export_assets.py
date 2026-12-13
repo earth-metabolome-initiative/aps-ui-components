@@ -638,6 +638,31 @@ def surface_mark(drawing):
     return lambda: asset(drawing(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def sonicator():
+    """Returns the ultrasonic bath as the vessel a scene fills with a liquid and lays bodies in, placed by the middle of the floor of its basin and drawn over what it holds. Its mouth spans its rim, and its liquid is the part `liquid`."""
+    mouth = -style.SONICATOR[1]
+    places = {"origin": (0, 0), "inside": (0, 0), "mouth": (0, mouth), "pivot-liquid": (0, 0), "pivot": (0, 0)}
+    return asset(held_liquid(style.sonicator_room, mouth, style.SONICATOR[0]) + f'<g id="front">{style.sonicator()}</g>', places, tags="container")
+
+
+def droplet():
+    """Returns a droplet the running ultrasonic bath throws up from its surface, placed by its middle, in the paint a scene gives it as the part `liquid`."""
+    return asset(part("liquid", f'<circle cx="0" cy="0" r="{style.DROPLET}" fill="slot:liquid"/>'), {"origin": (0, 0), "pivot": (0, 0), "pivot-liquid": (0, 0)})
+
+
+def ripples(rising):
+    """Returns the rippled surface of the liquid of the ultrasonic bath, placed by the middle of its flat surface. Paper fills above the ripples and the liquid under them, in the paint a scene gives it as the part `liquid`, so that the ripples replace the flat surface they lie on."""
+
+    def drawn():
+        wave, half = style.bath_ripples(rising)
+        reach = style.SHIMMER[1]
+        above = f'<path class="hole" d="{wave}V{-reach}H{style.number(-half)}Z"/>'
+        under = part("liquid", f'<path d="{wave}V{reach}H{style.number(-half)}Z" fill="slot:liquid"/>')
+        return asset(above + under, {"origin": (0, 0), "pivot": (0, 0), "pivot-liquid": (0, 0)})
+
+    return drawn
+
+
 def pipette():
     """Returns the micropipette pointing down, placed by the end of its tip. What its tip holds is the part `liquid`, which fills from the end of the tip in the paint a scene gives it, and its button with its rod is the part `button`, drawn up. It draws a liquid and lets it out at the point `tip`, the end of its tip."""
     left, top, wide, tall = style.pipette_dose()
@@ -986,6 +1011,11 @@ ASSETS = {
     "soap-bubbles": surface_mark(style.soap_bubbles),
     "water-waves": surface_mark(style.water_waves),
     "warm-air": surface_mark(style.warm_air),
+    "sonicator": sonicator,
+    "shimmer-rising": ripples(True),
+    "shimmer-falling": ripples(False),
+    "droplet": droplet,
+    "rising-bubble": surface_mark(style.rising_bubble),
 } | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
 
 

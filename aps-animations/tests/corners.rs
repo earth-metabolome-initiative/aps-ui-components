@@ -19,7 +19,7 @@ const STEPS: u32 = 40;
 const NEAR: f64 = 1e-6;
 /// Drawings of what lives, of what broke, of what flows and of what shines,
 /// which keep their corners.
-const FREE: [&str; 18] = [
+const FREE: [&str; 20] = [
     "detail-flower",
     "detail-herbivory",
     "detail-leaf",
@@ -37,6 +37,8 @@ const FREE: [&str; 18] = [
     "sample-piece-0",
     "sample-piece-1",
     "sample-piece-2",
+    "shimmer-falling",
+    "shimmer-rising",
     "tree",
 ];
 /// Drawings of the tools that keep their points.

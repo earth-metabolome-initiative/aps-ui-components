@@ -1695,6 +1695,11 @@ JAR_LID = (38, 9, 3)
 WAVES = (6, 16)
 BUBBLES = ((-16, 4), (-6, 3), (6, 5), (16, 3))
 AIR = (-20, 0, 20)
+SONICATOR = (156, 60, 6, 10)
+SONICATOR_UNIT = (176, 42, 6, 8)
+SHIMMER = (16, 5)
+DROPLET = 1.4
+RISING_BUBBLE = 2
 
 
 def beaker_room(top, size=BEAKER):
@@ -1796,6 +1801,41 @@ def water_waves():
 def warm_air():
     """Returns the wavy lines of warm air that rise over the tray about the middle of its foot."""
     return "".join(f'<path class="light" d="M{across} -22Q{across - 4} -28 {across} -34Q{across + 4} -40 {across} -46"/>' for across in AIR)
+
+
+def sonicator_room(top):
+    """Returns the inside of the basin of the ultrasonic bath about the middle of its floor, from a height down to its floor."""
+    wide, _, _, corner = SONICATOR
+    half, floor, inner = wide / 2 - STROKE / 2, -STROKE / 2, corner - STROKE / 2
+    return f"M{number(-half)} {number(top)}L{number(-half)} {number(floor - inner)}Q{number(-half)} {number(floor)} {number(-half + inner)} {number(floor)}L{number(half - inner)} {number(floor)}Q{number(half)} {number(floor)} {number(half)} {number(floor - inner)}L{number(half)} {number(top)}Z"
+
+
+@made
+def sonicator():
+    """Returns the ultrasonic bath about the middle of the floor of its basin, an open steel basin with its rim turned out set on the unit under it, whose front holds the grille of its generator and its knob."""
+    wide, deep, lip, corner = SONICATOR
+    unit_wide, unit_tall, gap, unit_corner = SONICATOR_UNIT
+    half, unit_half, unit_top = wide / 2, unit_wide / 2, gap
+    basin = f"M{number(-half - lip)} {-deep - 4}L{number(-half)} {-deep}L{number(-half)} {-corner}Q{number(-half)} 0 {number(-half + corner)} 0L{number(half - corner)} 0Q{number(half)} 0 {number(half)} {-corner}L{number(half)} {-deep}L{number(half + lip)} {-deep - 4}"
+    feet = "".join(f'<rect class="ink" x="{number(left)}" y="{unit_top + unit_tall - 4}" width="16" height="10" rx="2"/>' for left in (-unit_half + 14, unit_half - 30))
+    unit = f'<rect class="ink" x="{number(-unit_half)}" y="{unit_top}" width="{unit_wide}" height="{unit_tall}" rx="{unit_corner}"/>'
+    grille = "".join(f'<path class="cut" d="M{number(-unit_half + 18)} {height}H{number(-unit_half + 70)}"/>' for height in (unit_top + 16, unit_top + 24))
+    knob = f'<circle class="hole" cx="{number(unit_half - 30)}" cy="{unit_top + 21}" r="8"/>'
+    return feet + unit + grille + knob + f'<path class="shell" d="{basin}"/>'
+
+
+def bath_ripples(rising):
+    """Returns the outline of the rippled surface of the liquid of the ultrasonic bath about the middle of its surface, from wall to wall, the first crest rising or falling, the two alternating as the bath runs, and the half width it spans."""
+    count, height = SHIMMER
+    half = SONICATOR[0] / 2 - STROKE / 2
+    step = 2 * half / count
+    crests = "".join(f"Q{number(-half + step * (index + 0.5))} {number(-height if (index % 2 == 0) == rising else height)} {number(-half + step * (index + 1))} 0" for index in range(count))
+    return f"M{number(-half)} 0{crests}", half
+
+
+def rising_bubble():
+    """Returns a bubble of cavitation about its middle, a paper ring that rises through the liquid."""
+    return f'<circle class="fine" cx="0" cy="0" r="{RISING_BUBBLE}"/>'
 
 
 def extract_strap():
