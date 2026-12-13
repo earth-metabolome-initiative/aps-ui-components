@@ -203,12 +203,13 @@ pub(super) fn ethanol() -> Liquid {
 pub(super) fn extract() -> Liquid {
     let (carried, tint) = PAINTS;
     Liquid {
-        carries: Some(Carried {
+        carries: vec![Carried {
             share: CARRIED,
             sedimentation: SETTLING,
             paint: carried.to_owned(),
-        }),
-        extract: Some(Extract { paint: tint.to_owned(), share: TINTED }),
+            takes_up: None,
+        }],
+        extracts: vec![Extract { paint: tint.to_owned(), share: TINTED }],
         ..ethanol()
     }
 }

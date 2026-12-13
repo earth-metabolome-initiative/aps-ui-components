@@ -4,7 +4,7 @@ use core::time::Duration;
 
 use svgoat::{
     BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    liquid::{Extract, Liquid, Sediment},
+    liquid::{Deposit, Extract, Liquid, Sediment},
     state::PartState,
 };
 
@@ -132,7 +132,7 @@ const CONFIRMING: (f64, f64) = (10.7, 11.02);
 /// settled out of it, pulled down as the ethanol of `centrifuge-spin` is.
 fn tinted() -> Liquid {
     Liquid {
-        extract: Some(Extract { paint: PAINTS.1.to_owned(), share: TINTED }),
+        extracts: vec![Extract { paint: PAINTS.1.to_owned(), share: TINTED }],
         ..centrifuge_spin::ethanol()
     }
 }
@@ -176,7 +176,8 @@ pub(super) fn capped(
 /// they lay, with its cap and both its straps, which ride it.
 fn spun(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract());
-    vial.sediment = Some(Sediment { pellet: PACKED, afloat: 0.0, towards: TOWARDS });
+    vial.sediment =
+        Some(Sediment { layers: vec![Deposit { pellet: PACKED, afloat: 0.0 }], towards: TOWARDS });
     let scene = scene
         .instance_spec(vial)
         .instance_spec(strap("strap-shut", "vial-strap-shut"))

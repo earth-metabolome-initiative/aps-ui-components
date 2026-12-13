@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{
     BuildError, Built, InstanceSpec, Mechanics, Params, Registry, SceneBuilder, StandardScene,
     Theme,
-    liquid::{Carried, Extract, Liquid, Uptake},
+    liquid::{Carried, Liquid, Uptake},
     state::PartState,
 };
 
@@ -75,14 +75,18 @@ const CONFIRMING: (f64, f64) = (10.2, 10.52);
 fn ethanol() -> Liquid {
     let (carried, extract) = PAINTS;
     Liquid {
-        carries: Some(Carried { share: 0.0, sedimentation: 0.0, paint: carried.to_owned() }),
-        takes_up: Some(Uptake {
-            mass: "powder".to_owned(),
-            seconds: TAKES,
-            shaking: SHAKING,
-            stirring: STIRRING,
-        }),
-        extract: Some(Extract { paint: extract.to_owned(), share: 0.0 }),
+        carries: vec![Carried {
+            share: 0.0,
+            sedimentation: 0.0,
+            paint: carried.to_owned(),
+            takes_up: Some(Uptake {
+                mass: "powder".to_owned(),
+                seconds: TAKES,
+                shaking: SHAKING,
+                stirring: STIRRING,
+                tint: Some(extract.to_owned()),
+            }),
+        }],
         gravity: PULL,
         ..Liquid::default()
     }

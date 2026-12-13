@@ -4,7 +4,8 @@ use core::time::Duration;
 
 use svgoat::{
     BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    liquid::Sediment, state::PartState,
+    liquid::{Deposit, Sediment},
+    state::PartState,
 };
 
 use super::{
@@ -196,7 +197,8 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// extract and the beads where they lay.
 fn taken(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract());
-    vial.sediment = Some(Sediment { pellet: PACKED, afloat: 0.0, towards: TOWARDS });
+    vial.sediment =
+        Some(Sediment { layers: vec![Deposit { pellet: PACKED, afloat: 0.0 }], towards: TOWARDS });
     let scene = scene
         .instance_spec(vial)
         .instance_spec(strap("strap-open", "vial-strap-open"))

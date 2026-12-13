@@ -1523,8 +1523,8 @@ fn wet_grind_opens_as_ethanol_dose_ends() {
             DifferenceKind::Parent => assert_eq!(thing, "cap", "The {thing} rides otherwise"),
             DifferenceKind::Liquid => {
                 let vial = &opens.instances[thing];
-                let carried = vial.carries.as_ref().map_or(0.0, |solid| solid.share);
-                let tinted = vial.extract.as_ref().map_or(0.0, |tint| tint.share);
+                let carried = vial.carries.first().map_or(0.0, |solid| solid.share);
+                let tinted = vial.extracts.first().map_or(0.0, |tint| tint.share);
                 assert!(
                     thing == "vial" && carried.abs() < NOTHING && tinted.abs() < NOTHING,
                     "The {thing} opens carrying {carried} of its amount, tinted by {tinted}"
@@ -1571,7 +1571,7 @@ fn wet_grind_ends_with_the_powder_in_the_ethanol() {
     let left = ends.instances["powder"].heap.as_ref().map_or(0, |heap| heap.grains.len());
     assert_eq!(left, 0, "{left} grains are left of the powder");
     let [dosed, vial] = [opens, ends].map(|state| &state.instances["vial"]);
-    let carried = vial.carries.as_ref().map_or(0.0, |solid| solid.share);
+    let carried = vial.carries.first().map_or(0.0, |solid| solid.share);
     assert!(carried > 0.0, "The ethanol carries {carried} of its amount as powder");
     let (was, level) = (dosed.parts["liquid"].scale_y, vial.parts["liquid"].scale_y);
     assert!((was - level).abs() < NEAR, "The vial opens {was} full and ends {level} full");
@@ -1623,7 +1623,7 @@ fn wet_grind_takes_the_powder_up_in_the_shake() {
     let (registry, theme) = cast();
     let composed = scenes::wet_grind(&registry, &theme).expect("The scene builds.");
     let timeline = composed.output.timeline();
-    let veil = &timeline.tracks["vial--turbid-liquid"];
+    let veil = &timeline.tracks["vial--turbid-0-liquid"];
     let instants = instants(&composed);
     for &instant in instants.iter().filter(|&&instant| instant <= SHAKES) {
         let shows = veil.pose_at(instant).opacity;
@@ -1657,7 +1657,7 @@ fn wet_grind_shuts_the_cap_clear_of_the_spout() {
 /// Returns how high the layer `layer` of the liquid of the vial of `composed`
 /// reaches at the second `instant`, in the units of the drawing of the vial,
 /// which count down from its top. The layer `surface` is the whole liquid and
-/// `turbid` what of it carries a solid afloat.
+/// `turbid-0` what of it carries its first solid afloat.
 fn surface(composed: &Built<StandardScene>, layer: &str, instant: f64) -> f64 {
     let liquid = &composed.output.timeline().tracks[&format!("vial--{layer}-liquid")];
     let outline = liquid.outline_at(instant).expect("The liquid has an outline.");
@@ -2100,10 +2100,11 @@ fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
     let after = scenes::centrifuge_spin(&registry, &theme).expect("The scene builds.");
     let held = |state: &SceneState| {
         let vial = &state.instances["vial"];
-        let solid = vial.carries.as_ref().expect("The ethanol carries the powder.");
-        let tint = vial.extract.as_ref().expect("The ethanol is tinted.");
+        let solid = vial.carries.first().expect("The ethanol carries the powder.");
+        let tint = vial.extracts.first().expect("The ethanol is tinted.");
         let sediment = vial.sediment.as_ref().expect("The powder is afloat or packed.");
-        ([solid.share, tint.share, sediment.pellet], [solid.paint.clone(), tint.paint.clone()])
+        let layer = sediment.layers.first().expect("The powder lies in a layer.");
+        ([solid.share, tint.share, layer.pellet], [solid.paint.clone(), tint.paint.clone()])
     };
     let (ground, paints) = held(before.output.exit_state());
     let (loaded, painted) = held(after.output.entry_state());
@@ -2117,7 +2118,7 @@ fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
         [("wet-grind", &before, ended), ("centrifuge-spin", &after, 0.0)]
     {
         let (stands, clouded) =
-            (surface(composed, "surface", instant), surface(composed, "turbid", instant));
+            (surface(composed, "surface", instant), surface(composed, "turbid-0", instant));
         assert!(
             (stands - clouded).abs() < LEVEL,
             "The ethanol of `{scene}` stands up to {stands} and its powder is afloat up to {clouded}"
@@ -2160,11 +2161,12 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     let frame = shown(ends, composed.output.spec().view_box);
     let [waited, vial] = [opens, ends].map(|state| &state.instances["vial"]);
     let packed = vial.sediment.as_ref().expect("The powder is packed.");
+    let layer = packed.layers.first().expect("The powder lies in a layer.");
     assert!(
-        packed.pellet > NEAR && packed.afloat < NOTHING,
+        layer.pellet > NEAR && layer.afloat < NOTHING,
         "The pellet takes {} of the vial and {} is afloat",
-        packed.pellet,
-        packed.afloat
+        layer.pellet,
+        layer.afloat
     );
     assert!(
         OUTER.0 < packed.towards && packed.towards < OUTER.1,
@@ -2192,7 +2194,7 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     );
     let balances = blank.parts["liquid"].scale_y;
     assert!(
-        balances > level + NEAR && blank.sediment.is_none() && blank.carries.is_none(),
+        balances > level + NEAR && blank.sediment.is_none() && blank.carries.is_empty(),
         "The blank ends {balances} full, the vial {level} full"
     );
     let reaches = lid.bounds.bottom();
@@ -2236,16 +2238,17 @@ fn extract_take_opens_holding_what_centrifuge_spin_leaves() {
     let after = scenes::extract_take(&registry, &theme).expect("The scene builds.");
     let held = |state: &SceneState| {
         let vial = &state.instances["vial"];
-        let solid = vial.carries.as_ref().expect("The ethanol carried the powder.");
-        let tint = vial.extract.as_ref().expect("The ethanol is tinted.");
+        let solid = vial.carries.first().expect("The ethanol carried the powder.");
+        let tint = vial.extracts.first().expect("The ethanol is tinted.");
         let sediment = vial.sediment.as_ref().expect("The powder is packed.");
+        let layer = sediment.layers.first().expect("The powder lies in a layer.");
         (
             [
                 vial.parts["liquid"].scale_y,
                 solid.share,
                 tint.share,
-                sediment.afloat,
-                sediment.pellet,
+                layer.afloat,
+                layer.pellet,
                 sediment.towards,
             ],
             [solid.paint.clone(), tint.paint.clone()],
@@ -2510,8 +2513,14 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
         was > left + NEAR && left > BALLS,
         "The grinding vial opens {was} full and ends {left} full"
     );
-    let [packed, stays] = [opens, ends]
-        .map(|state| state.instances["vial"].sediment.clone().expect("The powder is packed."));
+    let [packed, stays] = [opens, ends].map(|state| {
+        state.instances["vial"]
+            .sediment
+            .as_ref()
+            .and_then(|sediment| sediment.layers.first())
+            .cloned()
+            .expect("The powder is packed.")
+    });
     assert!(
         (packed.pellet - stays.pellet).abs() < NEAR && stays.afloat < NOTHING,
         "The pellet opens at {} and ends at {}, with {} afloat",
@@ -2523,7 +2532,7 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
     let given = holds(ends, "extract-vial");
     assert!(given > NEAR, "The extract vial ends {given} full");
     let tints = [source, taken].map(|vial| {
-        let tint = vial.extract.as_ref().expect("The liquid is tinted.");
+        let tint = vial.extracts.first().expect("The liquid is tinted.");
         (tint.paint.clone(), tint.share)
     });
     assert!(
@@ -2532,7 +2541,9 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
         tints[0],
         tints[1]
     );
-    let clouded = taken.sediment.as_ref().map_or(0.0, |sediment| sediment.pellet + sediment.afloat);
+    let clouded = taken.sediment.as_ref().map_or(0.0, |sediment| {
+        sediment.layers.iter().map(|layer| layer.pellet + layer.afloat).sum()
+    });
     assert!(clouded < NOTHING, "{clouded} of the extract vial is powder");
 }
 
@@ -2656,14 +2667,15 @@ fn beads_wash_opens_holding_what_extract_take_leaves() {
     let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
     let held = |state: &SceneState| {
         let vial = &state.instances["vial"];
-        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        let tint = vial.extracts.first().expect("The extract is tinted.");
         let sediment = vial.sediment.as_ref().expect("The powder is packed.");
+        let layer = sediment.layers.first().expect("The powder lies in a layer.");
         (
             [
                 vial.parts["liquid"].scale_y,
                 tint.share,
-                sediment.afloat,
-                sediment.pellet,
+                layer.afloat,
+                layer.pellet,
                 sediment.towards,
             ],
             tint.paint.clone(),
@@ -2815,7 +2827,7 @@ fn extract_weigh_opens_as_extract_take_ends() {
     }
     let held = |state: &SceneState| {
         let vial = &state.instances["extract-vial"];
-        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        let tint = vial.extracts.first().expect("The extract is tinted.");
         ([vial.parts["liquid"].scale_y, tint.share], tint.paint.clone())
     };
     let ((given, paint), (holds, painted)) = (held(ends), held(opens));
@@ -3102,7 +3114,7 @@ fn extract_store_opens_as_extract_weigh_ends() {
     }
     let held = |state: &SceneState| {
         let vial = &state.instances["extract-vial"];
-        let tint = vial.extract.as_ref().expect("The extract is tinted.");
+        let tint = vial.extracts.first().expect("The extract is tinted.");
         ([vial.parts["liquid"].scale_y, tint.share], tint.paint.clone())
     };
     let ((given, paint), (holds, painted)) = (held(ends), held(opens));
