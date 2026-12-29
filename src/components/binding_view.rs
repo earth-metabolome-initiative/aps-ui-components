@@ -10,7 +10,7 @@ use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
 
-use crate::run::keys;
+use crate::keys;
 
 /// The bindings of the step `step` of the template `template` of `graph`,
 /// each naming the slot of the template the step runs and the parent slot

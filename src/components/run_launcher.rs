@@ -7,9 +7,9 @@ use leptos::prelude::*;
 /// How a launched run begins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Launch {
-    /// Every procedure `planned`, as [`crate::run::plan`] creates them.
+    /// Planned, to start later.
     Plan,
-    /// The root `in_progress`, as [`crate::run::start`] creates it.
+    /// Started at once.
     Start,
 }
 

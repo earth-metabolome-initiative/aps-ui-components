@@ -34,7 +34,7 @@ use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, Te
 pub use unfolding::{Tap, Unfolding};
 
 use super::slot_list::count_label;
-use crate::run::keys;
+use crate::keys;
 
 /// `elk.bundled.js` of `elkjs` 0.12.2, under the Eclipse Public License 2.0
 /// of `vendor/elkjs/LICENSE.md`. A host writes it beside its wasm and loads
@@ -717,34 +717,4 @@ fn arrowhead(points: &[Point]) -> String {
         base.x - side_x,
         base.y - side_y
     )
-}
-
-/// What a step card of `step`, a step of `template` in `graph`, shows: its
-/// name, the template it runs, the steps it waits on, whether it is optional
-/// and the slot it repeats over.
-pub(super) fn step_details(
-    graph: &ProcedureTemplateGraph,
-    template: &TemplateNode,
-    step: &StepNode,
-) -> impl IntoView + use<> {
-    let name = step.step().get_column::<procedure_template_steps::name>();
-    let runs = graph.child_of(step).template().get_column::<procedure_templates::name>();
-    let after = template
-        .task_graph()
-        .predecessors(step)
-        .map(|predecessor| predecessor.step().get_column::<procedure_template_steps::name>())
-        .collect::<Vec<_>>()
-        .join(", ");
-    let optional = step.step().get_column::<procedure_template_steps::optional>();
-    let repeat = step
-        .repeat_slot()
-        .and_then(|slot| template.slot(slot))
-        .map(GetColumnExt::get_column::<procedure_template_slots::name>);
-    view! {
-        <p class="font-semibold">{name}</p>
-        <p class="text-sm text-muted">{runs}</p>
-        {(!after.is_empty()).then(|| view! { <p class="text-sm text-muted">{format!("after {after}")}</p> })}
-        {optional.then(|| view! { <p class="text-sm italic text-muted">"optional"</p> })}
-        {repeat.map(|slot| view! { <p class="text-sm text-accent">{format!("once per {slot}")}</p> })}
-    }
 }
