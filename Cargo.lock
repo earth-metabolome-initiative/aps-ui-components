@@ -426,14 +426,10 @@ dependencies = [
  "geometric-traits",
  "js-sys",
  "leptos",
- "procedure-like",
  "procedure-template-visitor",
- "rosetta-utc",
  "rosetta-uuid",
  "serde_json",
- "sqlitegis 0.4.0",
  "thiserror 2.0.21",
- "validation-errors",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
@@ -942,7 +938,6 @@ dependencies = [
  "itoa",
  "jiff 1.0.1",
  "libsqlite3-sys",
- "pq-sys",
  "serde_json",
  "sqlite-wasm-rs",
  "sqlstate",
@@ -2287,17 +2282,6 @@ name = "powerfmt"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4a6394b9e965e73d0a289ee54f589087e2c676aedf60885baf52c76b771e4958"
-
-[[package]]
-name = "pq-sys"
-version = "0.7.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f334fec535bd34b8d39b7881dbcff395ccc2c287765a6a99b94354f75cf18751"
-dependencies = [
- "libc",
- "pkg-config",
- "vcpkg",
-]
 
 [[package]]
 name = "prettyplease"
@@ -3781,12 +3765,10 @@ dependencies = [
  "aps",
  "aps-test-utils",
  "aps-traits",
- "aps-ui-components",
  "cargo_metadata",
  "diesel",
  "diesel-builders",
  "procedure-template-visitor",
- "rosetta-utc",
  "rosetta-uuid",
  "serde",
  "serde_json",

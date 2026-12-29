@@ -40,10 +40,9 @@ jobs:
         with:
           toolchain: stable
           components: clippy
-      - run: sudo apt-get update && sudo apt-get install -y libpq-dev
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo clippy --workspace --all-targets --features aps-ui-components/postgres -- -D warnings
-      - run: cargo doc --workspace --no-deps --features aps-ui-components/postgres
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo doc --workspace --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
 
@@ -93,15 +92,12 @@ jobs:
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-llvm-cov
-      - run: sudo apt-get update && sudo apt-get install -y libpq-dev
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Start PostgreSQL 17 with the APS schema
-        run: cargo xtask postgres >> "$GITHUB_ENV"
       - name: Run the tests under coverage
         run: |
           mkdir -p target/coverage
-          cargo llvm-cov --release --package aps-ui-components --all-targets --features postgres --no-report
-          cargo llvm-cov --release --package aps-ui-components --doc --features postgres --no-clean --lcov --output-path target/coverage/coverage.lcov
+          cargo llvm-cov --release --package aps-ui-components --all-targets --no-report
+          cargo llvm-cov --release --package aps-ui-components --doc --no-clean --lcov --output-path target/coverage/coverage.lcov
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-native
@@ -142,7 +138,7 @@ jobs:
         run: |
           export CHROMEDRIVER="${CHROMEWEBDRIVER}/chromedriver"
           mkdir -p target/coverage
-          cargo llvm-cov test --release --target wasm32-unknown-unknown --package aps-ui-components --test template_graph_browser --ignore-filename-regex 'src/(run|components/marker)/|src/([^/]+|components/[^/]+)\.rs$' --lcov --output-path target/coverage/browser.lcov
+          cargo llvm-cov test --release --target wasm32-unknown-unknown --package aps-ui-components --test template_graph_browser --ignore-filename-regex 'src/components/marker/|src/([^/]+|components/[^/]+)\.rs$' --lcov --output-path target/coverage/browser.lcov
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-browser

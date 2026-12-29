@@ -21,7 +21,7 @@ use aps_ui_components::{
         Tap, TemplateGraph, TemplateGraphView, Unfolding, card_height, count_label, header_height,
         layers,
     },
-    run::keys,
+    keys,
 };
 use diesel::{
     ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
@@ -33,16 +33,9 @@ use procedure_template_visitor::ProcedureTemplateGraph;
 use rosetta_uuid::Uuid;
 use serde_json::{Value, json};
 
-#[expect(dead_code, reason = "the run-model tests use the rest of the bench")]
-#[path = "run_model/bench.rs"]
+#[expect(dead_code, reason = "other test targets use the rest of the bench")]
 mod bench;
-
-/// The replica every bench of this target loads.
-use aps_test_utils::Replica as Store;
 use bench::{Bench, LabelTubes, label_tubes, night_template, pair, pizza_night};
-
-/// The connection of [`Store`].
-type StoreConnection = SqliteConnection;
 
 /// How long node may take to run ELK over one graph.
 const ELK_WITHIN: Duration = Duration::from_secs(60);
@@ -303,7 +296,7 @@ fn labels() -> Arc<ProcedureTemplateGraph> {
         let organization = tenant.organization();
         let tube = tenant.asset_model("Tube", None, conn);
         let parameters = SETPOINTS.map(|_| Uuid::new_v4());
-        let declare = |label: &_, conn: &mut StoreConnection| {
+        let declare = |label: &_, conn: &mut SqliteConnection| {
             let label = GetModel::<procedure_templates::table>::get_model_ref(label).key();
             for (parameter, (name, kind, quantity, _, _)) in parameters.iter().zip(SETPOINTS) {
                 conn.batch_execute(&format!(
@@ -443,7 +436,7 @@ fn path_of(graph: &ProcedureTemplateGraph, name: &str) -> StepPath {
 /// with the weekend's brush.
 fn pizza_weekend(
     tenant: &Tenant,
-    conn: &mut StoreConnection,
+    conn: &mut SqliteConnection,
 ) -> QueryResult<ProcedureTemplateGraph> {
     let namespace = tenant.namespace();
     let brush = tenant.asset_model("Cleaning brush", None, conn);
