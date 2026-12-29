@@ -33,6 +33,9 @@ pub fn ProgressRing(
     /// The samples.
     #[prop(into)]
     progress: Signal<Progress>,
+    /// Whether the track is dashed, as for a phase that can be skipped.
+    #[prop(into, optional)]
+    dashed: Signal<bool>,
 ) -> impl IntoView {
     let arcs = move || {
         let progress = progress.get();
@@ -66,7 +69,14 @@ pub fn ProgressRing(
     };
     view! {
         <svg class="absolute inset-0 size-full -rotate-90 fill-none" viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="18" class="stroke-border" stroke-width="3.4" />
+            <circle
+                cx="20"
+                cy="20"
+                r="18"
+                class="stroke-border"
+                stroke-width="3.4"
+                stroke-dasharray=move || dashed.get().then_some("4.71 4.71")
+            />
             {arcs}
         </svg>
     }
@@ -95,6 +105,40 @@ pub fn PhaseTab(
     children: Children,
 ) -> impl IntoView {
     let label = move || people.with(|people| describe(&name, progress.get(), people));
+    view! {
+        <button
+            type="button"
+            class="inline-flex size-12 shrink-0"
+            aria-label=label
+            aria-current=move || open.get().then_some("step")
+            on:click=move |_| on_open.run(())
+        >
+            <PhaseDial progress open people>
+                {children()}
+            </PhaseDial>
+        </button>
+    }
+}
+
+/// The icon of a phase, its child, in the ring of its samples, with the
+/// people and apps working there on its corners.
+#[component]
+pub(super) fn PhaseDial(
+    /// The samples.
+    progress: Signal<Progress>,
+    /// Whether it is the open phase.
+    open: Signal<bool>,
+    /// Who works there, each with their name.
+    people: Signal<Vec<(Editor, String)>>,
+    /// Whether the phase can be skipped.
+    #[prop(optional)]
+    optional: Signal<bool>,
+    /// Whether it is a folded procedure.
+    #[prop(optional)]
+    folded: Signal<bool>,
+    /// The icon.
+    children: Children,
+) -> impl IntoView {
     let corners = move || {
         people.with(|people| {
             [(true, "-left-1"), (false, "-right-1")].map(|(apps, side)| {
@@ -105,19 +149,22 @@ pub fn PhaseTab(
             })
         })
     };
+    // A second edge behind the first tells a folded procedure from a step.
+    let edge = move || {
+        folded.get().then(|| {
+            view! {
+                <span class="absolute inset-1 translate-1 rounded-full border-[3.4px] border-border bg-surface"></span>
+            }
+        })
+    };
     view! {
-        <button
-            type="button"
-            class="relative inline-flex size-12 shrink-0 items-center justify-center"
-            aria-label=label
-            aria-current=move || open.get().then_some("step")
-            on:click=move |_| on_open.run(())
-        >
+        <span class="relative inline-flex size-12 shrink-0 items-center justify-center">
+            {edge}
             <span
-                class="relative inline-flex size-10 items-center justify-center rounded-full transition-transform motion-reduce:transition-none"
+                class="relative inline-flex size-10 items-center justify-center rounded-full bg-surface transition-transform motion-reduce:transition-none"
                 class=("scale-[1.18]", open)
             >
-                <ProgressRing progress />
+                <ProgressRing progress dashed=optional />
                 <span
                     class="inline-flex size-7 items-center justify-center rounded-full [--ink:var(--color-surface)] [--paper:var(--color-text)]"
                     class=("bg-text", open)
@@ -134,7 +181,7 @@ pub fn PhaseTab(
                 </span>
             </span>
             {corners}
-        </button>
+        </span>
     }
 }
 
@@ -159,7 +206,7 @@ fn corner<'a>(
 }
 
 /// The tab of the phase `name` in words.
-fn describe(name: &str, progress: Progress, people: &[(Editor, String)]) -> String {
+pub(super) fn describe(name: &str, progress: Progress, people: &[(Editor, String)]) -> String {
     let mut label = name.to_owned();
     let total = progress.total();
     if total > 0 {

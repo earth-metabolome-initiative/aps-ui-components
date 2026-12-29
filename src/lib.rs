@@ -3,4 +3,5 @@
 pub mod components;
 pub mod dispatch;
 pub mod keys;
+pub mod overview;
 pub mod swipe;

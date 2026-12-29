@@ -38,6 +38,11 @@ impl SampleTime {
         self.length.saturating_sub(self.elapsed) <= NEAR
     }
 
+    /// Whether its limit has passed.
+    pub(super) fn late(self) -> bool {
+        self.kind == SampleTimeKind::Limit && self.over()
+    }
+
     /// The part of the ring that is drawn, from 0 to 1. A limit drains, a
     /// wait fills, and both are full once over.
     #[must_use]
@@ -116,8 +121,7 @@ pub fn SampleTimer(
     };
     let label = move || {
         let time = time.get()?;
-        let late = time.kind == SampleTimeKind::Limit && time.over();
-        let colour = if late { "text-situation-aborted" } else { "text-text" };
+        let colour = if time.late() { "text-situation-aborted" } else { "text-text" };
         Some(view! { <span class=format!("text-sm tabular-nums {colour}")>{time.label()?}</span> })
     };
     view! {
