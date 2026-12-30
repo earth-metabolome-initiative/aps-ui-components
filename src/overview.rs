@@ -174,10 +174,8 @@ pub fn lay_out<Key: Clone + Ord>(
     let mut lines = Vec::new();
     for (at, step) in steps.iter().enumerate() {
         let Some((to, _)) = spots[at] else { continue };
-        for &before in &before[at] {
-            if let Some((from, _)) = spots[before] {
-                lines.push(Line { from, turn: to.y - 0.5, to, choice: step.choice });
-            }
+        for (from, _) in before[at].iter().filter_map(|&before| spots[before]) {
+            lines.push(Line { from, turn: to.y - 0.5, to, choice: step.choice });
         }
         let Some((parent, (around, _))) =
             parents[at].and_then(|parent| Some((parent, spots[parent]?)))

@@ -133,13 +133,11 @@ pub fn lay_out<Key: Clone + Ord>(
         columns = columns.max(column + 1);
         tabs.push(Tab { key: step.key.clone(), lane, column });
         let mut around = parent;
-        while let Some(at) = around {
-            if let Some(outline) = outlines.get_mut(&at) {
-                outline.first = outline.first.min(column);
-                outline.last = outline.last.max(column);
-                if lane == Lane::Side {
-                    outline.bottom = Lane::Side;
-                }
+        while let Some((at, outline)) = around.and_then(|at| Some((at, outlines.get_mut(&at)?))) {
+            outline.first = outline.first.min(column);
+            outline.last = outline.last.max(column);
+            if lane == Lane::Side {
+                outline.bottom = Lane::Side;
             }
             around = parents[at];
         }
