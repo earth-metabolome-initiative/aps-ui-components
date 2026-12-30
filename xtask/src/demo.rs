@@ -18,10 +18,11 @@ use crate::{
 
 /// The relations the demo reads, everything `ProcedureTemplateGraph::new`
 /// loads for a template and the asset models its slots name.
-const RELATIONS: [&str; 8] = [
+const RELATIONS: [&str; 9] = [
     "procedure_templates",
     "procedure_template_slots",
     "procedure_template_steps",
+    "procedure_template_step_alternatives",
     "procedure_template_step_edges",
     "procedure_template_slot_bindings",
     "procedure_template_parameters",

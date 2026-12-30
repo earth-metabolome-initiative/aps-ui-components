@@ -10,8 +10,9 @@ use std::{
 };
 
 use aps::{
-    aps_resources::{ProcedureTemplateKey, ProcedureTemplateStepKey},
-    procedure_template_slots, procedure_template_steps, procedure_templates,
+    ProcedureTemplateStep, aps_procedure_templates::ProcedureTemplateKey,
+    aps_value_declarations::ProcedureTemplateStepKey, procedure_template_slots,
+    procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::Tenant;
 use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
@@ -204,7 +205,7 @@ fn every_binding_runs_between_the_template_slot_and_the_step_port() {
         let mut bindings = 0;
         for step in graph.root().task_graph().steps() {
             let child = graph.child_of(step);
-            for binding in step.bindings() {
+            for binding in keys::bindings(step) {
                 let child_slot = keys::child_slot(binding);
                 let points = layout.binding(&step.into(), child_slot).unwrap();
                 let slot = layout.port(&StepPath::default(), keys::parent_slot(binding)).unwrap();
@@ -314,22 +315,30 @@ fn labels() -> Arc<ProcedureTemplateGraph> {
         };
         let LabelTubes { label, template, step } = label_tubes(tenant, &tube, declare, conn)?;
         let label = GetModel::<procedure_templates::table>::get_model_ref(&label).key();
-        diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
-            .set(procedure_template_steps::optional.eq(true))
-            .execute(conn)?;
+        diesel::update(procedure_template_steps::table.find((
+            step.parent_template_namespace_id,
+            step.parent_template_id,
+            step.namespace_id,
+            step.id,
+        )))
+        .set(procedure_template_steps::optional.eq(true))
+        .execute(conn)?;
         let parent = GetModel::<procedure_templates::table>::get_model_ref(&template).key();
         for (parameter, (_, kind, _, column, value)) in parameters.iter().zip(SETPOINTS) {
             conn.batch_execute(&format!(
                 "INSERT INTO procedure_template_step_parameters
                  (step_namespace_id, step_id, parameter_namespace_id, parameter_id,
                   parent_template_namespace_id, parent_template_id,
-                  child_template_namespace_id, child_template_id, value_kind_id,
+                  child_template_namespace_id, child_template_id,
+                  child_template_organization_namespace_id,
+                  child_template_organization_id, value_kind_id,
                   organization_namespace_id, organization_id, {column})
-                 VALUES ({}, {}, {}, {}, '{kind}', {}, {value});",
+                 VALUES ({}, {}, {}, {}, {}, '{kind}', {}, {value});",
                 pair(step.namespace_id, step.id),
                 pair(namespace, *parameter),
                 pair(parent.namespace_id, parent.id),
                 pair(label.namespace_id, label.id),
+                pair(organization.namespace_id, organization.id),
                 pair(organization.namespace_id, organization.id),
             ))?;
         }
@@ -389,7 +398,7 @@ fn a_card_names_its_step_its_slots_and_their_models() {
         .iter()
         .find(|slot| slot.get_column_ref::<procedure_template_slots::name>() == "oven")
         .unwrap();
-    let model_names = Arc::new(BTreeMap::from([(oven.asset_model_key(), "Wood oven".to_owned())]));
+    let model_names = Arc::new(BTreeMap::from([(keys::asset_model(oven), "Wood oven".to_owned())]));
     let bake_id = bake.step().key().id.to_string();
     let view_graph = Arc::clone(&graph);
     let html = render(move || {
@@ -506,7 +515,7 @@ fn two_steps_running_one_template_expand_into_frames_of_their_own() {
                 let card = layout.step(&inner_path).unwrap();
                 assert!(frame.contains(&card), "{direction:?}");
                 assert!(card.corner.y >= frame.corner.y + header_height(false), "{direction:?}");
-                for binding in inner.bindings() {
+                for binding in keys::bindings(inner) {
                     let points = layout.binding(&inner_path, keys::child_slot(binding)).unwrap();
                     let ends = [points[0], points[points.len() - 1]];
                     let frame_port = layout.port(path, keys::parent_slot(binding)).unwrap();
@@ -643,4 +652,52 @@ fn the_binding_view_pairs_each_child_slot_with_its_parent_slot() {
         assert!(html.contains(&format!("<td>{slot}</td><td>{slot}</td>")), "{html}");
     }
     assert_eq!(html.matches("<tr>").count(), 4);
+}
+
+#[test]
+fn a_step_shows_only_the_bindings_of_the_template_it_runs() {
+    let graph = Bench::with(|tenant, conn| {
+        let namespace = tenant.namespace();
+        let organization = tenant.organization();
+        let tube = tenant.asset_model("Tube", None, conn);
+        let LabelTubes { template, step, .. } = label_tubes(tenant, &tube, |_, _| Ok(()), conn)?;
+        let print = tenant.procedure_template("Print a label", conn);
+        let printed = print
+            .slot(namespace, "printed tube", &tube, SlotRole::Input, 1, Some(1), conn)
+            .expect("printed slot");
+        print.publish(conn)?;
+        let child = GetModel::<procedure_templates::table>::get_model_ref(&print).key();
+        let organization = pair(organization.namespace_id, organization.id);
+        conn.batch_execute(&format!(
+            "INSERT INTO procedure_template_step_alternatives
+             (step_namespace_id, step_id, parent_template_namespace_id, parent_template_id,
+              child_template_namespace_id, child_template_id,
+              child_template_organization_namespace_id, child_template_organization_id,
+              organization_namespace_id, organization_id, position)
+             VALUES ({}, {}, {}, {organization}, {organization}, 1);",
+            pair(step.namespace_id, step.id),
+            pair(step.parent_template_namespace_id, step.parent_template_id),
+            pair(child.namespace_id, child.id),
+        ))?;
+        let row: ProcedureTemplateStep = procedure_template_steps::table
+            .find((
+                step.parent_template_namespace_id,
+                step.parent_template_id,
+                step.namespace_id,
+                step.id,
+            ))
+            .first(conn)?;
+        let tubes = ProcedureTemplateGraph::new(&template, conn)?.root().slots()[0].clone();
+        row.bind(&printed, &tubes, conn).expect("bind the printed tube");
+        ProcedureTemplateGraph::new(&template, conn)
+    })
+    .graph;
+    let label = &graph.root().task_graph().steps()[0];
+    assert_eq!(label.bindings().len(), 2);
+    assert_eq!(keys::bindings(label).count(), 1);
+    laid_out(&graph, Direction::Right, &Unfolding::default());
+    let (template, step) = (root(&graph), label.step().key());
+    let html = render(move || view! { <BindingView graph template step /> }.into_any());
+    assert!(html.contains("<td>tube</td><td>tube</td>"), "{html}");
+    assert!(!html.contains("printed tube"), "{html}");
 }

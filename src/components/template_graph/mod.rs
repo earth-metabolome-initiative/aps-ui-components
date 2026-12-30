@@ -18,10 +18,11 @@ use std::{
 };
 
 use aps::{
-    aps_resources::{AssetModelKey, ProcedureTemplateKey},
+    TableKind, aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey,
     procedure_template_parameters, procedure_template_slots, procedure_template_step_parameters,
     procedure_template_steps, procedure_templates,
 };
+use aps_traits::table_kind_label;
 use diesel_builders::GetColumnExt;
 pub use elk::{
     CARD_ROW, CARD_WIDTH, Direction, GraphLayout, GraphRequest, LayoutError, Point, Rect,
@@ -331,7 +332,7 @@ impl Canvas<'_> {
             let path = level.child(step.step().key());
             let child = self.graph.child_of(step);
             let open = expands(self.expanded, &path, child);
-            for binding in step.bindings() {
+            for binding in keys::bindings(step) {
                 let child_slot = keys::child_slot(binding);
                 let parent_role = template.slot(keys::parent_slot(binding)).map_or("input", role);
                 let points = self.layout.binding(&path, child_slot).expect(MISMATCH);
@@ -383,14 +384,14 @@ impl Canvas<'_> {
 }
 
 /// The role of `slot`.
-fn role(slot: &aps::aps_resources::ProcedureTemplateSlot) -> &str {
+fn role(slot: &aps::ProcedureTemplateSlot) -> &str {
     slot.get_column_ref::<procedure_template_slots::role_id>()
 }
 
 /// What the header of a step's card or expanded frame shows.
 struct Heading {
     /// The kind of the child template.
-    kind: String,
+    kind: &'static str,
     /// The kind's icon.
     icon: &'static str,
     /// The step's name.
@@ -409,7 +410,7 @@ impl Heading {
     fn of(graph: &ProcedureTemplateGraph, template: &TemplateNode, step: &StepNode) -> Self {
         let child = graph.child_of(step);
         let child_row = child.template();
-        let (kind, icon) = kind(child_row.get_column_ref::<procedure_templates::table_name_id>());
+        let (kind, icon) = kind(child_row.get_column::<procedure_templates::table_name_id>());
         let mut runs = format!(
             "{} v{}",
             child_row.get_column_ref::<procedure_templates::name>(),
@@ -481,7 +482,7 @@ fn step_card(
         .slots()
         .iter()
         .map(|slot| {
-            let model = slot.asset_model_key();
+            let model = keys::asset_model(slot);
             let model = model_names.get(&model).cloned().unwrap_or_else(|| model.id.to_string());
             let count = count_label(
                 slot.get_column::<procedure_template_slots::minimum_count>(),
@@ -647,11 +648,12 @@ const KINDS: [(&str, &str, &str); 18] = kinds![
 
 /// The name and icon of the kind whose typed template table is `table`, the
 /// table itself with the generic icon for a kind this crate does not know yet.
-fn kind(table: &str) -> (String, &'static str) {
-    KINDS.iter().find(|(known, _, _)| *known == table).map_or_else(
-        || (table.to_owned(), KINDS[0].2),
-        |(_, label, icon)| ((*label).to_owned(), *icon),
-    )
+fn kind(table: TableKind) -> (&'static str, &'static str) {
+    let table = table_kind_label(table);
+    KINDS
+        .iter()
+        .find(|(known, _, _)| *known == table)
+        .map_or((table, KINDS[0].2), |&(_, label, icon)| (label, icon))
 }
 
 /// The inline style placing an element at `rect`.

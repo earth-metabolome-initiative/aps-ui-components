@@ -10,8 +10,8 @@ mod run;
 use std::{collections::BTreeMap, sync::Arc};
 
 use aps::{
-    aps_resources::{AssetModelKey, ProcedureTemplateKey},
-    asset_models, procedure_templates,
+    aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey, asset_models,
+    procedure_templates,
 };
 use aps_ui_components::components::TemplateGraph;
 use diesel::{Connection, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection};
