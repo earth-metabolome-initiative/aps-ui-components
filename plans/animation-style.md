@@ -42,6 +42,7 @@ A scene carries no colour of its own. Each role reads a token of `style/theme.cs
 | `bloom` | new token `--color-bloom`, `oklch(80% 0.17 88)` light and `oklch(87% 0.17 95)` dark | the head of a flower that is collected or photographed, the yellow bands of the monarch caterpillar, the eggs of the ladybird |
 | `berry` | new token `--color-berry`, `oklch(45% 0.21 2)` light and `oklch(74% 0.17 358)` dark | collected berries |
 | `bark` | new token `--color-bark`, `oklch(58% 0.11 62)` light and `oklch(72% 0.11 68)` dark | a collected strip of bark, the wing cases of a caught insect and what the lab grinds and extracts of it |
+| `record` | new token `--color-record`, `oklch(67% 0.21 18)` light and `oklch(60% 0.2 18)` dark | the mark that a recording runs, and nothing else |
 | `second` | new token `--color-second`, `oklch(50% 0.22 293)` light and `oklch(60% 0.22 293)` dark | a made thing that meets an `accent` thing in one scene (tube with its cap and label) |
 | `third` | new token `--color-third`, `oklch(48% 0.09 215)` light and `oklch(58% 0.09 215)` dark | a made thing that meets an `accent` thing and a `second` thing (extract vial with its cap, its strap and its code) |
 
@@ -275,6 +276,10 @@ Clean the blade holds one framing, the scalpel of the cut lying across the frame
 The sheet row "Clean the blade, four key poses" shows the scene `blade-clean` at 1.2 s, 2.85 s, 4.08 s and 5.1 s, four frames that `cargo xtask stills` draws from the Rust scene at the instants `KEY_POSES` of `build_sheet.py` holds.
 
 The sheet row "C5 Ecosystem photo, four key poses" shows the scene `ecosystem-photo` at 0.6 s, 1.85 s, 2.85 s and 4.55 s, four frames that `cargo xtask stills` draws from the Rust scene at the instants `KEY_POSES` of `build_sheet.py` holds.
+
+Recording for gaussian splatting is seen through the camera, whose frame is the frame of the scene. Luca chose it on a clip among two and approved the fern, the horsetail and the red of its mark one by one. The plant stands in the middle at 0.84 of its drawing, and the camera goes once round it from 1.2 s to 5.2 s. The leaves turn about the stem, six trees pass behind the plant, and six low plants, the fern, the grasses and the horsetail in turn, pass behind it and, larger and lower, before it, so that nothing hides the plant. Twelve marks round the red mark of the recording grow one by one as the camera films from their direction. The scene shows no number. Then what stands around the plant fades, the plant turns into 309 ellipses that turn once, and the check pops.
+
+The sheet row "Recording for gaussian splatting, four key poses" shows the scene `splat-recording` at 1.7 s, 3.6 s, 5.85 s and 7.8 s, four frames that `cargo xtask stills` draws from the Rust scene at the instants `KEY_POSES` of `build_sheet.py` holds.
 
 Seeds have no single drawing, since each kind of seed bearer needs an approach of its own.
 

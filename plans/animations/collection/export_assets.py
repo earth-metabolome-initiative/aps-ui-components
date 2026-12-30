@@ -10,9 +10,10 @@ PROJECT = Path(__file__).resolve().parent
 sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 
 import lcms_forms as forms
+import orbit_forms as orbit
 import style_sheet as style
 
-THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "third", "bloom", "berry", "bark")
+THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "third", "bloom", "berry", "bark", "record")
 MIN_DELTA_E = 8.0
 PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
 RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
@@ -923,6 +924,40 @@ def detail_picture(name):
     return drawn
 
 
+def standing(drawn):
+    """Returns what draws a plant that passes between the camera and its subject, placed by its foot, over the paper edge that parts it from what stands behind it."""
+    return lambda: asset(orbit.cleared(drawn()), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def plant_edge():
+    """Returns the paper edge of the plant, placed as the plant is, its left leaf and its right stalk the parts they are there."""
+    top, pivots = plant_top()
+    turned = {name: pivots[name] for name in ("pivot-left", "pivot-stalk")}
+    edge = orbit.clear(style.mound()) + orbit.clear(style.plant_top(missing=("leaf", "flower"), part=lambda name, drawing: part(name, drawing + (style.leaf_piece("ink") if name == "stalk" else "")))) + orbit.clear(style.flower_piece("ink"))
+    return asset(edge, {"origin": style.PLANT_FOOT} | turned)
+
+
+def outlined_bracket():
+    """Returns the top left bracket of a viewfinder that is drawn over what it frames, placed and turned by its corner."""
+    return asset(orbit.outlined_bracket(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def directions():
+    """Returns the directions a subject was filmed from about the red mark of the recording, each a part about its middle, clockwise from the top."""
+    places = orbit.direction_places()
+    marks = "".join(part(f"direction-{index}", orbit.direction(place)) for index, place in enumerate(places))
+    return asset(orbit.direction_plate() + marks, {"origin": (0, 0), "pivot": (0, 0)} | {f"pivot-direction-{index}": place for index, place in enumerate(places)})
+
+
+def plant_cloud():
+    """Returns the plant as the ellipses a gaussian splatting renders it with, placed as the plant is, in sheaves that are each a part about its middle. The point `quarter` of a sheaf is where its middle stands once the plant has turned by a quarter about the point `axis`."""
+    drawing, anchors = "", {"origin": style.PLANT_FOOT, "axis": (orbit.CLOUD_AXIS, style.PLANT_FOOT[1])}
+    for index, (sheaf, middle, quarter) in enumerate(orbit.splats()):
+        drawing += part(f"sheaf-{index}", sheaf)
+        anchors |= {f"pivot-sheaf-{index}": middle, f"quarter-{index}": (orbit.CLOUD_AXIS + quarter, middle[1])}
+    return asset(drawing, anchors)
+
+
 ASSETS = {
     "plant": plant,
     "fruiting-plant": fruiting_plant,
@@ -937,6 +972,13 @@ ASSETS = {
     "gouge": gouge,
     "check": check,
     "bracket": bracket,
+    "outlined-bracket": outlined_bracket,
+    "directions": directions,
+    "fern": standing(orbit.fern),
+    "horsetail": standing(orbit.horsetail),
+    "grasses": standing(orbit.grasses),
+    "plant-edge": plant_edge,
+    "plant-cloud": plant_cloud,
     "glint": glint,
     "card": card,
     **{layer: habitat_layer(layer) for layer in HABITAT_LAYERS},

@@ -17,13 +17,14 @@ LIGHT = 4
 CUT = 2.5
 GRAIN_EDGE = 1.6
 BALL_EDGE = 2
+SPLAT_EDGE = 0.9
 ROUND = "stroke-linecap:round;stroke-linejoin:round"
 USED_SCALES = set()
 
 THEME = Path(__file__).resolve().parents[3] / "style" / "theme.css"
 TOKENS = {
     "ink": "text", "paper": "surface", "sample": "role-produced", "accent": "accent", "second": "second", "third": "third",
-    "bloom": "bloom", "berry": "berry", "bark": "bark", "note": "muted", "rule": "border",
+    "bloom": "bloom", "berry": "berry", "bark": "bark", "record": "record", "note": "muted", "rule": "border",
 }
 PENDING_TOKENS = {
     "bloom": ((0.80, 0.17, 88), (0.87, 0.17, 95)),
@@ -32,7 +33,7 @@ PENDING_TOKENS = {
     "second": ((0.50, 0.22, 293), (0.60, 0.22, 293)),
     "third": ((0.48, 0.09, 215), (0.58, 0.09, 215)),
 }
-ACCENTS = ("sample", "accent", "second", "third", "bloom", "berry", "bark")
+ACCENTS = ("sample", "accent", "second", "third", "bloom", "berry", "bark", "record")
 GRINDING_VIAL_TONE = "second"
 EXTRACT_VIAL_TONE = "third"
 FINE = 1.5
@@ -83,6 +84,8 @@ def stroked(palette):
         "light": (f"fill:none;stroke:{ink};{ROUND}", LIGHT),
         "cut": (f"fill:none;stroke:{paper};{ROUND}", CUT),
         "fine": (f"fill:none;stroke:{paper};{ROUND}", FINE),
+        "ink-splat": (f"fill:{ink};stroke:{paper}", SPLAT_EDGE),
+        "sample-splat": (f"fill:{palette['sample']};stroke:{paper}", SPLAT_EDGE),
     }
     for accent in ACCENTS:
         classes[f"{accent}-mass"] = (f"fill:{palette[accent]};{halo}", 2 * CUT)

@@ -3835,7 +3835,8 @@ fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
 type Compose = fn(&Collection) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 59] = [
+const SCENES: [(&str, Compose); 60] = [
+    ("splat-recording", |collection| scenes::splat_recording(collection.stage(Sample::Filter))),
     ("ecosystem-photo", |collection| scenes::ecosystem_photo(collection.stage(Sample::Filter))),
     ("sample-photo", |collection| scenes::sample_photo(collection.stage(Sample::Filter))),
     ("labelled-sample-photo", |collection| {
@@ -4000,6 +4001,49 @@ fn no_scene_rests_longer_than_half_a_second() {
         })
         .collect();
     assert!(resting.is_empty(), "Nothing moves in {}", resting.join(", "));
+}
+
+/// While the camera of `splat-recording` goes round the plant, each low plant
+/// of the ring shows once at every instant, behind the plant or before it, and
+/// its two drawings stand within a hundredth of the frame of each other as it
+/// changes sides. Once the
+/// camera is round, the plant and its paper edge face it as they did at first
+/// and all twelve directions are marked.
+#[test]
+fn splat_recording_shows_each_thing_of_the_ring_once() {
+    /// Seconds between which the camera goes round.
+    const ROUND: (f64, f64) = (1.2, 5.2);
+    let collection = Collection::read();
+    let composed =
+        scenes::splat_recording(collection.stage(Sample::Filter)).expect("The scene builds.");
+    let tracks = &composed.output.timeline().tracks;
+    for index in 0..6 {
+        let sides = ["behind", "before"].map(|side| &tracks[&format!("low-{side}-{index}")]);
+        let mut shown = None;
+        for instant in instants(&composed).into_iter().filter(|&instant| instant <= ROUND.1) {
+            let poses = sides.map(|side| side.pose_at(instant));
+            let front = poses[1].opacity > 0.5;
+            assert!(
+                (poses[0].opacity + poses[1].opacity - 1.0).abs() < TOLERANCE,
+                "Plant {index} shows {} times at {instant:.3} s",
+                poses[0].opacity + poses[1].opacity
+            );
+            if shown.replace(front).is_some_and(|before| before != front) {
+                let apart = (poses[0].translate_x - poses[1].translate_x)
+                    .hypot(poses[0].translate_y - poses[1].translate_y);
+                assert!(apart < 2.4, "Plant {index} jumps by {apart:.2} at {instant:.3} s");
+            }
+        }
+    }
+    for part in ["plant--part-left", "plant--part-stalk", "edge--part-left", "edge--part-stalk"] {
+        let faces = [0.0, ROUND.1].map(|instant| tracks[part].pose_at(instant).scale_x);
+        assert!(faces.iter().all(|face| (face - 1.0).abs() < TOLERANCE), "{part} faces {faces:?}");
+    }
+    for index in 0..12 {
+        let mark = &tracks[&format!("directions--part-direction-{index}")];
+        let sizes = [0.0, ROUND.1 + 0.05].map(|instant| mark.pose_at(instant).scale_x);
+        assert!(sizes[0] < 0.5 && sizes[1] > 0.95, "Direction {index} is marked {sizes:?}");
+    }
 }
 
 /// `centrifuge-spin` leaves the two facing vials to be taken in. For half a
