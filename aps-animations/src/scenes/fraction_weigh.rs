@@ -19,7 +19,7 @@ use super::{
 const RESTS: [f64; 2] = [PAN[0], 74.325];
 /// The scanner on the code of the vial. Its line reaches to 4 units from the
 /// brackets.
-const SCANNER: Scanner = Scanner {
+pub(super) const SCANNER: Scanner = Scanner {
     code: [103.56, 65.24, 136.44, 98.12],
     bracket: ("fine-bracket", 1.0),
     line: ("scan-bar", 24.88 / 34.0),
@@ -31,9 +31,9 @@ const SCANNER: Scanner = Scanner {
 const WAITS: [[f64; 2]; 2] = [[262.0, -8.0], [262.0, 24.0]];
 /// Degrees the tweezers are turned by as they come down, as they are level
 /// and as they hold a piece over the vial.
-const TURNS: [f64; 3] = [14.0, -14.0, -56.0];
+pub(super) const TURNS: [f64; 3] = [14.0, -14.0, -56.0];
 /// Width of the open tweezers against their drawing.
-const OPEN: f64 = 1.35;
+pub(super) const OPEN: f64 = 1.35;
 /// Units the tweezers lift a piece out of the filter by.
 const LIFT: f64 = 16.0;
 /// How far down the frame the tips are at the top of their way.
@@ -255,9 +255,9 @@ fn shifted<'a>(
 }
 
 /// Adds the step by which the tweezers move by `by` between the seconds
-/// `start` and `end` on the curve `easing`, and the piece `held` with them,
+/// `start` and `end` on the curve `easing`, and the thing `held` with them,
 /// both free in the frame.
-fn moved<'a>(
+pub(super) fn moved<'a>(
     scene: SceneBuilder<'a>,
     held: Option<&str>,
     span: (f64, f64),
@@ -296,7 +296,7 @@ fn swept<'a>(
 
 /// Adds the step by which the tweezers go `wide` times as wide between the
 /// seconds `start` and `end`, on the curve `easing`.
-fn gripped<'a>(
+pub(super) fn gripped<'a>(
     scene: SceneBuilder<'a>,
     (start, end): (f64, f64),
     wide: f64,

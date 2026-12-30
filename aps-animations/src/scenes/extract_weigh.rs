@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, SWAY,
+    FRAME, GLIDE, SWAY, Sample,
     balance::{self, CHECK, LOADED, PAN, SCANNER},
     extract_take::{self, EXTRACT, RACK},
 };
@@ -113,12 +113,13 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn extract_weigh(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("extract-weigh", FRAME, Duration::from_millis(5620), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("bench-rack", 1.0);
-    let scene = extract_take::capped(balance::weighing(scene, LOADED), SEATED, GIVEN, true)
+    let scene = extract_take::capped(balance::weighing(scene, LOADED), sample, SEATED, GIVEN, true)
         .instance("bench-rack", "pair-rack", BENCH)
         .instance("rack", "pan-rack", PANNED);
     let scene = SCANNER

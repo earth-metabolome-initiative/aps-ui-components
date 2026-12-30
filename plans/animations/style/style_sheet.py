@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+import itertools
 import re
 import sys
 import tomllib
@@ -888,8 +889,80 @@ def tube(content="", capped=False, tone="ink", coded=True):
     return f'{content}<path class="{outlined(tone)}" d="{TUBE_OUTLINE}"/>{plate}{top}'
 
 
+# The masses of the insect from the front to the back, each as its tone and its outline.
+INSECT_FEELER = "M4.6 -21.8L8 -27.6Q11.8 -27.4 12.2 -23.6L6.8 -20Z"
+INSECT_HEAD = "M-5 -15L-4.5 -21Q-4 -23.5 0 -23.5Q4 -23.5 4.5 -21L5 -15Z"
+INSECT_NECK = "M-5.5 -18.5Q0 -20.5 5.5 -18.5C9.5 -16.5 11.6 -11 11.6 -7.5Q0 -4.5 -11.6 -7.5C-11.6 -11 -9.5 -16.5 -5.5 -18.5Z"
+INSECT_CASES = "M-11.5 -7Q-13 -2 -12.6 5C-12 14 -8 21.5 -2.6 21.5L0 19L2.6 21.5C8 21.5 12 14 12.6 5Q13 -2 11.5 -7Z"
+INSECT_TAIL = "M-6 15L0 26L6 15Z"
+# The seam between the wing cases, a ridge of each and the edge of the neck over them.
+INSECT_CUTS = "M0 -3L0 19M-6.3 -1.5L-5.2 15.5M6.3 -1.5L5.2 15.5"
+INSECT_EDGE = "M-11.6 -7.5Q0 -4.5 11.6 -7.5"
+# The legs of the right side from the front to the back, each as its hip, its knee and its foot.
+INSECT_LEGS = (((9.5, -12), (15, -14), (16.5, -21)), ((11, 1), (17.3, 1), (18.8, 8)), ((10, 10.4), (15.8, 14), (15.6, 22)))
+INSECT_LEG = 2.6
+
+
+# The feeler of the right side of a dried insect, and its legs, folded against the body.
+DRIED_FEELER = "M4.6 -20.5L10.2 -21.5Q13.4 -19.4 11.8 -16.6L6 -18Z"
+DRIED_LEGS = (((9.5, -12), (15.5, -9), (12.5, -4)), ((11, 1), (17, 3), (13.5, 8)), ((10, 10.4), (15, 15), (9.5, 19.5)))
+# The share of its width and of its length that an insect keeps as it dries.
+DRIED_SIZE = (0.86, 0.94)
+
+
+def resized_path(outline, across, down=1):
+    """Returns a path of absolute line and curve commands resized about the origin, mirrored about the vertical by a negative share across."""
+    shares = itertools.cycle((across, down))
+    return re.sub(r"-?\d+(?:\.\d+)?", lambda found: number(next(shares) * float(found.group())), outline)
+
+
+def insect_legs(legs=INSECT_LEGS, size=(1, 1)):
+    """Returns the hip of every leg of the insect with the leg, the right legs from the front to the back and then the left ones."""
+    placed = [[(side * across * size[0], down * size[1]) for across, down in leg] for side in (1, -1) for leg in legs]
+    return [(leg[0], limb("M" + "L".join(point(joint) for joint in leg), INSECT_LEG)) for leg in placed]
+
+
+def insect_drawing(feeler, legs, size, moving):
+    """Returns an insect at a size with a feeler and the legs of its right side, mirrored on its left. The legs grow out from under the body, each through `moving` with its name."""
+    masses = (("ink", feeler), ("ink", resized_path(feeler, -1)), ("ink", INSECT_HEAD), ("ink", INSECT_TAIL), ("bark", INSECT_CASES), ("ink", INSECT_NECK))
+    masses = [(tone, resized_path(shape, *size)) for tone, shape in masses]
+    outline = "".join(f'<path class="{haloed(tone)}" d="{shape}"/>' for tone, shape in masses)
+    limbs = "".join(moving(f"leg-{index}", leg) for index, (_, leg) in enumerate(insect_legs(legs, size)))
+    body = "".join(f'<path class="{tone}" d="{shape}"/>' for tone, shape in masses)
+    return outline + limbs + body + f'<path class="cut" d="{resized_path(INSECT_EDGE, *size)}"/><path class="fine" d="{resized_path(INSECT_CUTS, *size)}"/>'
+
+
+def insect(moving=lambda name, drawing: drawing):
+    """Returns a cockchafer seen from above about the middle of its body, its head up and its wing cases in the colour of a collected insect. Each leg is a part that `moving` receives by its name."""
+    return insect_drawing(INSECT_FEELER, INSECT_LEGS, (1, 1), moving)
+
+
+def dried_insect():
+    """Returns the cockchafer dried, about the point `insect` is about. Its body is shrunk, its feelers droop and its legs are folded against it."""
+    return insect_drawing(DRIED_FEELER, DRIED_LEGS, DRIED_SIZE, lambda name, drawing: drawing)
+
+
+# The leaf the insect walks on, from outside the frame to its tip at the origin, and its width.
+PERCH = ((-172, -62.6), 46)
+
+
+def perch():
+    """Returns the leaf the insect walks on, its tip at the origin and its base up to the left."""
+    base, width = PERCH
+    return leaf(base, (0, 0), width, "ink", veins=True)
+
+
+# What a tube holds, by the name of the content.
+TUBE_CONTENTS = {"filter": lambda tone: packet(tone), "insect": lambda tone: insect(), "dried-insect": lambda tone: dried_insect()}
+
+
+def tube_content(name="filter", tone="ink"):
+    """Returns what a tube holds, one of `TUBE_CONTENTS`, where it rests in the tube."""
+    return group(TUBE_CONTENTS[name](tone), f"translate({point(TUBE_REST)})")
+
+
 def loaded_tube(capped=True, tone="ink", content="ink", coded=True):
-    return tube(group(packet(content), f"translate({point(TUBE_REST)})"), capped, tone, coded)
+    return tube(tube_content("filter", content), capped, tone, coded)
 
 
 POCKET_SIDES = "L146 192Q144 198 138 198L102 198Q96 198 94 192Z"
@@ -1461,13 +1534,13 @@ BOX_CAVITY = (62, 106, 116, 82)
 
 
 @made
-def packed_box():
-    """Returns the shut box with no dry ice in it, the tube lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The tube is shrunk with its strokes, as the scenes draw it at that size. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
+def packed_box(content=tube_content("filter", "accent")):
+    """Returns the shut box with no dry ice in it, the tube with its content lying on its floor under the seated lid, about the middle of the box and in the units of the scene that lays the tube in it. The tube is shrunk with its strokes, as the scenes draw it at that size. The code plate goes over the tube, since it sits on the face of the box. Its cavity is backed with paper, so nothing the box passes in front of shows through it."""
     middle = boxed(BOX_MIDDLE)
     left, top, wide, tall = BOX_CAVITY
     back = scaled(f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}"/>', BOX_SIZE, BOX_CORNER)
     wall = scaled(f'<path class="accent" d="{BOX_OUTLINE}"/>', BOX_SIZE, BOX_CORNER)
-    drawn = group(loaded_tube(True, "second", "accent"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
+    drawn = group(tube(content, True, "second"), f"translate({point((-TUBE_MIDDLE[0], -TUBE_MIDDLE[1]))})")
     load = group(group(group(drawn, f"scale({number(BOX_SIZE * BOX_TUBE)})"), "rotate(90)"), f"translate({point(boxed(BOX_LAID))})")
     plate = scaled(code_plate(*BOX_PLATE, "accent", bearer="box"), BOX_SIZE, BOX_CORNER)
     lid = group(scaled(f'<path class="{haloed("accent")}" d="{LID_OUTLINE}"/>', BOX_SIZE), f"translate({point(boxed(BOX_MOUTH))})")

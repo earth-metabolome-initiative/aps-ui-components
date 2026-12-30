@@ -9,12 +9,12 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE,
+    ARRIVE, FRAME, GLIDE, Sample,
     ethanol_dose::{LIFT, LIFTING, opened},
     scanner::Scanner,
     vial::{FOOT, HINGE, LIP, SHARE, filled, held, racked},
     vial_clamp::{BASE, CLAMPS, PLATE},
-    wet_grind::{PAINTS, PULL},
+    wet_grind::PULL,
 };
 
 /// Where the foot of the axis of the rotor stands in the frame.
@@ -60,11 +60,15 @@ const POISED: f64 = 86.0;
 /// Share of its width that the cap of a vial leaning in its bore shows from
 /// above, along the line to the axis.
 const LEANT: f64 = 0.84;
-/// Share of its amount the ethanol carries as powder once `wet-grind` has
-/// taken the powder up.
-const CARRIED: f64 = 0.339;
-/// Share the ethanol is tinted by what `wet-grind` took out of the powder.
-pub(super) const TINTED: f64 = 0.339;
+/// Returns the share of its amount the ethanol carries as powder of `sample`
+/// once `wet-grind` has taken the powder up, which is the share it is tinted
+/// by.
+pub(super) const fn taken_up(sample: Sample) -> f64 {
+    match sample {
+        Sample::Filter => 0.339,
+        Sample::Insect => 0.4595,
+    }
+}
 /// How fast the powder settles in the ethanol, which packs it against the
 /// outer wall while the rotor spins and leaves it afloat on the bench.
 const SETTLING: f64 = 3e-6;
@@ -74,14 +78,27 @@ const BALANCE: f64 = 0.62;
 /// Share of its depth the ethanol stands at in the vial of the sample, as
 /// high as `wet-grind` leaves it over the balls, which take room in it.
 pub(super) const STANDS: f64 = 0.5246;
-/// The balls by their names, each by where `wet-grind` leaves it from the
-/// foot of the vial, in the units of the vial, and by the degrees it leaves
-/// it turned by.
-const BALLS: [(&str, [f64; 2], f64); 3] = [
-    ("ball-0", [0.025, -16.721], 174.55),
-    ("ball-1", [6.813, -37.829], 259.36),
-    ("ball-2", [-7.077, -38.650], 315.82),
-];
+/// Returns the balls by their names, each by where `wet-grind` leaves it with
+/// `sample` from the foot of the vial, in the units of the vial, and by the
+/// degrees it leaves it turned by.
+const fn left(sample: Sample) -> [(&'static str, [f64; 2], f64); 3] {
+    match sample {
+        Sample::Filter => {
+            [
+                ("ball-0", [0.025, -16.721], 174.55),
+                ("ball-1", [6.813, -37.829], 259.36),
+                ("ball-2", [-7.077, -38.650], 315.82),
+            ]
+        }
+        Sample::Insect => {
+            [
+                ("ball-0", [-3.666, -30.167], 174.99),
+                ("ball-1", [-0.026, -16.742], 8.62),
+                ("ball-2", [-8.503, -43.215], 284.69),
+            ]
+        }
+    }
+}
 /// Units above the rim of the bowl that the lid waits at, above the frame and
 /// above the blank.
 const RAISED: f64 = 230.0;
@@ -199,17 +216,17 @@ pub(super) fn ethanol() -> Liquid {
 }
 
 /// Returns the ethanol as `wet-grind` leaves it, which carries the powder
-/// and is tinted by what it took out of it, and in which the powder settles.
-pub(super) fn extract() -> Liquid {
-    let (carried, tint) = PAINTS;
+/// of `sample` and is tinted by what it took out of it, and in which the powder
+/// settles.
+pub(super) fn extract(sample: Sample) -> Liquid {
     Liquid {
         carries: vec![Carried {
-            share: CARRIED,
+            share: taken_up(sample),
             sedimentation: SETTLING,
-            paint: carried.to_owned(),
+            paint: sample.powder(),
             takes_up: None,
         }],
-        extracts: vec![Extract { paint: tint.to_owned(), share: TINTED }],
+        extracts: vec![Extract { paint: sample.tint(), share: taken_up(sample) }],
         ..ethanol()
     }
 }
@@ -248,9 +265,10 @@ pub(super) fn emptied(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'
     balanced(bowl(scene, axis), seat(LEAN), LEAN)
 }
 
-/// Adds the balls as drawings the vial holds, where `wet-grind` leaves them.
-pub(super) fn balls(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    for (id, lies, turn) in BALLS {
+/// Adds the balls as drawings the vial holds, where `wet-grind` leaves them
+/// with `sample`.
+pub(super) fn balls(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    for (id, lies, turn) in left(sample) {
         scene = scene.instance_spec(
             InstanceSpec::new(id, "steel-ball", lies)
                 .inside("vial")
@@ -277,11 +295,17 @@ fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// upright above the frame and the lid above the frame. The rotor, the vials
 /// and the lid ride the centrifuge. The rack of the mill and its bar, down on
 /// the cap of the vial, are drawn over the vial.
-fn section(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let sample = ("right", CLAMPED, 0.0);
-    let scene =
-        bored(bowl(mill(scene), AXIS), "vial", sample, ["strap-shut", "cap"], STANDS, extract());
-    balanced(balls(scene), AWAY, 0.0).instance("mill-rack", "mill-rack", MILL).instance(
+fn section(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    let seated = ("right", CLAMPED, 0.0);
+    let scene = bored(
+        bowl(mill(scene), AXIS),
+        "vial",
+        seated,
+        ["strap-shut", "cap"],
+        STANDS,
+        extract(sample),
+    );
+    balanced(balls(scene, sample), AWAY, 0.0).instance("mill-rack", "mill-rack", MILL).instance(
         "bar",
         "mill-bar",
         [MILL[0], MILL[1] - CLAMPS],
@@ -402,6 +426,7 @@ fn framed<'a>(
 pub fn centrifuge_spin(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(12_850), registry, theme)
@@ -409,7 +434,7 @@ pub fn centrifuge_spin(
             .light(super::daylight())
             .camera("vial", 1.0 / SHARE);
     let scene = SCANNER
-        .placed(overhead(section(scene)))
+        .placed(overhead(section(scene, sample)))
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
     let way = [OVER[0] - CLAMPED[0], OVER[1] - CLAMPED[1] + LIFT];
     let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(

@@ -3,7 +3,10 @@
 
 use svgoat::{InstanceSpec, Mechanics, SceneBuilder, state::PartState};
 
-use super::balance::{LOADED, PAN};
+use super::{
+    Sample,
+    balance::{LOADED, PAN},
+};
 
 /// Size of the vial against its drawing.
 pub(super) const SHARE: f64 = 0.62;
@@ -25,6 +28,10 @@ pub(super) struct Piece {
     pub(super) id: &'static str,
     /// Its drawing.
     drawing: &'static str,
+    /// Size of it in the vial against its drawing.
+    size: f64,
+    /// The sample it is a piece of.
+    sample: Sample,
     /// Where it lies in the foot of the empty vial, in the drawing of the
     /// vial.
     pub(super) home: [f64; 2],
@@ -32,25 +39,64 @@ pub(super) struct Piece {
 
 /// The pieces of the dried sample.
 pub(super) const PIECES: [Piece; 3] = [
-    Piece { id: "piece-0", drawing: "sample-piece-0", home: [118.0, 169.5] },
-    Piece { id: "piece-1", drawing: "sample-piece-1", home: [105.0, 155.5] },
-    Piece { id: "piece-2", drawing: "sample-piece-2", home: [124.0, 140.5] },
+    Piece {
+        id: "piece-0",
+        drawing: "sample-piece-0",
+        size: 1.0,
+        sample: Sample::Filter,
+        home: [118.0, 169.5],
+    },
+    Piece {
+        id: "piece-1",
+        drawing: "sample-piece-1",
+        size: 1.0,
+        sample: Sample::Filter,
+        home: [105.0, 155.5],
+    },
+    Piece {
+        id: "piece-2",
+        drawing: "sample-piece-2",
+        size: 1.0,
+        sample: Sample::Filter,
+        home: [124.0, 140.5],
+    },
 ];
+
+/// The dried insect, which goes into the vial whole.
+pub(super) const INSECT: Piece = Piece {
+    id: Sample::Insect.thing(),
+    drawing: Sample::Insect.drawing(),
+    size: 0.62,
+    sample: Sample::Insect,
+    home: [120.0, 168.0],
+};
+
+/// Returns what of `sample` is ground in the vial.
+pub(super) const fn pieces(sample: Sample) -> &'static [Piece] {
+    match sample {
+        Sample::Filter => &PIECES,
+        Sample::Insect => &[INSECT],
+    }
+}
 
 impl Piece {
     /// Returns a piece drawn as this one, under the name `id`.
     pub(super) const fn renamed(&self, id: &'static str) -> Self {
-        Self { id, drawing: self.drawing, home: self.home }
+        Self { id, ..*self }
     }
 
-    /// Returns the piece free in the frame at `place`, at `size` of its
-    /// drawing.
+    /// Returns the piece free in the frame at `place`, at `size` of
+    /// what it has in the vial.
     pub(super) fn free(&self, place: [f64; 2], size: f64) -> InstanceSpec {
-        InstanceSpec::new(self.id, self.drawing, place).scale(size).role("sample")
+        let piece = InstanceSpec::new(self.id, self.drawing, place).scale(size * self.size);
+        match self.sample {
+            Sample::Filter => piece.role(self.sample.ground()),
+            Sample::Insect => piece.strokes_follow_size(),
+        }
     }
 
     /// Returns the piece inside `holder`, at `place` among what it holds and
-    /// at `size` of its drawing against the holder.
+    /// at `size` of what it has in the vial against the holder.
     pub(super) fn held_by(&self, holder: &str, place: [f64; 2], size: f64) -> InstanceSpec {
         self.free(place, size).inside(holder)
     }

@@ -27,6 +27,8 @@ mod freezer;
 mod ground;
 mod holder_dock;
 mod housing;
+mod insect_catch;
+mod insect_place;
 mod label_photo;
 mod lcms;
 mod leaf_wrap;
@@ -36,6 +38,7 @@ mod photograph;
 mod plant;
 mod reading;
 mod record;
+mod sample;
 mod sample_photo;
 mod scanner;
 mod sequence_start;
@@ -75,11 +78,14 @@ pub use self::{
     extract_weigh::extract_weigh,
     fraction_weigh::fraction_weigh,
     holder_dock::holder_dock,
+    insect_catch::insect_catch,
+    insect_place::insect_place,
     label_photo::label_photo,
     leaf_wrap::leaf_wrap,
     packet_return::packet_return,
     packet_weigh::packet_weigh,
     record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},
+    sample::Sample,
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
     system_scan::system_scan,
@@ -165,12 +171,16 @@ fn sized<'a>(
     )
 }
 
-/// Returns the tube `tube` with its packet, at [`TUBE_SHARE`] of its drawing
-/// and its middle at `place`, its lines as thin as it is shown small.
-fn loaded_tube(place: [f64; 2]) -> InstanceSpec {
+/// Returns the capped tube `tube` with the content that the state `holds` of
+/// its drawing shows, at [`TUBE_SHARE`] of its
+/// drawing and its middle at `place`, its lines as thin as it is shown small.
+fn loaded_tube(holds: &str, place: [f64; 2]) -> InstanceSpec {
     InstanceSpec::new("tube", "loaded-tube", place)
         .scale(TUBE_SHARE)
         .strokes_follow_size()
         .role("second")
+        .state(holds)
         .part_role("packet", "accent")
+        .part_role("insect", "ink")
+        .part_role("dried-insect", "ink")
 }

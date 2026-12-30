@@ -3,7 +3,7 @@
 
 use svgoat::{InstanceSpec, Params, SceneBuilder};
 
-use super::GLIDE;
+use super::{GLIDE, after};
 
 /// The line of the scanner, and its brackets clockwise from the top left
 /// corner of the code.
@@ -137,11 +137,23 @@ impl Framing {
     /// Adds the steps by which the scanner reads the code of the tube and the
     /// check confirms it.
     pub(super) fn confirms<'a>(&self, scene: SceneBuilder<'a>) -> SceneBuilder<'a> {
-        self.scanner().reads(scene, READING.0, READING.1).step(
+        self.confirms_after(scene, 0.0)
+    }
+
+    /// Adds the steps of [`Self::confirms`], each `later` seconds after it has
+    /// them.
+    pub(super) fn confirms_after<'a>(
+        &self,
+        scene: SceneBuilder<'a>,
+        later: f64,
+    ) -> SceneBuilder<'a> {
+        let [reads, read, pops, popped] =
+            [READING.0, READING.1, CONFIRMING.0, CONFIRMING.1].map(|beat| after(beat, later));
+        self.scanner().reads(scene, reads, read).step(
             "pop",
             &["check"],
-            CONFIRMING.0,
-            CONFIRMING.1,
+            pops,
+            popped,
             Params::new(),
         )
     }

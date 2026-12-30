@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, GRAVITY, SWAY,
+    FRAME, GLIDE, GRAVITY, SWAY, Sample,
     balance::{self, LOADED},
     dry_ice::DIP,
     extract_take,
@@ -179,14 +179,16 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn extract_store(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("extract-store", FRAME, Duration::from_millis(7020), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("balance", 1.0);
-    let scene = extract_take::capped(balance::weighing(scene, LOADED), WEIGHED, GIVEN, true)
-        .instance("rack", "pan-rack", PANNED)
-        .instance("above", "frame", ABOVE);
+    let scene =
+        extract_take::capped(balance::weighing(scene, LOADED), sample, WEIGHED, GIVEN, true)
+            .instance("rack", "pan-rack", PANNED)
+            .instance("above", "frame", ABOVE);
     let scene = SCANNER
         .placed(boxed(scene))
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));

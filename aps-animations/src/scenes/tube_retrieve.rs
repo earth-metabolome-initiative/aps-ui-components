@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
-    ARRIVE, GLIDE, SWAY, TUBE_SHARE,
+    ARRIVE, GLIDE, SWAY, Sample, TUBE_SHARE,
     cold::jolted,
     dry_ice::{Bed, DIP, FALL, FLOOR, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, TUBE, staged},
     scanner::Framing,
@@ -23,12 +23,13 @@ const RISING: [f64; 4] = [1.2, 1.35, 1.9, 2.1];
 /// the floor of the box.
 const LIFT: f64 = 4.5;
 
-/// Composes the scene of a tube taken out of the transport box, which holds no
-/// dry ice by then. The lid lifts off the mouth, hovers and leaves by the top
-/// right, and the box comes up under the pull with what it holds. The tube
-/// rocks on the edge of its cap on the floor of the box, rises as it turns
-/// upright, a little past where it stands, and settles there. The camera
-/// closes in on the tube, the scanner reads its code and the check confirms.
+/// Composes the scene of the tube of `sample` taken out of the transport box,
+/// which holds no dry ice by then. The lid lifts off the mouth, hovers and
+/// leaves by the top right, and the box comes up under the pull with what it
+/// holds. The tube rocks on the edge of its cap on the floor of the box, rises
+/// as it turns upright, a little past where it stands, and settles there. The
+/// camera closes in on the tube, the scanner reads its code and the check
+/// confirms.
 ///
 /// The scanner and the check stand in the scene at the share of their size
 /// that the camera undoes.
@@ -43,6 +44,7 @@ const LIFT: f64 = 4.5;
 pub fn tube_retrieve(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [lifts, hovers, leaves, gone] = OPENING;
     let [rocks, rises, highest, stands] = RISING;
@@ -50,8 +52,8 @@ pub fn tube_retrieve(
         "tube-retrieve",
         Duration::from_millis(5220),
         Bed::Floor,
-        0.0,
-        LYING,
+        (0.0, LYING),
+        sample,
         registry,
         theme,
     );

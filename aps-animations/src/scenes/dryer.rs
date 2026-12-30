@@ -27,17 +27,19 @@ pub(super) const GONE: f64 = 165.0;
 const LIFTING: (f64, f64) = (0.15, 0.6);
 
 /// Returns the scene `name` of `length` with the tube at the offset `away`
-/// from where it stands in its rack, and the rack.
+/// from where it stands in its rack, its drawing in the state `holds`, and the
+/// rack.
 pub(super) fn racked<'a>(
     name: &str,
     length: Duration,
     away: [f64; 2],
+    holds: &str,
     registry: &'a Registry,
     theme: &'a Theme,
 ) -> SceneBuilder<'a> {
     SceneBuilder::new(name, FRAME, length, registry, theme)
         .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance_spec(loaded_tube(TUBE).pose(PartState {
+        .instance_spec(loaded_tube(holds, TUBE).pose(PartState {
             translate_x: away[0],
             translate_y: away[1],
             ..PartState::default()

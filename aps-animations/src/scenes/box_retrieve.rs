@@ -5,8 +5,8 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
 
 use super::{
-    GLIDE, SWAY,
-    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SAMPLES, SCANNER, shaken},
+    GLIDE, SWAY, Sample,
+    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SCANNER, samples, shaken},
     housing::{DRAW, JOLT, TILT},
 };
 use crate::displays::Displays;
@@ -88,12 +88,12 @@ fn retrieved(
         .build()
 }
 
-/// Composes the scene of the box of tubes taken out of the freezer, its
-/// display reading the temperature of the freezer from `displays`. The
-/// scanner reads the display of the freezer. The door is pulled, swings round
-/// past where it rests and comes back to it, and the freezer gives under the
-/// pull with the box. The box lifts off its shelf as it draws back, slides out
-/// and stands level beside the freezer, and the check confirms.
+/// Composes the scene of the box with the tube of `sample` taken out of the
+/// freezer, its display reading the temperature of the freezer from `displays`.
+/// The scanner reads the display of the freezer. The door is pulled, swings
+/// round past where it rests and comes back to it, and the freezer gives under
+/// the pull with the box. The box lifts off its shelf as it draws back, slides
+/// out and stands level beside the freezer, and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat` and the drawings
 /// `freezer`, `packed-box`, `freezer-door`, `reading`, the signs of the
@@ -105,9 +105,17 @@ fn retrieved(
 pub fn box_retrieve(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    retrieved("box-retrieve", &SAMPLES, Duration::from_millis(4820), displays, registry, theme)
+    retrieved(
+        "box-retrieve",
+        &samples(sample),
+        Duration::from_millis(4820),
+        displays,
+        registry,
+        theme,
+    )
 }
 
 /// Composes the scene of the box of vials taken out of the deep freezer, its

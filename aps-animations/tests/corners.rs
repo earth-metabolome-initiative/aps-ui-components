@@ -19,7 +19,7 @@ const STEPS: u32 = 40;
 const NEAR: f64 = 1e-6;
 /// Drawings of what lives, of what broke, of what flows and of what shines,
 /// which keep their corners.
-const FREE: [&str; 20] = [
+const FREE: [&str; 23] = [
     "detail-flower",
     "detail-herbivory",
     "detail-leaf",
@@ -31,8 +31,11 @@ const FREE: [&str; 20] = [
     "habitat-back",
     "habitat-front",
     "habitat-plant",
+    "dried-insect",
+    "insect",
     "lifted-plant",
     "monarch",
+    "perch",
     "plant",
     "sample-piece-0",
     "sample-piece-1",
@@ -276,12 +279,17 @@ fn enlargement(transform: &str) -> f64 {
 /// shape and a wide line show their corners, and a wide line of ink shows
 /// one more wherever it bends tighter than leaves its inner side a radius.
 /// A clip path, what a drawing only defines, and a point or a centre line
-/// it names for a scene show none, and neither does a rectangle that a clip
-/// path cuts, the level of a liquid.
+/// it names for a scene show none, and neither does a part that bears the name
+/// of a drawing of [`FREE`] or a rectangle that a clip path cuts, the level of
+/// a liquid.
 fn shown(drawing: &str, element: &Element, factor: f64, cut: bool, found: &mut Vec<String>) {
     let marker =
         element.id().is_some_and(|id| id.starts_with("anchor-") || id.starts_with("spine-"));
-    if marker || matches!(element.name.as_str(), "clipPath" | "defs" | "mask") {
+    let free = element
+        .id()
+        .and_then(|id| id.strip_prefix("part-"))
+        .is_some_and(|part| FREE.contains(&part));
+    if marker || free || matches!(element.name.as_str(), "clipPath" | "defs" | "mask") {
         return;
     }
     let factor = factor * element.get("transform").map_or(1.0, enlargement);

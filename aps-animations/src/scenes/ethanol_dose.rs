@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, SWAY,
+    FRAME, GLIDE, SWAY, Sample,
     balls_drop::SWUNG,
     ground,
     scanner::Scanner,
@@ -108,7 +108,7 @@ pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> Scene
     scene
         .instance_spec(
             InstanceSpec::new("bottle", "ethanol-bottle", DISPENSER)
-                .slot("liquid", "ink")
+                .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: holds, ..PartState::default() })
                 .part("level", PartState { translate_y: sunk, ..PartState::default() }),
         )
@@ -123,7 +123,8 @@ pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> Scene
 /// Adds the shut vial as a vessel in the frame, where it hangs in the rack of
 /// the mill, with its cap and both its straps, which ride it, the powder in
 /// its foot and the balls as bodies on the powder.
-fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    let ground = ground::ground(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
         .instance_spec(vessel(vial_grind::stands(FOOT), walls, 0.0))
@@ -134,8 +135,8 @@ fn loaded(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .attach("vial", "origin")
                 .strokes_follow_size(),
         )
-        .instance_spec(ground::powder());
-    for (id, lies, turn) in ground::BALLS {
+        .instance_spec(ground.powder());
+    for (id, lies, turn) in ground.balls {
         scene = scene
             .instance_spec(ground::ball(
                 id,
@@ -284,6 +285,7 @@ pub(super) fn swung<'a>(
 pub fn ethanol_dose(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("ethanol-dose", FRAME, Duration::from_millis(11_250), registry, theme)
@@ -291,7 +293,7 @@ pub fn ethanol_dose(
             .light(super::daylight())
             .element_limit(ELEMENTS)
             .camera("vial", 1.0 / SHARE);
-    let scene = loaded(staged(scene))
+    let scene = loaded(staged(scene), sample)
         .instance("mill-rack", "mill-rack", PLATE)
         .instance("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS])
         .instance("bench-rack", "pan-rack", [SEAT[0] + ASIDE, SEAT[1]])

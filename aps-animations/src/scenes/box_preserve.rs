@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Sample,
     cold::{chilled, flurried, jolted},
     dry_ice::{Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
@@ -29,13 +29,13 @@ const SEATING: [f64; 3] = [3.1, 3.9, 4.3];
 /// Where the snowflakes stand, in the order they appear.
 const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 
-/// Composes the scene of a tube laid in the box of dry ice. The scanner reads
-/// the code of the box while the tube waits upright above it. The tube leans
-/// back and lifts a little, tips over as it falls and rocks once on the dry
-/// ice, whose grains give way under it. The lid comes in from the top right
-/// and comes down level onto the mouth. The box gives under the tube and under
-/// the lid, with what it holds. Three snowflakes then appear one after the
-/// other and drift down, and the check confirms.
+/// Composes the scene of the tube of `sample` laid in the box of dry ice. The
+/// scanner reads the code of the box while the tube waits upright above it. The
+/// tube leans back and lifts a little, tips over as it falls and rocks once on
+/// the dry ice, whose grains give way under it. The lid comes in from the top
+/// right and comes down level onto the mouth. The box gives under the tube and
+/// under the lid, with what it holds. Three snowflakes then appear one after
+/// the other and drift down, and the check confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `box`, `dry-ice-grain`, `loaded-tube`,
@@ -48,6 +48,7 @@ const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 pub fn box_preserve(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
     let [shows, seated, settled] = SEATING;
@@ -55,8 +56,8 @@ pub fn box_preserve(
         "box-preserve",
         Duration::from_millis(5500),
         Bed::DryIce,
-        FALL,
-        0.0,
+        (FALL, 0.0),
+        sample,
         registry,
         theme,
     );
