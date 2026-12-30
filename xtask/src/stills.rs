@@ -27,13 +27,17 @@ use crate::TaskError;
 type Compose = fn(Stage<'_>, Sample) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
-const SCENES: [(&str, Compose); 23] = [
+const SCENES: [(&str, Compose); 30] = [
     ("balls-drop", scenes::balls_drop),
     ("blade-clean", |stage, _| scenes::blade_clean(stage)),
     ("box-freeze", |stage, sample| scenes::box_freeze(stage, sample, Displays::default())),
     ("box-preserve", scenes::box_preserve),
     ("box-retrieve", |stage, sample| scenes::box_retrieve(stage, sample, Displays::default())),
     ("centrifuge-spin", scenes::centrifuge_spin),
+    ("detail-photo-flower", |stage, _| scenes::detail_photo_flower(stage)),
+    ("detail-photo-herbivory", |stage, _| scenes::detail_photo_herbivory(stage)),
+    ("detail-photo-leaf", |stage, _| scenes::detail_photo_leaf(stage)),
+    ("detail-photo-refuge", |stage, _| scenes::detail_photo_refuge(stage)),
     ("ecosystem-photo", |stage, _| scenes::ecosystem_photo(stage)),
     ("ethanol-dose", scenes::ethanol_dose),
     ("extract-take", scenes::extract_take),
@@ -41,8 +45,11 @@ const SCENES: [(&str, Compose); 23] = [
     ("fraction-weigh", |stage, _| scenes::fraction_weigh(stage)),
     ("insect-catch", |stage, _| scenes::insect_catch(stage)),
     ("insect-place", |stage, _| scenes::insect_place(stage)),
+    ("label-photo", |stage, _| scenes::label_photo(stage)),
+    ("labelled-sample-photo", |stage, _| scenes::labelled_sample_photo(stage)),
     ("leaf-wrap", |stage, _| scenes::leaf_wrap(stage)),
     ("packet-weigh", scenes::packet_weigh),
+    ("sample-photo", |stage, _| scenes::sample_photo(stage)),
     ("splat-recording", |stage, _| scenes::splat_recording(stage)),
     ("tube-dried", |stage, sample| scenes::tube_dried(stage, sample, Displays::default())),
     ("tube-dry", |stage, sample| scenes::tube_dry(stage, sample, Displays::default())),

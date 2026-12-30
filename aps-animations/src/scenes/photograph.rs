@@ -1,11 +1,12 @@
-//! What the scenes of a photograph share, the viewfinder on the subject, the
-//! glint, the card that falls beside it and the check.
+//! What the scenes of a photograph share, the camera whose frame is the frame
+//! of the scene, its viewfinder, the glint, the card that falls beside the
+//! subject and the check.
 
 use core::time::Duration;
 
 use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
-use super::Stage;
+use super::{FRAME, GLIDE, Stage};
 use crate::habitat;
 
 /// Second of the shot, which the life of the habitat is timed to.
@@ -22,8 +23,6 @@ const BRACKETS: [&str; 4] = ["bracket-0", "bracket-1", "bracket-2", "bracket-3"]
 const REST: [f64; 2] = [192.7, 160.25];
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
-/// Second at which the brackets set out.
-const FRAMING: f64 = 0.5;
 /// Second at which the glint is gone.
 const FLASHED: f64 = 2.32;
 /// Seconds at which the card appears and at which it rests.
@@ -33,56 +32,98 @@ const CONFIRMING: (f64, f64) = (4.05, 4.37);
 /// Seconds a photograph lasts whose subject keeps still once its check stands.
 pub(super) const LENGTH: f64 = 4.87;
 
-/// A viewfinder, by where it closes and by how it comes and goes.
-pub(super) struct Viewfinder {
-    /// Left, top, right and bottom of the viewfinder when it is closed.
+/// Units from the edges of the frame in to the corners of the viewfinder.
+const INSET: f64 = 14.0;
+/// Seconds between which the brackets come from outside the frame and leave it.
+const FRAMED: (f64, f64) = (0.5, 3.95);
+/// Units the brackets open by before the shot.
+const PINCH: f64 = 2.0;
+/// Where the glint stands, and its scale.
+const GLINT: ([f64; 2], f64) = ([200.0, 40.0], 1.1);
+/// The box of the plant with its margin, which the camera films whole.
+const WHOLE: Shot = Shot { view: [7.0, 16.75, 141.4, 164.5], fill: 212.0, rest: (1.0, 0.0) };
+/// Seconds between which the camera closes in on a detail.
+const NEARING: (f64, f64) = (0.25, 1.15);
+/// Seconds between which the camera draws back and leaves the subject beside
+/// the card.
+const CLEARING: (f64, f64) = (2.45, 3.25);
+
+/// What the camera films for a photograph, and where it leaves it on the
+/// frame once the card falls.
+pub(super) struct Shot {
+    /// Left, top, right and bottom of what the camera films, in units of the
+    /// scene.
     view: [f64; 4],
-    /// The drawing of a bracket.
-    bracket: &'static str,
-    /// The drawing of the glint.
-    glint: &'static str,
-    /// Units from the top and from the right of the viewfinder in to the glint.
-    inset: f64,
-    /// The animation that brings the brackets and takes them away.
-    motion: &'static str,
-    /// Second at which the brackets are gone.
-    gone: f64,
-    /// Units the brackets open by before the shot.
-    pinch: f64,
+    /// Units of the frame the longer side of `view` fills.
+    fill: f64,
+    /// The size the subject keeps beside the card, against its size at the
+    /// shot, and the units it moves across the frame by.
+    rest: (f64, f64),
 }
 
-impl Viewfinder {
-    /// The viewfinder around the box of the plant, whose brackets come from
-    /// outside the frame.
-    pub(super) const WIDE: Self = Self {
-        view: [7.0, 16.75, 141.4, 164.5],
-        bracket: "bracket",
-        glint: "glint",
-        inset: 23.0,
-        motion: "frame",
-        gone: 3.95,
-        pinch: 2.0,
+impl Shot {
+    /// Returns the shot of the box of the whole plant, which leaves its
+    /// subject at `rest`.
+    pub(super) const fn whole(rest: (f64, f64)) -> Self {
+        Self { rest, ..WHOLE }
+    }
+
+    /// Returns the shot of the detail inside `view`, which fills `fill` units
+    /// of the frame and leaves its subject at `rest`.
+    pub(super) const fn detail(view: [f64; 4], fill: f64, rest: (f64, f64)) -> Self {
+        Self { view, fill, rest }
+    }
+
+    /// Returns the zoom of the camera at the shot.
+    fn zoom(&self) -> f64 {
+        let [left, top, right, bottom] = self.view;
+        self.fill / (right - left).max(bottom - top)
+    }
+
+    /// Returns the middle of what the camera films.
+    fn middle(&self) -> [f64; 2] {
+        let [left, top, right, bottom] = self.view;
+        [f64::midpoint(left, right), f64::midpoint(top, bottom)]
+    }
+
+    /// Returns the zoom of the camera once the card has fallen, and the point
+    /// it looks at.
+    fn beside(&self) -> (f64, [f64; 2]) {
+        let (size, across) = self.rest;
+        let zoom = self.zoom() * size;
+        let [x, y] = self.middle();
+        (zoom, [x - across / zoom, y])
+    }
+}
+
+/// Adds the empty drawing `id` the camera looks at, its middle at `point`.
+fn sighted<'a>(scene: SceneBuilder<'a>, id: &str, [x, y]: [f64; 2]) -> SceneBuilder<'a> {
+    scene.scene(id, "frame", [x - FRAME.width / 2.0, y - FRAME.height / 2.0])
+}
+
+/// Adds the camera of `shot` to `scene`. It opens on the shot, or on the whole
+/// plant and closes in on the shot when `nears`, and draws back once the
+/// picture is taken.
+pub(super) fn filmed<'a>(
+    mut scene: SceneBuilder<'a>,
+    shot: &Shot,
+    nears: bool,
+) -> SceneBuilder<'a> {
+    let moved = |zoom: f64| Params::new().with("zoom", zoom).with("easing", GLIDE);
+    let (rested, beside) = shot.beside();
+    scene = sighted(sighted(scene, "view", shot.middle()), "beside", beside);
+    scene = if nears {
+        sighted(scene, "whole", WHOLE.middle()).camera("whole", WHOLE.zoom()).step(
+            "camera",
+            &["view"],
+            NEARING.0,
+            NEARING.1,
+            moved(shot.zoom()),
+        )
+    } else {
+        scene.camera("view", shot.zoom())
     };
-
-    /// Returns the viewfinder on a detail, whose fine brackets appear around
-    /// `view`, its left, top, right and bottom.
-    pub(super) const fn fine(view: [f64; 4]) -> Self {
-        Self {
-            view,
-            bracket: "fine-bracket",
-            glint: "fine-glint",
-            inset: 11.5,
-            motion: "focus",
-            gone: 3.6,
-            pinch: 1.0,
-        }
-    }
-
-    /// Returns where the glint stands.
-    fn glint_at(&self) -> [f64; 2] {
-        let [_, top, right, _] = self.view;
-        [right - self.inset, top + self.inset]
-    }
+    scene.step("camera", &["beside"], CLEARING.0, CLEARING.1, moved(rested))
 }
 
 /// Returns the scene `name` of a photograph that lasts `length` seconds, with
@@ -93,15 +134,19 @@ pub(super) fn opened<'a>(name: &str, length: f64, stage: Stage<'a>) -> SceneBuil
         .seam(Duration::ZERO, Duration::from_millis(200))
 }
 
-/// Adds the brackets of `viewfinder`, its glint and the card over what the
-/// scene holds.
-pub(super) fn marked<'a>(mut scene: SceneBuilder<'a>, viewfinder: &Viewfinder) -> SceneBuilder<'a> {
-    let [left, top, right, bottom] = viewfinder.view;
-    let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
+/// Adds the brackets of the viewfinder, the glint and the card, which keep
+/// their places on the frame, over what the scene holds.
+pub(super) fn marked(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let far = FRAME.width - INSET;
+    let corners = [[INSET, INSET], [far, INSET], [far, far], [INSET, far]];
     for (bracket, corner) in BRACKETS.into_iter().zip(corners) {
-        scene = scene.scene(bracket, viewfinder.bracket, corner);
+        scene =
+            scene.instance_spec(InstanceSpec::scene(bracket, "outlined-bracket", corner).fixed());
     }
-    scene.scene("glint", viewfinder.glint, viewfinder.glint_at()).scene(CARD, "card", REST)
+    let (glint, size) = GLINT;
+    scene
+        .instance_spec(InstanceSpec::scene("glint", "glint", glint).scale(size).fixed())
+        .instance_spec(InstanceSpec::scene(CARD, "card", REST).fixed())
 }
 
 /// Returns `picture` inside the card, at `size` against its drawing.
@@ -114,27 +159,23 @@ pub(super) fn pictured(picture: InstanceSpec) -> InstanceSpec {
     held(picture, REDUCTION)
 }
 
-/// Adds the check and the steps of the photograph. The brackets of
-/// `viewfinder` close and shut, the glint pops at the shot, the card falls to
-/// its place with every picture of `pictures` a still of its subject, and the
-/// check confirms. The steps that move a subject stand before these.
-pub(super) fn shot<'a>(
-    scene: SceneBuilder<'a>,
-    viewfinder: &Viewfinder,
-    pictures: &[(&str, &str)],
-) -> SceneBuilder<'a> {
+/// Adds the check and the steps of the photograph. The brackets close and shut,
+/// the glint pops at the shot, the card falls to its place with every picture
+/// of `pictures` a still of its subject, and the check confirms. The steps that
+/// move a subject stand before these.
+pub(super) fn shot<'a>(scene: SceneBuilder<'a>, pictures: &[(&str, &str)]) -> SceneBuilder<'a> {
     let (check, scale) = CHECK;
     let [first, second, third, fourth] = BRACKETS;
-    let glint = viewfinder.glint_at();
+    let (glint, _) = GLINT;
     let mut scene = scene
-        .instance_spec(InstanceSpec::scene("check", "check", check).scale(scale))
-        .step(viewfinder.motion, &BRACKETS, FRAMING, viewfinder.gone, Params::new())
+        .instance_spec(InstanceSpec::scene("check", "check", check).scale(scale).fixed())
+        .step("frame", &BRACKETS, FRAMED.0, FRAMED.1, Params::new())
         .step(
             "shutter",
             &["glint", first, second, third, fourth],
             SHOT - SHUT,
             FLASHED,
-            Params::new().with("pinch", viewfinder.pinch),
+            Params::new().with("pinch", PINCH),
         )
         .step(
             "print",

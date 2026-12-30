@@ -281,12 +281,6 @@ def frame():
     return asset("", {"origin": (0, 0)}, (0, 0, style.TILE, style.TILE))
 
 
-def bracket():
-    """Returns the top left bracket of a viewfinder, placed and turned by its corner."""
-    corner = (0, 0)
-    return asset(style.bracket(), {"origin": corner, "pivot": corner})
-
-
 def glint():
     """Returns the glint of a photograph, about its centre."""
     return asset(style.glint(), {"origin": (0, 0), "pivot": (0, 0)})
@@ -888,11 +882,6 @@ def fine_bracket():
     return asset(style.fine_bracket(), {"origin": corner, "pivot": corner})
 
 
-def fine_glint():
-    """Returns the glint of the small viewfinder, about its centre."""
-    return asset(style.glint(style.GLINT_RADIUS * style.LABEL_SHARE), {"origin": (0, 0), "pivot": (0, 0)})
-
-
 def foot():
     """Returns the foot of the plant of the sample photo in the frame, about which whatever stands on the plant leans with it."""
     return style.framed(style.PLANT_FOOT, style.STAGINGS["leaf"].corner)
@@ -971,7 +960,6 @@ ASSETS = {
     "scalpel": scalpel,
     "gouge": gouge,
     "check": check,
-    "bracket": bracket,
     "outlined-bracket": outlined_bracket,
     "directions": directions,
     "fern": standing(orbit.fern),
@@ -984,7 +972,6 @@ ASSETS = {
     **{layer: habitat_layer(layer) for layer in HABITAT_LAYERS},
     "name-plate": name_plate,
     "fine-bracket": fine_bracket,
-    "fine-glint": fine_glint,
     "flower-head": flower_head,
     "monarch": monarch,
     "eggs": eggs,

@@ -33,15 +33,22 @@ pub(super) fn name_plate() -> Redraw {
     stage::schematic(&["source"], "name-plate", "The lines on the plate stand for any name.")
 }
 
+/// Returns the plate with the name of the plant where it stands behind the
+/// plant of the scene.
+pub(super) fn labelling() -> InstanceSpec {
+    InstanceSpec::redraw("plate", name_plate(), PLATE).strokes_follow_size()
+}
+
 /// Returns how a plant answers the wind and what it bears. Its stem and right
 /// stalk bend and its left leaf swings on its base.
 pub(super) fn mechanics() -> Mechanics {
     Mechanics::default().damping(DAMPING).hinge("left", Hinge::new(LEAF_RING))
 }
 
-/// Returns a plant as [`standing`] that answers as [`mechanics`] states.
+/// Returns a plant as [`standing`] that answers as [`mechanics`] states, whose
+/// lines grow with it as the camera nears.
 pub(super) fn growing(id: &str, at: [f64; 2]) -> InstanceSpec {
-    standing(id, at).mechanics(mechanics())
+    standing(id, at).strokes_follow_size().mechanics(mechanics())
 }
 
 /// Returns `thing`, which stands on the foot of the

@@ -5,7 +5,7 @@ use svgoat::{BuildError, Built, InstanceSpec, StandardScene};
 
 use super::{
     Stage,
-    photograph::{self, Viewfinder},
+    photograph::{self, Shot},
     plant::{self, FOOT, PLANT, PLATE, SCALE},
 };
 
@@ -17,6 +17,9 @@ const PICTURE: f64 = 0.3;
 /// Where the plant stands inside the card, which puts the middle of what it
 /// paints on the middle of the card.
 const PICTURED: [f64; 2] = [-11.025, 61.6];
+
+/// The shot of the plant.
+const SHOT: Shot = Shot::whole((0.8, -38.0));
 
 /// Returns where a point of the scene falls inside the card.
 fn in_picture(point: [f64; 2]) -> [f64; 2] {
@@ -34,21 +37,22 @@ fn composed(
 ) -> Result<Built<StandardScene>, BuildError> {
     let mut scene = photograph::opened(name, photograph::LENGTH, stage);
     if labelled {
-        scene = scene.redraw("plate", plant::name_plate(), PLATE);
+        scene = scene.instance_spec(plant::labelling());
     }
-    scene =
-        photograph::marked(scene.instance_spec(plant::growing("plant", PLANT)), &Viewfinder::WIDE);
+    scene = scene.instance_spec(plant::growing("plant", PLANT));
+    scene = photograph::marked(photograph::filmed(scene, &SHOT, false));
     if labelled {
         let plate = InstanceSpec::redraw("picture-plate", plant::name_plate(), in_picture(PLATE));
         scene = scene.instance_spec(photograph::pictured(plate));
     }
     scene = scene.instance_spec(photograph::pictured(plant::standing("picture", PICTURED)));
-    photograph::shot(plant::swayed(scene), &Viewfinder::WIDE, &[("picture", "plant")]).build()
+    photograph::shot(plant::swayed(scene), &[("picture", "plant")]).build()
 }
 
-/// Composes the scene of the sample photo. The plant sways, the brackets of a
-/// viewfinder close on it and shut, a glint pops at the shot, and a photograph
-/// of the plant falls to its place. The brackets leave and the check confirms.
+/// Composes the scene of the sample photo, seen through the camera. The plant
+/// sways, the brackets of the viewfinder close at the edges of the frame and
+/// shut, and a glint pops at the shot. The plant draws back and a photograph of
+/// it falls beside it. The brackets leave and the check confirms.
 ///
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
