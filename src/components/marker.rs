@@ -1,5 +1,5 @@
 //! The marker showing who is editing a field. A user shows as a colour and an
-//! animal in a round badge, an app as a colour and a tool in a triangular
+//! animal in a round badge, an app as a colour and a tool in a square
 //! badge, and an app acting for a user as both side by side. Each is hashed
 //! from the random low 64 bits of the editor's uuid, since a `UUIDv7`'s high
 //! bits are its timestamp, so no table stores it.
@@ -111,9 +111,9 @@ pub fn EditorMarker(editor: Editor, name: String) -> impl IntoView {
     let badges = match editor {
         Editor::User(user) => vec![badge(Marker::user(user), Shape::Round)],
         Editor::Delegated { user, app } => {
-            vec![badge(Marker::user(user), Shape::Round), badge(Marker::app(app), Shape::Triangle)]
+            vec![badge(Marker::user(user), Shape::Round), badge(Marker::app(app), Shape::Square)]
         }
-        Editor::App(app) => vec![badge(Marker::app(app), Shape::Triangle)],
+        Editor::App(app) => vec![badge(Marker::app(app), Shape::Square)],
     };
     view! {
         <span class="inline-flex gap-0.5" role="img" aria-label=name.clone() title=name>
@@ -128,7 +128,7 @@ enum Shape {
     /// A user's.
     Round,
     /// An app's.
-    Triangle,
+    Square,
 }
 
 /// The badge of `marker` in `shape`, 24 units wide, the icon inscribed in the
@@ -136,27 +136,9 @@ enum Shape {
 fn badge(marker: Marker, shape: Shape) -> AnyView {
     let Marker { colour, icon } = marker;
     let view_box = format!("0 0 {} 512", icon.width);
-    // The icon's square sits inside the circle, or inside the triangle's
-    // inscribed circle, centred at (12, 15.3) with radius 6.7.
-    let (outline, name, left, top, size) = match shape {
-        Shape::Round => {
-            (
-                view! { <circle cx="12" cy="12" r="12" class=colour.fill /> }.into_any(),
-                "round",
-                5,
-                5,
-                14,
-            )
-        }
-        Shape::Triangle => {
-            (
-                view! { <polygon points="12,1 23,22 1,22" class=colour.fill /> }.into_any(),
-                "triangle",
-                7,
-                10,
-                10,
-            )
-        }
+    let (radius, name) = match shape {
+        Shape::Round => (12, "round"),
+        Shape::Square => (6, "square"),
     };
     view! {
         <svg
@@ -166,8 +148,8 @@ fn badge(marker: Marker, shape: Shape) -> AnyView {
             data-colour=colour.name
             data-icon=icon.name
         >
-            {outline}
-            <svg x=left y=top width=size height=size viewBox=view_box class="fill-surface">
+            <rect width="24" height="24" rx=radius class=colour.fill />
+            <svg x="5" y="5" width="14" height="14" viewBox=view_box class="fill-surface">
                 <path d=icon.path />
             </svg>
         </svg>

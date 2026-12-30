@@ -133,18 +133,21 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Write the demo snapshot the browser tests read
         run: cargo run --release --package xtask -- demo-snapshot examples/runner-demo/snapshot.sqlite
-      # The report keeps only the template graph, the phase map, the phase
-      # pager, the run overview and the samples sheet, which these tests drive.
-      # The wasm build marks lines of other files executable that the native
-      # build does not, and those would only add misses.
+      # The report keeps only the template graph, the device button, the phase
+      # map, the phase pager, the run overview and the samples sheet, which
+      # these tests drive. The wasm build marks lines of other files executable
+      # that the native build does not, and those would only add misses.
+      # Incremental compilation keeps the counts of small functions, as in the
+      # native job.
       - name: Run the browser tests under coverage
         env:
+          CARGO_INCREMENTAL: 1
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS: -Zno-profiler-runtime -Clink-args=--no-gc-sections --cfg=wasm_bindgen_unstable_test_coverage
         run: |
           export CHROMEDRIVER="${CHROMEWEBDRIVER}/chromedriver"
           mkdir -p target/coverage
-          cargo llvm-cov test --release --target wasm32-unknown-unknown --package aps-ui-components --test template_graph_browser --test phase_map_browser --test phase_pager_browser --test run_overview_browser --test samples_sheet_browser --ignore-filename-regex 'src/components/marker/|src/([^/]+|components/[^/]+)\.rs$' --lcov --output-path target/coverage/browser.lcov
+          cargo llvm-cov test --release --target wasm32-unknown-unknown --package aps-ui-components --test template_graph_browser --test device_button_browser --test phase_map_browser --test phase_pager_browser --test run_overview_browser --test samples_sheet_browser --ignore-filename-regex 'src/components/marker/|src/([^/]+|components/[^/]+)\.rs$' --lcov --output-path target/coverage/browser.lcov
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-browser

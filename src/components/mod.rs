@@ -2,6 +2,7 @@
 
 mod binding_view;
 pub mod container_icon;
+mod device_button;
 mod marker;
 mod phase_map;
 mod phase_pager;
@@ -15,6 +16,7 @@ mod template_graph;
 
 pub use binding_view::BindingView;
 pub use container_icon::ContainerIcon;
+pub use device_button::{DeviceButton, DeviceLink};
 pub use marker::{
     ANIMALS, EDITOR_COLOURS, Editor, EditorColour, EditorMarker, Icon, Marker, TOOLS,
 };
