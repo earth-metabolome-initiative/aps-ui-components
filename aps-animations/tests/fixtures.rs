@@ -3835,7 +3835,9 @@ fn vial_box_freeze_ends_with_the_box_where_vial_box_retrieve_finds_it() {
 type Compose = fn(&Collection) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes held to their beat, each under its name.
-const SCENES: [(&str, Compose); 60] = [
+const SCENES: [(&str, Compose); 62] = [
+    ("site-video", |collection| scenes::site_video(collection.stage(Sample::Filter))),
+    ("sample-video", |collection| scenes::sample_video(collection.stage(Sample::Filter))),
     ("splat-recording", |collection| scenes::splat_recording(collection.stage(Sample::Filter))),
     ("ecosystem-photo", |collection| scenes::ecosystem_photo(collection.stage(Sample::Filter))),
     ("sample-photo", |collection| scenes::sample_photo(collection.stage(Sample::Filter))),
@@ -4043,6 +4045,48 @@ fn splat_recording_shows_each_thing_of_the_ring_once() {
         let mark = &tracks[&format!("directions--part-direction-{index}")];
         let sizes = [0.0, ROUND.1 + 0.05].map(|instant| mark.pose_at(instant).scale_x);
         assert!(sizes[0] < 0.5 && sizes[1] > 0.95, "Direction {index} is marked {sizes:?}");
+    }
+}
+
+/// The video that plays inside the card shows what the camera filmed. Each
+/// thing the camera passes goes across the picture as far as it went across
+/// the frame, at the size of the picture, and ends where it stood in the frame
+/// as the recording stopped.
+#[test]
+fn videos_play_again_what_the_camera_filmed() {
+    /// Seconds between which the camera travels.
+    const TRAVEL: (f64, f64) = (1.35, 4.25);
+    /// Size of the picture inside the card.
+    const PICTURE: f64 = 0.22;
+    let collection = Collection::read();
+    for compose in [scenes::site_video, scenes::sample_video] {
+        let composed = compose(collection.stage(Sample::Filter)).expect("The scene builds.");
+        let timeline = composed.output.timeline();
+        let ends = timeline.duration;
+        let crossed = |track: &str, from: f64, to: f64| {
+            let track = &timeline.tracks[track];
+            track.pose_at(to).translate_x - track.pose_at(from).translate_x
+        };
+        let travelled = crossed("camera--frame", TRAVEL.0, TRAVEL.1);
+        assert!(travelled > 0.0, "The camera travels {travelled}");
+        let instances = &composed.output.spec().instances;
+        let taped: Vec<_> = instances
+            .iter()
+            .filter_map(|picture| {
+                let filmed = picture.id.strip_prefix("taped-")?;
+                Some((picture, instances.iter().find(|thing| thing.id == filmed)?))
+            })
+            .collect();
+        assert!(taped.len() > 10, "The card shows {} things", taped.len());
+        for (picture, thing) in taped {
+            let passed = travelled / thing.depth.unwrap_or(1.0);
+            let played = crossed(&picture.id, 0.0, ends);
+            assert!(
+                (played - passed * PICTURE).abs() < TOLERANCE,
+                "`{}` goes by {played:.3} in the card and by {passed:.3} in the frame",
+                thing.id
+            );
+        }
     }
 }
 

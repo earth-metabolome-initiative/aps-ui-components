@@ -11,6 +11,7 @@ sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 
 import lcms_forms as forms
 import orbit_forms as orbit
+import site_forms as site
 import style_sheet as style
 
 THEME_ROLES = ("ink", "paper", "sample", "accent", "second", "third", "bloom", "berry", "bark", "record")
@@ -918,6 +919,41 @@ def standing(drawn):
     return lambda: asset(orbit.cleared(drawn()), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def filmed(drawn, room=site.CLEARANCE):
+    """Returns what draws a thing a video passes, placed by its foot, over a paper edge `room` wide in the units of its drawing that parts it from what stands behind it."""
+    return lambda: asset(site.cleared(drawn(), room), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def filmed_ground(*told):
+    """Returns what draws the uneven ground of a video, placed where it lies in the frame."""
+    return lambda: asset(site.wavy(*told), {"origin": (0, 0)})
+
+
+def film_card():
+    """Returns the card of a taped video about its centre, which shows what it holds through its window."""
+    card, window = site.film_card()
+    return asset(f'<defs><path id="inside" d="{window}"/></defs>' + card, {"origin": (0, 0), "pivot": (0, 0), "inside": (0, 0)})
+
+
+def habitat_edge():
+    """Returns the paper edge of the grasses, the tree and the plant of the habitat, placed as its layers are, with the parts of them that sway."""
+    things = style.habitat_things("ink", part)
+    drawing = orbit.clear(things["grasses"] + things["tree"] + things["plant"], 3)
+    middle = tuple((style.HABITAT_BOX[axis] + style.HABITAT_BOX[axis + 2]) / 2 for axis in (0, 1))
+    hinges = style.habitat_hinges()
+    pivots = {f"pivot-{name}": hinges[name].pivot for name in PART_NAME.findall(drawing) if name in hinges}
+    return asset(drawing, {"origin": middle, "pivot": middle} | pivots)
+
+
+def bee():
+    """Returns the bee of the habitat alone, placed where it flies there, with the parts of it that move."""
+    drawing = style.habitat_things("ink", part)["bee"]
+    hinges = {name: hinge for name, hinge in style.habitat_hinges().items() if name in PART_NAME.findall(drawing)}
+    lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis % 180, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
+    place = hinges["bee"].pivot
+    return asset(drawing, {"origin": place, "pivot": place} | {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()} | lines)
+
+
 def plant_edge():
     """Returns the paper edge of the plant, placed as the plant is, its left leaf and its right stalk the parts they are there."""
     top, pivots = plant_top()
@@ -965,6 +1001,24 @@ ASSETS = {
     "fern": standing(orbit.fern),
     "horsetail": standing(orbit.horsetail),
     "grasses": standing(orbit.grasses),
+    "reeds": filmed(site.reeds),
+    "log": filmed(site.log),
+    "dandelion": filmed(site.dandelion),
+    "hedgehog": filmed(site.hedgehog, 6),
+    "snail": filmed(site.snail, 8),
+    "lizard": filmed(site.lizard, 6),
+    "conifer": filmed(site.conifer),
+    "broad-tree": filmed(site.broad_tree),
+    "hills": filmed(site.hills),
+    "sky-cloud": filmed(site.sky_cloud),
+    "bird": filmed(site.bird),
+    "near-grass": filmed(lambda: site.near_grass(site.NEAR_GRASS)),
+    "site-ground": filmed_ground(-40, 500, 204, 2.1, 211),
+    "sample-ground": filmed_ground(-80, 420, 208, 1, 215),
+    "bee": bee,
+    "habitat-edge": habitat_edge,
+    "film-card": film_card,
+    "recording": lambda: asset(site.recording(), {"origin": (0, 0), "pivot": (0, 0)}),
     "plant-edge": plant_edge,
     "plant-cloud": plant_cloud,
     "glint": glint,

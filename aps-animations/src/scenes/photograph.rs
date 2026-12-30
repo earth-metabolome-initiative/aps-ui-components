@@ -18,11 +18,11 @@ pub(super) const CARD: &str = "photograph";
 /// Size of a picture inside the card, against its subject.
 const REDUCTION: f64 = 0.3 / 0.85;
 /// The brackets of the viewfinder, clockwise from its top left corner.
-const BRACKETS: [&str; 4] = ["bracket-0", "bracket-1", "bracket-2", "bracket-3"];
+pub(super) const BRACKETS: [&str; 4] = ["bracket-0", "bracket-1", "bracket-2", "bracket-3"];
 /// Where the card rests.
-const REST: [f64; 2] = [192.7, 160.25];
+pub(super) const REST: [f64; 2] = [192.7, 160.25];
 /// Where the check stands, and its scale.
-const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
+pub(super) const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
 /// Second at which the glint is gone.
 const FLASHED: f64 = 2.32;
 /// Seconds at which the card appears and at which it rests.
@@ -97,7 +97,7 @@ impl Shot {
 }
 
 /// Adds the empty drawing `id` the camera looks at, its middle at `point`.
-fn sighted<'a>(scene: SceneBuilder<'a>, id: &str, [x, y]: [f64; 2]) -> SceneBuilder<'a> {
+pub(super) fn sighted<'a>(scene: SceneBuilder<'a>, id: &str, [x, y]: [f64; 2]) -> SceneBuilder<'a> {
     scene.scene(id, "frame", [x - FRAME.width / 2.0, y - FRAME.height / 2.0])
 }
 
@@ -134,15 +134,21 @@ pub(super) fn opened<'a>(name: &str, length: f64, stage: Stage<'a>) -> SceneBuil
         .seam(Duration::ZERO, Duration::from_millis(200))
 }
 
-/// Adds the brackets of the viewfinder, the glint and the card, which keep
-/// their places on the frame, over what the scene holds.
-pub(super) fn marked(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// Adds the brackets of the viewfinder, which keep their places on the frame.
+pub(super) fn bracketed(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let far = FRAME.width - INSET;
     let corners = [[INSET, INSET], [far, INSET], [far, far], [INSET, far]];
     for (bracket, corner) in BRACKETS.into_iter().zip(corners) {
         scene =
             scene.instance_spec(InstanceSpec::scene(bracket, "outlined-bracket", corner).fixed());
     }
+    scene
+}
+
+/// Adds the brackets of the viewfinder, the glint and the card, which keep
+/// their places on the frame, over what the scene holds.
+pub(super) fn marked(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    scene = bracketed(scene);
     let (glint, size) = GLINT;
     scene
         .instance_spec(InstanceSpec::scene("glint", "glint", glint).scale(size).fixed())

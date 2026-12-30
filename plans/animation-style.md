@@ -283,6 +283,10 @@ Recording for gaussian splatting is seen through the camera, whose frame is the 
 
 The sheet row "Recording for gaussian splatting, four key poses" shows the scene `splat-recording` at 1.7 s, 3.6 s, 5.85 s and 7.8 s, four frames that `cargo xtask stills` draws from the Rust scene at the instants `KEY_POSES` of `build_sheet.py` holds.
 
+A video, of the site in `site-video` and of the sample in `sample-video`, is seen through the camera, whose frame is the frame of the scene. Luca approved the drawings of both and the clip each plays as. The brackets come in, a red mark pops and beats while the camera travels from 1.35 s to 4.25 s, and what the camera passes goes by at the speed of its depth, the clouds slowest and the grass and the dandelions before the camera fastest. What lies far, the clouds, the hills, the conifers and the broad tree, is drawn in line of 2.5 units with paper inside, and what lies near is solid ink. In the site the camera travels past the reeds, the horsetail, the fern, the hedgehog and the log to the tree and the plant. In the sample it makes a short way past the plant. The recording ends on a card of film with holes along its sides, in which the video plays again, where a photo ends on a card with a still picture. The scenes show no number.
+
+The sheet rows "Video of the site, four key poses" and "Video of the sample, four key poses" show the scenes at 1.2 s, 2.8 s, 4.2 s and 6.6 s, four frames each that `cargo xtask stills` draws from the Rust scenes at the instants `KEY_POSES` of `build_sheet.py` holds.
+
 Seeds have no single drawing, since each kind of seed bearer needs an approach of its own.
 
 ## Motion
