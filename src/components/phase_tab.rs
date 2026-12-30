@@ -88,7 +88,7 @@ pub fn ProgressRing(
 pub fn PhaseTab(
     /// The name of the phase.
     #[prop(into)]
-    name: String,
+    name: Signal<String>,
     /// Its samples.
     #[prop(into)]
     progress: Signal<Progress>,
@@ -98,13 +98,20 @@ pub fn PhaseTab(
     /// Who works there, each with their name.
     #[prop(into)]
     people: Signal<Vec<(Editor, String)>>,
+    /// Whether the phase can be skipped.
+    #[prop(into, optional)]
+    optional: Signal<bool>,
+    /// Whether it is a folded procedure.
+    #[prop(into, optional)]
+    folded: Signal<bool>,
     /// Called when the tab is tapped.
     #[prop(into)]
     on_open: Callback<()>,
     /// The icon.
     children: Children,
 ) -> impl IntoView {
-    let label = move || people.with(|people| describe(&name, progress.get(), people));
+    let label =
+        move || name.with(|name| people.with(|people| describe(name, progress.get(), people)));
     view! {
         <button
             type="button"
@@ -113,7 +120,7 @@ pub fn PhaseTab(
             aria-current=move || open.get().then_some("step")
             on:click=move |_| on_open.run(())
         >
-            <PhaseDial progress open people>
+            <PhaseDial progress open people optional folded>
                 {children()}
             </PhaseDial>
         </button>

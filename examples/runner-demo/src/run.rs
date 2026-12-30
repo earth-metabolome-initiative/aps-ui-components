@@ -5,12 +5,12 @@ use std::time::Duration;
 
 use aps_ui_components::{
     components::{
-        ContainerIcon, ContainerModel, Editor, PhasePager, PhaseTab, Progress, RunOverview,
+        ContainerIcon, ContainerModel, Editor, PhaseMap, PhasePager, Progress, RunOverview,
         SampleCard, SampleState, SampleTime, SampleTimeKind, SampleTimer, SamplesSheet,
         container_icon,
     },
+    lanes::{Beside, beside},
     overview::{Lane, OverviewStep, Row},
-    swipe::{Neighbours, Way},
 };
 use leptos::prelude::*;
 use rosetta_uuid::Uuid;
@@ -142,7 +142,7 @@ fn steps() -> Vec<OverviewStep<(usize, usize)>> {
         },
         inside(step((0, 1), &[])),
         inside(step((0, 2), &[(0, 1)])),
-        OverviewStep { lane: Lane::Side, row: Row::Together, ..step((1, 0), &[(0, 0)]) },
+        OverviewStep { lane: Lane::Side, row: Row::Shared, ..step((1, 0), &[(0, 0)]) },
         OverviewStep { optional: true, ..step((1, 1), &[PRESERVING, (1, 0)]) },
     ]
 }
@@ -180,36 +180,9 @@ fn icon(svg: &'static str) -> AnyView {
     view! { <span class="icon size-5 [&_svg]:size-full" inner_html=svg></span> }.into_any()
 }
 
-/// The tabs of the phases, lane by lane, opening the one tapped.
-#[component]
-fn Tabs(
-    /// The lane and place of the open phase.
-    open: RwSignal<(usize, usize)>,
-) -> impl IntoView {
-    LANES
-        .iter()
-        .enumerate()
-        .map(|(lane, phases)| {
-            let tabs = phases
-                .iter()
-                .enumerate()
-                .map(|(place, phase)| {
-                    view! {
-                        <PhaseTab
-                            name=phase.name
-                            progress=phase.progress
-                            open=Signal::derive(move || open.get() == (lane, place))
-                            people=people(phase)
-                            on_open=move |()| open.set((lane, place))
-                        >
-                            {icon(phase.icon)}
-                        </PhaseTab>
-                    }
-                })
-                .collect_view();
-            view! { <div class="flex gap-4">{tabs}</div> }
-        })
-        .collect_view()
+/// The icon of the step `key`.
+fn step_icon(key: (usize, usize)) -> AnyView {
+    icon(if key == PRESERVING { LANES[0][2].icon } else { LANES[key.0][key.1].icon })
 }
 
 /// The example run, on the lane and place of its open phase.
@@ -223,25 +196,12 @@ pub fn Run() -> impl IntoView {
         let (lane, place) = open.get();
         &LANES[lane][place]
     };
-    let exists = |lane: usize, place: usize| LANES.get(lane).is_some_and(|lane| place < lane.len());
-    let neighbours = Signal::derive(move || {
-        let (lane, place) = open.get();
-        Neighbours {
-            previous: place > 0,
-            next: exists(lane, place + 1),
-            above: lane > 0 && exists(lane - 1, place),
-            below: exists(lane + 1, place),
-        }
-    });
+    let around = Memo::new(move |_| open.with(|open| beside(&steps(), open)));
+    let neighbours = Signal::derive(move || around.with(Beside::neighbours));
     let follow = move |way| {
-        open.update(|(lane, place)| {
-            match way {
-                Way::Previous => *place -= 1,
-                Way::Next => *place += 1,
-                Way::Above => *lane -= 1,
-                Way::Below => *lane += 1,
-            }
-        });
+        if let Some(step) = around.with_untracked(|around| around.step(way).copied()) {
+            open.set(step);
+        }
     };
     let page = move || {
         let phase = phase();
@@ -265,9 +225,7 @@ pub fn Run() -> impl IntoView {
                 <RunOverview
                     steps=steps()
                     open=Signal::derive(move || Some(open.get()))
-                    icon=|(lane, place)| {
-                        icon(if (lane, place) == PRESERVING { LANES[0][2].icon } else { LANES[lane][place].icon })
-                    }
+                    icon=step_icon
                     on_open=move |key| {
                         open.set(key);
                         whole.set(false);
@@ -285,7 +243,7 @@ pub fn Run() -> impl IntoView {
     };
     view! {
         <Show when=move || !whole.get() fallback=overview>
-            <nav aria-label="Phases" class="flex items-start gap-2 p-1">
+            <div class="-mr-4 flex items-start">
                 <button
                     type="button"
                     class="inline-flex size-12 shrink-0 items-center justify-center"
@@ -302,8 +260,15 @@ pub fn Run() -> impl IntoView {
                         <path d="M14.5 5l-7 7 7 7" />
                     </svg>
                 </button>
-                <div class="flex flex-col gap-4"><Tabs open /></div>
-            </nav>
+                <div class="min-w-0 grow">
+                    <PhaseMap
+                        steps=steps()
+                        open=Signal::derive(move || Some(open.get()))
+                        icon=step_icon
+                        on_open=move |key| open.set(key)
+                    />
+                </div>
+            </div>
             {pager()}
         </Show>
         <SamplesSheet

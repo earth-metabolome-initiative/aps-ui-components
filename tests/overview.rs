@@ -46,13 +46,12 @@ fn steps_done_at_the_same_time_share_a_row_and_meet_where_they_are_awaited() {
     let steps = [
         step("cut", &[]),
         step("mill", &["cut"]),
-        aside(Row::Together, step("weigh", &["cut"])),
+        aside(Row::Shared, step("weigh", &["cut"])),
         step("extract", &["mill"]),
         step("freeze", &["extract", "weigh"]),
     ];
     let overview = lay_out(&steps, |_| true);
     assert_eq!(overview.rows, 4);
-    assert_eq!(overview.together, [1]);
     let weigh = spot(Lane::Side, 0, 1);
     assert_eq!(places(&overview)[2], ("weigh", weigh));
     let (cut, freeze) = (spot(Lane::Main, 0, 0), spot(Lane::Main, 0, 3));
@@ -62,7 +61,7 @@ fn steps_done_at_the_same_time_share_a_row_and_meet_where_they_are_awaited() {
 }
 
 #[test]
-fn branches_of_a_choice_share_rows_without_a_band() {
+fn branches_of_a_choice_share_rows() {
     let choice = |step| OverviewStep { choice: true, ..step };
     let steps = [
         step("arrive", &[]),
@@ -72,7 +71,6 @@ fn branches_of_a_choice_share_rows_without_a_band() {
         step("box", &["label", "insect"]),
     ];
     let overview = lay_out(&steps, |_| true);
-    assert_eq!(overview.together, [] as [u16; 0]);
     assert_eq!(places(&overview)[2], ("insect", spot(Lane::Side, 0, 1)));
     let dotted = overview.lines.iter().filter(|line| line.choice).count();
     assert_eq!((dotted, overview.lines.len()), (2, 5));
@@ -137,9 +135,9 @@ fn no_line_leaves_a_procedure_that_ends_the_run() {
 fn a_procedure_on_the_side_lane_keeps_its_steps_there_in_rows_of_their_own() {
     let steps = [
         step("mill", &[]),
-        aside(Row::Together, step("check", &[])),
+        aside(Row::Shared, step("check", &[])),
         inside("check", step("weigh", &[])),
-        inside("check", aside(Row::Together, step("photograph", &[]))),
+        inside("check", aside(Row::Shared, step("photograph", &[]))),
         step("freeze", &["mill", "check"]),
     ];
     let overview = lay_out(&steps, |_| true);
@@ -148,4 +146,12 @@ fn a_procedure_on_the_side_lane_keeps_its_steps_there_in_rows_of_their_own() {
         [("weigh", spot(Lane::Side, 1, 1)), ("photograph", spot(Lane::Side, 1, 2)),]
     );
     assert_eq!(overview.rows, 4);
+}
+
+#[test]
+fn a_step_never_shares_the_row_of_the_one_it_follows() {
+    let steps = [step("habitat", &[]), aside(Row::Shared, step("insect", &["habitat"]))];
+    let overview = lay_out(&steps, |_| true);
+    assert_eq!(overview.rows, 2);
+    assert_eq!(places(&overview)[1], ("insect", spot(Lane::Side, 0, 1)));
 }
