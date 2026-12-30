@@ -31,7 +31,7 @@ DOTS = 8
 SLIVER = 4.0
 ENGINE = os.environ.get("SVGOAT")
 GROUND = f'<rect class="ink" x="0" y="0" width="{style.TILE}" height="{style.TILE}"/>'
-THIN_SIGN = "4"
+READINGS = (forms.COLD_READING, style.FREEZER_READING[0], "0h", "6h", "12h", "18h", "24h")
 FINE_OUTLINE = "liquid-chromatograph-rows"
 
 
@@ -143,22 +143,18 @@ class Forms(unittest.TestCase):
     def test_no_sign_of_a_heading_is_thinner_than_the_smallest_feature(self):
         for mark in forms.COLUMNS + forms.ROWS:
             dots = cut_sign(mark)
-            if mark != THIN_SIGN:
-                with self.subTest(sign=mark, tone="ink"):
-                    self.assertLessEqual(sliver(dots), SLIVER)
+            with self.subTest(sign=mark, tone="ink"):
+                self.assertLessEqual(sliver(dots), SLIVER)
             with self.subTest(sign=mark, tone="paper"):
                 self.assertLessEqual(sliver(~dots), SLIVER)
 
-    @unittest.expectedFailure
-    def test_the_sign_4_leaves_no_ink_thinner_than_the_smallest_feature(self):
-        self.assertLessEqual(sliver(cut_sign(THIN_SIGN)), SLIVER)
-
-    def test_the_cold_reading_cuts_no_paper_thinner_than_the_smallest_feature(self):
-        self.assertLessEqual(sliver(~cut_reading(forms.COLD_READING)), SLIVER)
-
-    @unittest.expectedFailure
-    def test_the_cold_reading_leaves_no_ink_thinner_than_the_smallest_feature(self):
-        self.assertLessEqual(sliver(cut_reading(forms.COLD_READING)), SLIVER)
+    def test_no_reading_is_thinner_than_the_smallest_feature(self):
+        for text in READINGS:
+            dots = cut_reading(text)
+            with self.subTest(reading=text, tone="ink"):
+                self.assertLessEqual(sliver(dots), SLIVER)
+            with self.subTest(reading=text, tone="paper"):
+                self.assertLessEqual(sliver(~dots), SLIVER)
 
     @unittest.skipUnless(ENGINE, "set SVGOAT to the svgoat command")
     def test_the_engine_takes_every_form_as_an_asset(self):

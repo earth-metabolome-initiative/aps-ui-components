@@ -52,82 +52,82 @@ at = [26.0, 152.0]
 [[instances]]
 id = "cold"
 asset = "reading"
-at = [18.34, 7.0]
+at = [20.65, 7.0]
 attach = { to = "dryer", anchor = "cold" }
 
 [[instances]]
 id = "cold-0"
 asset = "sign-minus"
-at = [-18.34, -7.0]
+at = [-20.65, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-1"
 asset = "sign-7"
-at = [-8.54, -7.0]
+at = [-9.31, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-2"
 asset = "sign-0"
-at = [3.08, -7.0]
+at = [3.85, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-3"
 asset = "sign-degree"
-at = [14.7, -7.0]
+at = [17.01, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "time-0"
 asset = "reading"
-at = [9.31, 7.0]
+at = [10.08, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-0-0"
 asset = "sign-0"
-at = [-9.31, -7.0]
+at = [-10.08, -7.0]
 attach = { to = "time-0", anchor = "origin" }
 
 [[instances]]
 id = "time-0-1"
 asset = "sign-h"
-at = [2.31, -7.0]
+at = [3.08, -7.0]
 attach = { to = "time-0", anchor = "origin" }
 
 [[instances]]
 id = "time-1"
 asset = "reading"
-at = [9.31, 7.0]
+at = [10.08, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-1-0"
 asset = "sign-6"
-at = [-9.31, -7.0]
+at = [-10.08, -7.0]
 attach = { to = "time-1", anchor = "origin" }
 
 [[instances]]
 id = "time-1-1"
 asset = "sign-h"
-at = [2.31, -7.0]
+at = [3.08, -7.0]
 attach = { to = "time-1", anchor = "origin" }
 
 [[instances]]
 id = "time-2"
 asset = "reading"
-at = [13.44, 7.0]
+at = [14.98, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-2-0"
 asset = "sign-1"
-at = [-13.44, -7.0]
+at = [-14.98, -7.0]
 attach = { to = "time-2", anchor = "origin" }
 
 [[instances]]
@@ -139,20 +139,20 @@ attach = { to = "time-2", anchor = "origin" }
 [[instances]]
 id = "time-2-2"
 asset = "sign-h"
-at = [6.44, -7.0]
+at = [7.98, -7.0]
 attach = { to = "time-2", anchor = "origin" }
 
 [[instances]]
 id = "time-3"
 asset = "reading"
-at = [13.44, 7.0]
+at = [14.98, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-3-0"
 asset = "sign-1"
-at = [-13.44, -7.0]
+at = [-14.98, -7.0]
 attach = { to = "time-3", anchor = "origin" }
 
 [[instances]]
@@ -164,20 +164,20 @@ attach = { to = "time-3", anchor = "origin" }
 [[instances]]
 id = "time-3-2"
 asset = "sign-h"
-at = [6.44, -7.0]
+at = [7.98, -7.0]
 attach = { to = "time-3", anchor = "origin" }
 
 [[instances]]
 id = "time-4"
 asset = "reading"
-at = [15.4, 7.0]
+at = [16.94, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-4-0"
 asset = "sign-2"
-at = [-15.4, -7.0]
+at = [-16.94, -7.0]
 attach = { to = "time-4", anchor = "origin" }
 
 [[instances]]
@@ -189,7 +189,7 @@ attach = { to = "time-4", anchor = "origin" }
 [[instances]]
 id = "time-4-2"
 asset = "sign-h"
-at = [8.4, -7.0]
+at = [9.94, -7.0]
 attach = { to = "time-4", anchor = "origin" }
 
 [[instances]]
