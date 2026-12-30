@@ -17,13 +17,18 @@ const INSIDE: f64 = 1.0;
 const STEPS: u32 = 40;
 /// Length under which two places are one.
 const NEAR: f64 = 1e-6;
-/// Drawings of what lives, of what broke, of what flows and of what shines,
-/// which keep their corners.
-const FREE: [&str; 26] = [
+/// Drawings of what lives, of the land and the sky, of what broke, of what
+/// flows and of what shines, which keep their corners.
+const FREE: [&str; 40] = [
+    "bee",
+    "broad-tree",
+    "conifer",
+    "dandelion",
     "detail-flower",
     "detail-herbivory",
     "detail-leaf",
     "detail-refuge",
+    "dried-insect",
     "drop",
     "fern",
     "fruiting-plant",
@@ -32,19 +37,28 @@ const FREE: [&str; 26] = [
     "habitat-back",
     "habitat-front",
     "habitat-plant",
+    "hedgehog",
+    "hills",
     "horsetail",
-    "dried-insect",
     "insect",
     "lifted-plant",
+    "lizard",
+    "log",
     "monarch",
+    "near-grass",
     "perch",
     "plant",
     "plant-edge",
+    "reeds",
+    "sample-ground",
     "sample-piece-0",
     "sample-piece-1",
     "sample-piece-2",
     "shimmer-falling",
     "shimmer-rising",
+    "site-ground",
+    "sky-cloud",
+    "snail",
     "tree",
 ];
 /// Drawings of the tools that keep their points.

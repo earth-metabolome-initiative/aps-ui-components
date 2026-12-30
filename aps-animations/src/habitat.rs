@@ -4,16 +4,20 @@
 //! shot, and the dragonfly takes the butterfly as the shot falls.
 
 use svgoat::{
-    AnimError, Animation, AnimationContext, Easing, ParamSpec, Params, Registry, Requirements,
-    TargetPath, TargetReq,
+    AnimError, Animation, AnimationContext, Easing, ParamKind, ParamSpec, Params, Registry,
+    Requirements, TargetPath, TargetReq,
     timeline::{Key, Prop},
 };
 
 use crate::curves::{GRAVITY, SWAY};
 
-/// Registers `habitat-life`.
+/// Registers `habitat-life`, `habitat-filmed`, `bee-visit` and `sway`.
 pub fn register(registry: &mut Registry) {
-    registry.register_animation("habitat-life", Life);
+    registry
+        .register_animation("habitat-life", Life)
+        .register_animation("habitat-filmed", Filmed)
+        .register_animation("bee-visit", BeeVisit)
+        .register_animation("sway", Sway);
 }
 
 /// Seconds the life lasts.
@@ -113,6 +117,45 @@ const HUNT_LEFT: f64 = 9.4;
 const HUNT_GRIP: f64 = 4.5;
 /// Units past the right of the frame at which the dragonfly is gone.
 const HUNT_AWAY: f64 = 24.0;
+/// Seconds the life lasts as a video films it.
+pub const FILMED: f64 = 6.8;
+/// Degrees a thing of reach 1 sways by in the steady wind of a video, and the
+/// seconds from one side to the other and back.
+const BREEZE: (f64, f64) = (1.1, 3.1);
+/// Seconds at which the woodpecker starts a burst of strikes in a video.
+const FILMED_BURSTS: [f64; 4] = [0.35, 2.75, 4.35, 5.8];
+/// Seconds between which the bee feeds on the flower in a video.
+const FILMED_FEED: (f64, f64) = (3.2, 5.0);
+/// The way of the bee in a video, as [`BEE_COURSE`].
+const FILMED_BEE: [(f64, f64, f64); 8] = [
+    (1.0, 3.0, -2.0),
+    (2.2, -2.0, 2.0),
+    (2.7, 2.21, 11.14),
+    (FILMED_FEED.0, -7.29, 14.23),
+    (FILMED_FEED.1, -7.29, 14.23),
+    (5.5, 2.0, 9.0),
+    (6.1, 6.0, -2.0),
+    (FILMED, 3.0, -4.0),
+];
+/// The way of the butterfly in a video, as [`BUTTERFLY_COURSE`].
+const FILMED_BUTTERFLY: [(f64, f64, f64); 7] = [
+    (1.0, 7.0, -18.0),
+    (2.0, 9.0, -6.0),
+    (3.0, -3.0, -10.0),
+    (4.0, -7.0, -20.0),
+    (5.0, 4.0, -22.0),
+    (6.0, 9.0, -10.0),
+    (FILMED, 3.0, -6.0),
+];
+/// The way of the dragonfly in a video, as [`BUTTERFLY_COURSE`].
+const FILMED_DRAGONFLY: [(f64, f64, f64); 6] = [
+    (1.2, 3.0, 2.0),
+    (2.4, 0.0, -3.0),
+    (3.6, -3.0, 1.0),
+    (4.8, 2.0, 3.0),
+    (5.9, 1.0, -2.0),
+    (FILMED, 0.0, 0.0),
+];
 /// Seconds under which two instants are one.
 const SAME_INSTANT: f64 = 1e-6;
 
@@ -186,23 +229,40 @@ fn gusts(reach: f64, late: f64) -> Track<1> {
     })
 }
 
+/// Returns the lean of a thing in a steady wind for `length` seconds, in
+/// degrees. It leans by `by` to one side and the other once every `period`
+/// seconds, from `late` seconds on, and is upright at the end.
+fn swaying(by: f64, period: f64, late: f64, length: f64) -> Track<1> {
+    let quarter = period / 4.0;
+    let leans = core::iter::successors(Some((late + quarter, by)), |&(seconds, lean)| {
+        Some((seconds + 2.0 * quarter, -lean))
+    });
+    leans
+        .take_while(|&(seconds, _)| seconds < length - quarter)
+        .fold(Track::starting([0.0]).hold(late), |track, (seconds, lean)| {
+            track.to(seconds, [lean], SWAY)
+        })
+        .to(length, [0.0], SWAY)
+}
+
 /// Returns a value of the woodpecker, which leaves `rest` for `struck` with
-/// every strike of its beak, each strike quick and each way back slower.
-fn pecking(rest: f64, struck: f64) -> Track<1> {
+/// every strike of its beak in the bursts that start at `bursts`, each strike
+/// quick and each way back slower, over a life of `length` seconds.
+fn pecking(rest: f64, struck: f64, bursts: &[f64], length: f64) -> Track<1> {
     let (strike, beat) = PECK_BEAT;
-    PECK_BURSTS
-        .into_iter()
-        .fold(Track::starting([rest]), |track, burst| {
+    bursts
+        .iter()
+        .fold(Track::starting([rest]), |track, &burst| {
             (0..PECK_COUNT).fold(track.hold(burst), |track, peck| {
                 let start = burst + f64::from(peck) * beat;
                 track.to(start + strike, [struck], GRAVITY).to(start + beat, [rest], SWAY)
             })
         })
-        .hold(LENGTH)
+        .hold(length)
 }
 
 /// Returns values that leave `rest` for `far` and come back once every
-/// `period`, after `wait`, for as many whole beats as the life holds. `calm`
+/// `period`, after `wait`, for as many whole beats as `length` holds. `calm`
 /// gives two seconds and the share of the way to `far` that the beats between
 /// them keep.
 fn beating<const VALUES: usize>(
@@ -211,12 +271,13 @@ fn beating<const VALUES: usize>(
     period: f64,
     wait: f64,
     calm: Option<(f64, f64, f64)>,
+    length: f64,
 ) -> Track<VALUES> {
     let mut track = Track::starting(rest).hold(wait);
     for beat in 0_u32.. {
         let (middle, end) =
             (wait + (f64::from(beat) + 0.5) * period, wait + f64::from(beat + 1) * period);
-        if end > LENGTH + SAME_INSTANT {
+        if end > length + SAME_INSTANT {
             break;
         }
         let share = match calm {
@@ -302,6 +363,82 @@ fn play<const VALUES: usize>(
     }
 }
 
+/// The shift of a part, across and down.
+const SHIFT: [Prop; 2] = [Prop::TranslateX, Prop::TranslateY];
+/// The bob of an insect, down and turned.
+const BOB: [Prop; 2] = [Prop::TranslateY, Prop::Rotate];
+
+/// Returns a target `role` with its `parts`.
+fn layer(role: &'static str, parts: &[&str]) -> TargetReq {
+    parts.iter().fold(TargetReq::new(role), |layer, part| layer.part(*part))
+}
+
+/// Returns the three layers of the habitat with the parts of them that move.
+fn layers() -> Vec<TargetReq> {
+    vec![
+        layer("back", &["crown", "tall", "ears", "weeds", "woodpecker", "woodpecker-eye"]),
+        layer("plant", &["top"]),
+        layer(
+            "front",
+            &[
+                "bee",
+                "bee-wave",
+                "bee-wings",
+                "butterfly",
+                "butterfly-wave",
+                "butterfly-wings",
+                "dragonfly",
+                "dragonfly-fore",
+                "dragonfly-hind",
+            ],
+        ),
+    ]
+}
+
+/// Lets the woodpecker strike in the bursts that start at `bursts`.
+fn peck(context: &mut AnimationContext<'_>, bursts: &[f64], length: f64) {
+    let turn = pecking(0.0, PECK_TURN, bursts, length);
+    play(context, BACK, "woodpecker", [Prop::Rotate], &turn);
+    let blink = pecking(1.0, PECK_BLINK, bursts, length);
+    play(context, BACK, "woodpecker-eye", [Prop::ScaleY], &blink);
+}
+
+/// Lets the bee of the target `layer` fly along `legs` and feed between the
+/// seconds `feed`.
+fn visit(
+    context: &mut AnimationContext<'_>,
+    layer: usize,
+    legs: &[(f64, f64, f64)],
+    feed: (f64, f64),
+    length: f64,
+) {
+    play(context, layer, "bee", SHIFT, &course(legs));
+    let calm = Some((feed.0, feed.1, BEE_CALM));
+    let wave = beating([0.0; 2], BEE_BOBBED, BEE_BOB, 0.0, calm, length);
+    play(context, layer, "bee-wave", BOB, &wave);
+    let buzz = beating([0.0], [BEE_WING_TURN], BEE_BUZZ, 0.0, None, length);
+    play(context, layer, "bee-wings", [Prop::Rotate], &buzz);
+}
+
+/// Lets the wings of the butterfly and of the dragonfly beat.
+fn flap(context: &mut AnimationContext<'_>, length: f64) {
+    let sink = beating([0.0; 2], BUTTERFLY_SINK, BUTTERFLY_FLAP, 0.0, None, length);
+    play(context, FRONT, "butterfly-wave", BOB, &sink);
+    let fold = beating([1.0], [BUTTERFLY_FOLD], BUTTERFLY_FLAP, 0.0, None, length);
+    play(context, FRONT, "butterfly-wings", [Prop::ScaleY], &fold);
+    let hum = |wait| beating([1.0], [DRAGONFLY_FOLD], DRAGONFLY_HUM, wait, None, length);
+    play(context, FRONT, "dragonfly-fore", [Prop::ScaleY], &hum(0.0));
+    play(context, FRONT, "dragonfly-hind", [Prop::ScaleY], &hum(DRAGONFLY_HUM / 2.0));
+}
+
+/// Refuses a step that does not last `length` seconds.
+fn lasting(context: &AnimationContext<'_>, length: f64) -> Result<(), AnimError> {
+    if (context.length() - length).abs() > SAME_INSTANT {
+        return Err(AnimError(format!("needs a step of {length:.2} s")));
+    }
+    Ok(())
+}
+
 /// Plays the life of the habitat on its three layers, the back, the plant and
 /// the front, over a step of [`LENGTH`] seconds. Nothing stops for the
 /// photograph, which is shot [`SHOT`] seconds into the step.
@@ -309,27 +446,7 @@ pub struct Life;
 
 impl Animation for Life {
     fn requirements(&self, _: &Params) -> Requirements {
-        let layer = |role, parts: &[&str]| {
-            parts.iter().fold(TargetReq::new(role), |layer, part| layer.part(*part))
-        };
-        Requirements::exactly(vec![
-            layer("back", &["crown", "tall", "ears", "weeds", "woodpecker", "woodpecker-eye"]),
-            layer("plant", &["top"]),
-            layer(
-                "front",
-                &[
-                    "bee",
-                    "bee-wave",
-                    "bee-wings",
-                    "butterfly",
-                    "butterfly-wave",
-                    "butterfly-wings",
-                    "dragonfly",
-                    "dragonfly-fore",
-                    "dragonfly-hind",
-                ],
-            ),
-        ])
+        Requirements::exactly(layers())
     }
 
     fn params(&self) -> Vec<ParamSpec> {
@@ -337,30 +454,17 @@ impl Animation for Life {
     }
 
     fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
-        if (context.length() - LENGTH).abs() > SAME_INSTANT {
-            return Err(AnimError(format!("needs a step of {LENGTH:.2} s")));
-        }
+        lasting(context, LENGTH)?;
         for (layer, part, reach, late) in GIVES {
             play(context, layer, part, [Prop::Rotate], &gusts(reach, late));
         }
-        play(context, BACK, "woodpecker", [Prop::Rotate], &pecking(0.0, PECK_TURN));
-        play(context, BACK, "woodpecker-eye", [Prop::ScaleY], &pecking(1.0, PECK_BLINK));
-        let shift = [Prop::TranslateX, Prop::TranslateY];
-        let bob = [Prop::TranslateY, Prop::Rotate];
-        play(context, FRONT, "bee", shift, &course(&BEE_COURSE));
-        let calm = Some((BEE_FEED.0, BEE_FEED.1, BEE_CALM));
-        play(context, FRONT, "bee-wave", bob, &beating([0.0; 2], BEE_BOBBED, BEE_BOB, 0.0, calm));
-        let buzz = beating([0.0], [BEE_WING_TURN], BEE_BUZZ, 0.0, None);
-        play(context, FRONT, "bee-wings", [Prop::Rotate], &buzz);
+        peck(context, &PECK_BURSTS, LENGTH);
+        visit(context, FRONT, &BEE_COURSE, BEE_FEED, LENGTH);
         let front = context.target(FRONT)?.placement;
         let view = context.view_box();
         let exit = (view.x + view.width + HUNT_AWAY - front.at.x) / front.scale + front.origin.x;
         let (chase, flutter) = hunt(exit);
-        play(context, FRONT, "butterfly", shift, &flutter);
-        let sink = beating([0.0; 2], BUTTERFLY_SINK, BUTTERFLY_FLAP, 0.0, None);
-        play(context, FRONT, "butterfly-wave", bob, &sink);
-        let flap = beating([1.0], [BUTTERFLY_FOLD], BUTTERFLY_FLAP, 0.0, None);
-        play(context, FRONT, "butterfly-wings", [Prop::ScaleY], &flap);
+        play(context, FRONT, "butterfly", SHIFT, &flutter);
         play(
             context,
             FRONT,
@@ -368,9 +472,102 @@ impl Animation for Life {
             [Prop::TranslateX, Prop::TranslateY, Prop::Rotate],
             &chase,
         );
-        let hum = |wait| beating([1.0], [DRAGONFLY_FOLD], DRAGONFLY_HUM, wait, None);
-        play(context, FRONT, "dragonfly-fore", [Prop::ScaleY], &hum(0.0));
-        play(context, FRONT, "dragonfly-hind", [Prop::ScaleY], &hum(DRAGONFLY_HUM / 2.0));
+        flap(context, LENGTH);
+        Ok(())
+    }
+}
+
+/// The layer of the paper edge among the targets of [`Filmed`].
+const EDGE: usize = 3;
+
+/// Plays the life of the habitat as a video films it, over a step of
+/// [`FILMED`] seconds, on its three layers and on the paper edge that parts
+/// them from what lies far. The wind is steady, the woodpecker pecks, the bee
+/// feeds on the flower, and the butterfly and the dragonfly fly about.
+struct Filmed;
+
+impl Animation for Filmed {
+    fn requirements(&self, _: &Params) -> Requirements {
+        let mut targets = layers();
+        targets.push(layer("edge", &["crown", "tall", "ears", "weeds", "top"]));
+        Requirements::exactly(targets)
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        Vec::new()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        lasting(context, FILMED)?;
+        let (by, period) = BREEZE;
+        for (layer, part, reach, late) in GIVES {
+            let lean = swaying(by * reach, period, late, FILMED);
+            play(context, layer, part, [Prop::Rotate], &lean);
+            play(context, EDGE, part, [Prop::Rotate], &lean);
+        }
+        peck(context, &FILMED_BURSTS, FILMED);
+        visit(context, FRONT, &FILMED_BEE, FILMED_FEED, FILMED);
+        play(context, FRONT, "butterfly", SHIFT, &course(&FILMED_BUTTERFLY));
+        play(context, FRONT, "dragonfly", SHIFT, &course(&FILMED_DRAGONFLY));
+        flap(context, FILMED);
+        Ok(())
+    }
+}
+
+/// Lets the one target, a bee, visit a flower as it does in a video of the
+/// habitat, over a step of [`FILMED`] seconds.
+struct BeeVisit;
+
+impl Animation for BeeVisit {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![layer("bee", &["bee", "bee-wave", "bee-wings"])])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        Vec::new()
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        lasting(context, FILMED)?;
+        visit(context, 0, &FILMED_BEE, FILMED_FEED, FILMED);
+        Ok(())
+    }
+}
+
+/// Lets things sway about their pivots in a steady wind. Each target leans by
+/// `by` degrees to one side and the other once every `period` seconds, from
+/// `late` seconds into the step on, and is upright at its end.
+struct Sway;
+
+impl Animation for Sway {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::at_least(vec![TargetReq::new("thing")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new("by", ParamKind::Number, None, "Degrees a thing leans by."),
+            ParamSpec::new("period", ParamKind::Number, None, "Seconds of one sway."),
+            ParamSpec::new(
+                "late",
+                ParamKind::Number,
+                Some(0.0.into()),
+                "Seconds into the step at which the wind reaches a thing.",
+            ),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let period = context.number("period", 0.0);
+        if period <= 0.0 {
+            return Err(AnimError("needs a `period` above zero".to_owned()));
+        }
+        let (by, late) = (context.number("by", 0.0), context.number("late", 0.0));
+        let (start, length) = (context.start(), context.length());
+        let lean = swaying(by, period, late, length);
+        for target in 0..context.targets().len() {
+            context.change(TargetPath::Root(target), Prop::Rotate, lean.keys(0, start));
+        }
         Ok(())
     }
 }

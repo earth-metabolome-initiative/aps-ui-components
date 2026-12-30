@@ -53,6 +53,7 @@ mod vial;
 mod vial_clamp;
 mod vial_grind;
 mod vial_place;
+mod video;
 mod wet_grind;
 
 use svgoat::{InstanceSpec, Light, Params, Rect, SceneBuilder};
@@ -100,6 +101,7 @@ pub use self::{
     vial_clamp::vial_clamp,
     vial_grind::vial_grind,
     vial_place::{Carried, vial_place},
+    video::{sample_video, site_video},
     wet_grind::wet_grind,
 };
 
