@@ -1,9 +1,10 @@
 //! The scenes of the sample photo, of the plant alone and of the plant with
 //! its name plate.
 
-use svgoat::{BuildError, Built, InstanceSpec, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, InstanceSpec, StandardScene};
 
 use super::{
+    Stage,
     photograph::{self, Viewfinder},
     plant::{self, FOOT, PLANT, PLATE, SCALE},
 };
@@ -29,17 +30,16 @@ fn in_picture(point: [f64; 2]) -> [f64; 2] {
 fn composed(
     name: &str,
     labelled: bool,
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let mut scene = photograph::opened(name, photograph::LENGTH, registry, theme);
+    let mut scene = photograph::opened(name, photograph::LENGTH, stage);
     if labelled {
-        scene = scene.instance("plate", "name-plate", PLATE);
+        scene = scene.redraw("plate", plant::name_plate(), PLATE);
     }
     scene =
         photograph::marked(scene.instance_spec(plant::growing("plant", PLANT)), &Viewfinder::WIDE);
     if labelled {
-        let plate = InstanceSpec::new("picture-plate", "name-plate", in_picture(PLATE));
+        let plate = InstanceSpec::redraw("picture-plate", plant::name_plate(), in_picture(PLATE));
         scene = scene.instance_spec(photograph::pictured(plate));
     }
     scene = scene.instance_spec(photograph::pictured(plant::standing("picture", PICTURED)));
@@ -50,32 +50,20 @@ fn composed(
 /// viewfinder close on it and shut, a glint pops at the shot, and a photograph
 /// of the plant falls to its place. The brackets leave and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `plant`, `bracket`, `glint`, `card` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn sample_photo(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    composed("sample-photo", false, registry, theme)
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn sample_photo(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    composed("sample-photo", false, stage)
 }
 
 /// Composes the scene of the photo of a labelled sample, which plays as
 /// [`sample_photo`] with the name plate of the plant behind it, in the scene
 /// and in the photograph.
 ///
-/// The registry holds what [`sample_photo`] asks for and the drawing
-/// `name-plate`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn labelled_sample_photo(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    composed("labelled-sample-photo", true, registry, theme)
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn labelled_sample_photo(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    composed("labelled-sample-photo", true, stage)
 }

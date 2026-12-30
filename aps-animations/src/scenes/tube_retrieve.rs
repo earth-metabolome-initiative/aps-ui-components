@@ -2,10 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    ARRIVE, GLIDE, SWAY, Sample, TUBE_SHARE,
+    ARRIVE, GLIDE, SWAY, Sample, Stage, TUBE_SHARE,
     cold::jolted,
     dry_ice::{Bed, DIP, FALL, FLOOR, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, TUBE, staged},
     scanner::Framing,
@@ -34,18 +34,10 @@ const LIFT: f64 = 4.5;
 /// The scanner and the check stand in the scene at the share of their size
 /// that the camera undoes.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `box`, `loaded-tube`, `code-plate`, `box-lid`, `scan-bracket`, `scan-line`
-/// and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn tube_retrieve(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn tube_retrieve(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let [lifts, hovers, leaves, gone] = OPENING;
     let [rocks, rises, highest, stands] = RISING;
     let scene = staged(
@@ -54,8 +46,7 @@ pub fn tube_retrieve(
         Bed::Floor,
         (0.0, LYING),
         sample,
-        registry,
-        theme,
+        stage,
     );
     let scene = CLOSE
         .placed(scene)

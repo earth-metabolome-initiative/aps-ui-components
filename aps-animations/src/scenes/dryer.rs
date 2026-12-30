@@ -3,9 +3,9 @@
 
 use core::time::Duration;
 
-use svgoat::{Params, Registry, SceneBuilder, Theme, state::PartState};
+use svgoat::{Params, Placeholder, SceneBuilder, state::PartState};
 
-use super::{ARRIVE, FRAME, GRAVITY, loaded_tube, reading::read_out};
+use super::{ARRIVE, GRAVITY, Sample, Stage, loaded_tube, reading::read_out};
 use crate::displays::{Displays, Hours};
 
 /// Where the mouth of the freeze dryer stands, on which the rack and the
@@ -27,24 +27,24 @@ pub(super) const GONE: f64 = 165.0;
 const LIFTING: (f64, f64) = (0.15, 0.6);
 
 /// Returns the scene `name` of `length` with the tube at the offset `away`
-/// from where it stands in its rack, its drawing in the state `holds`, and the
-/// rack.
+/// from where it stands in its rack, `sample` in it in the state `holds`, and
+/// the rack.
 pub(super) fn racked<'a>(
     name: &str,
     length: Duration,
     away: [f64; 2],
-    holds: &str,
-    registry: &'a Registry,
-    theme: &'a Theme,
+    (sample, holds): (Sample, &str),
+    stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
-    SceneBuilder::new(name, FRAME, length, registry, theme)
+    stage
+        .scene(name, length)
         .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance_spec(loaded_tube(holds, TUBE).pose(PartState {
+        .instance_spec(loaded_tube(sample, holds, TUBE).pose(PartState {
             translate_x: away[0],
             translate_y: away[1],
             ..PartState::default()
         }))
-        .instance("rack", "tube-rack", MOUTH)
+        .placeholder("rack", Placeholder::new("dryer").view("rack"), MOUTH)
 }
 
 /// Adds the chamber and the base of the freeze dryer over what the scene
@@ -52,11 +52,12 @@ pub(super) fn racked<'a>(
 pub(super) fn housed<'a>(
     scene: SceneBuilder<'a>,
     displays: Displays,
-    registry: &Registry,
+    stage: Stage<'_>,
 ) -> SceneBuilder<'a> {
-    let scene =
-        scene.instance("chamber", "dryer-chamber", MOUTH).instance("dryer", "freeze-dryer", BASE);
-    read_out(scene, "cold", displays.dryer_cold, ("dryer", "cold"), registry)
+    let scene = scene
+        .placeholder("chamber", Placeholder::new("dryer").view("chamber"), MOUTH)
+        .placeholder("dryer", "dryer", BASE);
+    read_out(scene, "cold", displays.dryer_cold, ("dryer", "cold"), stage)
 }
 
 /// Adds the reading `id` of the time `hours` under the cold on the display
@@ -65,9 +66,9 @@ pub(super) fn timed<'a>(
     scene: SceneBuilder<'a>,
     id: &str,
     hours: Hours,
-    registry: &Registry,
+    stage: Stage<'_>,
 ) -> SceneBuilder<'a> {
-    read_out(scene, id, hours, ("dryer", "time"), registry)
+    read_out(scene, id, hours, ("dryer", "time"), stage)
 }
 
 /// Adds the steps by which the chamber comes loose at the second `start`,

@@ -2,10 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene};
 
 use super::{
-    GLIDE, SWAY, Sample,
+    GLIDE, SWAY, Sample, Stage,
     freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SCANNER, samples, shaken},
     housing::{DRAW, JOLT, TILT},
 };
@@ -31,15 +31,14 @@ fn retrieved(
     freezer: &Freezer,
     length: Duration,
     displays: Displays,
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [pulled, swung, rests] = OPENING;
     let [draws, slides, out, level] = SLIDING;
-    let scene = freezer.staged(name, length, [0.0, 0.0], 1.0, registry, theme);
+    let scene = freezer.staged(name, length, [0.0, 0.0], 1.0, stage);
     let scene = freezer
-        .shows(scene, displays, registry)
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .shows(scene, displays, stage)
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = SCANNER
         .reads(scene, READING.0, READING.1)
         .step(
@@ -95,45 +94,28 @@ fn retrieved(
 /// the pull with the box. The box lifts off its shelf as it draws back, slides
 /// out and stands level beside the freezer, and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `freezer`, `packed-box`, `freezer-door`, `reading`, the signs of the
-/// reading, `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn box_retrieve(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    retrieved(
-        "box-retrieve",
-        &samples(sample),
-        Duration::from_millis(4820),
-        displays,
-        registry,
-        theme,
-    )
+    retrieved("box-retrieve", &samples(sample), Duration::from_millis(4820), displays, stage)
 }
 
 /// Composes the scene of the box of vials taken out of the deep freezer, its
 /// display reading the temperature of the deep freezer from `displays`, on
 /// every beat of [`box_retrieve`] and with a longer rest on its check.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `deep-freezer`, `shut-vial-box`, `freezer-door`, `reading`, the signs of
-/// the reading, `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn vial_box_retrieve(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let length = Duration::from_millis(5000);
-    retrieved("vial-box-retrieve", &EXTRACTS, length, displays, registry, theme)
+    retrieved("vial-box-retrieve", &EXTRACTS, length, displays, stage)
 }

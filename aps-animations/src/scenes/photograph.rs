@@ -3,9 +3,9 @@
 
 use core::time::Duration;
 
-use svgoat::{InstanceSpec, Params, Registry, SceneBuilder, Theme, state::PartState};
+use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
-use super::FRAME;
+use super::Stage;
 use crate::habitat;
 
 /// Second of the shot, which the life of the habitat is timed to.
@@ -87,13 +87,9 @@ impl Viewfinder {
 
 /// Returns the scene `name` of a photograph that lasts `length` seconds, with
 /// its frame and its seam.
-pub(super) fn opened<'a>(
-    name: &str,
-    length: f64,
-    registry: &'a Registry,
-    theme: &'a Theme,
-) -> SceneBuilder<'a> {
-    SceneBuilder::new(name, FRAME, Duration::from_secs_f64(length), registry, theme)
+pub(super) fn opened<'a>(name: &str, length: f64, stage: Stage<'a>) -> SceneBuilder<'a> {
+    stage
+        .scene(name, Duration::from_secs_f64(length))
         .seam(Duration::ZERO, Duration::from_millis(200))
 }
 
@@ -103,9 +99,9 @@ pub(super) fn marked<'a>(mut scene: SceneBuilder<'a>, viewfinder: &Viewfinder) -
     let [left, top, right, bottom] = viewfinder.view;
     let corners = [[left, top], [right, top], [right, bottom], [left, bottom]];
     for (bracket, corner) in BRACKETS.into_iter().zip(corners) {
-        scene = scene.instance(bracket, viewfinder.bracket, corner);
+        scene = scene.scene(bracket, viewfinder.bracket, corner);
     }
-    scene.instance("glint", viewfinder.glint, viewfinder.glint_at()).instance(CARD, "card", REST)
+    scene.scene("glint", viewfinder.glint, viewfinder.glint_at()).scene(CARD, "card", REST)
 }
 
 /// Returns `picture` inside the card, at `size` against its drawing.
@@ -131,7 +127,7 @@ pub(super) fn shot<'a>(
     let [first, second, third, fourth] = BRACKETS;
     let glint = viewfinder.glint_at();
     let mut scene = scene
-        .instance_spec(InstanceSpec::new("check", "check", check).scale(scale))
+        .instance_spec(InstanceSpec::scene("check", "check", check).scale(scale))
         .step(viewfinder.motion, &BRACKETS, FRAMING, viewfinder.gone, Params::new())
         .step(
             "shutter",

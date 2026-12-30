@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, SWAY,
+    CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, SWAY, Stage,
     balance::{self, BESIDE, CHECK, LEAN, LOADED, TUBE},
     filter::{self, FOLDS, PACKET, UNFOLDS},
     packet_weigh::{CLEAR, UNSCREWED},
@@ -48,9 +48,11 @@ const CONFIRMING: (f64, f64) = (5.7, 6.02);
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let (away, turned) = CAP_AWAY;
     let scene = balance::level(scene, LOADED).instance_spec(balance::tube()).instance_spec(
-        InstanceSpec::new("filter", "folding-filter", UNFOLDS).scale(PACKET).role("accent"),
+        InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), UNFOLDS)
+            .scale(PACKET)
+            .role("accent"),
     );
-    let mut scene = vial::hanging(filter::rested(scene), "grinding-vial");
+    let mut scene = vial::hanging(filter::rested(scene), "vial");
     for piece in &PIECES {
         scene = scene.instance_spec(piece.lying());
     }
@@ -62,7 +64,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             ..PartState::default()
         }))
         .instance_spec(
-            InstanceSpec::new("check", "check", [CHECK.0[0] + BESIDE, CHECK.0[1]]).scale(CHECK.1),
+            InstanceSpec::scene("check", "check", [CHECK.0[0] + BESIDE, CHECK.0[1]]).scale(CHECK.1),
         )
 }
 
@@ -166,23 +168,14 @@ fn capped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// into it while the camera goes back to the tube. The vented cap comes back
 /// the way it went and is screwed on, and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `pan-rack`, `grinding-vial`,
-/// `sample-piece-0`, `sample-piece-1`, `sample-piece-2`, `tube`,
-/// `folding-filter`, `frame`, `vented-cap` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn packet_return(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("packet-return", FRAME, Duration::from_millis(6520), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("balance", 1.0);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn packet_return(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("packet-return", Duration::from_millis(6520))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("balance", 1.0);
     capped(returned(folded(staged(scene))))
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()

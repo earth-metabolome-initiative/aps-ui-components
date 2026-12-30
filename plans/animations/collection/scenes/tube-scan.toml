@@ -6,21 +6,21 @@ camera = { target = "packet", zoom = 1.0 }
 
 [[instances]]
 id = "tube"
-asset = "tube"
+placeholder = "container"
 at = [120.0, 58.0]
 role = "second"
 strokes_follow_size = true
 
 [[instances]]
 id = "packet"
-asset = "packet"
+placeholder = { key = "wrap", view = "shut" }
 inside = "tube"
 at = [0.0, -160.0]
 role = "accent"
 
 [[instances]]
 id = "cap"
-asset = "vented-cap"
+placeholder = { key = "container", view = "cap" }
 at = [120.0, 58.0]
 role = "second"
 strokes_follow_size = true
@@ -28,37 +28,37 @@ pose = { translate_x = 95.0, translate_y = -135.0, rotate = -14.0 }
 
 [[instances]]
 id = "bracket-0"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [62.0, 66.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [178.0, 66.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [178.0, 112.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [62.0, 112.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-line"
+drawing = "scan-line"
 at = [120.0, 72.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [186.0, 44.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

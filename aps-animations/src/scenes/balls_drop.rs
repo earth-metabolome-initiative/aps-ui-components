@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    FRAME, GLIDE, GRAVITY, Sample,
+    GLIDE, GRAVITY, Sample, Stage,
     balance::{self, LOADED},
     cold::jolted,
     vial::{self, FOOT, HINGE, Piece, SHARE, held, hung},
@@ -52,7 +52,9 @@ const fn rests(sample: Sample) -> [[f64; 2]; 3] {
 impl Ball {
     /// Returns the ball where it rests at `rests` in the vial `vial`.
     fn resting(&self, rests: [f64; 2]) -> InstanceSpec {
-        InstanceSpec::new(self.id, "steel-ball", held(rests)).inside("vial").strokes_follow_size()
+        InstanceSpec::placeholder(self.id, "balls", held(rests))
+            .inside("vial")
+            .strokes_follow_size()
     }
 }
 
@@ -104,7 +106,7 @@ const CONFIRMING: (f64, f64) = (5.2, 5.52);
 /// start above the frame and the pieces inside the vial, the strap as it lies
 /// and as it bends, and the cap swung back.
 fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let mut scene = vial::hanging(scene, "vial-body");
+    let mut scene = vial::hanging(scene, Placeholder::new("vial").view("body"));
     for (ball, rests) in BALLS.iter().zip(rests(sample)) {
         scene = scene.instance_spec(ball.resting(rests).pose(PartState {
             translate_x: ball.waits[0] - rests[0],
@@ -116,10 +118,10 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene.instance_spec(piece.lying());
     }
     scene
-        .instance_spec(hung("strap-open", "vial-strap-open", FOOT))
-        .instance_spec(hung("strap-shut", "vial-strap-shut", FOOT))
+        .instance_spec(hung("strap-open", Placeholder::new("vial").view("strap-open"), FOOT))
+        .instance_spec(hung("strap-shut", Placeholder::new("vial").view("strap-shut"), FOOT))
         .instance_spec(
-            hung("cap", "vial-cap", HINGE)
+            hung("cap", Placeholder::new("vial").view("cap"), HINGE)
                 .pose(PartState { rotate: SWUNG, ..PartState::default() }),
         )
 }
@@ -212,28 +214,18 @@ fn dropped(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// The check stands in the scene at the share of its size that the camera
 /// undoes.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `pan-rack`, `vial-body`, `steel-ball`,
-/// `sample-piece-0`, `sample-piece-1`, `sample-piece-2`, `dried-insect`,
-/// `vial-strap-open`, `vial-strap-shut`, `vial-cap` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn balls_drop(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn balls_drop(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let [swings, bends, shut] = SHUTTING;
-    let scene =
-        SceneBuilder::new("balls-drop", FRAME, Duration::from_millis(6020), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight());
+    let scene = stage
+        .scene("balls-drop", Duration::from_millis(6020))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight());
     let scene = loaded(balance::level(scene, LOADED), sample)
         .instance_spec(
-            InstanceSpec::new("check", "check", vial::stands(CHECK.0)).scale(SHARE * CHECK.1),
+            InstanceSpec::scene("check", "check", vial::stands(CHECK.0)).scale(SHARE * CHECK.1),
         )
         .step(
             "camera",

@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    ARRIVE, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY,
+    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Stage,
     balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
     filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
     scanner::Scanner,
@@ -137,20 +137,24 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let [waits, _] = WAITS;
     let [steep, ..] = TURNS;
     let mut scene = balance::weighing(scene, LOADED).instance_spec(balance::tube()).instance_spec(
-        InstanceSpec::new("filter", "folding-filter", RESTS).scale(PACKET).role("accent"),
+        InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), RESTS)
+            .scale(PACKET)
+            .role("accent"),
     );
     for (piece, take) in PIECES.iter().zip(&TAKES) {
         scene = scene.instance_spec(piece.held_by("filter", hollowed(take.lies), SHARE / PACKET));
     }
     let scene = filter::rested(scene).instance_spec(
-        InstanceSpec::new("tweezers", "tweezers", waits).pose(PartState {
+        InstanceSpec::placeholder("tweezers", "tweezers", waits).pose(PartState {
             rotate: steep,
             scale_x: OPEN,
             ..PartState::default()
         }),
     );
-    let scene = vial::hanging(scene, "grinding-vial");
-    SCANNER.placed(scene).instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+    let scene = vial::hanging(scene, "vial");
+    SCANNER
+        .placed(scene)
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the steps by which the packet lifts off the pan, which springs up
@@ -407,23 +411,13 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// settles, and the check confirms. The rest of the dried sample stays in the
 /// open filter.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `tube`, `folding-filter`, `frame`,
-/// `tweezers`, `pan-rack`, `grinding-vial`, `sample-piece-0`,
-/// `sample-piece-1`, `sample-piece-2`, `fine-bracket`, `scan-bar` and
-/// `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn fraction_weigh(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("fraction-weigh", FRAME, Duration::from_millis(11_820), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200));
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn fraction_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("fraction-weigh", Duration::from_millis(11_820))
+        .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = picked(opened(unloaded(staged(scene)))).step(
         "camera",
         &["balance"],

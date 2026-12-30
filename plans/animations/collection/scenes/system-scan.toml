@@ -5,49 +5,49 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "chromatograph"
-asset = "liquid-chromatograph"
+placeholder = { key = "chromatograph", view = "without-places" }
 at = [16.0, 58.0]
 parts = { holder = { opacity = 0.0 } }
 
 [[instances]]
 id = "spectrometer"
-asset = "mass-spectrometer"
+placeholder = "spectrometer"
 at = [122.0, 120.0]
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [17.0, 157.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [59.0, 157.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [59.0, 199.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [17.0, 199.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [38.0, 164.0]
 scale = 1.0
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [176.0, 76.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

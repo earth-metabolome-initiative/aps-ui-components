@@ -27,7 +27,7 @@ const REACH: f64 = 9.0;
 /// rest over the first place.
 fn stocked(place: [f64; 2], held: &Holder) -> InstanceSpec {
     Seat::every().fold(
-        InstanceSpec::new("chromatograph", "liquid-chromatograph-rows", place),
+        InstanceSpec::placeholder("chromatograph", "chromatograph", place),
         |chromatograph, seat| {
             let vial = format!("vial-{}", seat.name());
             match held.at(seat) {
@@ -64,7 +64,7 @@ pub(super) fn stood(
         |scene, (share, number): (f64, u8)| {
             let bottle = format!("bottle-{number}");
             scene.instance_spec(
-                InstanceSpec::new(bottle.clone(), "solvent-bottle", [0.0; 2])
+                InstanceSpec::placeholder(bottle.clone(), "eluent", [0.0; 2])
                     .attach("chromatograph", bottle)
                     .part("liquid", PartState { scale_y: share, ..PartState::default() }),
             )
@@ -79,11 +79,7 @@ pub(super) fn paired(
     chromatograph: InstanceSpec,
     solvents: Solvents,
 ) -> SceneBuilder<'_> {
-    stood(scene, chromatograph, solvents).instance(
-        "spectrometer",
-        "mass-spectrometer",
-        SPECTROMETER,
-    )
+    stood(scene, chromatograph, solvents).placeholder("spectrometer", "spectrometer", SPECTROMETER)
 }
 
 /// Adds the steps by which every bottle on the chromatograph goes from as

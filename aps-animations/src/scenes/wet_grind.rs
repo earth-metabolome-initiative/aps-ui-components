@@ -3,14 +3,13 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Mechanics, Params, Registry, SceneBuilder, StandardScene,
-    Theme,
+    BuildError, Built, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder, StandardScene,
     liquid::{Carried, Liquid, Uptake},
     state::PartState,
 };
 
 use super::{
-    FRAME, GLIDE, SWAY, Sample,
+    GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slid, strap, swung},
@@ -104,29 +103,33 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let dosed = dosed::dosed(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
-        .instance_spec(vial_clamp::raised("hood", "mill-hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .instance("mill", "mill", BASE)
-        .instance("plate", "mill-plate", PLATE);
+        .instance_spec(vial_clamp::raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
+        .placeholder("mill", "mill", BASE)
+        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
     let mut scene = ethanol_dose::bench(scene, DRAWN)
         .instance_spec(
             vessel(ethanol_dose::stands(FOOT), walls.clone(), LEVEL).liquid(ethanol(sample)),
         )
         .instance_spec(
-            InstanceSpec::new(
+            InstanceSpec::placeholder(
                 "strap-shut",
-                "vial-strap-shut",
+                Placeholder::new("vial").view("strap-shut"),
                 [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
             )
             .attach("vial", "mouth")
             .strokes_follow_size(),
         )
-        .instance_spec(strap("strap-open", "vial-strap-open"))
+        .instance_spec(strap("strap-open"))
         .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", ethanol_dose::stands(HINGE))
-                .scale(SHARE)
-                .strokes_follow_size()
-                .pose(PartState { rotate: SWUNG, ..PartState::default() })
-                .mechanics(walls),
+            InstanceSpec::placeholder(
+                "cap",
+                Placeholder::new("vial").view("cap"),
+                ethanol_dose::stands(HINGE),
+            )
+            .scale(SHARE)
+            .strokes_follow_size()
+            .pose(PartState { rotate: SWUNG, ..PartState::default() })
+            .mechanics(walls),
         )
         .instance_spec(dosed.powder());
     for (id, lies, turn) in dosed.balls {
@@ -140,11 +143,12 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
             .step("release", &[id], 0.0, 0.0, Params::new());
     }
     scene
-        .instance("mill-rack", "mill-rack", PLATE)
-        .instance_spec(vial_clamp::raised("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED))
-        .instance("bench-rack", "pan-rack", SEAT)
+        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
+        .instance_spec(vial_clamp::raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED))
+        .placeholder("bench-rack", "rack", SEAT)
         .instance_spec(
-            InstanceSpec::new("check", "check", vial_grind::stands(CHECK.0)).scale(SHARE * CHECK.1),
+            InstanceSpec::scene("check", "check", vial_grind::stands(CHECK.0))
+                .scale(SHARE * CHECK.1),
         )
 }
 
@@ -199,27 +203,16 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// The vial stands in the frame, since a vessel that bodies meet rides
 /// nothing. Both racks are drawn over it.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `mill-hood`, `mill`, `mill-plate`, `mill-rack`, `mill-bar`,
-/// `ethanol-bottle`, `ethanol-dispenser`, `pan-rack`, `vial-vessel`,
-/// `vial-strap-shut`, `vial-strap-open`, `vial-cap`, `powder-grain`,
-/// `steel-ball` and `check`.
-/// The theme holds the role `bloom`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn wet_grind(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("wet-grind", FRAME, Duration::from_millis(11_020), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .element_limit(ELEMENTS)
-            .camera("vial", 1.0 / SHARE);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn wet_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("wet-grind", Duration::from_millis(11_020))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .element_limit(ELEMENTS)
+        .camera("vial", 1.0 / SHARE);
     let scene = vial_clamp::shut(carried(staged(scene, sample)), &VIAL, BARRING, SHUTTING).step(
         "camera",
         &["vial"],

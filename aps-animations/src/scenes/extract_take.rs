@@ -3,13 +3,13 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     liquid::{Deposit, Extract, Liquid, Sediment},
     state::PartState,
 };
 
 use super::{
-    FRAME, GLIDE, SWAY, Sample,
+    GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     centrifuge_spin::{self, STANDS, WAITS, WIDE, taken_up},
     ethanol_dose::{strap, swung},
@@ -155,7 +155,7 @@ pub(super) fn capped(
     let (strapped, swung) = if shut { (1.0, 0.0) } else { (0.0, EXTRACT_SWUNG) };
     scene
         .instance_spec(
-            InstanceSpec::new("extract-vial", "extract-vial", foot)
+            InstanceSpec::placeholder("extract-vial", "extract-vial", foot)
                 .scale(SHARE)
                 .strokes_follow_size()
                 .slot("liquid", ETHANOL)
@@ -163,16 +163,24 @@ pub(super) fn capped(
                 .liquid(tinted(sample)),
         )
         .instance_spec(
-            InstanceSpec::new("extract-strap", "extract-strap", [0.0, 0.0])
-                .attach("extract-vial", "origin")
-                .strokes_follow_size()
-                .pose(PartState { opacity: strapped, ..PartState::default() }),
+            InstanceSpec::placeholder(
+                "extract-strap",
+                Placeholder::new("extract-vial").view("strap"),
+                [0.0, 0.0],
+            )
+            .attach("extract-vial", "origin")
+            .strokes_follow_size()
+            .pose(PartState { opacity: strapped, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new("extract-cap", "extract-cap", EXTRACT_HINGE)
-                .attach("extract-vial", "origin")
-                .strokes_follow_size()
-                .pose(PartState { rotate: swung, ..PartState::default() }),
+            InstanceSpec::placeholder(
+                "extract-cap",
+                Placeholder::new("extract-vial").view("cap"),
+                EXTRACT_HINGE,
+            )
+            .attach("extract-vial", "origin")
+            .strokes_follow_size()
+            .pose(PartState { rotate: swung, ..PartState::default() }),
         )
 }
 
@@ -184,10 +192,10 @@ fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     vial.sediment = Some(pellet(sample));
     let scene = scene
         .instance_spec(vial)
-        .instance_spec(strap("strap-shut", "vial-strap-shut"))
-        .instance_spec(strap("strap-open", "vial-strap-open"))
+        .instance_spec(strap("strap-shut"))
+        .instance_spec(strap("strap-open"))
         .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", held(HINGE))
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
                 .attach("vial", "origin")
                 .strokes_follow_size(),
         );
@@ -293,40 +301,30 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// the vials. The balls are drawings the grinding vial holds where
 /// `centrifuge-spin` leaves them.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `centrifuge-bowl`, `centrifuge-rotor`, `centrifuge-lid`, `pair-rack`,
-/// `extract-vial`, `extract-cap`, `extract-strap`, `pipette`, `vial-vessel`,
-/// `vial-strap-shut`, `vial-strap-open`, `vial-cap`, `steel-ball`,
-/// `fine-bracket`, `scan-bar` and `check`. The theme holds the role `bloom`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn extract_take(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("extract-take", FRAME, Duration::from_millis(11_520), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .camera("centrifuge", WIDE);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("extract-take", Duration::from_millis(11_520))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .camera("centrifuge", WIDE);
     let scene = centrifuge_spin::emptied(scene, CENTRIFUGE).instance_spec(
-        InstanceSpec::new("pipette", "pipette", [DRAWS[0], AWAY])
+        InstanceSpec::placeholder("pipette", "pipette", [DRAWS[0], AWAY])
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
             .liquid(tinted(sample)),
     );
-    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample).instance(
+    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample).placeholder(
         "rack",
         "pair-rack",
         RACK,
     );
     let scene = SCANNER
         .placed(scene)
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = SCANNER.reads(seated(scene), READING.0, READING.1);
     let scene = swung(scene, SWUNG, UNCAPPING, ["strap-shut", "strap-open"], SWAY);
     let [swings, shows, shut] = CAPPING;

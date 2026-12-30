@@ -2,10 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, Params, Registry, SceneBuilder, StandardScene, Theme};
+use svgoat::{BuildError, Built, Params, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, GRAVITY, Sample, after,
+    ARRIVE, GRAVITY, Sample, Stage, after,
     cold::{chilled_after, flurried},
     extract_store::WIDE,
     freezer::{AWAY, Freezer, OPEN, READING, SCANNER, STOWED, samples, shaken},
@@ -43,13 +43,12 @@ fn frozen<'a>(
     length: Duration,
     later: f64,
     displays: Displays,
-    registry: &'a Registry,
-    theme: &'a Theme,
+    stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
     let [reads, read, stows, shuts] =
         [READING.0, READING.1, STOWING, SHUTTING].map(|beat| after(beat, later));
-    let scene = freezer.staged(name, length, AWAY, OPEN.0, registry, theme);
-    let scene = freezer.shows(scene, displays, registry);
+    let scene = freezer.staged(name, length, AWAY, OPEN.0, stage);
+    let scene = freezer.shows(scene, displays, stage);
     let scene = SCANNER.reads(flurried(scene, FLAKES), reads, read);
     let scene = slid_in(scene, ("box", ""), stows, AWAY);
     let scene = shut(scene, ("door", ""), shuts, OPEN);
@@ -64,30 +63,16 @@ fn frozen<'a>(
 /// snowflakes then appear one after the other and drift down, and the check
 /// confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `freezer`, `packed-box`,
-/// `freezer-door`, `reading`, the signs of the reading, `fine-bracket`,
-/// `scan-bar`, `snowflake` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn box_freeze(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    frozen(
-        "box-freeze",
-        &samples(sample),
-        Duration::from_millis(5500),
-        0.0,
-        displays,
-        registry,
-        theme,
-    )
-    .build()
+    frozen("box-freeze", &samples(sample), Duration::from_millis(5500), 0.0, displays, stage)
+        .build()
 }
 
 /// Composes the scene of the box of vials put in the deep freezer, its
@@ -96,23 +81,17 @@ pub fn box_freeze(
 /// back to the frame that holds the freezer, the box beside it. From there the
 /// scene plays every beat of [`box_freeze`].
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `deep-freezer`, `packed-vial-box`,
-/// `freezer-door`, `frame`, `reading`, the signs of the reading,
-/// `fine-bracket`, `scan-bar`, `snowflake` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn vial_box_freeze(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, turns, holds] = DRAWING;
     let length = Duration::from_millis(6450);
-    frozen("vial-box-freeze", &STOWED, length, LATER, displays, registry, theme)
-        .instance("frame", "frame", [0.0, 0.0])
+    frozen("vial-box-freeze", &STOWED, length, LATER, displays, stage)
+        .scene("frame", "frame", [0.0, 0.0])
         .camera("box", STOWED.close() * WIDE)
         .step(
             "camera",

@@ -1,0 +1,40 @@
+# The drawings of the assets of the procedure, by the key the scenes name each
+# asset by. A piece of an asset with a drawing of its own is a view of it.
+
+aliquot-vial = { drawing = "aliquot-vial", views = { above = "vial-top" } }
+balance = { drawing = "balance", views = { level = "balance-level", pan = "balance-pan", wave = "balance-wave" } }
+balls = { drawing = "steel-ball" }
+bead-jar = { drawing = "bead-jar", views = { lid = "jar-lid" } }
+bead-tray = { drawing = "bead-tray" }
+centrifuge = { drawing = "centrifuge-bowl", views = { above = "centrifuge-top", cover-above = "centrifuge-cover", lid = "centrifuge-lid", rotor = "centrifuge-rotor", rotor-above = "centrifuge-top-rotor" } }
+chromatograph = { drawing = "liquid-chromatograph-rows", views = { without-places = "liquid-chromatograph" } }
+container = { drawing = "tube", views = { cap = "vented-cap" } }
+coolant = { drawing = "dry-ice-grain" }
+deep-freezer = { drawing = "deep-freezer", views = { door = "freezer-door" } }
+dryer = { drawing = "freeze-dryer", views = { chamber = "dryer-chamber", rack = "tube-rack" } }
+eluent = { drawing = "solvent-bottle" }
+extract-vial = { drawing = "extract-vial", views = { above = "extract-top", cap = "extract-cap", strap = "extract-strap" } }
+freezer = { drawing = "freezer", views = { door = "freezer-door" } }
+gouge = { drawing = "gouge" }
+mill = { drawing = "mill", views = { bar = "mill-bar", hood = "mill-hood", plate = "mill-plate", rack = "mill-rack" } }
+pair-rack = { drawing = "pair-rack" }
+pipette = { drawing = "pipette" }
+rack = { drawing = "pan-rack" }
+reagent = { drawing = "reagent-bottle" }
+sample = { drawing = "plant/leaf" }
+scalpel = { drawing = "scalpel" }
+scissors = { drawing = "scissors" }
+solvent = { drawing = "ethanol-bottle", views = { dispenser = "ethanol-dispenser" } }
+sonicator = { drawing = "sonicator" }
+source = { drawing = "plant", views = { fruiting = "fruiting-plant", habitat = "habitat-plant", lifted = "lifted-plant" } }
+spectrometer = { drawing = "mass-spectrometer" }
+transport-box = { drawing = "box", views = { lid = "box-lid" } }
+tweezers = { drawing = "tweezers" }
+vial = { drawing = "grinding-vial", views = { above = "grinding-vial-top", body = "vial-body", cap = "vial-cap", section = "vial-vessel", strap-open = "vial-strap-open", strap-shut = "vial-strap-shut" } }
+vial-box = { drawing = "vial-box-empty", views = { body = "vial-box-body", lid = "vial-box-lid" } }
+vial-holder = { drawing = "vial-holder" }
+wash-beaker = { drawing = "wash-beaker" }
+wash-bottle = { drawing = "wash-bottle" }
+waste = { drawing = "waste-beaker" }
+wipe = { drawing = "wipe" }
+wrap = { drawing = "filter", views = { folding = "folding-filter", shut = "packet" } }

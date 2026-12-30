@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Mechanics, Params, Registry, SceneBuilder, StandardScene,
-    Theme, state::PartState,
+    BuildError, Built, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder, StandardScene,
+    state::PartState,
 };
 
 use super::{
-    FRAME, GLIDE, SWAY, Sample,
+    GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     ground,
     scanner::Scanner,
@@ -84,19 +84,21 @@ pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     [SEAT[0] + across, SEAT[1] + down]
 }
 
-/// Returns the drawing `drawing` of a strap of the cap as `id`, which rides
-/// the vial.
-pub(super) fn strap(id: &str, drawing: &str) -> InstanceSpec {
-    InstanceSpec::new(id, drawing, held(FOOT)).attach("vial", "origin").strokes_follow_size()
+/// Returns the strap of the cap that the view `id` of the vial shows, which
+/// rides the vial.
+pub(super) fn strap(id: &str) -> InstanceSpec {
+    InstanceSpec::placeholder(id, Placeholder::new("vial").view(id), held(FOOT))
+        .attach("vial", "origin")
+        .strokes_follow_size()
 }
 
 /// Adds the shut mill and the bottle of ethanol on the bench, full, under its
 /// dispenser.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let scene = scene
-        .instance("hood", "mill-hood", [PLATE[0], BASE[1]])
-        .instance("mill", "mill", BASE)
-        .instance("plate", "mill-plate", PLATE);
+        .placeholder("hood", Placeholder::new("mill").view("hood"), [PLATE[0], BASE[1]])
+        .placeholder("mill", "mill", BASE)
+        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
     bench(scene, (1.0, 0.0))
 }
 
@@ -107,16 +109,20 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> SceneBuilder<'_> {
     scene
         .instance_spec(
-            InstanceSpec::new("bottle", "ethanol-bottle", DISPENSER)
+            InstanceSpec::placeholder("bottle", "solvent", DISPENSER)
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: holds, ..PartState::default() })
                 .part("level", PartState { translate_y: sunk, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new("dispenser", "ethanol-dispenser", DISPENSER)
-                .slot("liquid", ETHANOL)
-                .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
-                .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
+            InstanceSpec::placeholder(
+                "dispenser",
+                Placeholder::new("solvent").view("dispenser"),
+                DISPENSER,
+            )
+            .slot("liquid", ETHANOL)
+            .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
+            .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
         )
 }
 
@@ -128,10 +134,10 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
         .instance_spec(vessel(vial_grind::stands(FOOT), walls, 0.0))
-        .instance_spec(strap("strap-shut", "vial-strap-shut"))
-        .instance_spec(strap("strap-open", "vial-strap-open"))
+        .instance_spec(strap("strap-shut"))
+        .instance_spec(strap("strap-open"))
         .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", held(HINGE))
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
                 .attach("vial", "origin")
                 .strokes_follow_size(),
         )
@@ -273,31 +279,23 @@ pub(super) fn swung<'a>(
 /// The vial stands in the frame, since a vessel that bodies meet rides
 /// nothing. Both racks are drawn over it.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `mill-hood`, `mill`, `mill-plate`,
-/// `mill-rack`, `mill-bar`, `ethanol-bottle`, `ethanol-dispenser`, `pan-rack`,
-/// `vial-vessel`, `vial-strap-shut`, `vial-strap-open`, `vial-cap`,
-/// `powder-grain`, `steel-ball`, `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn ethanol_dose(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("ethanol-dose", FRAME, Duration::from_millis(11_250), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .element_limit(ELEMENTS)
-            .camera("vial", 1.0 / SHARE);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("ethanol-dose", Duration::from_millis(11_250))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .element_limit(ELEMENTS)
+        .camera("vial", 1.0 / SHARE);
     let scene = loaded(staged(scene), sample)
-        .instance("mill-rack", "mill-rack", PLATE)
-        .instance("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS])
-        .instance("bench-rack", "pan-rack", [SEAT[0] + ASIDE, SEAT[1]])
-        .instance_spec(InstanceSpec::new("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1));
+        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
+        .placeholder("bar", Placeholder::new("mill").view("bar"), [PLATE[0], PLATE[1] - CLAMPS])
+        .placeholder("bench-rack", "rack", [SEAT[0] + ASIDE, SEAT[1]])
+        .instance_spec(
+            InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
+        );
     let scene = swung(
         carried(opened(SCANNER.placed(scene))),
         SWUNG,

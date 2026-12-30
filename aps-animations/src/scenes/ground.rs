@@ -1,9 +1,9 @@
 //! The ground sample as the grind leaves it in the vial, the balls on the
 //! powder and every grain of the powder.
 
-use svgoat::{GrainState, Grains, Heap, InstanceSpec, Mechanics, state::PartState};
+use svgoat::{GrainState, Grains, Heap, InstanceSpec, Mechanics, Redraw, state::PartState};
 
-use super::{Sample, vial::SHARE};
+use super::{Sample, stage, vial::SHARE};
 
 /// The balls by their names, each with where it lies in the drawing of the
 /// vial and the degrees it is turned by.
@@ -417,6 +417,11 @@ pub(super) const fn ground(sample: Sample) -> Ground {
     }
 }
 
+/// Returns a grain of the powder of the sample.
+pub(super) fn grain() -> Redraw {
+    stage::schematic(&["sample"], "powder-grain", "A grain of powder shows nothing of the sample.")
+}
+
 impl Ground {
     /// Returns the powder `powder` at rest in the foot of the vial `vial`, a
     /// mass of grains that give way under what meets them.
@@ -429,7 +434,7 @@ impl Ground {
             })
             .collect();
         let count = u32::try_from(grains.len()).unwrap_or(u32::MAX);
-        InstanceSpec::new("powder", "powder-grain", [0.0, 0.0])
+        InstanceSpec::redraw("powder", grain(), [0.0, 0.0])
             .grains(Grains::new(count))
             .heap(Heap { grains })
             .inside("vial")
@@ -441,7 +446,7 @@ impl Ground {
 /// Returns the ball `id` as a body with its middle at `stands` in the frame,
 /// turned by `turn` degrees, with the mechanics `thrown`.
 pub(super) fn ball(id: &str, stands: [f64; 2], turn: f64, thrown: Mechanics) -> InstanceSpec {
-    InstanceSpec::new(id, "steel-ball", stands)
+    InstanceSpec::placeholder(id, "balls", stands)
         .scale(SHARE)
         .strokes_follow_size()
         .pose(PartState { rotate: turn, ..PartState::default() })

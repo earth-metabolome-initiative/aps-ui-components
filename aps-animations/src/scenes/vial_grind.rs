@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, Fracture, Grains, InstanceSpec, Mechanics, Params, Registry, SceneBuilder,
-    StandardScene, Theme, state::PartState,
+    BuildError, Built, Fracture, Grains, InstanceSpec, Mechanics, Params, Placeholder,
+    SceneBuilder, StandardScene, state::PartState,
 };
 
 use super::{
-    FRAME, SWAY, Sample, balls_drop,
+    SWAY, Sample, Stage, balls_drop, ground,
     vial::{FOOT, HINGE, SHARE, held, racked, vessel},
     vial_clamp::{BASE, CLAMPS, PLATE},
 };
@@ -62,18 +62,22 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut scene = scene
         .instance_spec(vessel(stands(FOOT), walls.clone(), 0.0))
         .instance_spec(
-            InstanceSpec::new("strap-shut", "vial-strap-shut", held(FOOT))
-                .attach("vial", "origin")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "strap-shut",
+                Placeholder::new("vial").view("strap-shut"),
+                held(FOOT),
+            )
+            .attach("vial", "origin")
+            .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", stands(HINGE))
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), stands(HINGE))
                 .scale(SHARE)
                 .strokes_follow_size()
                 .mechanics(walls),
         )
         .instance_spec(
-            InstanceSpec::new("powder", "powder-grain", [0.0, 0.0])
+            InstanceSpec::redraw("powder", ground::grain(), [0.0, 0.0])
                 .grains(Grains::new(0))
                 .inside("vial")
                 .role(sample.ground())
@@ -82,7 +86,7 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     for (id, rests) in balls_drop::rested(sample) {
         scene = scene
             .instance_spec(
-                InstanceSpec::new(id, "steel-ball", stands(rests))
+                InstanceSpec::placeholder(id, "balls", stands(rests))
                     .scale(SHARE)
                     .strokes_follow_size()
                     .mechanics(thrown(STEEL)),
@@ -148,33 +152,25 @@ pub(super) fn shaken<'a>(
 /// The vial stands in the frame, since a vessel that bodies meet rides
 /// nothing. The rack is drawn over it.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `mill-hood`, `mill`, `mill-plate`, `mill-rack`, `mill-bar`, `vial-vessel`,
-/// `vial-strap-shut`, `vial-cap`, `powder-grain`, `steel-ball`,
-/// `sample-piece-0`, `sample-piece-1`, `sample-piece-2`, `dried-insect` and
-/// `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn vial_grind(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("vial-grind", FRAME, Duration::from_millis(3820), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .element_limit(ELEMENTS)
-            .camera("vial", 1.0 / SHARE)
-            .instance("hood", "mill-hood", [PLATE[0], BASE[1]])
-            .instance("mill", "mill", BASE)
-            .instance("plate", "mill-plate", PLATE);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("vial-grind", Duration::from_millis(3820))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .element_limit(ELEMENTS)
+        .camera("vial", 1.0 / SHARE)
+        .placeholder("hood", Placeholder::new("mill").view("hood"), [PLATE[0], BASE[1]])
+        .placeholder("mill", "mill", BASE)
+        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
     let scene = loaded(scene, sample)
-        .instance("mill-rack", "mill-rack", PLATE)
-        .instance("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS])
-        .instance_spec(InstanceSpec::new("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1));
+        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
+        .placeholder("bar", Placeholder::new("mill").view("bar"), [PLATE[0], PLATE[1] - CLAMPS])
+        .instance_spec(
+            InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
+        );
     shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()

@@ -1,8 +1,11 @@
 //! The scene of the ecosystem photo.
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene};
 
-use super::photograph::{self, Viewfinder};
+use super::{
+    Stage,
+    photograph::{self, Viewfinder},
+};
 use crate::habitat;
 
 /// The drawings of the layers of the habitat, back to front.
@@ -15,8 +18,12 @@ const HABITAT: [f64; 2] = [74.2, 90.625];
 /// Returns a layer of the habitat named `id`, the leaf of its plant in the
 /// role of the sample.
 fn layer(id: &str, drawing: &str, at: [f64; 2]) -> InstanceSpec {
-    let layer = InstanceSpec::new(id, drawing, at);
-    if drawing == "habitat-plant" { layer.part_role("leaf", "sample") } else { layer }
+    if drawing == "habitat-plant" {
+        InstanceSpec::placeholder(id, Placeholder::new("source").view("habitat"), at)
+            .part_role("leaf", "sample")
+    } else {
+        InstanceSpec::scene(id, drawing, at)
+    }
 }
 
 /// Composes the scene of the ecosystem photo. The habitat lives, the brackets
@@ -24,18 +31,11 @@ fn layer(id: &str, drawing: &str, at: [f64; 2]) -> InstanceSpec {
 /// photograph that holds the habitat as it is at the shot falls to its place.
 /// The brackets leave and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `habitat-back`, `habitat-plant`,
-/// `habitat-front`, `bracket`, `glint`, `card` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn ecosystem_photo(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    let mut scene = photograph::opened("ecosystem-photo", habitat::LENGTH, registry, theme);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn ecosystem_photo(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let mut scene = photograph::opened("ecosystem-photo", habitat::LENGTH, stage);
     for drawing in LAYERS {
         scene = scene.instance_spec(layer(drawing, drawing, HABITAT));
     }

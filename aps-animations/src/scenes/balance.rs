@@ -1,7 +1,7 @@
 //! What the scenes of the balance share, the balance with its pan and the two
 //! lines of its display, and the give of the pan under what lands on it.
 
-use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
+use svgoat::{InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
 
 use super::{TUBE_MOUTH, scanner::Scanner};
 
@@ -50,9 +50,9 @@ pub(super) const SCANNER: Scanner = Scanner {
 /// line of the display and `wave`, its line that swings.
 fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilder<'_> {
     scene
-        .instance("pan", "balance-pan", [PAN[0], PAN[1] + down])
-        .instance("balance", "balance", BASE)
-        .instance("level", "balance-level", DISPLAY)
+        .placeholder("pan", Placeholder::new("balance").view("pan"), [PAN[0], PAN[1] + down])
+        .placeholder("balance", "balance", BASE)
+        .placeholder("level", Placeholder::new("balance").view("level"), DISPLAY)
         .instance_spec(wave)
 }
 
@@ -60,25 +60,36 @@ fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilde
 /// it stands empty. A `weigh` step holds the line that swings flat until it
 /// plays.
 pub(super) fn weighing(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
-    staged(scene, down, InstanceSpec::new("wave", "balance-wave", DISPLAY))
+    staged(
+        scene,
+        down,
+        InstanceSpec::placeholder("wave", Placeholder::new("balance").view("wave"), DISPLAY),
+    )
 }
 
 /// Returns the tube `tube` that stands beside the balance, at the size of its
 /// drawing.
 pub(super) fn tube() -> InstanceSpec {
-    InstanceSpec::new("tube", "tube", TUBE).role("second").strokes_follow_size()
+    InstanceSpec::placeholder("tube", "container", TUBE).role("second").strokes_follow_size()
 }
 
 /// Returns the vented cap `cap` of the tube beside the balance, on its seat.
 pub(super) fn cap() -> InstanceSpec {
-    InstanceSpec::new("cap", "vented-cap", TUBE).role("second").strokes_follow_size()
+    InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE)
+        .role("second")
+        .strokes_follow_size()
 }
 
 /// Adds the balance of a scene whose display stays level, its pan `down` units
 /// under where it stands empty.
 pub(super) fn level(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     let flat = PartState { scale_y: 0.0, ..PartState::default() };
-    staged(scene, down, InstanceSpec::new("wave", "balance-wave", DISPLAY).pose(flat))
+    staged(
+        scene,
+        down,
+        InstanceSpec::placeholder("wave", Placeholder::new("balance").view("wave"), DISPLAY)
+            .pose(flat),
+    )
 }
 
 /// Adds the step by which the pan and its `load` go through `depths` from the

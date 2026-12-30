@@ -2,10 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    DRAW_BACK, GLIDE, SWAY, Sample, TUBE_SHARE,
+    DRAW_BACK, GLIDE, SWAY, Sample, Stage, TUBE_SHARE,
     dryer::{AWAY, OVER, TUBE, housed, lifted, racked, timed},
     scanner::Framing,
 };
@@ -33,16 +33,11 @@ const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 /// The scanner and the check stand in the scene at the share of their size
 /// that the camera undoes.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `loaded-tube`, `tube-rack`, `dryer-chamber`, `freeze-dryer`, `reading`, the
-/// signs of the readings, `scan-bracket`, `scan-line` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn tube_dried(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
@@ -51,11 +46,10 @@ pub fn tube_dried(
         "tube-dried",
         Duration::from_millis(5220),
         [0.0, 0.0],
-        sample.dried(),
-        registry,
-        theme,
+        (sample, sample.dried()),
+        stage,
     );
-    let scene = timed(housed(scene, displays, registry), "time", displays.drying, registry);
+    let scene = timed(housed(scene, displays, stage), "time", displays.drying, stage);
     let scene = lifted(CLOSE.placed(scene), LIFTS)
         .step(
             "tween",

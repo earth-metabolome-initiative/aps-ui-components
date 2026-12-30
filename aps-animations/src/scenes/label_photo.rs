@@ -1,8 +1,9 @@
 //! The scene of the label photo, of the name plate of the plant seen close.
 
-use svgoat::{BuildError, Built, InstanceSpec, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, InstanceSpec, StandardScene};
 
 use super::{
+    Stage,
     photograph::{self, Viewfinder},
     plant::{self, PLANT, PLATE},
 };
@@ -20,18 +21,15 @@ const MIDDLE: f64 = 18.0;
 /// pops at the shot, and a photograph of the plate falls to its place. The
 /// brackets shrink away and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `plant`, `name-plate`, `fine-bracket`, `fine-glint`, `card` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn label_photo(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn label_photo(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let viewfinder = Viewfinder::fine(VIEW);
-    let scene = photograph::opened("label-photo", photograph::LENGTH, registry, theme)
-        .instance("plate", "name-plate", PLATE)
+    let scene = photograph::opened("label-photo", photograph::LENGTH, stage)
+        .redraw("plate", plant::name_plate(), PLATE)
         .instance_spec(plant::growing("plant", PLANT));
-    let picture = InstanceSpec::new("picture", "name-plate", [0.0, SIZE * MIDDLE]);
+    let picture = InstanceSpec::redraw("picture", plant::name_plate(), [0.0, SIZE * MIDDLE]);
     let scene =
         photograph::marked(scene, &viewfinder).instance_spec(photograph::held(picture, SIZE));
     photograph::shot(plant::swayed(scene), &viewfinder, &[]).build()

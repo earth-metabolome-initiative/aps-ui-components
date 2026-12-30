@@ -5,18 +5,18 @@ use std::sync::Arc;
 
 use svgoat::{
     BuildError, Built, CameraMove, Diagnostic, Dissolve, Easing, Fade, FadeOut, MoveFade,
-    MoveFadeOut, Reframe, Registry, Scene, Sequence, SequenceBuilder, StandardScene, Theme,
+    MoveFadeOut, Reframe, Scene, Sequence, SequenceBuilder, StandardScene,
     sequence::STATE_TOLERANCE, state::CameraState,
 };
 
 use crate::{
     curves::{GLIDE, SWAY},
     displays::Displays,
-    scenes::{self, Sample},
+    scenes::{self, Sample, Stage},
 };
 
 /// What composes a scene.
-type Compose<'a> = &'a dyn Fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
+type Compose<'a> = &'a dyn Fn(Stage<'_>) -> Result<Built<StandardScene>, BuildError>;
 
 /// Time the things a scene leaves behind take to fade before the next scene
 /// is entered.
@@ -125,7 +125,7 @@ fn portioned(
                 .reframe(composed(&scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0)))
         }
     };
-    let leaves = composed(&|registry, theme| scenes::balls_drop(registry, theme, sample))?;
+    let leaves = composed(&|stage| scenes::balls_drop(stage, sample))?;
     let joins = match sample {
         Sample::Insect => entered_on(framing(120.0, 120.0, 1.0)),
         Sample::Filter => {
@@ -159,31 +159,26 @@ fn portioned(
 /// opens on. The check of a scene fades before the next scene is entered. An
 /// insect goes into the vial whole, so nothing of it returns to its tube.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings its scenes name.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, the
-/// theme a role, or a join names what the scene before it does not end with.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, what
+/// fills a key lacks what a scene uses of it, or a join names what the scene
+/// before it does not end with.
 pub fn freezer_to_balance(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     sample: Sample,
     displays: Displays,
 ) -> Result<Built<Sequence>, BuildError> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let mut composed = |compose: Compose<'_>| -> Result<Arc<dyn Scene>, BuildError> {
-        let built = compose(registry, theme)?;
+        let built = compose(stage)?;
         diagnostics.extend(built.diagnostics);
         Ok(Arc::new(built.output))
     };
     let mut builder = SequenceBuilder::new("freezer-to-balance")
         .tolerance(STATE_TOLERANCE)
-        .scene(composed(&|registry, theme| {
-            scenes::box_retrieve(registry, theme, sample, displays)
-        })?)
+        .scene(composed(&|stage| scenes::box_retrieve(stage, sample, displays))?)
         .reframe(
-            composed(&|registry, theme| scenes::tube_retrieve(registry, theme, sample))?,
+            composed(&|stage| scenes::tube_retrieve(stage, sample))?,
             Reframe {
                 to: Some(framing(203.376, 59.332, 2.399_808)),
                 from: None,
@@ -193,7 +188,7 @@ pub fn freezer_to_balance(
             },
         )
         .reframe(
-            composed(&|registry, theme| scenes::tube_dry(registry, theme, sample, displays))?,
+            composed(&|stage| scenes::tube_dry(stage, sample, displays))?,
             Reframe {
                 to: Some(framing(32.0, 95.28, 1.0)),
                 from: None,
@@ -203,28 +198,27 @@ pub fn freezer_to_balance(
             },
         )
         .reframe(
-            composed(&|registry, theme| scenes::tube_dried(registry, theme, sample, displays))?,
+            composed(&|stage| scenes::tube_dried(stage, sample, displays))?,
             entered_on(framing(120.0, 120.0, 1.0)),
         )
         .reframe(
-            composed(&|registry, theme| scenes::packet_weigh(registry, theme, sample))?,
+            composed(&|stage| scenes::packet_weigh(stage, sample))?,
             entered_on(framing(320.0, 120.0, 1.0)),
         );
     let (portions, mut leaves) = portioned(builder, &mut composed, sample)?;
     builder = portions;
-    let frozen =
-        |registry: &Registry, theme: &Theme| scenes::vial_box_freeze(registry, theme, displays);
+    let frozen = |stage: Stage<'_>| scenes::vial_box_freeze(stage, displays);
     let later: [Compose<'_>; 10] = [
-        &|registry, theme| scenes::vial_clamp(registry, theme, sample),
-        &|registry, theme| scenes::vial_grind(registry, theme, sample),
-        &|registry, theme| scenes::ethanol_dose(registry, theme, sample),
-        &|registry, theme| scenes::wet_grind(registry, theme, sample),
-        &|registry, theme| scenes::centrifuge_spin(registry, theme, sample),
-        &|registry, theme| scenes::extract_take(registry, theme, sample),
-        &|registry, theme| scenes::extract_weigh(registry, theme, sample),
-        &|registry, theme| scenes::extract_store(registry, theme, sample),
+        &|stage| scenes::vial_clamp(stage, sample),
+        &|stage| scenes::vial_grind(stage, sample),
+        &|stage| scenes::ethanol_dose(stage, sample),
+        &|stage| scenes::wet_grind(stage, sample),
+        &|stage| scenes::centrifuge_spin(stage, sample),
+        &|stage| scenes::extract_take(stage, sample),
+        &|stage| scenes::extract_weigh(stage, sample),
+        &|stage| scenes::extract_store(stage, sample),
         &frozen,
-        &|registry, theme| scenes::beads_wash(registry, theme, sample),
+        &|stage| scenes::beads_wash(stage, sample),
     ];
     for compose in later {
         let scene = composed(compose)?;

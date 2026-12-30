@@ -2,12 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, Sample,
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
     balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
 };
 
@@ -129,32 +127,23 @@ fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// gives under it while the display swings and settles, and the check
 /// confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `tube`, `packet` or `dried-insect` for the
-/// sample, `vented-cap`, `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn packet_weigh(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn packet_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let (drops, lands) = WEIGHING;
     let thing = sample.thing();
-    let scene =
-        SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5770), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("tube", 1.0);
+    let scene = stage
+        .scene("packet-weigh", Duration::from_millis(5770))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)
         .instance_spec(balance::tube())
         .instance_spec(sample.placed([0.0, 0.0]).inside("tube"))
         .instance_spec(balance::cap());
     let scene = SCANNER
         .placed(scene)
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = SCANNER.reads(carried(uncapped(scene), sample), READING.0, READING.1).step(
         "tween",
         &[thing],

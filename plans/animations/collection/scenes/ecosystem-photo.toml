@@ -5,59 +5,59 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "habitat-back"
-asset = "habitat-back"
+drawing = "habitat-back"
 at = [74.2, 90.625]
 
 [[instances]]
 id = "habitat-plant"
-asset = "habitat-plant"
+placeholder = { key = "source", view = "habitat" }
 at = [74.2, 90.625]
 part_roles = { leaf = "sample" }
 
 [[instances]]
 id = "habitat-front"
-asset = "habitat-front"
+drawing = "habitat-front"
 at = [74.2, 90.625]
 
 [[instances]]
 id = "bracket-0"
-asset = "bracket"
+drawing = "bracket"
 at = [7.0, 16.75]
 pose = { translate_x = -17.0, translate_y = -26.75, rotate = 0.0 }
 
 [[instances]]
 id = "bracket-1"
-asset = "bracket"
+drawing = "bracket"
 at = [141.4, 16.75]
 pose = { translate_x = 108.6, translate_y = -26.75, rotate = 90.0 }
 
 [[instances]]
 id = "bracket-2"
-asset = "bracket"
+drawing = "bracket"
 at = [141.4, 164.5]
 pose = { translate_x = 108.6, translate_y = 85.5, rotate = 180.0 }
 
 [[instances]]
 id = "bracket-3"
-asset = "bracket"
+drawing = "bracket"
 at = [7.0, 164.5]
 pose = { translate_x = -17.0, translate_y = 85.5, rotate = 270.0 }
 
 [[instances]]
 id = "glint"
-asset = "glint"
+drawing = "glint"
 at = [118.4, 39.75]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "photograph"
-asset = "card"
+drawing = "card"
 at = [192.7, 160.25]
 pose = { translate_x = -74.3, translate_y = -120.5, rotate = -14.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "picture-back"
-asset = "habitat-back"
+drawing = "habitat-back"
 inside = "photograph"
 at = [0.0, 0.0]
 pose = { scale_x = 0.352941, scale_y = 0.352941 }
@@ -65,7 +65,7 @@ parts = { crown = { rotate = 0.317483 }, tall = { rotate = 0.123698 }, ears = { 
 
 [[instances]]
 id = "picture-plant"
-asset = "habitat-plant"
+placeholder = { key = "source", view = "habitat" }
 inside = "photograph"
 at = [0.0, 0.0]
 pose = { scale_x = 0.352941, scale_y = 0.352941 }
@@ -74,7 +74,7 @@ part_roles = { leaf = "sample" }
 
 [[instances]]
 id = "picture-front"
-asset = "habitat-front"
+drawing = "habitat-front"
 inside = "photograph"
 at = [0.0, 0.0]
 pose = { scale_x = 0.352941, scale_y = 0.352941 }
@@ -82,7 +82,7 @@ parts = { bee = { translate_x = -7.29, translate_y = 14.23 }, bee-wave = { trans
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 104.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

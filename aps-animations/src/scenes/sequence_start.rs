@@ -4,12 +4,11 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, after, lcms,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, after, lcms,
     record::{Holder, Seat, Solvents},
     sized,
 };
@@ -196,18 +195,11 @@ fn flies<'a>(scene: SceneBuilder<'a>, ion: &str, starts: &[f64]) -> SceneBuilder
 /// shrinks, and is gone. The cloud swells once as it takes the spectrum in,
 /// and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
-/// `frame`, the ion of the polarity, `ion-positive` or `ion-negative`,
-/// `peak-spectrum`, which has a peak for each flight, `spectrum-base`,
-/// `cloud` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn sequence_start(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     polarity: Polarity,
     held: &Holder,
     solvents: Solvents,
@@ -226,38 +218,32 @@ pub fn sequence_start(
         .map(|(flight, peak)| (format!("peak-{peak}"), after(leaves(flight), FLIGHT[3])))
         .collect();
     let flat = PartState { scale_y: GONE, ..PartState::default() };
-    let scene = SceneBuilder::new(
-        format!("sequence-start-{}", polarity.name()),
-        FRAME,
-        Duration::from_millis(8200),
-        registry,
-        theme,
-    )
-    .seam(Duration::ZERO, Duration::from_millis(200))
-    .camera("chromatograph", CLOSE)
-    .instance("frame", "frame", [0.0, 0.0]);
+    let scene = stage
+        .scene(format!("sequence-start-{}", polarity.name()), Duration::from_millis(8200))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("chromatograph", CLOSE)
+        .scene("frame", "frame", [0.0, 0.0]);
     let scene = ions.iter().fold(
         lcms::paired(scene, lcms::chromatograph(held), solvents),
         |scene, (ion, _)| {
             scene.instance_spec(
-                InstanceSpec::new(ion, format!("ion-{}", polarity.name()), SOURCE)
+                InstanceSpec::scene(ion, format!("ion-{}", polarity.name()), SOURCE)
                     .role("sample")
                     .pose(PartState { scale_x: GONE, scale_y: GONE, ..PartState::default() }),
             )
         },
     );
-    let scene =
-        scene
-            .instance_spec(peaks.iter().fold(
-                InstanceSpec::new("peaks", "peak-spectrum", SPECTRUM),
-                |spectrum, (peak, _)| spectrum.part(peak, flat),
-            ))
-            .instance_spec(
-                InstanceSpec::new("baseline", "spectrum-base", SPECTRUM)
-                    .pose(PartState { scale_x: GONE, ..PartState::default() }),
-            )
-            .instance("cloud", "cloud", CLOUD)
-            .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+    let scene = scene
+        .instance_spec(peaks.iter().fold(
+            InstanceSpec::scene("peaks", "peak-spectrum", SPECTRUM),
+            |spectrum, (peak, _)| spectrum.part(peak, flat),
+        ))
+        .instance_spec(
+            InstanceSpec::scene("baseline", "spectrum-base", SPECTRUM)
+                .pose(PartState { scale_x: GONE, ..PartState::default() }),
+        )
+        .scene("cloud", "cloud", CLOUD)
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = lcms::reaches(scene, REACHING, Seat::FIRST, injected);
     let scene = lcms::draws(lcms::dips(scene, DIPPING, LEAVING), solvents, RUNNING);
     let scene = lcms::reaches(scene, DRAWING_BACK, injected, Seat::FIRST).step(

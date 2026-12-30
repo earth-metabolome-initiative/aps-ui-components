@@ -2,11 +2,9 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene};
 
-use super::{FRAME, GLIDE};
+use super::{GLIDE, Stage};
 
 /// Where the tip of the blade lies, and the scale of the scalpel.
 const SCALPEL: ([f64; 2], f64) = ([20.0, 172.0], 1.7);
@@ -49,28 +47,25 @@ const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 /// thrown out of the frame. Three sparkles twinkle around the blade and the
 /// check confirms it.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `scalpel`, `wipe`, `drop`, `wash-bottle`, `glint` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn blade_clean(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn blade_clean(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let sparkles = ["sparkle-0", "sparkle-1", "sparkle-2"];
-    let mut scene =
-        SceneBuilder::new("blade-clean", FRAME, Duration::from_millis(5450), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .instance_spec(InstanceSpec::new("scalpel", "scalpel", SCALPEL.0).scale(SCALPEL.1))
-            .instance("sheet", "wipe", SHEET)
-            .instance("drop-0", "drop", DROP)
-            .instance("drop-1", "drop", DROP)
-            .instance("bottle", "wash-bottle", BOTTLE);
+    let mut scene = stage
+        .scene("blade-clean", Duration::from_millis(5450))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .instance_spec(InstanceSpec::placeholder("scalpel", "scalpel", SCALPEL.0).scale(SCALPEL.1))
+        .placeholder("sheet", "wipe", SHEET)
+        .scene("drop-0", "drop", DROP)
+        .scene("drop-1", "drop", DROP)
+        .placeholder("bottle", "wash-bottle", BOTTLE);
     for (sparkle, (place, radius)) in sparkles.into_iter().zip(SPARKLES) {
         scene =
-            scene.instance_spec(InstanceSpec::new(sparkle, "glint", place).scale(radius / GLINT));
+            scene.instance_spec(InstanceSpec::scene(sparkle, "glint", place).scale(radius / GLINT));
     }
     scene
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
         .step(
             "wet",
             &["bottle", "sheet", "drop-0", "drop-1"],

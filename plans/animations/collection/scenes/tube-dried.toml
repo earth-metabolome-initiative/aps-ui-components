@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "tube"
-asset = "loaded-tube"
+redraw = { of = ["container", "wrap"], drawing = "loaded-tube", fits = ["filter", "tube"], reason = "The tube and what it holds are one drawing." }
 at = [106.0, 97.36]
 scale = 0.48
 strokes_follow_size = true
@@ -15,111 +15,111 @@ pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0 }
 
 [[instances]]
 id = "rack"
-asset = "tube-rack"
+placeholder = { key = "dryer", view = "rack" }
 at = [106.0, 152.0]
 
 [[instances]]
 id = "chamber"
-asset = "dryer-chamber"
+placeholder = { key = "dryer", view = "chamber" }
 at = [106.0, 152.0]
 
 [[instances]]
 id = "dryer"
-asset = "freeze-dryer"
+placeholder = "dryer"
 at = [26.0, 152.0]
 
 [[instances]]
 id = "cold"
-asset = "reading"
+drawing = "reading"
 at = [20.65, 7.0]
 attach = { to = "dryer", anchor = "cold" }
 
 [[instances]]
 id = "cold-0"
-asset = "sign-minus"
+drawing = "sign-minus"
 at = [-20.65, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-1"
-asset = "sign-7"
+drawing = "sign-7"
 at = [-9.31, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-2"
-asset = "sign-0"
+drawing = "sign-0"
 at = [3.85, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-3"
-asset = "sign-degree"
+drawing = "sign-degree"
 at = [17.01, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "time"
-asset = "reading"
+drawing = "reading"
 at = [16.94, 7.0]
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-0"
-asset = "sign-2"
+drawing = "sign-2"
 at = [-16.94, -7.0]
 attach = { to = "time", anchor = "origin" }
 
 [[instances]]
 id = "time-1"
-asset = "sign-4"
+drawing = "sign-4"
 at = [-3.78, -7.0]
 attach = { to = "time", anchor = "origin" }
 
 [[instances]]
 id = "time-2"
-asset = "sign-h"
+drawing = "sign-h"
 at = [9.94, -7.0]
 attach = { to = "time", anchor = "origin" }
 
 [[instances]]
 id = "bracket-0"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [180.16, 55.92]
 pose = { translate_x = -1.44, translate_y = -1.44, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-1"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [235.84, 55.92]
 pose = { translate_x = 1.44, translate_y = -1.44, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-2"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [235.84, 78.0]
 pose = { translate_x = 1.44, translate_y = 1.44, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-3"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [180.16, 78.0]
 pose = { translate_x = -1.44, translate_y = 1.44, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "beam"
-asset = "scan-line"
+drawing = "scan-line"
 at = [208.0, 58.8]
 scale = 0.48
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [239.68, 45.36]
 scale = 0.36
 pose = { scale_x = 0.001, scale_y = 0.001 }

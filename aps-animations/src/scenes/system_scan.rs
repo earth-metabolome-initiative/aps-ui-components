@@ -2,13 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene, state::PartState};
 
 use super::{
-    FRAME, lcms,
+    Stage, lcms,
     record::{Holder, Solvents},
     scanner::Scanner,
 };
@@ -34,25 +31,21 @@ const CONFIRMING: (f64, f64) = (2.4, 2.72);
 ///
 /// The part `holder` of the chromatograph is hidden.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `solvent-bottle`, `mass-spectrometer`,
-/// `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn system_scan(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     solvents: Solvents,
 ) -> Result<Built<StandardScene>, BuildError> {
     let empty = lcms::chromatograph(&Holder::default())
         .part("holder", PartState { opacity: 0.0, ..PartState::default() });
-    let scene = SceneBuilder::new("system-scan", FRAME, Duration::from_secs(4), registry, theme)
+    let scene = stage
+        .scene("system-scan", Duration::from_secs(4))
         .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = SCANNER
         .placed(lcms::paired(scene, empty, solvents))
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     SCANNER
         .reads(scene, READING.0, READING.1)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())

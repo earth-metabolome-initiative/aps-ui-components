@@ -5,84 +5,84 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "freezer"
-asset = "deep-freezer"
+placeholder = "deep-freezer"
 at = [26.0, 22.0]
 
 [[instances]]
 id = "reading"
-asset = "reading"
+drawing = "reading"
 at = [20.65, 7.0]
 attach = { to = "freezer", anchor = "reading" }
 
 [[instances]]
 id = "reading-0"
-asset = "sign-minus"
+drawing = "sign-minus"
 at = [-20.65, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-1"
-asset = "sign-8"
+drawing = "sign-8"
 at = [-9.31, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-2"
-asset = "sign-0"
+drawing = "sign-0"
 at = [3.85, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-3"
-asset = "sign-degree"
+drawing = "sign-degree"
 at = [17.01, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "box"
-asset = "shut-vial-box"
+redraw = { of = ["vial-box"], drawing = "shut-vial-box", fits = ["vial-box-empty"], reason = "The box is drawn small and whole on the shelf." }
 at = [88.0, 102.08]
 pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0, scale_x = 1.0, scale_y = 1.0 }
 
 [[instances]]
 id = "door"
-asset = "freezer-door"
+placeholder = { key = "deep-freezer", view = "door" }
 at = [26.0, 50.0]
 pose = { scale_x = 1.0, scale_y = 1.0 }
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [29.0, 177.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [71.0, 177.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [71.0, 219.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [29.0, 219.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [50.0, 184.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [196.0, 138.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

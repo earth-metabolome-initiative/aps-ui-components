@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    ARRIVE, CAP_TWIST, FRAME, GLIDE, GRAVITY, SWAY, Sample, TUBE_MOUTH, cold::jolted,
+    ARRIVE, CAP_TWIST, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH, cold::jolted,
     scanner::Framing,
 };
 
@@ -184,22 +184,24 @@ fn along<'a>(
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let waits = on_leaf(COMES.1);
     scene
-        .instance("frame", "frame", [0.0, -ABOVE])
+        .scene("frame", "frame", [0.0, -ABOVE])
         .instance_spec(
-            InstanceSpec::new("perch", "perch", TIP)
+            InstanceSpec::scene("perch", "perch", TIP)
                 .pose(PartState { rotate: BENDS[0], ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new(Sample::Insect.thing(), "insect", walked(HATCHES))
+            InstanceSpec::placeholder(Sample::Insect.thing(), "sample", walked(HATCHES))
                 .strokes_follow_size()
                 .attach("perch", "origin")
                 .pose(PartState { rotate: 90.0 + SLOPE, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new("tube", "tube", TUBE_MOUTH).role("second").strokes_follow_size(),
+            InstanceSpec::placeholder("tube", "container", TUBE_MOUTH)
+                .role("second")
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new("cap", "vented-cap", TUBE_MOUTH)
+            InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {
@@ -285,22 +287,15 @@ fn capped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// The same cap is screwed on, the scanner reads the code of the tube and the
 /// check confirms it.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `frame`, `perch`, `insect`, `tube`,
-/// `vented-cap`, `scan-bracket`, `scan-line` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn insect_catch(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn insect_catch(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let framing = Framing::WHOLE;
-    let scene =
-        SceneBuilder::new("insect-catch", FRAME, Duration::from_millis(7320), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("frame", 1.0);
+    let scene = stage
+        .scene("insect-catch", Duration::from_millis(7320))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("frame", 1.0);
     let mut scene = capped(dropped(chased(framing.placed(staged(scene)))));
     for ((from, until), cycles, swing) in STRIDES {
         scene = scene.step(

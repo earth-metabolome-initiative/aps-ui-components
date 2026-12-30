@@ -1,7 +1,7 @@
 //! The sample a tube is filled with in the field, which every scene that
 //! shows the tube afterwards shows in it.
 
-use svgoat::InstanceSpec;
+use svgoat::{InstanceSpec, Placeholder};
 
 /// Units from the mouth of a tube down to the middle of the sample in it.
 const RESTS: f64 = 100.0;
@@ -46,12 +46,30 @@ impl Sample {
         }
     }
 
-    /// Returns the drawing of this dried, outside its tube.
-    pub(super) const fn drawing(self) -> &'static str {
+    /// Returns the key of the asset that shows of this in its tube. The filter
+    /// hides the parts of the plant.
+    pub(super) const fn key(self) -> &'static str {
         match self {
-            Self::Filter => "packet",
-            Self::Insect => "dried-insect",
+            Self::Filter => "wrap",
+            Self::Insect => "sample",
         }
+    }
+
+    /// Returns the drawing of that asset which `loaded-tube` and `packed-box`
+    /// are true of.
+    pub(super) const fn fits(self) -> &'static str {
+        match self {
+            Self::Filter => "filter",
+            Self::Insect => "insect",
+        }
+    }
+
+    /// Returns this dried, outside its tube.
+    pub(super) fn drawn(self) -> Placeholder {
+        Placeholder::new(self.key()).view(match self {
+            Self::Filter => "shut",
+            Self::Insect => "dried",
+        })
     }
 
     /// Returns the role of what the lab grinds of this.
@@ -85,7 +103,7 @@ impl Sample {
 
     /// Returns this dried at `at` from where it rests in what holds it.
     pub(super) fn placed(self, at: [f64; 2]) -> InstanceSpec {
-        let thing = InstanceSpec::new(self.thing(), self.drawing(), at);
+        let thing = InstanceSpec::placeholder(self.thing(), self.drawn(), at);
         match self {
             Self::Filter => thing.role("accent"),
             Self::Insect => thing.strokes_follow_size(),

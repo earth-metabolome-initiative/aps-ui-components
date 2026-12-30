@@ -3,17 +3,21 @@
 
 use core::time::Duration;
 
-use svgoat::{InstanceSpec, Registry, SceneBuilder, Theme, state::PartState};
+use svgoat::{InstanceSpec, Placeholder, SceneBuilder, state::PartState};
 
-use super::{FRAME, Sample, cold::jolted, reading::read_out, scanner::Scanner};
+use super::{Sample, Stage, cold::jolted, reading::read_out, scanner::Scanner, stage};
 use crate::displays::{Celsius, Displays};
 
 /// A freezer, by the box it keeps.
 pub(super) struct Freezer {
-    /// Its drawing.
-    drawing: &'static str,
-    /// The drawing of the box on its shelf.
+    /// Its key in the cast.
+    key: &'static str,
+    /// The drawing of the box on its shelf with what the box holds.
     keeps: &'static str,
+    /// The keys of what that drawing stands for.
+    of: &'static [&'static str],
+    /// The drawings of those that it is true of.
+    fits: &'static [&'static str],
     /// The state of that drawing.
     state: Option<&'static str>,
     /// Where the box stands on the shelf.
@@ -29,9 +33,15 @@ pub(super) struct Freezer {
 /// Returns the freezer that keeps the box of tubes, which shows the tube of
 /// `sample`.
 pub(super) const fn samples(sample: Sample) -> Freezer {
+    let (of, fits): (&[_], &[_]) = match sample {
+        Sample::Filter => (&["transport-box", "container", "wrap"], &["box", "tube", "filter"]),
+        Sample::Insect => (&["transport-box", "container", "sample"], &["box", "tube", "insect"]),
+    };
     Freezer {
-        drawing: "freezer",
+        key: "freezer",
         keeps: "packed-box",
+        of,
+        fits,
         state: Some(sample.state()),
         shelf: [88.0, 82.5],
         share: 0.4167,
@@ -41,8 +51,10 @@ pub(super) const fn samples(sample: Sample) -> Freezer {
 }
 /// The deep freezer that keeps the box of vials.
 pub(super) const EXTRACTS: Freezer = Freezer {
-    drawing: "deep-freezer",
+    key: "deep-freezer",
     keeps: "shut-vial-box",
+    of: &["vial-box"],
+    fits: &["vial-box-empty"],
     state: None,
     shelf: [88.0, 102.08],
     share: 1.0,
@@ -53,8 +65,10 @@ pub(super) const EXTRACTS: Freezer = Freezer {
 /// The deep freezer with the box of vials as `extract-store` leaves it, shown
 /// small, which a camera closes in on.
 pub(super) const STOWED: Freezer = Freezer {
-    drawing: "deep-freezer",
+    key: "deep-freezer",
     keeps: "packed-vial-box",
+    of: &["vial-box"],
+    fits: &["vial-box-empty"],
     state: None,
     shelf: [88.0, 102.08],
     share: 0.18,
@@ -97,10 +111,19 @@ impl Freezer {
         length: Duration,
         waiting: [f64; 2],
         width: f64,
-        registry: &'a Registry,
-        theme: &'a Theme,
+        stage: Stage<'a>,
     ) -> SceneBuilder<'a> {
-        let kept = InstanceSpec::new("box", self.keeps, self.shelf).pose(PartState {
+        let kept = InstanceSpec::redraw(
+            "box",
+            stage::fitted(
+                self.of,
+                self.keeps,
+                self.fits,
+                "The box is drawn small and whole on the shelf.",
+            ),
+            self.shelf,
+        )
+        .pose(PartState {
             translate_x: waiting[0],
             translate_y: waiting[1],
             scale_x: self.share,
@@ -108,15 +131,16 @@ impl Freezer {
             ..PartState::default()
         });
         let kept = match self.state {
-            Some(state) => kept.state(state),
+            Some(drawn) => kept.state(drawn),
             None => kept,
         };
-        let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
+        let scene = stage
+            .scene(name, length)
             .seam(Duration::ZERO, Duration::from_millis(200))
-            .instance("freezer", self.drawing, STANDS)
+            .placeholder("freezer", self.key, STANDS)
             .instance_spec(if self.sized { kept.strokes_follow_size() } else { kept })
             .instance_spec(
-                InstanceSpec::new("door", "freezer-door", DOOR)
+                InstanceSpec::placeholder("door", Placeholder::new(self.key).view("door"), DOOR)
                     .pose(PartState { scale_x: width, ..PartState::default() }),
             );
         SCANNER.placed(scene)
@@ -127,9 +151,9 @@ impl Freezer {
         &self,
         scene: SceneBuilder<'a>,
         displays: Displays,
-        registry: &Registry,
+        stage: Stage<'_>,
     ) -> SceneBuilder<'a> {
-        read_out(scene, "reading", (self.temperature)(displays), ("freezer", "reading"), registry)
+        read_out(scene, "reading", (self.temperature)(displays), ("freezer", "reading"), stage)
     }
 }
 
