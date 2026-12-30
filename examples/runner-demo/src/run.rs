@@ -5,12 +5,12 @@ use std::time::Duration;
 
 use aps_ui_components::{
     components::{
-        ContainerIcon, ContainerModel, Editor, PhasePager, PhaseTab, Progress, RunOverview,
-        SampleCard, SampleState, SampleTime, SampleTimeKind, SampleTimer, SamplesSheet,
-        container_icon,
+        ContainerIcon, ContainerModel, DeviceButton, DeviceLink, Editor, PhaseMap, PhasePager,
+        Progress, RunOverview, SampleCard, SampleState, SampleTime, SampleTimeKind, SampleTimer,
+        SamplesSheet, container_icon,
     },
+    lanes::{Beside, beside},
     overview::{Lane, OverviewStep, Row},
-    swipe::{Neighbours, Way},
 };
 use leptos::prelude::*;
 use rosetta_uuid::Uuid;
@@ -25,6 +25,8 @@ struct Phase {
     progress: Progress,
     /// Who works there.
     people: &'static [(Person, &'static str)],
+    /// The device it is done with.
+    device: Option<&'static str>,
     /// The time of each sample.
     times: &'static [Option<SampleTime>],
 }
@@ -51,6 +53,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/harvesting_procedure_templates.svg"),
             progress: Progress { untouched: 0, waiting: 0, done: 8, failed: 0 },
             people: &[],
+            device: None,
             times: &[None, None, None],
         },
         Phase {
@@ -58,6 +61,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/freezing_procedure_templates.svg"),
             progress: Progress { untouched: 1, waiting: 2, done: 4, failed: 1 },
             people: &[(Person::User(3), "Ada")],
+            device: Some("Freezer"),
             times: &[
                 Some(time(SampleTimeKind::Limit, 8, 30)),
                 Some(time(SampleTimeKind::Limit, 24, 30)),
@@ -69,6 +73,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/centrifuge_procedure_templates.svg"),
             progress: Progress { untouched: 6, waiting: 2, done: 0, failed: 0 },
             people: &[(Person::App(5), "Centrifuge bot")],
+            device: Some("Centrifuge"),
             times: &[
                 Some(time(SampleTimeKind::Wait, 4, 15)),
                 Some(time(SampleTimeKind::Wait, 15, 15)),
@@ -81,6 +86,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/photograph_procedure_templates.svg"),
             progress: Progress { untouched: 3, waiting: 1, done: 4, failed: 0 },
             people: &[(Person::User(40), "Bob"), (Person::User(17), "Cleo")],
+            device: None,
             times: &[None],
         },
         Phase {
@@ -88,6 +94,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/packaging_procedure_templates.svg"),
             progress: Progress { untouched: 8, waiting: 0, done: 0, failed: 0 },
             people: &[],
+            device: None,
             times: &[None, None],
         },
     ],
@@ -142,7 +149,7 @@ fn steps() -> Vec<OverviewStep<(usize, usize)>> {
         },
         inside(step((0, 1), &[])),
         inside(step((0, 2), &[(0, 1)])),
-        OverviewStep { lane: Lane::Side, row: Row::Together, ..step((1, 0), &[(0, 0)]) },
+        OverviewStep { lane: Lane::Side, row: Row::Shared, ..step((1, 0), &[(0, 0)]) },
         OverviewStep { optional: true, ..step((1, 1), &[PRESERVING, (1, 0)]) },
     ]
 }
@@ -175,41 +182,37 @@ fn cards(phase: &Phase) -> Vec<SampleCard<usize>> {
         .collect()
 }
 
-/// The icon of the kind of phase drawn by `svg`.
-fn icon(svg: &'static str) -> AnyView {
-    view! { <span class="icon size-5 [&_svg]:size-full" inner_html=svg></span> }.into_any()
+/// The icon of the kind of phase drawn by `svg`, with the class of its `size`.
+fn icon(svg: &'static str, size: &str) -> AnyView {
+    view! { <span class=format!("icon {size} [&_svg]:size-full") inner_html=svg></span> }.into_any()
 }
 
-/// The tabs of the phases, lane by lane, opening the one tapped.
+/// The icon of the step `key`.
+fn step_icon(key: (usize, usize)) -> AnyView {
+    icon(if key == PRESERVING { LANES[0][2].icon } else { LANES[key.0][key.1].icon }, "size-5")
+}
+
+/// The device `name` of `phase`, connected and started by taps.
 #[component]
-fn Tabs(
-    /// The lane and place of the open phase.
-    open: RwSignal<(usize, usize)>,
-) -> impl IntoView {
-    LANES
-        .iter()
-        .enumerate()
-        .map(|(lane, phases)| {
-            let tabs = phases
-                .iter()
-                .enumerate()
-                .map(|(place, phase)| {
-                    view! {
-                        <PhaseTab
-                            name=phase.name
-                            progress=phase.progress
-                            open=Signal::derive(move || open.get() == (lane, place))
-                            people=people(phase)
-                            on_open=move |()| open.set((lane, place))
-                        >
-                            {icon(phase.icon)}
-                        </PhaseTab>
-                    }
-                })
-                .collect_view();
-            view! { <div class="flex gap-4">{tabs}</div> }
-        })
-        .collect_view()
+fn Device(phase: &'static Phase, name: &'static str, tapped: RwSignal<bool>) -> impl IntoView {
+    let app = phase.people.iter().find_map(|&(person, name)| {
+        let Editor::App(app) = editor(person) else { return None };
+        Some(DeviceLink::App { app, name: name.to_owned() })
+    });
+    let runs = app.is_some();
+    let link = Signal::derive(move || {
+        app.clone().or_else(|| tapped.get().then_some(DeviceLink::Bluetooth))
+    });
+    view! {
+        <DeviceButton
+            name
+            link
+            live=Signal::derive(move || runs && tapped.get())
+            on_open=move |()| tapped.update(|tapped| *tapped = !*tapped)
+        >
+            {icon(phase.icon, "size-8")}
+        </DeviceButton>
+    }
 }
 
 /// The example run, on the lane and place of its open phase.
@@ -219,29 +222,18 @@ pub fn Run() -> impl IntoView {
     let whole = RwSignal::new(false);
     let listing = RwSignal::new(false);
     let sample = RwSignal::new(Some(0_usize));
+    // A tap connects the device of a phase and starts one an app runs.
+    let tapped = RwSignal::new(false);
     let phase = move || {
         let (lane, place) = open.get();
         &LANES[lane][place]
     };
-    let exists = |lane: usize, place: usize| LANES.get(lane).is_some_and(|lane| place < lane.len());
-    let neighbours = Signal::derive(move || {
-        let (lane, place) = open.get();
-        Neighbours {
-            previous: place > 0,
-            next: exists(lane, place + 1),
-            above: lane > 0 && exists(lane - 1, place),
-            below: exists(lane + 1, place),
-        }
-    });
+    let around = Memo::new(move |_| open.with(|open| beside(&steps(), open)));
+    let neighbours = Signal::derive(move || around.with(Beside::neighbours));
     let follow = move |way| {
-        open.update(|(lane, place)| {
-            match way {
-                Way::Previous => *place -= 1,
-                Way::Next => *place += 1,
-                Way::Above => *lane -= 1,
-                Way::Below => *lane += 1,
-            }
-        });
+        if let Some(step) = around.with_untracked(|around| around.step(way).copied()) {
+            open.set(step);
+        }
     };
     let page = move || {
         let phase = phase();
@@ -257,6 +249,7 @@ pub fn Run() -> impl IntoView {
                 {move || sample.get().map(|sample| format!("Sample {} of 8", sample + 1))}
             </button>
             <ul class="flex flex-col gap-3">{samples}</ul>
+            {phase.device.map(|name| view! { <Device phase name tapped /> })}
         }
     };
     let overview = move || {
@@ -265,9 +258,7 @@ pub fn Run() -> impl IntoView {
                 <RunOverview
                     steps=steps()
                     open=Signal::derive(move || Some(open.get()))
-                    icon=|(lane, place)| {
-                        icon(if (lane, place) == PRESERVING { LANES[0][2].icon } else { LANES[lane][place].icon })
-                    }
+                    icon=step_icon
                     on_open=move |key| {
                         open.set(key);
                         whole.set(false);
@@ -285,7 +276,7 @@ pub fn Run() -> impl IntoView {
     };
     view! {
         <Show when=move || !whole.get() fallback=overview>
-            <nav aria-label="Phases" class="flex items-start gap-2 p-1">
+            <div class="-mr-4 flex items-start">
                 <button
                     type="button"
                     class="inline-flex size-12 shrink-0 items-center justify-center"
@@ -302,8 +293,15 @@ pub fn Run() -> impl IntoView {
                         <path d="M14.5 5l-7 7 7 7" />
                     </svg>
                 </button>
-                <div class="flex flex-col gap-4"><Tabs open /></div>
-            </nav>
+                <div class="min-w-0 grow">
+                    <PhaseMap
+                        steps=steps()
+                        open=Signal::derive(move || Some(open.get()))
+                        icon=step_icon
+                        on_open=move |key| open.set(key)
+                    />
+                </div>
+            </div>
             {pager()}
         </Show>
         <SamplesSheet

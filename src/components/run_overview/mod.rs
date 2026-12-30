@@ -8,7 +8,7 @@ use std::{
 use leptos::{html::Div, prelude::*, wasm_bindgen::JsCast, web_sys::HtmlElement};
 
 use super::phase_tab::{PhaseDial, Progress, describe};
-use crate::overview::{Lane, Line, Overview, OverviewStep, Spot, lay_out};
+use crate::overview::{Lane, Line, Overview, OverviewStep, Shown, Spot, around, lay_out, shown};
 
 /// The width of a line in pixels.
 const STROKE: f64 = 2.5;
@@ -87,45 +87,9 @@ fn draw(line: &Line, rows: f64) -> Vec<(&'static str, String)> {
     boxes
 }
 
-/// The procedures among `steps` that `key` lies in.
-fn around<Key: Clone + Ord>(steps: &[OverviewStep<Key>], key: &Key) -> BTreeSet<Key> {
-    let parent =
-        |key: &Key| steps.iter().find(|step| step.key == *key).and_then(|step| step.parent.clone());
-    let mut around = BTreeSet::new();
-    let mut inside = parent(key);
-    while let Some(key) = inside.filter(|key| !around.contains(key)) {
-        inside = parent(&key);
-        around.insert(key);
-    }
-    around
-}
-
-/// A step as its row shows it.
-#[derive(Clone, PartialEq)]
-struct Shown<Key> {
-    /// The step, with the people inside when it is a folded procedure.
-    step: OverviewStep<Key>,
-    /// Whether it is a procedure, and then whether it is unfolded.
-    unfolded: Option<bool>,
-}
-
-/// The lines of `overview`, over a band behind the steps done at the same
-/// time.
+/// The lines of `overview`.
 fn trace<Key>(overview: &Overview<Key>) -> impl IntoView + use<Key> {
     let rows = f64::from(overview.rows);
-    let bands = overview
-        .together
-        .iter()
-        .map(|&row| {
-            let row = f64::from(row);
-            let style = format!(
-                "top:calc({:.3}% + 2px);bottom:calc({:.3}% + 2px)",
-                row / rows * 100.0,
-                100.0 - (row + 1.0) / rows * 100.0,
-            );
-            view! { <span class="absolute inset-x-0 rounded-3xl bg-border/45" data-together style=style></span> }
-        })
-        .collect_view();
     let lines = overview
         .lines
         .iter()
@@ -136,7 +100,7 @@ fn trace<Key>(overview: &Overview<Key>) -> impl IntoView + use<Key> {
             })
         })
         .collect_view();
-    view! { <div aria-hidden="true">{bands}{lines}</div> }
+    view! { <div aria-hidden="true">{lines}</div> }
 }
 
 /// What the rows of an overview read.
@@ -177,24 +141,7 @@ impl<Key: Clone + Ord + Send + Sync + 'static> Rows<Key> {
     fn shown(self, own: Key) -> Memo<Option<Shown<Key>>> {
         Memo::new(move |before: Option<&Option<Shown<Key>>>| {
             self.steps
-                .with(|steps| {
-                    let step = steps.iter().find(|step| step.key == own)?;
-                    let procedure = steps.iter().any(|step| step.parent.as_ref() == Some(&own));
-                    let unfolded = procedure.then(|| self.unfolded(&own));
-                    let mut step = step.clone();
-                    if unfolded == Some(false) {
-                        for inside in
-                            steps.iter().filter(|step| around(steps, &step.key).contains(&own))
-                        {
-                            for person in &inside.people {
-                                if !step.people.contains(person) {
-                                    step.people.push(person.clone());
-                                }
-                            }
-                        }
-                    }
-                    Some(Shown { step, unfolded })
-                })
+                .with(|steps| shown(steps, &own, |key| self.unfolded(key)))
                 // The row of a step that left shows it until it goes too.
                 .or_else(|| before.cloned().flatten())
         })
@@ -245,7 +192,7 @@ impl<Key: Clone + Ord + Send + Sync + 'static> Rows<Key> {
         let style = move || self.style(&own);
         let waiting = move || {
             Some(progress.get().waiting).filter(|&waiting| waiting > 0).map(|waiting| {
-                view! { <b class="ml-1 font-semibold text-muted tabular-nums">{waiting}</b> }
+                view! { <b class="font-semibold text-muted tabular-nums">{waiting}</b> }
             })
         };
         let picture = self.icon.run(key.clone());
@@ -280,7 +227,15 @@ impl<Key: Clone + Ord + Send + Sync + 'static> Rows<Key> {
                 >
                     {picture}
                 </PhaseDial>
-                <span class="min-w-0 wrap-break-word hyphens-auto" class=("font-semibold", procedure)>{name} {waiting}</span>
+                <span class="flex min-w-0 flex-wrap gap-x-1">
+                    <span
+                        class="line-clamp-2 min-w-0 wrap-break-word hyphens-auto"
+                        class=("font-semibold", procedure)
+                    >
+                        {name}
+                    </span>
+                    {waiting}
+                </span>
             </button>
         }
     }

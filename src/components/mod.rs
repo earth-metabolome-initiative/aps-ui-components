@@ -2,7 +2,9 @@
 
 mod binding_view;
 pub mod container_icon;
+mod device_button;
 mod marker;
+mod phase_map;
 mod phase_pager;
 mod phase_tab;
 mod run_launcher;
@@ -14,9 +16,11 @@ mod template_graph;
 
 pub use binding_view::BindingView;
 pub use container_icon::ContainerIcon;
+pub use device_button::{DeviceButton, DeviceLink};
 pub use marker::{
     ANIMALS, EDITOR_COLOURS, Editor, EditorColour, EditorMarker, Icon, Marker, TOOLS,
 };
+pub use phase_map::PhaseMap;
 pub use phase_pager::PhasePager;
 pub use phase_tab::{PhaseTab, Progress, ProgressRing};
 pub use run_launcher::{Launch, RunLauncher};
