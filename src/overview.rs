@@ -1,6 +1,6 @@
 //! Where the steps of a run and the lines between them lie in its overview.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::components::{Editor, Progress};
 
@@ -14,17 +14,15 @@ pub enum Lane {
     Side,
 }
 
-/// The row of a step.
+/// The row of a step in the overview, which is its column among the tabs.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Row {
     /// A row of its own.
     #[default]
     Own,
-    /// The row of the step before it, which lies on the other branch of a
-    /// choice.
+    /// The row of the step before it, which lies on the other lane. A step
+    /// that follows that one has a row of its own.
     Shared,
-    /// The row of the step before it, which is done at the same time.
-    Together,
 }
 
 /// A step of a run, or a procedure when other steps name it as `parent`.
@@ -97,8 +95,6 @@ pub struct Overview<Key> {
     pub steps: Vec<Placed<Key>>,
     /// The lines between them.
     pub lines: Vec<Line>,
-    /// The rows of steps done at the same time.
-    pub together: Vec<u16>,
 }
 
 /// How far a line leaving a procedure runs into the line of the procedure.
@@ -125,7 +121,6 @@ pub fn lay_out<Key: Clone + Ord>(
     // The row below the last one that shows a step or one in it.
     let mut ends = vec![0_u16; steps.len()];
     let mut last: BTreeMap<Option<usize>, usize> = BTreeMap::new();
-    let mut together = Vec::new();
     let mut rows = 0;
     for (at, step) in steps.iter().enumerate() {
         let parent = parents[at];
@@ -145,13 +140,11 @@ pub fn lay_out<Key: Clone + Ord>(
         };
         let shared = last
             .get(&parent)
+            .filter(|&&before| !step.after.contains(&steps[before].key))
             .and_then(|&before| spots[before])
-            .filter(|(before, _)| step.row != Row::Own && before.lane != lane)
+            .filter(|(before, _)| step.row == Row::Shared && before.lane != lane)
             .map(|(_, row)| row);
         let row = shared.unwrap_or(rows);
-        if shared.is_some() && step.row == Row::Together {
-            together.push(row);
-        }
         rows = rows.max(row + 1);
         spots[at] = Some((Spot { lane, depth, y: middle(row) }, row));
         last.insert(parent, at);
@@ -210,6 +203,48 @@ pub fn lay_out<Key: Clone + Ord>(
             .filter_map(|(step, spot)| Some(Placed { key: step.key.clone(), spot: spot?.0 }))
             .collect(),
         lines,
-        together,
     }
+}
+
+/// The procedures among `steps` that `key` lies in.
+pub(crate) fn around<Key: Clone + Ord>(steps: &[OverviewStep<Key>], key: &Key) -> BTreeSet<Key> {
+    let parent =
+        |key: &Key| steps.iter().find(|step| step.key == *key).and_then(|step| step.parent.clone());
+    let mut around = BTreeSet::new();
+    let mut inside = parent(key);
+    while let Some(key) = inside.filter(|key| !around.contains(key)) {
+        inside = parent(&key);
+        around.insert(key);
+    }
+    around
+}
+
+/// A step as the screen shows it.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Shown<Key> {
+    /// The step, with the people inside when it is a folded procedure.
+    pub step: OverviewStep<Key>,
+    /// Whether it is a procedure, and then whether it is unfolded.
+    pub unfolded: Option<bool>,
+}
+
+/// The step `key` of `steps` as the screen shows it.
+pub(crate) fn shown<Key: Clone + Ord>(
+    steps: &[OverviewStep<Key>],
+    key: &Key,
+    unfolded: impl Fn(&Key) -> bool,
+) -> Option<Shown<Key>> {
+    let mut step = steps.iter().find(|step| step.key == *key)?.clone();
+    let procedure = steps.iter().any(|step| step.parent.as_ref() == Some(key));
+    let unfolded = procedure.then(|| unfolded(key));
+    if unfolded == Some(false) {
+        for inside in steps.iter().filter(|step| around(steps, &step.key).contains(key)) {
+            for person in &inside.people {
+                if !step.people.contains(person) {
+                    step.people.push(person.clone());
+                }
+            }
+        }
+    }
+    Some(Shown { step, unfolded })
 }

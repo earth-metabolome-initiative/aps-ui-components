@@ -44,16 +44,13 @@ fn button<'a>(html: &'a str, key: &str) -> &'a str {
 }
 
 #[test]
-fn steps_done_at_the_same_time_lie_side_by_side_on_a_band() {
+fn steps_of_two_lanes_lie_side_by_side() {
     let html = html(vec![
         step("cut", &[]),
         step("mill", &["cut"]),
-        Step { lane: Lane::Side, row: Row::Together, ..step("weigh", &["cut"]) },
+        Step { lane: Lane::Side, row: Row::Shared, ..step("weigh", &["cut"]) },
         step("freeze", &["mill", "weigh"]),
     ]);
-    assert_eq!(html.matches("data-together").count(), 1);
-    // The band covers the second of the three rows, where both steps lie.
-    assert!(html.contains("top:calc(33.333% + 2px);bottom:calc(33.333% + 2px)"), "{html}");
     let (mill, weigh) = (button(&html, "mill"), button(&html, "weigh"));
     assert!(mill.contains("top:calc(50.000% - 24px);left:calc(0%"), "{mill}");
     assert!(weigh.contains("top:calc(50.000% - 24px);left:calc(62%"), "{weigh}");
