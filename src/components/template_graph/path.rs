@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use aps::aps_resources::ProcedureTemplateStepKey;
+use aps::aps_value_declarations::ProcedureTemplateStepKey;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 
 /// The steps leading from a drawn template down to one of the steps nested

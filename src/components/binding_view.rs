@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use aps::{
-    aps_resources::{ProcedureTemplateKey, ProcedureTemplateSlotKey, ProcedureTemplateStepKey},
+    aps_procedure_templates::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
+    aps_value_declarations::ProcedureTemplateStepKey,
     procedure_template_slots,
 };
 use diesel_builders::GetColumnExt;
@@ -31,9 +32,7 @@ pub fn BindingView(
             || panic!("step {} is not a step of template {}", step.id, template.id),
         );
     let child = graph.child_of(step);
-    let rows = step
-        .bindings()
-        .iter()
+    let rows = keys::bindings(step)
         .map(|binding| {
             let slot_name = |node: &procedure_template_visitor::TemplateNode,
                              slot: ProcedureTemplateSlotKey| {
