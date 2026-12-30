@@ -20,7 +20,7 @@ use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode}
 use serde_json::{Value, json};
 
 use super::path::StepPath;
-use crate::run::keys;
+use crate::keys;
 
 /// The width of a step card.
 pub const CARD_WIDTH: f64 = 288.0;

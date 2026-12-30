@@ -1,8 +1,11 @@
 //! The demo of `aps-ui-components` Luca drives in the browser. Its first
 //! screen lists the templates of a read-only SQLite snapshot, which
 //! `cargo xtask demo-snapshot` writes, and shows the picked one in
-//! `TemplateGraph` (D18 of `plans/template-graph.md`). `trunk serve` in this
-//! directory builds it and serves it on every address of the machine.
+//! `TemplateGraph` (D18 of `plans/template-graph.md`). Its second screen is
+//! the example run of [`run`]. `trunk serve` in this directory builds it and
+//! serves it on every address of the machine.
+
+mod run;
 
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -57,14 +60,31 @@ fn Demo() -> impl IntoView {
             load(&bytes).map(Arc::new).map_err(|error| format!("reading {SNAPSHOT}: {error}"))
         }
     });
+    let running = RwSignal::new(false);
+    let templates = move || {
+        match catalogue.get() {
+            None => {
+                view! { <p role="status" class="text-sm text-muted">"Loading the templates"</p> }
+                    .into_any()
+            }
+            Some(Err(error)) => {
+                view! { <p role="alert" class="text-sm text-situation-aborted">{error}</p> }
+                    .into_any()
+            }
+            Some(Ok(catalogue)) => view! { <Explorer catalogue /> }.into_any(),
+        }
+    };
     view! {
         <main class="flex min-h-screen flex-col gap-4 bg-surface p-4 text-text">
-            <h1 class="text-lg font-semibold">"Procedure templates"</h1>
-            {move || match catalogue.get() {
-                None => view! { <p role="status" class="text-sm text-muted">"Loading the templates"</p> }.into_any(),
-                Some(Err(error)) => view! { <p role="alert" class="text-sm text-situation-aborted">{error}</p> }.into_any(),
-                Some(Ok(catalogue)) => view! { <Explorer catalogue /> }.into_any(),
-            }}
+            <header class="flex flex-wrap items-center justify-between gap-2">
+                <h1 class="text-lg font-semibold">
+                    {move || if running.get() { "Example run" } else { "Procedure templates" }}
+                </h1>
+                <button type="button" class="button" on:click=move |_| running.update(|running| *running = !*running)>
+                    {move || if running.get() { "Show the templates" } else { "Show an example run" }}
+                </button>
+            </header>
+            {move || if running.get() { view! { <run::Run /> }.into_any() } else { templates().into_any() }}
         </main>
     }
 }
