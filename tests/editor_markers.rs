@@ -45,7 +45,7 @@ fn every_colour_meets_every_icon() {
 fn the_icon_sets_hold_no_duplicate() {
     let animals: BTreeSet<_> = ANIMALS.iter().map(|icon| icon.name).collect();
     let tools: BTreeSet<_> = TOOLS.iter().map(|icon| icon.name).collect();
-    assert_eq!((animals.len(), tools.len()), (18, 13));
+    assert_eq!((animals.len(), tools.len()), (18, 11));
     assert!(animals.is_disjoint(&tools));
 }
 
@@ -60,7 +60,7 @@ fn the_theme_shades_every_editor_colour_for_light_and_dark() {
 }
 
 #[test]
-fn a_user_is_round_an_app_triangular_and_a_delegated_app_both() {
+fn a_user_is_round_an_app_square_and_a_delegated_app_both() {
     let user = Uuid::utc_v7();
     let app = Uuid::utc_v7();
     let badge = |marker: Marker, shape: &str| {
@@ -79,12 +79,12 @@ fn a_user_is_round_an_app_triangular_and_a_delegated_app_both() {
     assert!(html.contains(r#"aria-label="Ada""#), "{html}");
 
     let html = shown(Editor::App(app));
-    assert!(html.contains(&badge(Marker::app(app), "triangle")), "{html}");
+    assert!(html.contains(&badge(Marker::app(app), "square")), "{html}");
     assert_eq!(html.matches("data-shape=").count(), 1);
 
     let html = shown(Editor::Delegated { user, app });
     let round = html.find(&badge(Marker::user(user), "round")).expect(&html);
-    let triangle = html.find(&badge(Marker::app(app), "triangle")).expect(&html);
-    assert!(round < triangle);
+    let square = html.find(&badge(Marker::app(app), "square")).expect(&html);
+    assert!(round < square);
     assert_eq!(html.matches("data-shape=").count(), 2);
 }

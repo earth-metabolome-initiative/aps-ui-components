@@ -169,7 +169,7 @@ impl<Key: Clone + Eq + Hash + Send + Sync + 'static> Shelves<Key> {
                 });
                 let person = sample.people.first().map(|(editor, name)| {
                     view! {
-                        <span class="absolute -top-1.5 -right-1.5 rounded-full bg-surface [&_svg]:size-4.5">
+                        <span class="absolute -top-1.5 -right-1.5 rounded-full bg-surface [&>*>svg]:size-4.5">
                             <EditorMarker editor=*editor name=name.clone() />
                         </span>
                     }

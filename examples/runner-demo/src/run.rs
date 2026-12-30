@@ -5,9 +5,9 @@ use std::time::Duration;
 
 use aps_ui_components::{
     components::{
-        ContainerIcon, ContainerModel, Editor, PhaseMap, PhasePager, Progress, RunOverview,
-        SampleCard, SampleState, SampleTime, SampleTimeKind, SampleTimer, SamplesSheet,
-        container_icon,
+        ContainerIcon, ContainerModel, DeviceButton, DeviceLink, Editor, PhaseMap, PhasePager,
+        Progress, RunOverview, SampleCard, SampleState, SampleTime, SampleTimeKind, SampleTimer,
+        SamplesSheet, container_icon,
     },
     lanes::{Beside, beside},
     overview::{Lane, OverviewStep, Row},
@@ -25,6 +25,8 @@ struct Phase {
     progress: Progress,
     /// Who works there.
     people: &'static [(Person, &'static str)],
+    /// The device it is done with.
+    device: Option<&'static str>,
     /// The time of each sample.
     times: &'static [Option<SampleTime>],
 }
@@ -51,6 +53,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/harvesting_procedure_templates.svg"),
             progress: Progress { untouched: 0, waiting: 0, done: 8, failed: 0 },
             people: &[],
+            device: None,
             times: &[None, None, None],
         },
         Phase {
@@ -58,6 +61,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/freezing_procedure_templates.svg"),
             progress: Progress { untouched: 1, waiting: 2, done: 4, failed: 1 },
             people: &[(Person::User(3), "Ada")],
+            device: Some("Freezer"),
             times: &[
                 Some(time(SampleTimeKind::Limit, 8, 30)),
                 Some(time(SampleTimeKind::Limit, 24, 30)),
@@ -69,6 +73,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/centrifuge_procedure_templates.svg"),
             progress: Progress { untouched: 6, waiting: 2, done: 0, failed: 0 },
             people: &[(Person::App(5), "Centrifuge bot")],
+            device: Some("Centrifuge"),
             times: &[
                 Some(time(SampleTimeKind::Wait, 4, 15)),
                 Some(time(SampleTimeKind::Wait, 15, 15)),
@@ -81,6 +86,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/photograph_procedure_templates.svg"),
             progress: Progress { untouched: 3, waiting: 1, done: 4, failed: 0 },
             people: &[(Person::User(40), "Bob"), (Person::User(17), "Cleo")],
+            device: None,
             times: &[None],
         },
         Phase {
@@ -88,6 +94,7 @@ const LANES: [&[Phase]; 2] = [
             icon: include_str!("../../../icons/kinds/packaging_procedure_templates.svg"),
             progress: Progress { untouched: 8, waiting: 0, done: 0, failed: 0 },
             people: &[],
+            device: None,
             times: &[None, None],
         },
     ],
@@ -175,14 +182,37 @@ fn cards(phase: &Phase) -> Vec<SampleCard<usize>> {
         .collect()
 }
 
-/// The icon of the kind of phase drawn by `svg`.
-fn icon(svg: &'static str) -> AnyView {
-    view! { <span class="icon size-5 [&_svg]:size-full" inner_html=svg></span> }.into_any()
+/// The icon of the kind of phase drawn by `svg`, with the class of its `size`.
+fn icon(svg: &'static str, size: &str) -> AnyView {
+    view! { <span class=format!("icon {size} [&_svg]:size-full") inner_html=svg></span> }.into_any()
 }
 
 /// The icon of the step `key`.
 fn step_icon(key: (usize, usize)) -> AnyView {
-    icon(if key == PRESERVING { LANES[0][2].icon } else { LANES[key.0][key.1].icon })
+    icon(if key == PRESERVING { LANES[0][2].icon } else { LANES[key.0][key.1].icon }, "size-5")
+}
+
+/// The device `name` of `phase`, connected and started by taps.
+#[component]
+fn Device(phase: &'static Phase, name: &'static str, tapped: RwSignal<bool>) -> impl IntoView {
+    let app = phase.people.iter().find_map(|&(person, name)| {
+        let Editor::App(app) = editor(person) else { return None };
+        Some(DeviceLink::App { app, name: name.to_owned() })
+    });
+    let runs = app.is_some();
+    let link = Signal::derive(move || {
+        app.clone().or_else(|| tapped.get().then_some(DeviceLink::Bluetooth))
+    });
+    view! {
+        <DeviceButton
+            name
+            link
+            live=Signal::derive(move || runs && tapped.get())
+            on_open=move |()| tapped.update(|tapped| *tapped = !*tapped)
+        >
+            {icon(phase.icon, "size-8")}
+        </DeviceButton>
+    }
 }
 
 /// The example run, on the lane and place of its open phase.
@@ -192,6 +222,8 @@ pub fn Run() -> impl IntoView {
     let whole = RwSignal::new(false);
     let listing = RwSignal::new(false);
     let sample = RwSignal::new(Some(0_usize));
+    // A tap connects the device of a phase and starts one an app runs.
+    let tapped = RwSignal::new(false);
     let phase = move || {
         let (lane, place) = open.get();
         &LANES[lane][place]
@@ -217,6 +249,7 @@ pub fn Run() -> impl IntoView {
                 {move || sample.get().map(|sample| format!("Sample {} of 8", sample + 1))}
             </button>
             <ul class="flex flex-col gap-3">{samples}</ul>
+            {phase.device.map(|name| view! { <Device phase name tapped /> })}
         }
     };
     let overview = move || {

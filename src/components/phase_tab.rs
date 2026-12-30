@@ -148,7 +148,7 @@ pub(super) fn PhaseDial(
 ) -> impl IntoView {
     let corners = move || {
         people.with(|people| {
-            [(true, "-left-1"), (false, "-right-1")].map(|(apps, side)| {
+            [(true, "-left-1 rounded-md"), (false, "-right-1 rounded-full")].map(|(apps, side)| {
                 corner(
                     people.iter().filter(|(editor, _)| matches!(editor, Editor::App(_)) == apps),
                     side,
@@ -203,7 +203,7 @@ fn corner<'a>(
     let more = people.count();
     let marker = view! {
         <span class=format!(
-            "absolute -top-1 {side} inline-flex items-center rounded-full bg-surface text-xs [&_svg]:size-4.5",
+            "absolute -top-1 {side} inline-flex items-center bg-surface text-xs [&>*>svg]:size-4.5",
         )>
             <EditorMarker editor name />
             {(more > 0).then(|| view! { <span class="px-0.5">{format!("+{more}")}</span> })}
