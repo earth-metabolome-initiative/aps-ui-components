@@ -1,18 +1,34 @@
-//! The keys a template's rows reference, each read as the pair of columns
-//! that names a row in its namespace.
+//! The keys a template's rows reference, each read as the columns that name a
+//! row in its template or namespace.
 
 use aps::{
-    ProcedureTemplateSlotBinding, ProcedureTemplateStepParameter,
-    aps_procedure_template_parameters::ProcedureTemplateParameterKey,
-    aps_resources::ProcedureTemplateSlotKey, procedure_template_slot_bindings,
-    procedure_template_step_parameters,
+    ProcedureTemplateSlot, ProcedureTemplateSlotBinding, ProcedureTemplateStepParameter,
+    aps_procedure_templates::ProcedureTemplateSlotKey, aps_resources::AssetModelKey,
+    aps_value_declarations::ProcedureTemplateParameterKey, procedure_template_slot_bindings,
+    procedure_template_slots, procedure_template_step_parameters,
 };
 use diesel_builders::GetColumnExt;
+use procedure_template_visitor::StepNode;
+
+/// The bindings of `step` that fill slots of the template it runs, leaving
+/// out those of its other alternatives.
+pub fn bindings(step: &StepNode) -> impl Iterator<Item = &ProcedureTemplateSlotBinding> {
+    let child = step.child_template();
+    step.bindings().iter().filter(move |binding| {
+        let slot = child_slot(binding);
+        slot.procedure_template_namespace_id == child.namespace_id
+            && slot.procedure_template_id == child.id
+    })
+}
 
 /// The parent slot whose assets the slot binding `binding` hands down.
 #[must_use]
 pub fn parent_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSlotKey {
     ProcedureTemplateSlotKey {
+        procedure_template_namespace_id:
+            binding.get_column::<procedure_template_slot_bindings::parent_template_namespace_id>(),
+        procedure_template_id: binding
+            .get_column::<procedure_template_slot_bindings::parent_template_id>(),
         namespace_id: binding
             .get_column::<procedure_template_slot_bindings::parent_slot_namespace_id>(),
         id: binding.get_column::<procedure_template_slot_bindings::parent_slot_id>(),
@@ -23,9 +39,22 @@ pub fn parent_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateS
 #[must_use]
 pub fn child_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSlotKey {
     ProcedureTemplateSlotKey {
+        procedure_template_namespace_id:
+            binding.get_column::<procedure_template_slot_bindings::child_template_namespace_id>(),
+        procedure_template_id: binding
+            .get_column::<procedure_template_slot_bindings::child_template_id>(),
         namespace_id: binding
             .get_column::<procedure_template_slot_bindings::child_slot_namespace_id>(),
         id: binding.get_column::<procedure_template_slot_bindings::child_slot_id>(),
+    }
+}
+
+/// The asset model the slot `slot` admits.
+#[must_use]
+pub fn asset_model(slot: &ProcedureTemplateSlot) -> AssetModelKey {
+    AssetModelKey {
+        namespace_id: slot.get_column::<procedure_template_slots::asset_model_namespace_id>(),
+        id: slot.get_column::<procedure_template_slots::asset_model_id>(),
     }
 }
 
@@ -33,6 +62,10 @@ pub fn child_slot(binding: &ProcedureTemplateSlotBinding) -> ProcedureTemplateSl
 #[must_use]
 pub fn fixed_parameter(fixed: &ProcedureTemplateStepParameter) -> ProcedureTemplateParameterKey {
     ProcedureTemplateParameterKey {
+        procedure_template_namespace_id:
+            fixed.get_column::<procedure_template_step_parameters::child_template_namespace_id>(),
+        procedure_template_id: fixed
+            .get_column::<procedure_template_step_parameters::child_template_id>(),
         namespace_id: fixed
             .get_column::<procedure_template_step_parameters::parameter_namespace_id>(),
         id: fixed.get_column::<procedure_template_step_parameters::parameter_id>(),

@@ -2478,6 +2478,7 @@ def photo_frames():
 LABEL_FOOT = (36, 154)
 LABEL_POST = (4, 24)
 LABEL_SUNK = 2
+LABEL_TUCKED = 3
 LABEL_PLATE = (24, 15, 2.5)
 LABEL_WRITTEN = ((5, 13), (10, 8))
 LABEL_INSET = 5
@@ -2489,13 +2490,13 @@ LABEL_HEIGHT = LABEL_POST[1] + LABEL_PLATE[1] - 1 + LABEL_SUNK
 
 @made
 def name_plate(tone="accent"):
-    """Returns the name plate of a labelled plant about the foot of its post, a plate with round corners that bears two written lines. The post is sunk below the foot, so the mound it stands in hides its end."""
+    """Returns the name plate of a labelled plant about the foot of its post, a plate with round corners that bears two written lines. The post is sunk below the foot, so the mound it stands in hides its end, and runs up under the plate far enough that the plate hides its round corners."""
     half, rise = LABEL_POST[0] / 2, LABEL_POST[1]
     across, upright, bend = LABEL_PLATE[0] / 2, LABEL_PLATE[1], LABEL_PLATE[2]
     bottom = 1 - rise
     top = bottom - upright
     flat, near, eased = number(across - bend), number(across - 0.4 * bend), 0.4 * bend
-    post = f'<path class="{tone}" d="M{number(-half)} {number(-rise)}H{number(half)}V{number(LABEL_SUNK)}H{number(-half)}Z"/>'
+    post = f'<path class="{tone}" d="M{number(-half)} {number(bottom - LABEL_TUCKED)}H{number(half)}V{number(LABEL_SUNK)}H{number(-half)}Z"/>'
     plate = (
         f'<path class="{tone}" d="M-{flat} {number(top)}H{flat}C{near} {number(top)} {number(across)} {number(top + eased)} {number(across)} {number(top + bend)}'
         f"V{number(bottom - bend)}C{number(across)} {number(bottom - eased)} {near} {number(bottom)} {flat} {number(bottom)}"

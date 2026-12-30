@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use aps::{
-    ProcedureTemplateSlot, aps_resources::ProcedureTemplateStepKey, asset_models,
+    ProcedureTemplateSlot, aps_value_declarations::ProcedureTemplateStepKey, asset_models,
     procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::{Replica, Tenant};
@@ -88,12 +88,17 @@ pub(crate) fn label_tubes(
     let step = template.step(namespace, &label, "label", 0, conn).expect("label step");
     step.bind(&labelled, &tubes, conn).expect("bind the labelled tube");
     let (step, tubes) = (step.key(), tubes.key());
-    diesel::update(procedure_template_steps::table.find((step.namespace_id, step.id)))
-        .set((
-            procedure_template_steps::repeat_slot_namespace_id.eq(Some(tubes.namespace_id)),
-            procedure_template_steps::repeat_slot_id.eq(Some(tubes.id)),
-        ))
-        .execute(conn)?;
+    diesel::update(procedure_template_steps::table.find((
+        step.parent_template_namespace_id,
+        step.parent_template_id,
+        step.namespace_id,
+        step.id,
+    )))
+    .set((
+        procedure_template_steps::flow_slot_namespace_id.eq(Some(tubes.namespace_id)),
+        procedure_template_steps::flow_slot_id.eq(Some(tubes.id)),
+    ))
+    .execute(conn)?;
     Ok(LabelTubes { label, template, step })
 }
 
