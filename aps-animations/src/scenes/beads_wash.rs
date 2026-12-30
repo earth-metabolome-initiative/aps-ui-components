@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    FRAME, GLIDE, SWAY, Sample,
+    GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     centrifuge_spin,
     ethanol_dose::strap,
@@ -149,21 +149,24 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let hidden = PartState { opacity: 0.0, ..PartState::default() };
     scene = scene
         .instance_spec(
-            InstanceSpec::new("waste", "waste-beaker", WASTE.0)
+            InstanceSpec::placeholder("waste", "waste", WASTE.0)
                 .slot("liquid", sample.ground())
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new("beaker", "wash-beaker", BEAKER)
+            InstanceSpec::placeholder("beaker", "wash-beaker", BEAKER)
                 .slot("liquid", "bloom")
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
-        .instance("tray", "bead-tray", TRAY[0])
-        .instance("jar", "bead-jar", JAR)
-        .instance_spec(InstanceSpec::new("lid", "jar-lid", LID.0).attach("jar", "origin"));
+        .placeholder("tray", "bead-tray", TRAY[0])
+        .placeholder("jar", "bead-jar", JAR)
+        .instance_spec(
+            InstanceSpec::placeholder("lid", Placeholder::new("bead-jar").view("lid"), LID.0)
+                .attach("jar", "origin"),
+        );
     for (index, lies) in CLEAN.into_iter().enumerate() {
         scene = scene.instance_spec(
-            InstanceSpec::new(format!("clean-{index}"), "steel-ball", lies)
+            InstanceSpec::placeholder(format!("clean-{index}"), "balls", lies)
                 .inside("jar")
                 .scale(SHARE)
                 .strokes_follow_size(),
@@ -171,13 +174,13 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     }
     for wash in &WASHES {
         scene = scene.instance_spec(
-            InstanceSpec::new(wash.bottle, "reagent-bottle", BOTTLE[0])
+            InstanceSpec::placeholder(wash.bottle, "reagent", BOTTLE[0])
                 .slot("liquid", wash.paint)
                 .part("liquid", PartState { scale_y: REAGENT, ..PartState::default() }),
         );
         if let Some(marks) = wash.marks {
             scene = scene.instance_spec(
-                InstanceSpec::new(marks, marks, [0.0, -SURFACE])
+                InstanceSpec::scene(marks, marks, [0.0, -SURFACE])
                     .attach("beaker", "origin")
                     .pose(hidden),
             );
@@ -185,10 +188,12 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     }
     scene
         .instance_spec(
-            InstanceSpec::new("air", "warm-air", [0.0, 0.0]).attach("tray", "origin").pose(hidden),
+            InstanceSpec::scene("air", "warm-air", [0.0, 0.0])
+                .attach("tray", "origin")
+                .pose(hidden),
         )
-        .instance_spec(InstanceSpec::new("glint", "glint", GLINT.0).scale(GLINT.1))
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+        .instance_spec(InstanceSpec::scene("glint", "glint", GLINT.0).scale(GLINT.1))
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the grinding vial above the frame as `extract-take` leaves it, open,
@@ -197,15 +202,12 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 fn taken(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
-    let scene = scene
-        .instance_spec(vial)
-        .instance_spec(strap("strap-open", "vial-strap-open"))
-        .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", held(HINGE))
-                .attach("vial", "origin")
-                .strokes_follow_size()
-                .pose(PartState { rotate: SWUNG, ..PartState::default() }),
-        );
+    let scene = scene.instance_spec(vial).instance_spec(strap("strap-open")).instance_spec(
+        InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
+            .attach("vial", "origin")
+            .strokes_follow_size()
+            .pose(PartState { rotate: SWUNG, ..PartState::default() }),
+    );
     centrifuge_spin::balls(scene, sample)
 }
 
@@ -423,20 +425,12 @@ fn stored(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// beads hop in, the lid shuts, the tray leaves, a glint pops over the jar
 /// and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `waste-beaker`, `wash-beaker`, `reagent-bottle`, `bead-tray`, `bead-jar`,
-/// `jar-lid`, `soap-bubbles`, `water-waves`, `warm-air`, `vial-vessel`,
-/// `vial-strap-open`, `vial-cap`, `steel-ball`, `glint` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn beads_wash(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene = SceneBuilder::new("beads-wash", FRAME, Duration::from_secs(34), registry, theme)
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn beads_wash(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("beads-wash", Duration::from_secs(34))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
     let scene = WASHES.iter().fold(emptied(taken(bench(scene, sample), sample)), washed);

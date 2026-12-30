@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "filter"
-asset = "filter"
+placeholder = "wrap"
 at = [137.94, 129.958]
 scale = 0.62
 role = "accent"
@@ -13,21 +13,21 @@ pose = { translate_x = 46.0, translate_y = 18.0 }
 
 [[instances]]
 id = "plant"
-asset = "plant"
+placeholder = "source"
 at = [64.0, 151.4]
 scale = 0.85
 released = ["leaf"]
 
 [[instances]]
 id = "leaf-held"
-asset = "plant/leaf"
+placeholder = { key = "source", part = "leaf" }
 attach = { to = "plant", anchor = "leaf" }
 at = [0.0, 0.0]
 role = "sample"
 
 [[instances]]
 id = "leaf"
-asset = "plant/leaf"
+placeholder = { key = "source", part = "leaf" }
 inside = "filter"
 at = [-38.370968, -80.682258]
 scale = 1.370968
@@ -35,13 +35,13 @@ role = "sample"
 
 [[instances]]
 id = "scalpel"
-asset = "scalpel"
+placeholder = "scalpel"
 at = [199.705136, -1.0]
 pose = { rotate = -34.0 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 104.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

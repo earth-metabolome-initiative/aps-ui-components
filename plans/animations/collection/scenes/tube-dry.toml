@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "tube"
-asset = "loaded-tube"
+redraw = { of = ["container", "wrap"], drawing = "loaded-tube", fits = ["filter", "tube"], reason = "The tube and what it holds are one drawing." }
 at = [106.0, 97.36]
 scale = 0.48
 strokes_follow_size = true
@@ -15,216 +15,216 @@ pose = { translate_x = 102.0, translate_y = -16.0, rotate = 0.0 }
 
 [[instances]]
 id = "rack"
-asset = "tube-rack"
+placeholder = { key = "dryer", view = "rack" }
 at = [106.0, 152.0]
 
 [[instances]]
 id = "drop-0"
-asset = "drop"
+drawing = "drop"
 at = [106.0, 55.0]
 scale = 0.85
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "drop-1"
-asset = "drop"
+drawing = "drop"
 at = [106.0, 55.0]
 scale = 0.85
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "drop-2"
-asset = "drop"
+drawing = "drop"
 at = [106.0, 55.0]
 scale = 0.85
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "chamber"
-asset = "dryer-chamber"
+placeholder = { key = "dryer", view = "chamber" }
 at = [106.0, 152.0]
 
 [[instances]]
 id = "dryer"
-asset = "freeze-dryer"
+placeholder = "dryer"
 at = [26.0, 152.0]
 
 [[instances]]
 id = "cold"
-asset = "reading"
+drawing = "reading"
 at = [20.65, 7.0]
 attach = { to = "dryer", anchor = "cold" }
 
 [[instances]]
 id = "cold-0"
-asset = "sign-minus"
+drawing = "sign-minus"
 at = [-20.65, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-1"
-asset = "sign-7"
+drawing = "sign-7"
 at = [-9.31, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-2"
-asset = "sign-0"
+drawing = "sign-0"
 at = [3.85, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "cold-3"
-asset = "sign-degree"
+drawing = "sign-degree"
 at = [17.01, -7.0]
 attach = { to = "cold", anchor = "origin" }
 
 [[instances]]
 id = "time-0"
-asset = "reading"
+drawing = "reading"
 at = [10.08, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-0-0"
-asset = "sign-0"
+drawing = "sign-0"
 at = [-10.08, -7.0]
 attach = { to = "time-0", anchor = "origin" }
 
 [[instances]]
 id = "time-0-1"
-asset = "sign-h"
+drawing = "sign-h"
 at = [3.08, -7.0]
 attach = { to = "time-0", anchor = "origin" }
 
 [[instances]]
 id = "time-1"
-asset = "reading"
+drawing = "reading"
 at = [10.08, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-1-0"
-asset = "sign-6"
+drawing = "sign-6"
 at = [-10.08, -7.0]
 attach = { to = "time-1", anchor = "origin" }
 
 [[instances]]
 id = "time-1-1"
-asset = "sign-h"
+drawing = "sign-h"
 at = [3.08, -7.0]
 attach = { to = "time-1", anchor = "origin" }
 
 [[instances]]
 id = "time-2"
-asset = "reading"
+drawing = "reading"
 at = [14.98, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-2-0"
-asset = "sign-1"
+drawing = "sign-1"
 at = [-14.98, -7.0]
 attach = { to = "time-2", anchor = "origin" }
 
 [[instances]]
 id = "time-2-1"
-asset = "sign-2"
+drawing = "sign-2"
 at = [-5.18, -7.0]
 attach = { to = "time-2", anchor = "origin" }
 
 [[instances]]
 id = "time-2-2"
-asset = "sign-h"
+drawing = "sign-h"
 at = [7.98, -7.0]
 attach = { to = "time-2", anchor = "origin" }
 
 [[instances]]
 id = "time-3"
-asset = "reading"
+drawing = "reading"
 at = [14.98, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-3-0"
-asset = "sign-1"
+drawing = "sign-1"
 at = [-14.98, -7.0]
 attach = { to = "time-3", anchor = "origin" }
 
 [[instances]]
 id = "time-3-1"
-asset = "sign-8"
+drawing = "sign-8"
 at = [-5.18, -7.0]
 attach = { to = "time-3", anchor = "origin" }
 
 [[instances]]
 id = "time-3-2"
-asset = "sign-h"
+drawing = "sign-h"
 at = [7.98, -7.0]
 attach = { to = "time-3", anchor = "origin" }
 
 [[instances]]
 id = "time-4"
-asset = "reading"
+drawing = "reading"
 at = [16.94, 7.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 attach = { to = "dryer", anchor = "time" }
 
 [[instances]]
 id = "time-4-0"
-asset = "sign-2"
+drawing = "sign-2"
 at = [-16.94, -7.0]
 attach = { to = "time-4", anchor = "origin" }
 
 [[instances]]
 id = "time-4-1"
-asset = "sign-4"
+drawing = "sign-4"
 at = [-3.78, -7.0]
 attach = { to = "time-4", anchor = "origin" }
 
 [[instances]]
 id = "time-4-2"
-asset = "sign-h"
+drawing = "sign-h"
 at = [9.94, -7.0]
 attach = { to = "time-4", anchor = "origin" }
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [31.0, 163.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [73.0, 163.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [73.0, 205.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [31.0, 205.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [52.0, 170.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

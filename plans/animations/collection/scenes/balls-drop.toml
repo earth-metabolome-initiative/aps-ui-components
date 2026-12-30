@@ -9,33 +9,33 @@ from = [-3.0, -4.0]
 
 [[instances]]
 id = "pan"
-asset = "balance-pan"
+placeholder = { key = "balance", view = "pan" }
 at = [120.0, 147.0]
 
 [[instances]]
 id = "balance"
-asset = "balance"
+placeholder = "balance"
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-asset = "balance-level"
+placeholder = { key = "balance", view = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-asset = "balance-wave"
+placeholder = { key = "balance", view = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "rack"
-asset = "pan-rack"
+placeholder = "rack"
 at = [120.0, 147.0]
 
 [[instances]]
 id = "vial"
-asset = "vial-body"
+placeholder = { key = "vial", view = "body" }
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -43,7 +43,7 @@ strokes_follow_size = true
 
 [[instances]]
 id = "ball-0"
-asset = "steel-ball"
+placeholder = "balls"
 inside = "vial"
 at = [0.0, -16.65]
 strokes_follow_size = true
@@ -51,7 +51,7 @@ pose = { translate_x = -2.0, translate_y = -215.35 }
 
 [[instances]]
 id = "ball-1"
-asset = "steel-ball"
+placeholder = "balls"
 inside = "vial"
 at = [-4.22, -29.88]
 strokes_follow_size = true
@@ -59,7 +59,7 @@ pose = { translate_x = 2.22, translate_y = -220.12 }
 
 [[instances]]
 id = "ball-2"
-asset = "steel-ball"
+placeholder = "balls"
 inside = "vial"
 at = [6.89, -38.24]
 strokes_follow_size = true
@@ -67,7 +67,7 @@ pose = { translate_x = -8.89, translate_y = -229.76 }
 
 [[instances]]
 id = "piece-0"
-asset = "sample-piece-0"
+redraw = { of = ["sample"], drawing = "sample-piece-0", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "vial"
 at = [-2.0, -36.5]
 role = "sample"
@@ -75,7 +75,7 @@ pose = { translate_x = 0.0, translate_y = 0.0 }
 
 [[instances]]
 id = "piece-1"
-asset = "sample-piece-1"
+redraw = { of = ["sample"], drawing = "sample-piece-1", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "vial"
 at = [-15.0, -50.5]
 role = "sample"
@@ -83,7 +83,7 @@ pose = { translate_x = 0.0, translate_y = 0.0 }
 
 [[instances]]
 id = "piece-2"
-asset = "sample-piece-2"
+redraw = { of = ["sample"], drawing = "sample-piece-2", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "vial"
 at = [4.0, -65.5]
 role = "sample"
@@ -91,7 +91,7 @@ pose = { translate_x = 0.0, translate_y = 0.0 }
 
 [[instances]]
 id = "strap-open"
-asset = "vial-strap-open"
+placeholder = { key = "vial", view = "strap-open" }
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -99,7 +99,7 @@ strokes_follow_size = true
 
 [[instances]]
 id = "strap-shut"
-asset = "vial-strap-shut"
+placeholder = { key = "vial", view = "strap-shut" }
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -107,7 +107,7 @@ strokes_follow_size = true
 
 [[instances]]
 id = "cap"
-asset = "vial-cap"
+placeholder = { key = "vial", view = "cap" }
 inside = "rack"
 at = [26.04, -96.32]
 scale = 0.62
@@ -116,7 +116,7 @@ pose = { rotate = 150.0 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [178.28, 32.08]
 scale = 0.465
 pose = { scale_x = 0.001, scale_y = 0.001 }

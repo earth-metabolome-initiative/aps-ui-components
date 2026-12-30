@@ -5,35 +5,35 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "pan"
-asset = "balance-pan"
+placeholder = { key = "balance", view = "pan" }
 at = [120.0, 147.0]
 
 [[instances]]
 id = "balance"
-asset = "balance"
+placeholder = "balance"
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-asset = "balance-level"
+placeholder = { key = "balance", view = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-asset = "balance-wave"
+placeholder = { key = "balance", view = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "tube"
-asset = "tube"
+placeholder = "container"
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true
 
 [[instances]]
 id = "filter"
-asset = "folding-filter"
+placeholder = { key = "wrap", view = "folding" }
 at = [120.0, 74.325]
 scale = 0.6375
 role = "accent"
@@ -41,7 +41,7 @@ parts = { right = { scale_y = 1e-06 }, left = { scale_y = 1e-06 }, band = { scal
 
 [[instances]]
 id = "piece-0"
-asset = "sample-piece-0"
+redraw = { of = ["sample"], drawing = "sample-piece-0", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [3.0, -46.1]
 scale = 0.972549
@@ -49,7 +49,7 @@ role = "sample"
 
 [[instances]]
 id = "piece-1"
-asset = "sample-piece-1"
+redraw = { of = ["sample"], drawing = "sample-piece-1", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [-26.0, -41.8]
 scale = 0.972549
@@ -57,7 +57,7 @@ role = "sample"
 
 [[instances]]
 id = "piece-2"
-asset = "sample-piece-2"
+redraw = { of = ["sample"], drawing = "sample-piece-2", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [17.0, -47.8]
 scale = 0.972549
@@ -65,7 +65,7 @@ role = "sample"
 
 [[instances]]
 id = "rest-0"
-asset = "sample-piece-0"
+redraw = { of = ["sample"], drawing = "sample-piece-0", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [-12.0, -44.0]
 scale = 0.972549
@@ -73,7 +73,7 @@ role = "sample"
 
 [[instances]]
 id = "rest-1"
-asset = "sample-piece-1"
+redraw = { of = ["sample"], drawing = "sample-piece-1", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [9.0, -43.5]
 scale = 0.972549
@@ -81,7 +81,7 @@ role = "sample"
 
 [[instances]]
 id = "rest-2"
-asset = "sample-piece-2"
+redraw = { of = ["sample"], drawing = "sample-piece-2", fits = ["plant/leaf"], reason = "The dried part is broken into pieces." }
 inside = "filter"
 at = [31.0, -48.0]
 scale = 0.972549
@@ -89,23 +89,23 @@ role = "sample"
 
 [[instances]]
 id = "between"
-asset = "frame"
+drawing = "frame"
 at = [154.0, 8.0]
 
 [[instances]]
 id = "tweezers"
-asset = "tweezers"
+placeholder = "tweezers"
 at = [262.0, -8.0]
 pose = { rotate = 14.0, scale_x = 1.35, scale_y = 1.0 }
 
 [[instances]]
 id = "rack"
-asset = "pan-rack"
+placeholder = "rack"
 at = [120.0, 147.0]
 
 [[instances]]
 id = "vial"
-asset = "grinding-vial"
+placeholder = "vial"
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -113,38 +113,38 @@ strokes_follow_size = true
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [103.56, 65.24]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [136.44, 65.24]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [136.44, 98.12]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [103.56, 98.12]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [120.0, 72.24]
 scale = 0.731765
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

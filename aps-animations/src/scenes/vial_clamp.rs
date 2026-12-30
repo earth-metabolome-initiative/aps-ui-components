@@ -3,12 +3,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     state::PartState,
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, Sample,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage,
     balance::{self, BESIDE, LOADED, PAN},
     balls_drop,
     cold::jolted,
@@ -64,9 +64,9 @@ const SHUTTING: [f64; 4] = [5.75, 6.15, 6.25, 6.5];
 /// Seconds between which the camera closes in on the vial.
 const CLOSING: (f64, f64) = (7.0, 7.9);
 
-/// Returns `drawing` of the mill as `id` at `place`, `raised` units above it.
-pub(super) fn raised(id: &str, drawing: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
-    InstanceSpec::new(id, drawing, place)
+/// Returns the view `id` of the mill at `place`, `raised` units above it.
+pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
+    InstanceSpec::placeholder(id, Placeholder::new("mill").view(id), place)
         .pose(PartState { translate_y: -raised, ..PartState::default() })
 }
 
@@ -75,22 +75,27 @@ pub(super) fn raised(id: &str, drawing: &str, place: [f64; 2], raised: f64) -> I
 /// and the scanner. The strap and the cap ride the vial.
 fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let scene = balance::level(scene, LOADED)
-        .instance_spec(raised("hood", "mill-hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .instance("mill", "mill", BASE)
-        .instance("plate", "mill-plate", PLATE)
-        .instance("mill-rack", "mill-rack", PLATE);
-    let scene = balls_drop::settled(vial::hanging(scene, "vial-body"), sample)
-        .instance_spec(
-            InstanceSpec::new("strap-shut", "vial-strap-shut", held(FOOT))
+        .instance_spec(raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
+        .placeholder("mill", "mill", BASE)
+        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE)
+        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE);
+    let scene =
+        balls_drop::settled(vial::hanging(scene, Placeholder::new("vial").view("body")), sample)
+            .instance_spec(
+                InstanceSpec::placeholder(
+                    "strap-shut",
+                    Placeholder::new("vial").view("strap-shut"),
+                    held(FOOT),
+                )
                 .attach("vial", "origin")
                 .strokes_follow_size(),
-        )
-        .instance_spec(
-            InstanceSpec::new("cap", "vial-cap", held(HINGE))
-                .attach("vial", "origin")
-                .strokes_follow_size(),
-        )
-        .instance_spec(raised("bar", "mill-bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
+            )
+            .instance_spec(
+                InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
+                    .attach("vial", "origin")
+                    .strokes_follow_size(),
+            )
+            .instance_spec(raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
     SCANNER.placed(scene)
 }
 
@@ -205,26 +210,15 @@ pub(super) fn shut<'a>(
 /// cap, the hood comes down onto the base, and the camera closes in on the
 /// vial.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `mill-hood`, `mill`, `mill-plate`,
-/// `mill-rack`, `pan-rack`, `vial-body`, `steel-ball`, `sample-piece-0`,
-/// `sample-piece-1`, `sample-piece-2`, `dried-insect`, `vial-strap-shut`,
-/// `vial-cap`, `mill-bar`, `fine-bracket` and `scan-bar`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn vial_clamp(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("vial-clamp", FRAME, Duration::from_millis(8300), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .camera("vial", 1.0 / SHARE);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn vial_clamp(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("vial-clamp", Duration::from_millis(8300))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .camera("vial", 1.0 / SHARE);
     clamped(SCANNER.reads(carried(staged(scene, sample)), READING.0, READING.1))
         .step(
             "camera",

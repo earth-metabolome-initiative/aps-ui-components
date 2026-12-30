@@ -193,6 +193,15 @@ enum TaskError {
         #[source]
         source: svgoat::asset::AssetError,
     },
+    /// The cast of the project folder is no cast file.
+    #[error("parsing the cast {path}")]
+    CastFile {
+        /// The cast file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::de::Error,
+    },
     /// The theme of the project folder is no theme file.
     #[error("parsing the theme {path}")]
     ThemeFile {

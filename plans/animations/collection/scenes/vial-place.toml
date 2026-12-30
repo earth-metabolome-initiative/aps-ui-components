@@ -6,24 +6,24 @@ camera = { target = "box", zoom = 1.0 }
 
 [[instances]]
 id = "box"
-asset = "open-vial-box"
+redraw = { of = ["vial-box", "aliquot-vial"], drawing = "open-vial-box", fits = ["aliquot-vial", "vial-box-empty"], reason = "The box and the vials in it are one drawing." }
 at = [-520.0, 0.0]
 
 [[instances]]
 id = "holder"
-asset = "vial-holder"
+placeholder = "vial-holder"
 at = [0.0, 18.0]
 
 [[instances]]
 id = "mark"
-asset = "place-mark"
+drawing = "place-mark"
 at = [39.0, 83.0]
 role = "second"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "vial"
-asset = "aliquot-vial"
+placeholder = "aliquot-vial"
 at = [-140.0, 54.0]
 role = "second"
 part_roles = { extract = "sample" }
@@ -31,44 +31,44 @@ pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-0"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [-198.0, 118.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [-82.0, 118.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [-82.0, 164.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [-198.0, 164.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-line"
+drawing = "scan-line"
 at = [-140.0, 124.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "cap"
-asset = "vial-top"
+placeholder = { key = "aliquot-vial", view = "above" }
 at = [-481.0, 40.0]
 role = "second"
 pose = { scale_x = 1.0, scale_y = 1.0 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 24.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

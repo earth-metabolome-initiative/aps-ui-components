@@ -4,12 +4,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, Hinge, Hold, InstanceSpec, Mechanics, Params, Registry, SceneBuilder,
-    StandardScene, Theme, state::PartState, stdlib::timed::SLICE_CUT,
+    BuildError, Built, Hinge, Hold, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder,
+    StandardScene, state::PartState, stdlib::timed::SLICE_CUT,
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, after,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, after,
     plant::{self, PLANT, SCALE},
 };
 use crate::motions::{GOUGE_CUT, GOUGE_SET, SNIP_CUT};
@@ -69,8 +69,8 @@ const BARK_RING: f64 = 12.0;
 
 /// A part of the plant that a cut takes.
 struct Taken {
-    /// Name of the drawing of the plant the part grows on.
-    plant: &'static str,
+    /// View of the plant the part grows on, none for the usual one.
+    view: Option<&'static str>,
     /// How that plant answers the wind and what it bears.
     answers: fn() -> Mechanics,
     /// Name of the part in the drawing of the plant.
@@ -123,7 +123,7 @@ struct Lifted {
 
 /// The right leaf of the plant.
 const LEAF: Taken = Taken {
-    plant: "plant",
+    view: None,
     answers: plant::mechanics,
     part: "leaf",
     roles: &[],
@@ -138,7 +138,7 @@ const LEAF: Taken = Taken {
 
 /// The flower of the plant, with the stem above the cut.
 const FLOWER: Taken = Taken {
-    plant: "plant",
+    view: None,
     answers: plant::mechanics,
     part: "flower",
     roles: &[("halo", "bloom"), ("head", "bloom")],
@@ -153,7 +153,7 @@ const FLOWER: Taken = Taken {
 
 /// The root that hangs to the right of the lifted plant, beyond its cut.
 const ROOT: Taken = Taken {
-    plant: "lifted-plant",
+    view: Some("lifted"),
     answers: plant::mechanics,
     part: "root",
     roles: &[],
@@ -169,7 +169,7 @@ const ROOT: Taken = Taken {
 /// The cluster of berries that hangs from the right stalk of the plant that
 /// bears them, with the stalk beyond the cut.
 const FRUIT: Taken = Taken {
-    plant: "fruiting-plant",
+    view: Some("fruiting"),
     answers: plant::mechanics,
     part: "fruit",
     roles: &[("berries", "berry")],
@@ -185,7 +185,7 @@ const FRUIT: Taken = Taken {
 /// The strip of bark on the flank of the tree, which turns on the far end of
 /// its cut.
 const BARK: Taken = Taken {
-    plant: "tree",
+    view: None,
     answers: tree,
     part: "bark",
     roles: &[("bark", "bark")],
@@ -226,12 +226,14 @@ impl Taken {
         if self.pulled.is_some() {
             mechanics = mechanics.damping(SPRUNG.0).part_yield_strain("top", SPRUNG.1);
         }
+        let source = Placeholder { view: self.view.map(str::to_owned), .."source".into() };
         let ground = matches!(self.depth, Depth::BeforeGround).then(|| {
-            InstanceSpec::new("ground", format!("{}/ground", self.plant), self.stands).scale(SCALE)
+            InstanceSpec::placeholder("ground", source.clone().part("ground"), self.stands)
+                .scale(SCALE)
         });
         let plant = InstanceSpec {
             released: ground.iter().map(|_| "ground".to_owned()).collect(),
-            ..InstanceSpec::new("plant", self.plant, self.stands)
+            ..InstanceSpec::placeholder("plant", source, self.stands)
                 .scale(SCALE)
                 .part_role(self.part, "sample")
                 .mechanics(mechanics)
@@ -451,7 +453,7 @@ impl Tool {
     /// Returns the scalpel that goes through a stalk by `stroke`.
     fn scalpel(stroke: &Stroke) -> Self {
         Self {
-            held: InstanceSpec::new("scalpel", "scalpel", stroke.waits.0)
+            held: InstanceSpec::placeholder("scalpel", "scalpel", stroke.waits.0)
                 .pose(PartState { rotate: stroke.waits.1, ..PartState::default() }),
             animation: "slice",
             params: Params::new()
@@ -473,7 +475,7 @@ impl Tool {
         let (place, turned, open) = SCISSORS;
         let [gape, wide, shut, spring] = BLADES;
         Self {
-            held: InstanceSpec::new("scissors", "scissors", place)
+            held: InstanceSpec::placeholder("scissors", "scissors", place)
                 .pose(PartState { rotate: turned, ..PartState::default() })
                 .part("upper", PartState { rotate: open, ..PartState::default() })
                 .part("lower", PartState { rotate: -open, ..PartState::default() }),
@@ -501,7 +503,7 @@ impl Tool {
     /// along over `carries`.
     fn gouge(prying: &Prying, carries: &'static [Carry]) -> Self {
         Self {
-            held: InstanceSpec::new("gouge", "gouge", prying.waits.0)
+            held: InstanceSpec::placeholder("gouge", "gouge", prying.waits.0)
                 .pose(PartState { rotate: prying.waits.1, ..PartState::default() }),
             animation: "gouge",
             params: Params::new()
@@ -527,31 +529,27 @@ impl Tool {
 /// it. The part falls into the filter, which gives under it, while what bore
 /// it settles and the tool leaves. The filter carries the part aside and the
 /// check confirms.
-fn cut(
-    registry: &Registry,
-    theme: &Theme,
-    taken: &Taken,
-    tool: Tool,
-) -> Result<Built<StandardScene>, BuildError> {
+fn cut(stage: Stage<'_>, taken: &Taken, tool: Tool) -> Result<Built<StandardScene>, BuildError> {
     let wait = taken.lifted.as_ref().map_or(Duration::ZERO, |_| LIFTING.1);
     let late = |seconds: f64| after(seconds, wait.as_secs_f64());
     let cut = late(CUTTING.0 + tool.cut);
     let tool_id = tool.held.id.clone();
     let name = format!("{}-cut-{tool_id}", taken.part);
     let under = [FILTER.0[0], FILTER.0[1] + taken.lowered];
-    let filter = InstanceSpec::new("filter", "filter", under)
+    let filter = InstanceSpec::placeholder("filter", "wrap", under)
         .scale(FILTER.1)
         .role("accent")
         .pose(PartState { translate_x: ASIDE[0], translate_y: ASIDE[1], ..PartState::default() })
         .mechanics(Mechanics::default().hold(Hold::new(HELD.0, HELD.1)));
-    let check = InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1);
+    let check = InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1);
     let mut cast = taken.grown(filter);
     let over =
         cast.iter().position(|grown| tool.under && grown.id == "plant").unwrap_or(cast.len());
     cast.insert(over, tool.held);
     cast.push(check);
     let scene = cast.into_iter().fold(
-        SceneBuilder::new(name, FRAME, Duration::from_millis(4470) + wait, registry, theme)
+        stage
+            .scene(name, Duration::from_millis(4470) + wait)
             .seam(Duration::ZERO, Duration::from_millis(200)),
         SceneBuilder::instance_spec,
     );
@@ -631,17 +629,11 @@ fn cut(
 /// which gives under it, while its stalk rises and the scalpel leaves. The
 /// filter carries the leaf aside and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `plant`, `filter`, `scalpel` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn leaf_cut_scalpel(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &LEAF, Tool::scalpel(&LEAF_STROKE))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn leaf_cut_scalpel(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &LEAF, Tool::scalpel(&LEAF_STROKE))
 }
 
 /// Composes the scene of the flower cut off the plant with a scalpel. The
@@ -651,17 +643,11 @@ pub fn leaf_cut_scalpel(
 /// filter, which gives under it, while the stem springs back and the scalpel
 /// leaves. The filter carries the flower aside and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `plant`, `filter`, `scalpel` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn flower_cut_scalpel(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &FLOWER, Tool::scalpel(&FLOWER_STROKE))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn flower_cut_scalpel(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &FLOWER, Tool::scalpel(&FLOWER_STROKE))
 }
 
 /// Composes the scene of a root cut off the lifted plant with a scalpel. The
@@ -672,17 +658,11 @@ pub fn flower_cut_scalpel(
 /// which gives under it, while the roots settle without it and the scalpel
 /// leaves. The filter carries the root aside and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `lifted-plant`, `filter`, `scalpel` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn root_cut_scalpel(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &ROOT, Tool::scalpel(&ROOT_STROKE))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn root_cut_scalpel(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &ROOT, Tool::scalpel(&ROOT_STROKE))
 }
 
 /// Composes the scene of a leaf cut off the plant with scissors. The plant
@@ -692,18 +672,11 @@ pub fn root_cut_scalpel(
 /// and the scissors leave. The filter carries the leaf aside and the check
 /// confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animation
-/// `snip` of the crate and the drawings `plant`, `filter`, `scissors` and
-/// `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn leaf_cut_scissors(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &LEAF, Tool::scissors(&LEAF_CLOSING))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn leaf_cut_scissors(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &LEAF, Tool::scissors(&LEAF_CLOSING))
 }
 
 /// Composes the scene of a root cut off the lifted plant with scissors. The
@@ -715,18 +688,11 @@ pub fn leaf_cut_scissors(
 /// without it and the scissors leave. The filter carries the root aside and
 /// the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animation
-/// `snip` of the crate and the drawings `lifted-plant`, `filter`, `scissors`
-/// and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn root_cut_scissors(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &ROOT, Tool::scissors(&ROOT_CLOSING))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn root_cut_scissors(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &ROOT, Tool::scissors(&ROOT_CLOSING))
 }
 
 /// Composes the scene of the berries cut off the plant with scissors. The
@@ -736,18 +702,11 @@ pub fn root_cut_scissors(
 /// while their stalk rises and the scissors leave. The filter carries the
 /// berries aside and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animation
-/// `snip` of the crate and the drawings `fruiting-plant`, `filter`,
-/// `scissors` and `check`. The theme holds the role `berry`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn fruit_cut_scissors(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &FRUIT, Tool::scissors(&FRUIT_CLOSING))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn fruit_cut_scissors(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &FRUIT, Tool::scissors(&FRUIT_CLOSING))
 }
 
 /// Composes the scene of the berries cut off the plant with a scalpel. The
@@ -757,18 +716,11 @@ pub fn fruit_cut_scissors(
 /// the scalpel leaves. The filter carries the berries aside and the check
 /// confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `fruiting-plant`, `filter`, `scalpel` and `check`. The theme holds the role
-/// `berry`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn fruit_cut_scalpel(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &FRUIT, Tool::scalpel(&FRUIT_STROKE))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn fruit_cut_scalpel(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &FRUIT, Tool::scalpel(&FRUIT_STROKE))
 }
 
 /// Composes the scene of a strip of bark cut off the tree with a gouge. The
@@ -779,16 +731,9 @@ pub fn fruit_cut_scalpel(
 /// gives under it, while the gouge runs on a little and leaves. The filter
 /// carries the strip aside and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animation
-/// `gouge` of the crate and the drawings `tree`, `filter`, `gouge` and
-/// `check`. The theme holds the role `bark`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn bark_cut_gouge(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    cut(registry, theme, &BARK, Tool::gouge(&BARK_PRYING, &BARK_CARRIES))
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn bark_cut_gouge(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    cut(stage, &BARK, Tool::gouge(&BARK_PRYING, &BARK_CARRIES))
 }

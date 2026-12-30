@@ -58,11 +58,11 @@ impl Scanner {
         let [line, brackets @ ..] = PARTS;
         let (drawing, scale) = self.bracket;
         for (bracket, corner) in brackets.into_iter().zip(corners) {
-            scene = scene.instance_spec(InstanceSpec::new(bracket, drawing, corner).scale(scale));
+            scene = scene.instance_spec(InstanceSpec::scene(bracket, drawing, corner).scale(scale));
         }
         let (drawing, scale) = self.line;
         scene.instance_spec(
-            InstanceSpec::new(line, drawing, [f64::midpoint(left, right), top + self.margin])
+            InstanceSpec::scene(line, drawing, [f64::midpoint(left, right), top + self.margin])
                 .scale(scale),
         )
     }
@@ -130,7 +130,7 @@ impl Framing {
     /// Adds the scanner of the tube and its check over what the scene holds.
     pub(super) fn placed<'a>(&self, scene: SceneBuilder<'a>) -> SceneBuilder<'a> {
         self.scanner().placed(scene).instance_spec(
-            InstanceSpec::new("check", "check", self.place(CHECK.0)).scale(self.share * CHECK.1),
+            InstanceSpec::scene("check", "check", self.place(CHECK.0)).scale(self.share * CHECK.1),
         )
     }
 

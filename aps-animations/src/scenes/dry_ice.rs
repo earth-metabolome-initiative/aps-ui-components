@@ -4,11 +4,10 @@
 use core::time::Duration;
 
 use svgoat::{
-    GrainState, Grains, Heap, InstanceSpec, Mechanics, Registry, SceneBuilder, Theme,
-    state::PartState,
+    GrainState, Grains, Heap, InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState,
 };
 
-use super::{FRAME, Sample, loaded_tube};
+use super::{Sample, Stage, loaded_tube, stage};
 
 /// Where the mouth of the box stands, and the scale of the box.
 const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
@@ -163,7 +162,7 @@ fn dry_ice() -> InstanceSpec {
             GrainState { at: [across, down], size, resting: true, ..GrainState::default() }
         })
         .collect();
-    InstanceSpec::new("ice", "dry-ice-grain", [0.0, 0.0])
+    InstanceSpec::placeholder("ice", "coolant", [0.0, 0.0])
         .grains(Grains::new(GRAINS))
         .heap(Heap { grains })
         .inside("box")
@@ -184,29 +183,47 @@ pub(super) fn staged<'a>(
     bed: Bed,
     (above, turned): (f64, f64),
     sample: Sample,
-    registry: &'a Registry,
-    theme: &'a Theme,
+    stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
-    let holder = InstanceSpec::new("box", "box", BOX.0).scale(BOX.1).part_role("wall", "accent");
+    let holder = InstanceSpec::placeholder("box", "transport-box", BOX.0)
+        .scale(BOX.1)
+        .part_role("wall", "accent");
     let pose = PartState { translate_y: -above, rotate: turned, ..PartState::default() };
-    let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
-        .seam(Duration::ZERO, Duration::from_millis(200));
+    let scene = stage.scene(name, length).seam(Duration::ZERO, Duration::from_millis(200));
     let scene = match bed {
         Bed::DryIce => {
             scene
                 .instance_spec(holder.mechanics(Mechanics::default()))
                 .instance_spec(dry_ice())
                 .instance_spec(
-                    loaded_tube(sample.state(), TUBE).pose(pose).mechanics(Mechanics::default()),
+                    loaded_tube(sample, sample.state(), TUBE)
+                        .pose(pose)
+                        .mechanics(Mechanics::default()),
                 )
         }
         Bed::Floor => {
-            scene
-                .instance_spec(holder)
-                .instance_spec(loaded_tube(sample.state(), [TUBE[0], TUBE[1] + FLOOR]).pose(pose))
+            scene.instance_spec(holder).instance_spec(
+                loaded_tube(sample, sample.state(), [TUBE[0], TUBE[1] + FLOOR]).pose(pose),
+            )
         }
     };
     scene
-        .instance_spec(InstanceSpec::new("plate", "code-plate", PLATE).scale(BOX.1).role("accent"))
-        .instance_spec(InstanceSpec::new("lid", "box-lid", BOX.0).scale(BOX.1).role("accent"))
+        .instance_spec(
+            InstanceSpec::redraw(
+                "plate",
+                stage::schematic(
+                    &["transport-box"],
+                    "code-plate",
+                    "The code on the label of the box is not the recorded one.",
+                ),
+                PLATE,
+            )
+            .scale(BOX.1)
+            .role("accent"),
+        )
+        .instance_spec(
+            InstanceSpec::placeholder("lid", Placeholder::new("transport-box").view("lid"), BOX.0)
+                .scale(BOX.1)
+                .role("accent"),
+        )
 }

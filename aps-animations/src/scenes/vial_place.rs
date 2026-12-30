@@ -2,12 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage,
     record::{Cell, Content, Holder, Seat, VialBox},
     scanner::{self, Scanner},
     sized,
@@ -87,45 +85,39 @@ fn carried(
 /// the holder before this one. A vial shows as `boxed-` or `held-` and the
 /// name of its place.
 ///
-/// The registry holds the standard animations of `svgoat`, the animation
-/// `flip` of the crate and the drawings `vial-box-empty`, `vial-holder`,
-/// `place-mark`, `aliquot-vial`, `vial-top`, `scan-bracket`, `scan-line` and
-/// `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn vial_place(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     boxed: &VialBox,
     held: &Holder,
     vial: Carried,
 ) -> Result<Built<StandardScene>, BuildError> {
     let (cell, given) = (vial.from.stands(CELL, PITCH), vial.to.stands(GIVEN, PITCH));
     let role = vial.content.role();
-    let scene =
-        SceneBuilder::new("vial-place", FRAME, Duration::from_millis(6250), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("box", 1.0)
-            .instance("box", "vial-box-empty", BOX);
+    let scene = stage
+        .scene("vial-place", Duration::from_millis(6250))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("box", 1.0)
+        .placeholder("box", "vial-box", BOX);
     let scene = boxed.vials().fold(scene, |scene, (place, content)| {
         scene.instance_spec(
-            InstanceSpec::new(
+            InstanceSpec::placeholder(
                 format!("boxed-{}", place.name()),
-                "vial-top",
+                Placeholder::new("aliquot-vial").view("above"),
                 place.stands(CELL, PITCH),
             )
             .role(content.role()),
         )
     });
     let scene = held.vials().fold(
-        scene.instance("holder", "vial-holder", HOLDER),
+        scene.placeholder("holder", "vial-holder", HOLDER),
         |scene, (place, content)| {
             scene.instance_spec(
-                InstanceSpec::new(
+                InstanceSpec::placeholder(
                     format!("held-{}", place.name()),
-                    "vial-top",
+                    Placeholder::new("aliquot-vial").view("above"),
                     place.stands(GIVEN, PITCH),
                 )
                 .role(content.role()),
@@ -133,16 +125,19 @@ pub fn vial_place(
         },
     );
     let scene = scene
-        .instance_spec(InstanceSpec::new("mark", "place-mark", given).role(role))
+        .instance_spec(InstanceSpec::scene("mark", "place-mark", given).role(role))
         .instance_spec(
-            InstanceSpec::new("vial", "aliquot-vial", SHOWN)
+            InstanceSpec::placeholder("vial", "aliquot-vial", SHOWN)
                 .role(role)
                 .part_role("extract", vial.content.held()),
         );
     let scene = SCANNER
         .placed(scene)
-        .instance_spec(InstanceSpec::new("cap", "vial-top", cell).role(role))
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(
+            InstanceSpec::placeholder("cap", Placeholder::new("aliquot-vial").view("above"), cell)
+                .role(role),
+        )
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = sized(scene, "cap", (0.4, 0.65), [1.0, LIFTED], ARRIVE).step(
         "camera",
         &["vial"],

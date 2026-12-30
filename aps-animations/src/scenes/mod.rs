@@ -1,5 +1,5 @@
 //! The scenes of the procedures, each composed from the drawings and the
-//! animations of a registry.
+//! animations of a stage.
 
 mod balance;
 mod balls_drop;
@@ -42,6 +42,7 @@ mod sample;
 mod sample_photo;
 mod scanner;
 mod sequence_start;
+mod stage;
 mod system_scan;
 mod tube_dried;
 mod tube_dry;
@@ -88,6 +89,7 @@ pub use self::{
     sample::Sample,
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
+    stage::Stage,
     system_scan::system_scan,
     tube_dried::tube_dried,
     tube_dry::tube_dry,
@@ -171,16 +173,25 @@ fn sized<'a>(
     )
 }
 
-/// Returns the capped tube `tube` with the content that the state `holds` of
-/// its drawing shows, at [`TUBE_SHARE`] of its
+/// Returns the capped tube `tube` with `sample` in it as the state `holds` of
+/// its drawing shows it, at [`TUBE_SHARE`] of its
 /// drawing and its middle at `place`, its lines as thin as it is shown small.
-fn loaded_tube(holds: &str, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new("tube", "loaded-tube", place)
-        .scale(TUBE_SHARE)
-        .strokes_follow_size()
-        .role("second")
-        .state(holds)
-        .part_role("packet", "accent")
-        .part_role("insect", "ink")
-        .part_role("dried-insect", "ink")
+fn loaded_tube(sample: Sample, holds: &str, place: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::redraw(
+        "tube",
+        stage::fitted(
+            &["container", sample.key()],
+            "loaded-tube",
+            &["tube", sample.fits()],
+            "The tube and what it holds are one drawing.",
+        ),
+        place,
+    )
+    .scale(TUBE_SHARE)
+    .strokes_follow_size()
+    .role("second")
+    .state(holds)
+    .part_role("packet", "accent")
+    .part_role("insect", "ink")
+    .part_role("dried-insect", "ink")
 }

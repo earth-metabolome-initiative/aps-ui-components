@@ -1,8 +1,8 @@
 //! Still frames of the scenes of `aps-animations`.
 //!
 //! `cargo xtask stills <collection> <output> <scene> <seconds>...` composes
-//! the scene named `scene` from the drawings and the theme of the project
-//! folder `collection`, and writes its frame at each instant as
+//! the scene named `scene` from the drawings, the theme and the cast of the
+//! project folder `collection`, and writes its frame at each instant as
 //! `<output>/<scene>-<n>.svg`, `n` counting the instants from 0. A frame is a
 //! static SVG whose ids start with `<scene>-<n>-`, so several nest in one
 //! page, and whose paints read the `--svgoat-` custom property of their role,
@@ -13,57 +13,52 @@ use std::fs;
 
 use aps_animations::{
     displays::Displays,
-    scenes::{self, Sample},
+    scenes::{self, Sample, Stage},
 };
 use cargo_metadata::camino::Utf8Path;
 use svgoat::{
-    BuildError, Built, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme, ThemeSpec,
-    compile::frame,
+    BuildError, Built, Cast, Fill, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme,
+    ThemeSpec, compile::frame,
 };
 
 use crate::TaskError;
 
 /// A function that composes a scene of a sample.
-type Compose = fn(&Registry, &Theme, Sample) -> Result<Built<StandardScene>, BuildError>;
+type Compose = fn(Stage<'_>, Sample) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
 const SCENES: [(&str, Compose); 22] = [
     ("balls-drop", scenes::balls_drop),
-    ("blade-clean", |registry, theme, _| scenes::blade_clean(registry, theme)),
-    ("box-freeze", |registry, theme, sample| {
-        scenes::box_freeze(registry, theme, sample, Displays::default())
-    }),
+    ("blade-clean", |stage, _| scenes::blade_clean(stage)),
+    ("box-freeze", |stage, sample| scenes::box_freeze(stage, sample, Displays::default())),
     ("box-preserve", scenes::box_preserve),
-    ("box-retrieve", |registry, theme, sample| {
-        scenes::box_retrieve(registry, theme, sample, Displays::default())
-    }),
+    ("box-retrieve", |stage, sample| scenes::box_retrieve(stage, sample, Displays::default())),
     ("centrifuge-spin", scenes::centrifuge_spin),
-    ("ecosystem-photo", |registry, theme, _| scenes::ecosystem_photo(registry, theme)),
+    ("ecosystem-photo", |stage, _| scenes::ecosystem_photo(stage)),
     ("ethanol-dose", scenes::ethanol_dose),
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
-    ("fraction-weigh", |registry, theme, _| scenes::fraction_weigh(registry, theme)),
-    ("insect-catch", |registry, theme, _| scenes::insect_catch(registry, theme)),
-    ("insect-place", |registry, theme, _| scenes::insect_place(registry, theme)),
-    ("leaf-wrap", |registry, theme, _| scenes::leaf_wrap(registry, theme)),
+    ("fraction-weigh", |stage, _| scenes::fraction_weigh(stage)),
+    ("insect-catch", |stage, _| scenes::insect_catch(stage)),
+    ("insect-place", |stage, _| scenes::insect_place(stage)),
+    ("leaf-wrap", |stage, _| scenes::leaf_wrap(stage)),
     ("packet-weigh", scenes::packet_weigh),
-    ("tube-dried", |registry, theme, sample| {
-        scenes::tube_dried(registry, theme, sample, Displays::default())
-    }),
-    ("tube-dry", |registry, theme, sample| {
-        scenes::tube_dry(registry, theme, sample, Displays::default())
-    }),
+    ("tube-dried", |stage, sample| scenes::tube_dried(stage, sample, Displays::default())),
+    ("tube-dry", |stage, sample| scenes::tube_dry(stage, sample, Displays::default())),
     ("tube-retrieve", scenes::tube_retrieve),
-    ("tube-scan", |registry, theme, _| scenes::tube_scan(registry, theme)),
+    ("tube-scan", |stage, _| scenes::tube_scan(stage)),
     ("vial-clamp", scenes::vial_clamp),
     ("vial-grind", scenes::vial_grind),
     ("wet-grind", scenes::wet_grind),
 ];
 
+/// The scenes that show an insect though their names do not end on it.
+const INSECT: [&str; 2] = ["insect-catch", "insect-place"];
+
 /// Returns the standard registry with the animations of `aps-animations` and
-/// the drawings of the project folder `collection` over it, and the theme of
-/// that folder.
-fn cast(collection: &Utf8Path) -> Result<(Registry, Theme), TaskError> {
+/// the drawings of the project folder `collection` over it, and the theme and
+/// the cast of that folder.
+fn project(collection: &Utf8Path) -> Result<(Registry, Theme, Cast), TaskError> {
     let read = |path: &Utf8Path| {
         fs::read_to_string(path).map_err(|source| TaskError::Read { path: path.to_owned(), source })
     };
@@ -86,7 +81,10 @@ fn cast(collection: &Utf8Path) -> Result<(Registry, Theme), TaskError> {
     let spec = toml::from_str::<ThemeSpec>(&read(&path)?)
         .map_err(|source| TaskError::ThemeFile { path: path.clone(), source })?;
     let theme = Theme::new(spec).map_err(|source| TaskError::Theme { path, source })?;
-    Ok((registry, theme))
+    let path = collection.join("cast.toml");
+    let cast =
+        toml::from_str(&read(&path)?).map_err(|source| TaskError::CastFile { path, source })?;
+    Ok((registry, theme, cast))
 }
 
 /// Writes into `output` the frames of the scene named `scene` at `instants`,
@@ -104,8 +102,12 @@ pub(crate) fn write(
         .iter()
         .find(|(name, _)| *name == named)
         .ok_or_else(|| TaskError::UnknownScene { scene: scene.to_owned() })?;
-    let (registry, theme) = cast(collection)?;
-    let composed = compose(&registry, &theme, sample)
+    let (registry, theme, mut cast) = project(collection)?;
+    if sample == Sample::Insect || INSECT.contains(&named) {
+        cast = cast.fill("sample", Fill::new("insect").view("dried", "dried-insect"));
+    }
+    let stage = Stage { registry: &registry, theme: &theme, cast: &cast };
+    let composed = compose(stage, sample)
         .map_err(|source| TaskError::Scene { scene: scene.to_owned(), source: Box::new(source) })?
         .output;
     let length = composed.duration().as_secs_f64();

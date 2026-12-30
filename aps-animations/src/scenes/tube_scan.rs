@@ -3,11 +3,10 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene, state::PartState,
 };
 
-use super::{ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, FRAME, GLIDE, TUBE_MOUTH, scanner::Framing};
+use super::{ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, GLIDE, Stage, TUBE_MOUTH, scanner::Framing};
 
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
@@ -18,25 +17,31 @@ const FALL: f64 = 160.0;
 /// swings over the mouth and is screwed on, the scanner reads the code and the
 /// check confirms it.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `tube`, `packet`, `vented-cap`, `scan-bracket`, `scan-line` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn tube_scan(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn tube_scan(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let framing = Framing::WHOLE;
-    let scene = SceneBuilder::new("tube-scan", FRAME, Duration::from_millis(5220), registry, theme)
+    let scene = stage
+        .scene("tube-scan", Duration::from_millis(5220))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
         .instance_spec(
-            InstanceSpec::new("tube", "tube", TUBE_MOUTH).role("second").strokes_follow_size(),
+            InstanceSpec::placeholder("tube", "container", TUBE_MOUTH)
+                .role("second")
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new("packet", "packet", [0.0, -FALL]).inside("tube").role("accent"),
+            InstanceSpec::placeholder(
+                "packet",
+                Placeholder::new("wrap").view("shut"),
+                [0.0, -FALL],
+            )
+            .inside("tube")
+            .role("accent"),
         )
         .instance_spec(
-            InstanceSpec::new("cap", "vented-cap", TUBE_MOUTH)
+            InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {

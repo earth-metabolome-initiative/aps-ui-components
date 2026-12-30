@@ -1,11 +1,12 @@
 //! What the scenes of the grinding vial share, the vial hung in its rack on
 //! the loaded pan and the pieces of the dried sample it holds.
 
-use svgoat::{InstanceSpec, Mechanics, SceneBuilder, state::PartState};
+use svgoat::{InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState};
 
 use super::{
     Sample,
     balance::{LOADED, PAN},
+    stage,
 };
 
 /// Size of the vial against its drawing.
@@ -26,12 +27,11 @@ const HANGS: f64 = 12.0;
 pub(super) struct Piece {
     /// Its name in the scene.
     pub(super) id: &'static str,
-    /// Its drawing.
-    drawing: &'static str,
+    /// The drawing of it as a broken part of a plant, none for a sample that
+    /// goes in whole.
+    broken: Option<&'static str>,
     /// Size of it in the vial against its drawing.
     size: f64,
-    /// The sample it is a piece of.
-    sample: Sample,
     /// Where it lies in the foot of the empty vial, in the drawing of the
     /// vial.
     pub(super) home: [f64; 2],
@@ -39,37 +39,14 @@ pub(super) struct Piece {
 
 /// The pieces of the dried sample.
 pub(super) const PIECES: [Piece; 3] = [
-    Piece {
-        id: "piece-0",
-        drawing: "sample-piece-0",
-        size: 1.0,
-        sample: Sample::Filter,
-        home: [118.0, 169.5],
-    },
-    Piece {
-        id: "piece-1",
-        drawing: "sample-piece-1",
-        size: 1.0,
-        sample: Sample::Filter,
-        home: [105.0, 155.5],
-    },
-    Piece {
-        id: "piece-2",
-        drawing: "sample-piece-2",
-        size: 1.0,
-        sample: Sample::Filter,
-        home: [124.0, 140.5],
-    },
+    Piece { id: "piece-0", broken: Some("sample-piece-0"), size: 1.0, home: [118.0, 169.5] },
+    Piece { id: "piece-1", broken: Some("sample-piece-1"), size: 1.0, home: [105.0, 155.5] },
+    Piece { id: "piece-2", broken: Some("sample-piece-2"), size: 1.0, home: [124.0, 140.5] },
 ];
 
 /// The dried insect, which goes into the vial whole.
-pub(super) const INSECT: Piece = Piece {
-    id: Sample::Insect.thing(),
-    drawing: Sample::Insect.drawing(),
-    size: 0.62,
-    sample: Sample::Insect,
-    home: [120.0, 168.0],
-};
+pub(super) const INSECT: Piece =
+    Piece { id: Sample::Insect.thing(), broken: None, size: 0.62, home: [120.0, 168.0] };
 
 /// Returns what of `sample` is ground in the vial.
 pub(super) const fn pieces(sample: Sample) -> &'static [Piece] {
@@ -88,11 +65,22 @@ impl Piece {
     /// Returns the piece free in the frame at `place`, at `size` of
     /// what it has in the vial.
     pub(super) fn free(&self, place: [f64; 2], size: f64) -> InstanceSpec {
-        let piece = InstanceSpec::new(self.id, self.drawing, place).scale(size * self.size);
-        match self.sample {
-            Sample::Filter => piece.role(self.sample.ground()),
-            Sample::Insect => piece.strokes_follow_size(),
-        }
+        let piece = match self.broken {
+            Some(drawing) => {
+                let piece = stage::fitted(
+                    &["sample"],
+                    drawing,
+                    &["plant/leaf"],
+                    "The dried part is broken into pieces.",
+                );
+                InstanceSpec::redraw(self.id, piece, place).role(Sample::Filter.ground())
+            }
+            None => {
+                InstanceSpec::placeholder(self.id, Sample::Insect.drawn(), place)
+                    .strokes_follow_size()
+            }
+        };
+        piece.scale(size * self.size)
     }
 
     /// Returns the piece inside `holder`, at `place` among what it holds and
@@ -132,19 +120,22 @@ pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     [PAN[0] + across, PAN[1] + LOADED + down]
 }
 
-/// Returns the drawing `drawing` of the vial as `id`, hung in the rack with
-/// `place` of the drawing of the vial where the rack holds it, its lines as
+/// Returns `drawn` of the vial as `id`, hung in the rack with `place` of the
+/// drawing of the vial where the rack holds it, its lines as
 /// thin as it is shown small.
-pub(super) fn hung(id: &str, drawing: &str, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new(id, drawing, racked(place)).inside("rack").scale(SHARE).strokes_follow_size()
+pub(super) fn hung(id: &str, drawn: impl Into<Placeholder>, place: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::placeholder(id, drawn, racked(place))
+        .inside("rack")
+        .scale(SHARE)
+        .strokes_follow_size()
 }
 
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
 /// it, drawn by `drawing`.
-pub(super) fn hanging<'a>(scene: SceneBuilder<'a>, drawing: &str) -> SceneBuilder<'a> {
+pub(super) fn hanging(scene: SceneBuilder<'_>, drawn: impl Into<Placeholder>) -> SceneBuilder<'_> {
     scene
-        .instance("rack", "pan-rack", [PAN[0], PAN[1] + LOADED])
-        .instance_spec(hung("vial", drawing, FOOT))
+        .placeholder("rack", "rack", [PAN[0], PAN[1] + LOADED])
+        .instance_spec(hung("vial", drawn, FOOT))
 }
 
 /// The paint of the ethanol.
@@ -154,7 +145,7 @@ pub(super) const ETHANOL: &str = "accent";
 /// ethanol up to `level` of its depth, its lines as thin as it is shown
 /// small.
 pub(super) fn filled(id: &str, place: [f64; 2], level: f64) -> InstanceSpec {
-    InstanceSpec::new(id, "vial-vessel", place)
+    InstanceSpec::placeholder(id, Placeholder::new("vial").view("section"), place)
         .scale(SHARE)
         .strokes_follow_size()
         .slot("liquid", ETHANOL)

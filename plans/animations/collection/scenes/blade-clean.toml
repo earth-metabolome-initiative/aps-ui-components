@@ -5,57 +5,57 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "scalpel"
-asset = "scalpel"
+placeholder = "scalpel"
 at = [20.0, 172.0]
 scale = 1.7
 
 [[instances]]
 id = "sheet"
-asset = "wipe"
+placeholder = "wipe"
 at = [64.0, 125.0]
 
 [[instances]]
 id = "drop-0"
-asset = "drop"
+drawing = "drop"
 at = [72.0, 71.5]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "drop-1"
-asset = "drop"
+drawing = "drop"
 at = [72.0, 71.5]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bottle"
-asset = "wash-bottle"
+placeholder = "wash-bottle"
 at = [129.249325, 102.280451]
 pose = { translate_x = 150.0, translate_y = -150.0, rotate = 0.0 }
 
 [[instances]]
 id = "sparkle-0"
-asset = "glint"
+drawing = "glint"
 at = [52.0, 150.0]
 scale = 0.692308
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "sparkle-1"
-asset = "glint"
+drawing = "glint"
 at = [80.0, 140.0]
 scale = 0.461538
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "sparkle-2"
-asset = "glint"
+drawing = "glint"
 at = [30.0, 198.0]
 scale = 0.384615
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

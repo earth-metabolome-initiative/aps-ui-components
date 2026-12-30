@@ -77,5 +77,5 @@ pub(super) fn rested(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             SHARE / PACKET,
         ));
     }
-    scene.instance("between", "frame", BETWEEN)
+    scene.scene("between", "frame", BETWEEN)
 }

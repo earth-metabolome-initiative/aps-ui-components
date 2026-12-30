@@ -1,6 +1,8 @@
 //! The plant the photographs are taken of, and the wind it sways in.
 
-use svgoat::{Hinge, InstanceSpec, Mechanics, Params, SceneBuilder};
+use svgoat::{Hinge, InstanceSpec, Mechanics, Params, Redraw, SceneBuilder};
+
+use super::stage;
 
 /// Where the foot of the plant stands.
 pub(super) const PLANT: [f64; 2] = [64.0, 151.4];
@@ -23,7 +25,12 @@ const LEAF_RING: f64 = 3.0;
 /// Returns a plant named `id` whose foot stands at `at`, its leaf in the role
 /// of the sample.
 pub(super) fn standing(id: &str, at: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::new(id, "plant", at).scale(SCALE).part_role("leaf", "sample")
+    InstanceSpec::placeholder(id, "source", at).scale(SCALE).part_role("leaf", "sample")
+}
+
+/// Returns the plate with the name of the plant.
+pub(super) fn name_plate() -> Redraw {
+    stage::schematic(&["source"], "name-plate", "The lines on the plate stand for any name.")
 }
 
 /// Returns how a plant answers the wind and what it bears. Its stem and right
@@ -37,13 +44,13 @@ pub(super) fn growing(id: &str, at: [f64; 2]) -> InstanceSpec {
     standing(id, at).mechanics(mechanics())
 }
 
-/// Returns the thing `id` of `drawing`, which stands on the foot of the
+/// Returns `thing`, which stands on the foot of the
 /// instance `plant` at the size of its own drawing and moves with the named
 /// point `bearer` of the plant, which lies at `point` of the drawing of the
 /// plant.
-pub(super) fn borne(id: &str, drawing: &str, bearer: &str, point: [f64; 2]) -> InstanceSpec {
+pub(super) fn borne(thing: InstanceSpec, bearer: &str, point: [f64; 2]) -> InstanceSpec {
     let from_bearer = core::array::from_fn(|axis| FOOT[axis] - point[axis]);
-    InstanceSpec::new(id, drawing, from_bearer).scale(1.0 / SCALE).attach("plant", bearer)
+    InstanceSpec { at: from_bearer, ..thing }.scale(1.0 / SCALE).attach("plant", bearer)
 }
 
 /// Adds the breath of wind the instance `plant` sways in as the scene opens.

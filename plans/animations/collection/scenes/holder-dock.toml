@@ -5,13 +5,13 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "chromatograph"
-asset = "liquid-chromatograph"
+placeholder = { key = "chromatograph", view = "without-places" }
 at = [56.0, 58.0]
 parts = { holder = { translate_x = 88.0, translate_y = -4.0, rotate = 0.0 }, door = { scale_x = -0.6, scale_y = 1.0 } }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [206.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

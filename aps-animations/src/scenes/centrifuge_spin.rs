@@ -3,13 +3,13 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
+    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     liquid::{Carried, Extract, Liquid},
     state::PartState,
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, Sample,
+    ARRIVE, GLIDE, Sample, Stage,
     ethanol_dose::{LIFT, LIFTING, opened},
     scanner::Scanner,
     vial::{FOOT, HINGE, LIP, SHARE, filled, held, racked},
@@ -198,12 +198,16 @@ fn bored<'a>(
     scene
         .instance_spec(vial)
         .instance_spec(
-            InstanceSpec::new(strap, "vial-strap-shut", [FOOT[0] - LIP[0], FOOT[1] - LIP[1]])
-                .attach(id, "mouth")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                strap,
+                Placeholder::new("vial").view("strap-shut"),
+                [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
+            )
+            .attach(id, "mouth")
+            .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new(cap, "vial-cap", held(HINGE))
+            InstanceSpec::placeholder(cap, Placeholder::new("vial").view("cap"), held(HINGE))
                 .attach(id, "origin")
                 .strokes_follow_size(),
         )
@@ -236,12 +240,16 @@ pub(super) fn extract(sample: Sample) -> Liquid {
 fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
     scene
         .instance_spec(
-            InstanceSpec::new("centrifuge", "centrifuge-bowl", axis).strokes_follow_size(),
+            InstanceSpec::placeholder("centrifuge", "centrifuge", axis).strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new("rotor", "centrifuge-rotor", [0.0, 0.0])
-                .attach("centrifuge", "origin")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "rotor",
+                Placeholder::new("centrifuge").view("rotor"),
+                [0.0, 0.0],
+            )
+            .attach("centrifuge", "origin")
+            .strokes_follow_size(),
         )
 }
 
@@ -251,7 +259,7 @@ fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
 fn balanced(scene: SceneBuilder<'_>, stands: [f64; 2], lean: f64) -> SceneBuilder<'_> {
     let blank = ("left", stands, lean);
     bored(scene, "blank", blank, ["blank-strap", "blank-cap"], BALANCE, ethanol()).instance_spec(
-        InstanceSpec::new("lid", "centrifuge-lid", [0.0, 0.0])
+        InstanceSpec::placeholder("lid", Placeholder::new("centrifuge").view("lid"), [0.0, 0.0])
             .attach("centrifuge", "lid")
             .strokes_follow_size()
             .pose(PartState { translate_y: -RAISED, ..PartState::default() }),
@@ -270,7 +278,7 @@ pub(super) fn emptied(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'
 pub(super) fn balls(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     for (id, lies, turn) in left(sample) {
         scene = scene.instance_spec(
-            InstanceSpec::new(id, "steel-ball", lies)
+            InstanceSpec::placeholder(id, "balls", lies)
                 .inside("vial")
                 .strokes_follow_size()
                 .pose(PartState { rotate: turn, ..PartState::default() }),
@@ -282,11 +290,10 @@ pub(super) fn balls(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder
 /// Adds the shut mill as `wet-grind` leaves it, its plate at [`MILL`].
 fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let base = [MILL[0] + BASE[0] - PLATE[0], BASE[1]];
-    scene.instance("hood", "mill-hood", [MILL[0], base[1]]).instance("mill", "mill", base).instance(
-        "plate",
-        "mill-plate",
-        MILL,
-    )
+    scene
+        .placeholder("hood", Placeholder::new("mill").view("hood"), [MILL[0], base[1]])
+        .placeholder("mill", "mill", base)
+        .placeholder("plate", Placeholder::new("mill").view("plate"), MILL)
 }
 
 /// Adds the shut mill, the centrifuge cut open from the front and its rotor,
@@ -305,11 +312,9 @@ fn section(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         STANDS,
         extract(sample),
     );
-    balanced(balls(scene, sample), AWAY, 0.0).instance("mill-rack", "mill-rack", MILL).instance(
-        "bar",
-        "mill-bar",
-        [MILL[0], MILL[1] - CLAMPS],
-    )
+    balanced(balls(scene, sample), AWAY, 0.0)
+        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), MILL)
+        .placeholder("bar", Placeholder::new("mill").view("bar"), [MILL[0], MILL[1] - CLAMPS])
 }
 
 /// Adds the centrifuge from above, which shows nothing, where the middle of
@@ -318,28 +323,40 @@ fn section(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// which is seen through. The rotor and the lid ride the body.
 fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let cap = |id: &str, place: &str, turn: f64| {
-        InstanceSpec::new(id, "grinding-vial-top", [0.0, 0.0])
+        InstanceSpec::placeholder(id, Placeholder::new("vial").view("above"), [0.0, 0.0])
             .attach("turntable", place)
             .strokes_follow_size()
             .pose(PartState { rotate: turn, scale_x: LEANT, ..PartState::default() })
     };
     scene
         .instance_spec(
-            InstanceSpec::new("above", "centrifuge-top", [AXIS[0], AXIS[1] - FOCUS])
-                .strokes_follow_size()
-                .pose(PartState { opacity: 0.0, ..PartState::default() }),
+            InstanceSpec::placeholder(
+                "above",
+                Placeholder::new("centrifuge").view("above"),
+                [AXIS[0], AXIS[1] - FOCUS],
+            )
+            .strokes_follow_size()
+            .pose(PartState { opacity: 0.0, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::new("turntable", "centrifuge-top-rotor", [0.0, 0.0])
-                .attach("above", "origin")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "turntable",
+                Placeholder::new("centrifuge").view("rotor-above"),
+                [0.0, 0.0],
+            )
+            .attach("above", "origin")
+            .strokes_follow_size(),
         )
         .instance_spec(cap("vial-above", "sample", 0.0))
         .instance_spec(cap("blank-above", "blank", 180.0))
         .instance_spec(
-            InstanceSpec::new("cover", "centrifuge-cover", [0.0, 0.0])
-                .attach("above", "origin")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "cover",
+                Placeholder::new("centrifuge").view("cover-above"),
+                [0.0, 0.0],
+            )
+            .attach("above", "origin")
+            .strokes_follow_size(),
         )
 }
 
@@ -412,30 +429,21 @@ fn framed<'a>(
 /// liquids, so the balls are drawings the vial holds where `wet-grind` leaves
 /// them.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations
-/// `flip`, `whirl` and `twirl` of the crate and the drawings `mill-hood`,
-/// `mill`, `mill-plate`, `mill-rack`, `mill-bar`, `centrifuge-bowl`,
-/// `centrifuge-rotor`, `centrifuge-lid`, `centrifuge-top`,
-/// `centrifuge-top-rotor`, `centrifuge-cover`, `grinding-vial-top`,
-/// `vial-vessel`, `vial-strap-shut`, `vial-cap`, `steel-ball`,
-/// `fine-bracket`, `scan-bar` and `check`. The theme holds the role `bloom`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn centrifuge_spin(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("centrifuge-spin", FRAME, Duration::from_millis(12_850), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight())
-            .camera("vial", 1.0 / SHARE);
+    let scene = stage
+        .scene("centrifuge-spin", Duration::from_millis(12_850))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight())
+        .camera("vial", 1.0 / SHARE);
     let scene = SCANNER
         .placed(overhead(section(scene, sample)))
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let way = [OVER[0] - CLAMPED[0], OVER[1] - CLAMPED[1] + LIFT];
     let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(
         "camera",

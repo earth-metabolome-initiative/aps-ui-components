@@ -5,14 +5,14 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "box"
-asset = "box"
+placeholder = "transport-box"
 at = [102.3, 121.6]
 scale = 1.2
 part_roles = { wall = "accent" }
 
 [[instances]]
 id = "tube"
-asset = "loaded-tube"
+redraw = { of = ["container", "wrap"], drawing = "loaded-tube", fits = ["filter", "tube"], reason = "The tube and what it holds are one drawing." }
 at = [120.0, 195.9]
 scale = 0.48
 strokes_follow_size = true
@@ -22,14 +22,14 @@ pose = { translate_y = 0.0, rotate = 90.0 }
 
 [[instances]]
 id = "plate"
-asset = "code-plate"
+redraw = { of = ["transport-box"], drawing = "code-plate", fits = "any", reason = "The code on the label of the box is not the recorded one." }
 at = [42.3, 140.8]
 scale = 1.2
 role = "accent"
 
 [[instances]]
 id = "lid"
-asset = "box-lid"
+placeholder = { key = "transport-box", view = "lid" }
 at = [102.3, 121.6]
 scale = 1.2
 role = "accent"
@@ -37,42 +37,42 @@ pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0 }
 
 [[instances]]
 id = "bracket-0"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [92.16, 31.2]
 pose = { translate_x = -1.44, translate_y = -1.44, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-1"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [147.84, 31.2]
 pose = { translate_x = 1.44, translate_y = -1.44, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-2"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [147.84, 53.28]
 pose = { translate_x = 1.44, translate_y = 1.44, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "bracket-3"
-asset = "scan-bracket"
+drawing = "scan-bracket"
 at = [92.16, 53.28]
 pose = { translate_x = -1.44, translate_y = 1.44, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 scale = 0.48
 
 [[instances]]
 id = "beam"
-asset = "scan-line"
+drawing = "scan-line"
 at = [120.0, 34.08]
 scale = 0.48
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [151.68, 20.64]
 scale = 0.36
 pose = { scale_x = 0.001, scale_y = 0.001 }

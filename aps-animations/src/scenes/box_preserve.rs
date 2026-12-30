@@ -2,10 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
+use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Sample,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage,
     cold::{chilled, flurried, jolted},
     dry_ice::{Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
@@ -37,19 +37,10 @@ const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
 /// under the lid, with what it holds. Three snowflakes then appear one after
 /// the other and drift down, and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `box`, `dry-ice-grain`, `loaded-tube`,
-/// `code-plate`, `box-lid`, `fine-bracket`, `scan-line`, `snowflake` and
-/// `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn box_preserve(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn box_preserve(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
     let [shows, seated, settled] = SEATING;
     let scene = staged(
@@ -58,8 +49,7 @@ pub fn box_preserve(
         Bed::DryIce,
         (FALL, 0.0),
         sample,
-        registry,
-        theme,
+        stage,
     );
     let scene = SCANNER
         .reads(flurried(SCANNER.placed(scene), FLAKES), READING.0, READING.1)

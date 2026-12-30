@@ -80,9 +80,9 @@ pub(super) fn jolted_part<'a>(
 /// Adds the snowflakes at `places` and the check over what the scene holds.
 pub(super) fn flurried(mut scene: SceneBuilder<'_>, places: [[f64; 2]; 3]) -> SceneBuilder<'_> {
     for (flake, place) in FLAKES.iter().zip(places) {
-        scene = scene.instance(flake.id, "snowflake", place);
+        scene = scene.scene(flake.id, "snowflake", place);
     }
-    scene.instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+    scene.instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the steps the scene ends in. The snowflakes appear one after the other

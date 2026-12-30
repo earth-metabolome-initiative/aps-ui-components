@@ -3,12 +3,11 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, Sample, TUBE_MOUTH,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH,
     balance::{self, CHECK, LOADED},
     fraction_weigh::{OPEN, SCANNER, TURNS, gripped, moved},
     packet_weigh::landed,
@@ -69,14 +68,18 @@ fn staged(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
     let [steep, ..] = TURNS;
     let scene = balance::weighing(scene, LOADED)
         .instance_spec(balance::tube())
-        .instance_spec(InstanceSpec::new("tweezers", "tweezers", WAITS[0]).pose(PartState {
-            rotate: steep,
-            scale_x: OPEN,
-            ..PartState::default()
-        }))
+        .instance_spec(
+            InstanceSpec::placeholder("tweezers", "tweezers", WAITS[0]).pose(PartState {
+                rotate: steep,
+                scale_x: OPEN,
+                ..PartState::default()
+            }),
+        )
         .instance_spec(Sample::Insect.placed(stands));
-    let scene = vial::hanging(scene, "grinding-vial");
-    SCANNER.placed(scene).instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+    let scene = vial::hanging(scene, "vial");
+    SCANNER
+        .placed(scene)
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the step by which the tweezers turn by `by` degrees between the
@@ -169,24 +172,16 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// rack give under it while the display swings and settles, and the check
 /// confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `tube`, `dried-insect`, `tweezers`,
-/// `pan-rack`, `grinding-vial`, `fine-bracket`, `scan-bar` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn insect_place(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let sample = Sample::Insect;
     let [across, down] = Sample::rests(TUBE_MOUTH);
     let stands = [across, down - landed(sample) + LOADED];
-    let scene =
-        SceneBuilder::new("insect-place", FRAME, Duration::from_millis(6020), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200));
+    let scene = stage
+        .scene("insect-place", Duration::from_millis(6020))
+        .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = SCANNER.reads(taken(staged(scene, stands), stands), READING.0, READING.1);
     placed(scene).step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new()).build()
 }

@@ -5,61 +5,61 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "feature"
-asset = "eggs"
+drawing = "eggs"
 at = [64.0, 151.4]
 
 [[instances]]
 id = "plant"
-asset = "plant"
+placeholder = "source"
 at = [64.0, 151.4]
 scale = 0.85
 part_roles = { leaf = "sample" }
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [13.25, 74.75]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [58.75, 74.75]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [58.75, 115.5]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [13.25, 115.5]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "glint"
-asset = "fine-glint"
+drawing = "fine-glint"
 at = [47.25, 86.25]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "photograph"
-asset = "card"
+drawing = "card"
 at = [192.7, 160.25]
 pose = { translate_x = -145.45, translate_y = -74.0, rotate = -14.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "picture"
-asset = "detail-refuge"
+redraw = { of = ["source"], drawing = "detail-refuge", fits = ["plant"], reason = "The detail is drawn finer than the plant shows it." }
 inside = "photograph"
 at = [0.0, 0.0]
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 104.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

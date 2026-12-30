@@ -3,12 +3,11 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene, state::PartState,
 };
 
 use super::{
-    ARRIVE, FRAME, GRAVITY, SWAY,
+    ARRIVE, GRAVITY, SWAY, Stage,
     filter::{self, FOLDS},
 };
 
@@ -41,50 +40,47 @@ const CHECK: ([f64; 2], f64) = ([214.0, 104.0], 0.75);
 /// Each fold shuts the panels that show before it and unfolds, over them, the
 /// panels that show after it.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `folding-filter`, `plant` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn leaf_wrap(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
-    let mut scene =
-        SceneBuilder::new("leaf-wrap", FRAME, Duration::from_millis(4320), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .instance_spec(
-                InstanceSpec::new("filter", "folding-filter", FILTER.0)
-                    .scale(FILTER.1)
-                    .role("accent"),
-            )
-            .instance_spec(
-                InstanceSpec::new("leaf", "plant/leaf", LEAF.0)
-                    .inside("filter")
-                    .scale(LEAF.1)
-                    .role("sample")
-                    .pose(PartState { rotate: LAID, ..PartState::default() }),
-            )
-            .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
-            .step(
-                "tween",
-                &["filter"],
-                TAPPED.0,
-                TAPPED.1,
-                Params::new().with("translate", [0.0, TAP]).with("easing", ARRIVE),
-            )
-            .step(
-                "tween",
-                &["filter"],
-                TAPPED.1,
-                TAPPED.2,
-                Params::new().with("translate", [0.0, -TAP]).with("easing", SWAY),
-            )
-            .step(
-                "tween",
-                &["leaf"],
-                SLIDE.1,
-                SLIDE.2,
-                Params::new().with("translate", SLIDE.0).with("easing", GRAVITY),
-            );
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn leaf_wrap(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let mut scene = stage
+        .scene("leaf-wrap", Duration::from_millis(4320))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .instance_spec(
+            InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), FILTER.0)
+                .scale(FILTER.1)
+                .role("accent"),
+        )
+        .instance_spec(
+            InstanceSpec::placeholder("leaf", "sample", LEAF.0)
+                .inside("filter")
+                .scale(LEAF.1)
+                .role("sample")
+                .pose(PartState { rotate: LAID, ..PartState::default() }),
+        )
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
+        .step(
+            "tween",
+            &["filter"],
+            TAPPED.0,
+            TAPPED.1,
+            Params::new().with("translate", [0.0, TAP]).with("easing", ARRIVE),
+        )
+        .step(
+            "tween",
+            &["filter"],
+            TAPPED.1,
+            TAPPED.2,
+            Params::new().with("translate", [0.0, -TAP]).with("easing", SWAY),
+        )
+        .step(
+            "tween",
+            &["leaf"],
+            SLIDE.1,
+            SLIDE.2,
+            Params::new().with("translate", SLIDE.0).with("easing", GRAVITY),
+        );
     for ((shutting, opening), start) in FOLDS.into_iter().zip(FOLDING) {
         scene = filter::folded(scene, shutting, opening, start);
     }

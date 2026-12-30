@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "filter"
-asset = "folding-filter"
+placeholder = { key = "wrap", view = "folding" }
 at = [120.0, 91.0]
 scale = 1.12
 role = "accent"
@@ -13,7 +13,7 @@ parts = { lid = { scale_y = 1e-06 }, seal = { scale_y = 1e-06 }, left-over = { s
 
 [[instances]]
 id = "leaf"
-asset = "plant/leaf"
+placeholder = "sample"
 inside = "filter"
 at = [-17.0, -43.0]
 scale = 1.369863
@@ -22,7 +22,7 @@ pose = { rotate = 27.886267 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 104.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

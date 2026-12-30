@@ -5,103 +5,103 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "freezer"
-asset = "freezer"
+placeholder = "freezer"
 at = [26.0, 22.0]
 
 [[instances]]
 id = "reading"
-asset = "reading"
+drawing = "reading"
 at = [20.65, 7.0]
 attach = { to = "freezer", anchor = "reading" }
 
 [[instances]]
 id = "reading-0"
-asset = "sign-minus"
+drawing = "sign-minus"
 at = [-20.65, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-1"
-asset = "sign-7"
+drawing = "sign-7"
 at = [-9.31, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-2"
-asset = "sign-0"
+drawing = "sign-0"
 at = [3.85, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "reading-3"
-asset = "sign-degree"
+drawing = "sign-degree"
 at = [17.01, -7.0]
 attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "box"
-asset = "packed-box"
+redraw = { of = ["transport-box", "container", "wrap"], drawing = "packed-box", fits = ["box", "filter", "tube"], reason = "The box is drawn small and whole on the shelf." }
 at = [88.0, 82.5]
 strokes_follow_size = true
 pose = { translate_x = 108.0, translate_y = -4.0, rotate = 0.0, scale_x = 0.4167, scale_y = 0.4167 }
 
 [[instances]]
 id = "door"
-asset = "freezer-door"
+placeholder = { key = "freezer", view = "door" }
 at = [26.0, 50.0]
 pose = { scale_x = -0.11, scale_y = 1.0 }
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [29.0, 177.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [71.0, 177.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [71.0, 219.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [29.0, 219.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [50.0, 184.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "flake-0"
-asset = "snowflake"
+drawing = "snowflake"
 at = [192.0, 104.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "flake-1"
-asset = "snowflake"
+drawing = "snowflake"
 at = [216.0, 158.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "flake-2"
-asset = "snowflake"
+drawing = "snowflake"
 at = [186.0, 204.0]
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

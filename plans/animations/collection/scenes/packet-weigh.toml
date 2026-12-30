@@ -6,42 +6,42 @@ camera = { target = "tube", zoom = 1.0 }
 
 [[instances]]
 id = "pan"
-asset = "balance-pan"
+placeholder = { key = "balance", view = "pan" }
 at = [120.0, 144.0]
 
 [[instances]]
 id = "balance"
-asset = "balance"
+placeholder = "balance"
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-asset = "balance-level"
+placeholder = { key = "balance", view = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-asset = "balance-wave"
+placeholder = { key = "balance", view = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "tube"
-asset = "tube"
+placeholder = "container"
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true
 
 [[instances]]
 id = "packet"
-asset = "packet"
+placeholder = { key = "wrap", view = "shut" }
 inside = "tube"
 at = [0.0, 0.0]
 role = "accent"
 
 [[instances]]
 id = "cap"
-asset = "vented-cap"
+placeholder = { key = "container", view = "cap" }
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true
@@ -49,38 +49,38 @@ pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0 }
 
 [[instances]]
 id = "bracket-0"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [155.0, 171.0]
 pose = { translate_x = -3.0, translate_y = -3.0, rotate = 0.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-1"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [199.0, 171.0]
 pose = { translate_x = 3.0, translate_y = -3.0, rotate = 90.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-2"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [199.0, 215.0]
 pose = { translate_x = 3.0, translate_y = 3.0, rotate = 180.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "bracket-3"
-asset = "fine-bracket"
+drawing = "fine-bracket"
 at = [155.0, 215.0]
 pose = { translate_x = -3.0, translate_y = 3.0, rotate = 270.0, scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "beam"
-asset = "scan-bar"
+drawing = "scan-bar"
 at = [177.0, 178.0]
 scale = 1.058824
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 40.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

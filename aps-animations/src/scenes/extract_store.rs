@@ -2,12 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
 use super::{
-    FRAME, GLIDE, GRAVITY, SWAY, Sample,
+    GLIDE, GRAVITY, SWAY, Sample, Stage,
     balance::{self, LOADED},
     dry_ice::DIP,
     extract_take,
@@ -99,16 +97,22 @@ const CONFIRMING: (f64, f64) = (6.2, 6.52);
 /// as it shows from its side, and the box seen from its front with its lid.
 fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
-        .instance("box", "vial-box-empty", BOX)
-        .instance_spec(InstanceSpec::new("mark", "place-mark", FIRST).attach("box", "origin"))
+        .placeholder("box", "vial-box", BOX)
+        .instance_spec(InstanceSpec::scene("mark", "place-mark", FIRST).attach("box", "origin"))
         .instance_spec(
-            InstanceSpec::new("top", "extract-top", TURNS).attach("box", "origin").scale(NEAR),
+            InstanceSpec::placeholder("top", Placeholder::new("extract-vial").view("above"), TURNS)
+                .attach("box", "origin")
+                .scale(NEAR),
         )
         .instance_spec(
-            InstanceSpec::new("front", "vial-box-body", MIDDLE).scale(WIDE).strokes_follow_size(),
+            InstanceSpec::placeholder("front", Placeholder::new("vial-box").view("body"), MIDDLE)
+                .scale(WIDE)
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::new("lid", "vial-box-lid", MIDDLE).scale(WIDE).strokes_follow_size(),
+            InstanceSpec::placeholder("lid", Placeholder::new("vial-box").view("lid"), MIDDLE)
+                .scale(WIDE)
+                .strokes_follow_size(),
         )
 }
 
@@ -166,32 +170,21 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// The mark and the vial seen from above ride the box, which takes them
 /// along as it turns.
 ///
-/// The registry holds the standard animations of `svgoat`, the animations of
-/// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `extract-vial`, `extract-cap`,
-/// `extract-strap`, `pan-rack`, `frame`, `vial-box-empty`, `place-mark`,
-/// `extract-top`, `vial-box-body`, `vial-box-lid`, `fine-bracket`,
-/// `scan-bar` and `check`. The theme holds the role `bloom`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn extract_store(
-    registry: &Registry,
-    theme: &Theme,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("extract-store", FRAME, Duration::from_millis(7020), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .camera("balance", 1.0);
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn extract_store(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("extract-store", Duration::from_millis(7020))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .camera("balance", 1.0);
     let scene =
         extract_take::capped(balance::weighing(scene, LOADED), sample, WEIGHED, GIVEN, true)
-            .instance("rack", "pan-rack", PANNED)
-            .instance("above", "frame", ABOVE);
+            .placeholder("rack", "rack", PANNED)
+            .scene("above", "frame", ABOVE);
     let scene = SCANNER
         .placed(boxed(scene))
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = placed(turned(scene))
         .step("flip", &["box", "front"], VIEWING.0, VIEWING.1, Params::new())
         .step(

@@ -5,69 +5,69 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "chromatograph"
-asset = "liquid-chromatograph"
+placeholder = { key = "chromatograph", view = "without-places" }
 at = [16.0, 58.0]
 
 [[instances]]
 id = "spectrometer"
-asset = "mass-spectrometer"
+placeholder = "spectrometer"
 at = [122.0, 120.0]
 
 [[instances]]
 id = "ion-0"
-asset = "ion-positive"
+drawing = "ion-positive"
 at = [154.0, 154.0]
 role = "sample"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "ion-1"
-asset = "ion-positive"
+drawing = "ion-positive"
 at = [154.0, 154.0]
 role = "sample"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "ion-2"
-asset = "ion-positive"
+drawing = "ion-positive"
 at = [154.0, 154.0]
 role = "sample"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "ion-3"
-asset = "ion-positive"
+drawing = "ion-positive"
 at = [154.0, 154.0]
 role = "sample"
 pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "survey"
-asset = "survey-spectrum"
+drawing = "survey-spectrum"
 at = [176.0, 104.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "precursor"
-asset = "precursor-stick"
+drawing = "precursor-stick"
 at = [176.0, 104.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "fragments"
-asset = "fragment-spectrum"
+drawing = "fragment-spectrum"
 at = [176.0, 104.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "baseline"
-asset = "spectrum-base"
+drawing = "spectrum-base"
 at = [176.0, 104.0]
 pose = { scale_x = 0.001, scale_y = 1.0 }
 
 [[instances]]
 id = "check"
-asset = "check"
+drawing = "check"
 at = [214.0, 30.0]
 scale = 0.75
 pose = { scale_x = 0.001, scale_y = 0.001 }

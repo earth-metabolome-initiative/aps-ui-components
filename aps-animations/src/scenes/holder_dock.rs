@@ -2,13 +2,10 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
-};
+use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene, state::PartState};
 
 use super::{
-    FRAME,
+    Stage,
     cold::jolted,
     housing::{JOLT, shut, slams, slid_in},
     lcms,
@@ -36,15 +33,11 @@ const CONFIRMING: (f64, f64) = (2.85, 3.17);
 /// The door swings back, comes round and slams, the chromatograph gives under
 /// it with the solvent of its bottles, and the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat` and the drawings
-/// `liquid-chromatograph-rows`, `solvent-bottle` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
 pub fn holder_dock(
-    registry: &Registry,
-    theme: &Theme,
+    stage: Stage<'_>,
     held: &Holder,
     solvents: Solvents,
 ) -> Result<Built<StandardScene>, BuildError> {
@@ -54,10 +47,11 @@ pub fn holder_dock(
             PartState { translate_x: AWAY[0], translate_y: AWAY[1], ..PartState::default() },
         )
         .part("door", PartState { scale_x: OPEN.0, ..PartState::default() });
-    let scene = SceneBuilder::new("holder-dock", FRAME, Duration::from_secs(4), registry, theme)
+    let scene = stage
+        .scene("holder-dock", Duration::from_secs(4))
         .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = lcms::stood(scene, waiting, solvents)
-        .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = slid_in(scene, ("chromatograph", "holder"), DOCKING, AWAY);
     let scene = shut(scene, ("chromatograph", "door"), SHUTTING, OPEN);
     jolted(scene, &["chromatograph"], slams(SHUTTING), [JOLT, 0.0])

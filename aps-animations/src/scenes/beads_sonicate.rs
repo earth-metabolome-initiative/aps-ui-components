@@ -3,11 +3,10 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Registry, SceneBuilder, StandardScene, Theme,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
 };
 
-use super::{ARRIVE, FRAME, GRAVITY, vial::SHARE};
+use super::{ARRIVE, GRAVITY, Stage, vial::SHARE};
 
 /// Where the middle of the floor of the basin of the bath stands.
 const BATH: [f64; 2] = [120.0, 164.0];
@@ -93,13 +92,13 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let (deep, surface) = BASIN;
     let hidden = PartState { opacity: 0.0, ..PartState::default() };
     scene = scene.instance_spec(
-        InstanceSpec::new("sonicator", "sonicator", BATH)
+        InstanceSpec::placeholder("sonicator", "sonicator", BATH)
             .slot("liquid", DETERGENT)
             .part("liquid", PartState { scale_y: surface / deep, ..PartState::default() }),
     );
     for (index, lies) in LYING.into_iter().enumerate() {
         scene = scene.instance_spec(
-            InstanceSpec::new(format!("ball-{index}"), "steel-ball", lies)
+            InstanceSpec::placeholder(format!("ball-{index}"), "balls", lies)
                 .inside("sonicator")
                 .scale(SHARE)
                 .strokes_follow_size(),
@@ -107,7 +106,7 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     }
     for shimmer in ["shimmer-rising", "shimmer-falling"] {
         scene = scene.instance_spec(
-            InstanceSpec::new(shimmer, shimmer, [0.0, -surface])
+            InstanceSpec::scene(shimmer, shimmer, [0.0, -surface])
                 .attach("sonicator", "origin")
                 .slot("liquid", DETERGENT)
                 .pose(hidden),
@@ -115,7 +114,7 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     }
     for (index, (across, _, _)) in DROPLETS.into_iter().enumerate() {
         scene = scene.instance_spec(
-            InstanceSpec::new(format!("droplet-{index}"), "droplet", [across, -surface])
+            InstanceSpec::scene(format!("droplet-{index}"), "droplet", [across, -surface])
                 .attach("sonicator", "origin")
                 .slot("liquid", DETERGENT)
                 .pose(hidden),
@@ -123,12 +122,12 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     }
     for (name, place, _) in bubbles() {
         scene = scene.instance_spec(
-            InstanceSpec::new(name, "rising-bubble", place)
+            InstanceSpec::scene(name, "rising-bubble", place)
                 .attach("sonicator", "origin")
                 .pose(hidden),
         );
     }
-    scene.instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1))
+    scene.instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
 
 /// Adds the step by which the surface of the detergent shimmers while the
@@ -223,22 +222,14 @@ fn trembled(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// detergent. It stops, its surface still and the beads where they lay, and
 /// the check confirms.
 ///
-/// The registry holds the standard animations of `svgoat`, `shimmer` and
-/// `tremble` of [`crate::motions`] and the drawings `sonicator`,
-/// `shimmer-rising`, `shimmer-falling`, `droplet`, `rising-bubble`,
-/// `steel-ball` and `check`.
-///
 /// # Errors
-/// [`BuildError`] when the registry lacks a drawing or an animation, or the
-/// theme a role.
-pub fn beads_sonicate(
-    registry: &Registry,
-    theme: &Theme,
-) -> Result<Built<StandardScene>, BuildError> {
-    let scene =
-        SceneBuilder::new("beads-sonicate", FRAME, Duration::from_millis(4400), registry, theme)
-            .seam(Duration::ZERO, Duration::from_millis(200))
-            .light(super::daylight());
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
+/// what fills a key lacks what the scene uses of it.
+pub fn beads_sonicate(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let scene = stage
+        .scene("beads-sonicate", Duration::from_millis(4400))
+        .seam(Duration::ZERO, Duration::from_millis(200))
+        .light(super::daylight());
     let (pops, popped) = CONFIRMING;
     trembled(bubbled(sprayed(shimmered(bench(scene)))))
         .step("pop", &["check"], RUN.1 + pops, RUN.1 + popped, Params::new())
