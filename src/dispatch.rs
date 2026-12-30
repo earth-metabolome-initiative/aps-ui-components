@@ -9,8 +9,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aps::{
-    TableNameAncestor, aps_resources::ProcedureTemplateKey, procedure_templates,
-    table_name_ancestors,
+    TableKind, TableNameAncestor, aps_procedure_templates::ProcedureTemplateKey,
+    procedure_templates, table_name_ancestors,
 };
 use diesel_builders::GetColumnExt;
 use geometric_traits::{
@@ -26,7 +26,7 @@ use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, Te
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Element {
     /// The `table_name_id` the step's template is of or extends.
-    kind: String,
+    kind: TableKind,
     /// The one template the step must run.
     pinned: Option<ProcedureTemplateKey>,
 }
@@ -35,8 +35,8 @@ impl Element {
     /// The element matching any step whose template is of `kind` or of a
     /// kind extending it.
     #[must_use]
-    pub fn kind(kind: impl Into<String>) -> Self {
-        Self { kind: kind.into(), pinned: None }
+    pub fn kind(kind: TableKind) -> Self {
+        Self { kind, pinned: None }
     }
 
     /// The element matching only steps running `template`.
@@ -49,10 +49,7 @@ impl Element {
     fn matches(&self, kinds: &KindHierarchy, template: &TemplateNode) -> bool {
         let template = template.template();
         self.pinned.is_none_or(|pinned| pinned == template.key())
-            && kinds.extends(
-                template.get_column_ref::<procedure_templates::table_name_id>(),
-                &self.kind,
-            )
+            && kinds.extends(template.get_column::<procedure_templates::table_name_id>(), self.kind)
     }
 }
 
@@ -154,14 +151,14 @@ fn digraph(nodes: usize, edges: Vec<(usize, usize)>) -> DiGraph<usize> {
 #[derive(Debug, Clone, Default)]
 pub struct KindHierarchy {
     /// The kinds each kind is or extends, by kind.
-    ancestors: BTreeMap<String, BTreeSet<String>>,
+    ancestors: BTreeMap<TableKind, BTreeSet<TableKind>>,
 }
 
 impl KindHierarchy {
     /// The hierarchy `rows` describe.
     #[must_use]
     pub fn new(rows: &[TableNameAncestor]) -> Self {
-        let mut ancestors: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut ancestors: BTreeMap<TableKind, BTreeSet<TableKind>> = BTreeMap::new();
         for row in rows {
             ancestors
                 .entry(row.get_column::<table_name_ancestors::descendant_table_name_id>())
@@ -173,8 +170,8 @@ impl KindHierarchy {
 
     /// Whether `kind` is `ancestor` or extends it.
     #[must_use]
-    pub fn extends(&self, kind: &str, ancestor: &str) -> bool {
-        self.ancestors.get(kind).is_some_and(|ancestors| ancestors.contains(ancestor))
+    pub fn extends(&self, kind: TableKind, ancestor: TableKind) -> bool {
+        self.ancestors.get(&kind).is_some_and(|ancestors| ancestors.contains(&ancestor))
     }
 }
 

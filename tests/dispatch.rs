@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use aps::{
-    TableNameAncestor, aps_resources::ProcedureTemplateKey, procedure_template_steps,
-    table_name_ancestors,
+    TableKind, TableNameAncestor, aps_procedure_templates::ProcedureTemplateKey,
+    procedure_template_steps, table_name_ancestors,
 };
 use aps_ui_components::dispatch::{
     Element, KindHierarchy, Pattern, PatternError, Registry, Unit, dispatch,
@@ -20,7 +20,7 @@ mod bench;
 use bench::{Bench, PREPARE};
 
 /// The kind every pizza template has, the untyped template table.
-const UNTYPED: &str = "procedure_templates";
+const UNTYPED: TableKind = TableKind::ProcedureTemplates;
 
 impl Bench {
     /// The kind hierarchy the store holds.
@@ -146,12 +146,15 @@ fn a_pattern_found_only_in_part_takes_nothing() {
 fn a_kind_matches_its_own_steps_and_those_of_the_kinds_extending_it() {
     let mut bench = Bench::new(&["Add basil"]);
     let kinds = bench.kinds();
-    assert!(kinds.extends("storage_procedure_templates", UNTYPED));
+    assert!(kinds.extends(TableKind::StorageProcedureTemplates, UNTYPED));
     assert!(kinds.extends(UNTYPED, UNTYPED));
-    assert!(!kinds.extends(UNTYPED, "storage_procedure_templates"));
+    assert!(!kinds.extends(UNTYPED, TableKind::StorageProcedureTemplates));
     let mut registry = Registry::default();
     registry.register(pattern(vec![Element::kind(UNTYPED)], &[]), "any step");
-    registry.register(pattern(vec![Element::kind("storage_procedure_templates")], &[]), "storing");
+    registry.register(
+        pattern(vec![Element::kind(TableKind::StorageProcedureTemplates)], &[]),
+        "storing",
+    );
     assert_eq!(
         units(&mut bench, &registry),
         [

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use aps::aps_resources::ProcedureTemplateKey;
+use aps::aps_procedure_templates::ProcedureTemplateKey;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 
 use super::{Direction, GraphRequest, StepPath};

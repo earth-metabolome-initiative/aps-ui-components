@@ -3,12 +3,14 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use aps::{
-    aps_resources::{AssetModelKey, ProcedureTemplateKey},
+    aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey,
     procedure_template_slots,
 };
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
+
+use crate::keys;
 
 /// Slot roles in the order the list shows them, each with its heading and
 /// the class colouring that heading.
@@ -53,7 +55,7 @@ pub fn SlotList(
                 .iter()
                 .filter(|slot| slot.get_column_ref::<procedure_template_slots::role_id>() == role)
                 .map(|slot| {
-                    let model = slot.asset_model_key();
+                    let model = keys::asset_model(slot);
                     let model =
                         model_names.get(&model).cloned().unwrap_or_else(|| model.id.to_string());
                     let count = count_label(
