@@ -1,0 +1,121 @@
+id = "data-push"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 4.0
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "chromatograph"
+asset = "liquid-chromatograph"
+at = [16.0, 58.0]
+
+[[instances]]
+id = "spectrometer"
+asset = "mass-spectrometer"
+at = [122.0, 120.0]
+
+[[instances]]
+id = "fragments"
+asset = "fragment-spectrum"
+at = [176.0, 104.0]
+
+[[instances]]
+id = "baseline"
+asset = "spectrum-base"
+at = [176.0, 104.0]
+
+[[instances]]
+id = "cloud"
+asset = "cloud"
+at = [166.0, 28.0]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [214.0, 28.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["fragments"]
+start = 0.9
+end = 1.7
+params = { translate = [-10.0, -70.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["fragments"]
+start = 0.9
+end = 1.7
+params = { scale = [0.3, 0.3], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["fragments"]
+start = 1.7
+end = 1.85
+params = { scale = [0.003333, 0.003333], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["baseline"]
+start = 0.9
+end = 1.7
+params = { translate = [-10.0, -70.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["baseline"]
+start = 0.9
+end = 1.7
+params = { scale = [0.3, 0.3], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["baseline"]
+start = 1.7
+end = 1.85
+params = { scale = [0.003333, 0.003333], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["cloud"]
+start = 0.4
+end = 0.58
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["cloud"]
+start = 0.58
+end = 0.72
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["cloud"]
+start = 1.7
+end = 1.85
+params = { scale = [1.14, 1.14], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["cloud"]
+start = 1.85
+end = 2.05
+params = { scale = [0.877193, 0.877193], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 2.4
+end = 2.58
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 2.58
+end = 2.72
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

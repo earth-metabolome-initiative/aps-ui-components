@@ -14,12 +14,16 @@
 //!
 //! `cargo xtask demo-snapshot <output>` writes the templates
 //! `examples/runner-demo` shows, as [`demo`] describes.
+//!
+//! `cargo xtask stills <collection> <output> <scene> <seconds>...` writes
+//! still frames of a scene of `aps-animations`, as [`stills`] describes.
 
 #[expect(dead_code, reason = "the demo snapshot builds on part of the test bench")]
 #[path = "../../tests/bench/mod.rs"]
 mod bench;
 mod demo;
 mod mobile;
+mod stills;
 
 use std::{fs, io, process::ExitCode, time::Duration};
 
@@ -43,7 +47,7 @@ struct Tailwind {
 enum TaskError {
     /// The command line names no task this binary runs.
     #[error(
-        "usage: cargo xtask tailwind <output> | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output>"
+        "usage: cargo xtask tailwind <output> | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output> | cargo xtask stills <collection> <output> <scene> <seconds>..."
     )]
     Usage,
     /// `cargo metadata` failed.
@@ -64,10 +68,19 @@ enum TaskError {
         /// The path.
         path: Utf8PathBuf,
     },
-    /// The stylesheet could not be written.
+    /// A file or a folder could not be written.
     #[error("writing {path}")]
     Write {
-        /// Where the stylesheet goes.
+        /// Where it goes.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: io::Error,
+    },
+    /// A file or a directory could not be read.
+    #[error("reading {path}")]
+    Read {
+        /// The file or the directory.
         path: Utf8PathBuf,
         /// The failure.
         #[source]
@@ -165,6 +178,58 @@ enum TaskError {
     /// The demo snapshot could not be written.
     #[error("writing the demo snapshot")]
     Snapshot(#[source] diesel::result::Error),
+    /// No scene the stills task draws has the name.
+    #[error("no scene named {scene} to draw stills of")]
+    UnknownScene {
+        /// The name.
+        scene: String,
+    },
+    /// A drawing of the project folder is no asset.
+    #[error("parsing the drawing {path}")]
+    Drawing {
+        /// The drawing.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: svgoat::asset::AssetError,
+    },
+    /// The theme of the project folder is no theme file.
+    #[error("parsing the theme {path}")]
+    ThemeFile {
+        /// The theme file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::de::Error,
+    },
+    /// The theme of the project folder does not hold.
+    #[error("the theme {path}")]
+    Theme {
+        /// The theme file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: svgoat::theme::ThemeError,
+    },
+    /// A scene does not build.
+    #[error("composing {scene}")]
+    Scene {
+        /// The name of the scene.
+        scene: String,
+        /// The failure.
+        #[source]
+        source: Box<svgoat::BuildError>,
+    },
+    /// An instant is no number of seconds within its scene.
+    #[error("{instant} is no instant of {scene}, which lasts {length} s")]
+    Instant {
+        /// The name of the scene.
+        scene: String,
+        /// The instant as given.
+        instant: String,
+        /// Seconds the scene lasts.
+        length: f64,
+    },
 }
 
 fn main() -> ExitCode {
@@ -196,6 +261,9 @@ fn run() -> Result<(), TaskError> {
             mobile::judge::<mobile::Ios>(url, &mobile::Options::parse(options)?)
         }
         ["demo-snapshot", output] => demo::snapshot(Utf8Path::new(output)),
+        ["stills", collection, output, scene, instants @ ..] if !instants.is_empty() => {
+            stills::write(Utf8Path::new(collection), Utf8Path::new(output), scene, instants)
+        }
         _ => Err(TaskError::Usage),
     }
 }

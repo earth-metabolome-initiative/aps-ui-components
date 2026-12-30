@@ -1,0 +1,2804 @@
+id = "ecosystem-photo"
+view_box = { x = 0.0, y = 0.0, width = 240.0, height = 240.0 }
+duration = 5.0
+seam = { hold = 0.0, fade = 0.2 }
+
+[[instances]]
+id = "habitat-back"
+asset = "habitat-back"
+at = [74.2, 90.625]
+
+[[instances]]
+id = "habitat-plant"
+asset = "habitat-plant"
+at = [74.2, 90.625]
+part_roles = { leaf = "sample" }
+
+[[instances]]
+id = "habitat-front"
+asset = "habitat-front"
+at = [74.2, 90.625]
+
+[[instances]]
+id = "bracket-0"
+asset = "bracket"
+at = [7.0, 16.75]
+pose = { translate_x = -17.0, translate_y = -26.75, rotate = 0.0 }
+
+[[instances]]
+id = "bracket-1"
+asset = "bracket"
+at = [141.4, 16.75]
+pose = { translate_x = 108.6, translate_y = -26.75, rotate = 90.0 }
+
+[[instances]]
+id = "bracket-2"
+asset = "bracket"
+at = [141.4, 164.5]
+pose = { translate_x = 108.6, translate_y = 85.5, rotate = 180.0 }
+
+[[instances]]
+id = "bracket-3"
+asset = "bracket"
+at = [7.0, 164.5]
+pose = { translate_x = -17.0, translate_y = 85.5, rotate = 270.0 }
+
+[[instances]]
+id = "glint"
+asset = "glint"
+at = [118.4, 39.75]
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "photograph"
+asset = "card"
+at = [192.7, 160.25]
+pose = { translate_x = -74.3, translate_y = -120.5, rotate = -14.0, scale_x = 0.001, scale_y = 0.001 }
+
+[[instances]]
+id = "picture-back"
+asset = "habitat-back"
+inside = "photograph"
+at = [0.0, 0.0]
+pose = { scale_x = 0.352941, scale_y = 0.352941 }
+parts = { crown = { rotate = 0.317483 }, tall = { rotate = 0.123698 }, ears = { rotate = -0.33703 }, weeds = { rotate = -0.201201 } }
+
+[[instances]]
+id = "picture-plant"
+asset = "habitat-plant"
+inside = "photograph"
+at = [0.0, 0.0]
+pose = { scale_x = 0.352941, scale_y = 0.352941 }
+parts = { top = { rotate = 0.352758 } }
+part_roles = { leaf = "sample" }
+
+[[instances]]
+id = "picture-front"
+asset = "habitat-front"
+inside = "photograph"
+at = [0.0, 0.0]
+pose = { scale_x = 0.352941, scale_y = 0.352941 }
+parts = { bee = { translate_x = -7.29, translate_y = 14.23 }, bee-wave = { translate_y = -0.699891, rotate = 1.199813 }, bee-wings = { rotate = -10.302077 }, butterfly = { translate_y = -37.0 }, butterfly-wave = { translate_y = 0.378405, rotate = 0.908171 }, butterfly-wings = { scale_y = 0.901615 }, dragonfly = { translate_x = 83.11843, translate_y = 4.284455, rotate = 86.950779 }, dragonfly-fore = { scale_y = 0.637651 }, dragonfly-hind = { scale_y = 0.962349 } }
+
+[[instances]]
+id = "check"
+asset = "check"
+at = [214.0, 104.0]
+scale = 0.75
+pose = { scale_x = 0.001, scale_y = 0.001 }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 0.0
+end = 0.6
+params = { part = "top", rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 0.6
+end = 1.3
+params = { part = "top", rotate = -1.7, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 1.3
+end = 2.0
+params = { part = "top", rotate = 1.3, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 2.0
+end = 2.7
+params = { part = "top", rotate = -1.4, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 2.7
+end = 3.4
+params = { part = "top", rotate = 1.6, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 3.4
+end = 4.2
+params = { part = "top", rotate = -1.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-plant"]
+start = 4.2
+end = 5.0
+params = { part = "top", rotate = 0.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.0
+end = 0.6
+params = { part = "crown", rotate = 1.08, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.6
+end = 1.3
+params = { part = "crown", rotate = -1.53, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.3
+end = 2.0
+params = { part = "crown", rotate = 1.17, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.0
+end = 2.7
+params = { part = "crown", rotate = -1.26, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.7
+end = 3.4
+params = { part = "crown", rotate = 1.44, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.4
+end = 4.2
+params = { part = "crown", rotate = -1.35, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.2
+end = 5.0
+params = { part = "crown", rotate = 0.45, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.0
+end = 0.7
+params = { part = "tall", rotate = 2.4, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.7
+end = 1.4
+params = { part = "tall", rotate = -3.4, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.4
+end = 2.1
+params = { part = "tall", rotate = 2.6, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.1
+end = 2.8
+params = { part = "tall", rotate = -2.8, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.8
+end = 3.5
+params = { part = "tall", rotate = 3.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.5
+end = 4.3
+params = { part = "tall", rotate = -3.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.3
+end = 5.0
+params = { part = "tall", rotate = 1.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.0
+end = 0.8
+params = { part = "ears", rotate = 1.92, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.8
+end = 1.5
+params = { part = "ears", rotate = -2.72, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.5
+end = 2.2
+params = { part = "ears", rotate = 2.08, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.2
+end = 2.9
+params = { part = "ears", rotate = -2.24, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.9
+end = 3.6
+params = { part = "ears", rotate = 2.56, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.6
+end = 4.4
+params = { part = "ears", rotate = -2.4, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.4
+end = 5.0
+params = { part = "ears", rotate = 0.8, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.0
+end = 0.75
+params = { part = "weeds", rotate = 3.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.75
+end = 1.45
+params = { part = "weeds", rotate = -4.25, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.45
+end = 2.15
+params = { part = "weeds", rotate = 3.25, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.15
+end = 2.85
+params = { part = "weeds", rotate = -3.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.85
+end = 3.55
+params = { part = "weeds", rotate = 4.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.55
+end = 4.35
+params = { part = "weeds", rotate = -3.75, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.35
+end = 5.0
+params = { part = "weeds", rotate = 1.25, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.35
+end = 0.42
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.42
+end = 0.55
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.55
+end = 0.62
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.62
+end = 0.75
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.75
+end = 0.82
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.82
+end = 0.95
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.95
+end = 1.02
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.02
+end = 1.15
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.05
+end = 2.12
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.12
+end = 2.25
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.25
+end = 2.32
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.32
+end = 2.45
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.45
+end = 2.52
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.52
+end = 2.65
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.65
+end = 2.72
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.72
+end = 2.85
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.75
+end = 3.82
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.82
+end = 3.95
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.95
+end = 4.02
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.02
+end = 4.15
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.15
+end = 4.22
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.22
+end = 4.35
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.35
+end = 4.42
+params = { part = "woodpecker", rotate = 6.5, easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.42
+end = 4.55
+params = { part = "woodpecker", rotate = -6.5, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.35
+end = 0.42
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.42
+end = 0.55
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.55
+end = 0.62
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.62
+end = 0.75
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.75
+end = 0.82
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.82
+end = 0.95
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 0.95
+end = 1.02
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 1.02
+end = 1.15
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.05
+end = 2.12
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.12
+end = 2.25
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.25
+end = 2.32
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.32
+end = 2.45
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.45
+end = 2.52
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.52
+end = 2.65
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.65
+end = 2.72
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 2.72
+end = 2.85
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.75
+end = 3.82
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.82
+end = 3.95
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 3.95
+end = 4.02
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.02
+end = 4.15
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.15
+end = 4.22
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.22
+end = 4.35
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.35
+end = 4.42
+params = { part = "woodpecker-eye", scale = [1.0, 0.08], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-back"]
+start = 4.42
+end = 4.55
+params = { part = "woodpecker-eye", scale = [1.0, 12.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.35
+params = { part = "bee", translate = [0.0, 1.5], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.35
+end = 0.8
+params = { part = "bee", translate = [2.21, 9.64], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8
+end = 1.15
+params = { part = "bee", translate = [-9.5, 3.09], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.0
+end = 3.35
+params = { part = "bee", translate = [9.29, -3.23], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.35
+end = 3.9
+params = { part = "bee", translate = [5.0, -9.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.9
+end = 4.4
+params = { part = "bee", translate = [-1.0, -10.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.4
+end = 5.0
+params = { part = "bee", translate = [-6.0, 8.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.15625
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.15625
+end = 0.3125
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.3125
+end = 0.46875
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.46875
+end = 0.625
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.625
+end = 0.78125
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.78125
+end = 0.9375
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.9375
+end = 1.09375
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.09375
+end = 1.25
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.25
+end = 1.40625
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.40625
+end = 1.5625
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.5625
+end = 1.71875
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.71875
+end = 1.875
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.875
+end = 2.03125
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.03125
+end = 2.1875
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.1875
+end = 2.34375
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.34375
+end = 2.5
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.65625
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.65625
+end = 2.8125
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.8125
+end = 2.96875
+params = { part = "bee-wave", translate = [0.0, -0.7], rotate = 1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.96875
+end = 3.125
+params = { part = "bee-wave", translate = [0.0, 0.7], rotate = -1.2, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.125
+end = 3.28125
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.28125
+end = 3.4375
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.4375
+end = 3.59375
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.59375
+end = 3.75
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.75
+end = 3.90625
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.90625
+end = 4.0625
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.0625
+end = 4.21875
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.21875
+end = 4.375
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.375
+end = 4.53125
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.53125
+end = 4.6875
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.6875
+end = 4.84375
+params = { part = "bee-wave", translate = [0.0, -3.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.84375
+end = 5.0
+params = { part = "bee-wave", translate = [0.0, 3.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.0625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0625
+end = 0.125
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.125
+end = 0.1875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.1875
+end = 0.25
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.25
+end = 0.3125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.3125
+end = 0.375
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.375
+end = 0.4375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.4375
+end = 0.5
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.5
+end = 0.5625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.5625
+end = 0.625
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.625
+end = 0.6875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.6875
+end = 0.75
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.75
+end = 0.8125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8125
+end = 0.875
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.875
+end = 0.9375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.9375
+end = 1.0
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.0
+end = 1.0625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.0625
+end = 1.125
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.125
+end = 1.1875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.1875
+end = 1.25
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.25
+end = 1.3125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.3125
+end = 1.375
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.375
+end = 1.4375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.4375
+end = 1.5
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.5
+end = 1.5625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.5625
+end = 1.625
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.625
+end = 1.6875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.6875
+end = 1.75
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.75
+end = 1.8125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.8125
+end = 1.875
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.875
+end = 1.9375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.9375
+end = 2.0
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.0
+end = 2.0625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.0625
+end = 2.125
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.125
+end = 2.1875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.1875
+end = 2.25
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.25
+end = 2.3125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.3125
+end = 2.375
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.375
+end = 2.4375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.4375
+end = 2.5
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.5625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5625
+end = 2.625
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.625
+end = 2.6875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.6875
+end = 2.75
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.75
+end = 2.8125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.8125
+end = 2.875
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.875
+end = 2.9375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.9375
+end = 3.0
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.0
+end = 3.0625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.0625
+end = 3.125
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.125
+end = 3.1875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.1875
+end = 3.25
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.25
+end = 3.3125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.3125
+end = 3.375
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.375
+end = 3.4375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.4375
+end = 3.5
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.5
+end = 3.5625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.5625
+end = 3.625
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.625
+end = 3.6875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.6875
+end = 3.75
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.75
+end = 3.8125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.8125
+end = 3.875
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.875
+end = 3.9375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.9375
+end = 4.0
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.0
+end = 4.0625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.0625
+end = 4.125
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.125
+end = 4.1875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.1875
+end = 4.25
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.25
+end = 4.3125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.3125
+end = 4.375
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.375
+end = 4.4375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.4375
+end = 4.5
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.5
+end = 4.5625
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.5625
+end = 4.625
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.625
+end = 4.6875
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.6875
+end = 4.75
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.75
+end = 4.8125
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.8125
+end = 4.875
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.875
+end = 4.9375
+params = { part = "bee-wings", rotate = -22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.9375
+end = 5.0
+params = { part = "bee-wings", rotate = 22.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.4
+params = { part = "butterfly", translate = [16.0, -10.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.4
+end = 0.8
+params = { part = "butterfly", translate = [1.0, -20.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8
+end = 1.15
+params = { part = "butterfly", translate = [-17.0, -7.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.756154
+end = 2.312638
+params = { part = "butterfly", translate = [144.494034, 7.448146], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.208333
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.208333
+end = 0.416667
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.416667
+end = 0.625
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.625
+end = 0.833333
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.833333
+end = 1.041667
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.041667
+end = 1.25
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.25
+end = 1.458333
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.458333
+end = 1.666667
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.666667
+end = 1.875
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.875
+end = 2.083333
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.083333
+end = 2.291667
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.291667
+end = 2.5
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.708333
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.708333
+end = 2.916667
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.916667
+end = 3.125
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.125
+end = 3.333333
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.333333
+end = 3.541667
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.541667
+end = 3.75
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.75
+end = 3.958333
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.958333
+end = 4.166667
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.166667
+end = 4.375
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.375
+end = 4.583333
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.583333
+end = 4.791667
+params = { part = "butterfly-wave", translate = [0.0, 2.5], rotate = 6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.791667
+end = 5.0
+params = { part = "butterfly-wave", translate = [0.0, -2.5], rotate = -6.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.208333
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.208333
+end = 0.416667
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.416667
+end = 0.625
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.625
+end = 0.833333
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.833333
+end = 1.041667
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.041667
+end = 1.25
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.25
+end = 1.458333
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.458333
+end = 1.666667
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.666667
+end = 1.875
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.875
+end = 2.083333
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.083333
+end = 2.291667
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.291667
+end = 2.5
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.708333
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.708333
+end = 2.916667
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.916667
+end = 3.125
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.125
+end = 3.333333
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.333333
+end = 3.541667
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.541667
+end = 3.75
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.75
+end = 3.958333
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.958333
+end = 4.166667
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.166667
+end = 4.375
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.375
+end = 4.583333
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.583333
+end = 4.791667
+params = { part = "butterfly-wings", scale = [1.0, 0.35], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.791667
+end = 5.0
+params = { part = "butterfly-wings", scale = [1.0, 2.857143], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.2
+end = 0.5
+params = { part = "dragonfly", translate = [0.418114, -3.978088], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8
+end = 1.1
+params = { part = "dragonfly", translate = [-1.916125, 3.900871], rotate = 86.950779, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.26412
+end = 1.52412
+params = { part = "dragonfly", translate = [33.755185, 1.739958], easing = "bezier(0.4,0,0.8,0.6)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.52412
+end = 2.312638
+params = { part = "dragonfly", translate = [204.742826, 10.553754], easing = "linear" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.0
+end = 0.1
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.1
+end = 0.2
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.2
+end = 0.3
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.3
+end = 0.4
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.4
+end = 0.5
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.5
+end = 0.6
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.6
+end = 0.7
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.7
+end = 0.8
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8
+end = 0.9
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.9
+end = 1.0
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.0
+end = 1.1
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.1
+end = 1.2
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.2
+end = 1.3
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.3
+end = 1.4
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.4
+end = 1.5
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.5
+end = 1.6
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.6
+end = 1.7
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.7
+end = 1.8
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.8
+end = 1.9
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.9
+end = 2.0
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.0
+end = 2.1
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.1
+end = 2.2
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.2
+end = 2.3
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.3
+end = 2.4
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.4
+end = 2.5
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.6
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.6
+end = 2.7
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.7
+end = 2.8
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.8
+end = 2.9
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.9
+end = 3.0
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.0
+end = 3.1
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.1
+end = 3.2
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.2
+end = 3.3
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.3
+end = 3.4
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.4
+end = 3.5
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.5
+end = 3.6
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.6
+end = 3.7
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.7
+end = 3.8
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.8
+end = 3.9
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.9
+end = 4.0
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.0
+end = 4.1
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.1
+end = 4.2
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.2
+end = 4.3
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.3
+end = 4.4
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.4
+end = 4.5
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.5
+end = 4.6
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.6
+end = 4.7
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.7
+end = 4.8
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.8
+end = 4.9
+params = { part = "dragonfly-fore", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.9
+end = 5.0
+params = { part = "dragonfly-fore", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.1
+end = 0.2
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.2
+end = 0.3
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.3
+end = 0.4
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.4
+end = 0.5
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.5
+end = 0.6
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.6
+end = 0.7
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.7
+end = 0.8
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.8
+end = 0.9
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 0.9
+end = 1.0
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.0
+end = 1.1
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.1
+end = 1.2
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.2
+end = 1.3
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.3
+end = 1.4
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.4
+end = 1.5
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.5
+end = 1.6
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.6
+end = 1.7
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.7
+end = 1.8
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.8
+end = 1.9
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 1.9
+end = 2.0
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.0
+end = 2.1
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.1
+end = 2.2
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.2
+end = 2.3
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.3
+end = 2.4
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.4
+end = 2.5
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.5
+end = 2.6
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.6
+end = 2.7
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.7
+end = 2.8
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.8
+end = 2.9
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 2.9
+end = 3.0
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.0
+end = 3.1
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.1
+end = 3.2
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.2
+end = 3.3
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.3
+end = 3.4
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.4
+end = 3.5
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.5
+end = 3.6
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.6
+end = 3.7
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.7
+end = 3.8
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.8
+end = 3.9
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 3.9
+end = 4.0
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.0
+end = 4.1
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.1
+end = 4.2
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.2
+end = 4.3
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.3
+end = 4.4
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.4
+end = 4.5
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.5
+end = 4.6
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.6
+end = 4.7
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.7
+end = 4.8
+params = { part = "dragonfly-hind", scale = [1.0, 0.6], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["habitat-front"]
+start = 4.8
+end = 4.9
+params = { part = "dragonfly-hind", scale = [1.0, 1.666667], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 0.5
+end = 1.1
+params = { translate = [17.0, 26.75], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.4
+end = 1.6
+params = { translate = [-2.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.6
+end = 1.72
+params = { translate = [4.0, 4.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 1.72
+end = 2.02
+params = { translate = [-2.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-0"]
+start = 3.35
+end = 3.95
+params = { translate = [0.0, -98.5], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 0.5
+end = 1.1
+params = { translate = [-108.6, 26.75], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.4
+end = 1.6
+params = { translate = [2.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.6
+end = 1.72
+params = { translate = [-4.0, 4.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 1.72
+end = 2.02
+params = { translate = [2.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-1"]
+start = 3.35
+end = 3.95
+params = { translate = [0.0, -98.5], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 0.5
+end = 1.1
+params = { translate = [-108.6, -85.5], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.4
+end = 1.6
+params = { translate = [2.0, 2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.6
+end = 1.72
+params = { translate = [-4.0, -4.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 1.72
+end = 2.02
+params = { translate = [2.0, 2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-2"]
+start = 3.35
+end = 3.95
+params = { translate = [0.0, 98.5], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 0.5
+end = 1.1
+params = { translate = [17.0, -85.5], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.4
+end = 1.6
+params = { translate = [-2.0, 2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.6
+end = 1.72
+params = { translate = [4.0, -4.0], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 1.72
+end = 2.02
+params = { translate = [-2.0, 2.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["bracket-3"]
+start = 3.35
+end = 3.95
+params = { translate = [0.0, 98.5], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 1.72
+end = 1.9
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 1.9
+end = 2.04
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["glint"]
+start = 2.14
+end = 2.32
+params = { scale = [0.001, 0.001], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { translate = [74.3, 0.0], rotate = 8.0, easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.85
+end = 3.07
+params = { rotate = 8.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 3.07
+end = 3.25
+params = { rotate = -2.0, easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { translate = [0.0, 120.5], easing = "bezier(0.333,0,0.667,0.333)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.85
+end = 2.95
+params = { translate = [0.0, 3.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.95
+end = 3.25
+params = { translate = [0.0, -3.0], easing = "bezier(0.37,0,0.63,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["photograph"]
+start = 2.4
+end = 2.85
+params = { scale = [1000.0, 1000.0], easing = "bezier(0.65,0,0.35,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.05
+end = 4.23
+params = { scale = [1180.0, 1180.0], easing = "bezier(0.22,1,0.36,1)" }
+
+[[steps]]
+animation = "tween"
+targets = ["check"]
+start = 4.23
+end = 4.37
+params = { scale = [0.847458, 0.847458], easing = "bezier(0.37,0,0.63,1)" }

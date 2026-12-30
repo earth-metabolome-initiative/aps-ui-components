@@ -1,0 +1,17 @@
+[package]
+name = "aps-animations"
+version = "0.1.0"
+edition = "2024"
+description = "Animated scenes of APS procedures, composed on svgoat"
+license = "MIT"
+repository = "https://github.com/LucaCappelletti94/aps-ui-components"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+svgoat = { git = "https://github.com/LucaCappelletti94/svgoat", branch = "main", default-features = false }
+
+[dev-dependencies]
+toml = "1"
