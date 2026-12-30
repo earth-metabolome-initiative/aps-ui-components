@@ -18,11 +18,12 @@ workspace = true
 members = ["aps-animations", "examples/runner-demo", "xtask"]
 
 [dependencies]
-aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-diesel-builders = { version = "0.3.0", features = ["sqlite", "size-128"] }
+aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
+aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
+diesel-builders = { version = "0.4.0", features = ["sqlite", "size-128"] }
 geometric-traits = { version = "0.2.5", default-features = false, features = ["alloc"] }
 leptos = "0.8.23"
-procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
 serde_json = "1.0.154"
 thiserror = "2.0"
@@ -34,8 +35,7 @@ wasm-bindgen-futures = "0.4.80"
 web-sys = { version = "0.3.107", features = ["Window"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
-aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "procedure-slot-model" }
+aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
 leptos = { version = "0.8.23", features = ["ssr"] }
 
 [dev-dependencies]
@@ -44,14 +44,16 @@ diesel = { version = "2.4.0", features = ["64-column-tables"] }
 # `tests/template_graph_browser.rs`, which runs in a browser.
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 leptos = { version = "0.8.23", features = ["csr"] }
+sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen"] }
 wasm-bindgen-test = "0.3.80"
 web-sys = { version = "0.3.107", features = ["HtmlElement", "KeyboardEvent", "KeyboardEventInit", "NodeList", "Performance", "PointerEvent", "PointerEventInit"] }
 
 [patch.crates-io]
-diesel = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
+diesel = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-function-registration" }
+libsqlite3-sys = { git = "https://github.com/rusqlite/rusqlite", rev = "5a5d73110a0401b0146915bb86ec780c929e0176" }
 sqlparser = { git = "https://github.com/apache/datafusion-sqlparser-rs", branch = "main" }
 sql-values = { git = "https://github.com/connetto-rs/sql-values", branch = "main" }
-sqlstate = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-valued-functions-dynamic" }
+sqlstate = { git = "https://github.com/diesel-rs/diesel", branch = "upstream/sqlite-table-function-registration" }
 
 [workspace.lints.rust]
 missing_docs = "deny"

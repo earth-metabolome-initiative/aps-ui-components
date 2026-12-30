@@ -1,6 +1,6 @@
 //! The published templates a run can follow, each offered to plan or start.
 
-use aps::{ProcedureTemplate, aps_resources::ProcedureTemplateKey, procedure_templates};
+use aps::{ProcedureTemplate, aps_procedure_templates::ProcedureTemplateKey, procedure_templates};
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 

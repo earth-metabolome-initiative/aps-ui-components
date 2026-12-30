@@ -116,7 +116,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # wasm-bindgen-test 0.3.80 pins minicov 0.3.8, whose runtime traps on
+      # wasm-bindgen-test pins minicov 0.3.8, whose runtime traps on
       # LLVM 23, so this pass stays on an LLVM 22 nightly until
       # https://github.com/wasm-bindgen/wasm-bindgen/issues/5496 is fixed.
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master

@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aps::{aps_resources::ProcedureTemplateKey, procedure_templates};
+use aps::{aps_procedure_templates::ProcedureTemplateKey, procedure_templates};
 use aps_ui_components::components::{ELK_SCRIPT, TemplateGraph};
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_builders::LoadFirst;
