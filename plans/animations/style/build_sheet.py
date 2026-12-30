@@ -15,7 +15,14 @@ COLLECTION = STYLE.parent / "collection"
 ENGINE_TONE = re.compile(r"var\(--svgoat-([a-z0-9-]+), [^)]+\)")
 
 KEY_POSES = {
-    "ecosystem-photo": ((0.6, "brackets come in from the frame corners"), (1.85, "brackets close on the habitat, flash"), (2.85, "photograph comes out and lands"), (4.55, "brackets leave, rest and confirm")),
+    "ecosystem-photo": ((0.6, "brackets come in from the frame corners"), (1.85, "brackets close on the habitat, flash"), (2.85, "the habitat draws back, its photograph lands"), (4.55, "brackets leave, rest and confirm")),
+    "sample-photo": ((0.6, "brackets come in from the frame corners"), (1.85, "brackets close on the plant, flash"), (2.85, "the plant draws back, its photograph lands"), (4.55, "brackets leave, rest and confirm")),
+    "labelled-sample-photo": ((0.6, "brackets come in from the frame corners"), (1.85, "brackets close on plant and plate, flash"), (2.85, "both draw back, their photograph lands"), (4.55, "brackets leave, rest and confirm")),
+    "detail-photo-leaf": ((1.85, "the camera closed in on the leaf to collect, flash"), (4.55, "photograph of the leaf to collect at rest")),
+    "detail-photo-flower": ((1.85, "the camera closed in on the flower, flash"), (4.55, "photograph of the flower at rest")),
+    "detail-photo-herbivory": ((1.85, "the camera closed in on the caterpillar, flash"), (4.55, "photograph of the caterpillar at rest")),
+    "detail-photo-refuge": ((1.85, "the camera closed in on the eggs, flash"), (4.55, "photograph of the eggs at rest")),
+    "label-photo": ((0.2, "the plant stands by its name plate"), (1.85, "the camera closed in on the plate, flash"), (2.85, "the plate draws back, its photograph lands"), (4.55, "brackets leave, rest and confirm")),
     "splat-recording": ((1.7, "the camera starts round the plant"), (3.6, "half way round, each direction is marked"), (5.85, "the plant turns into ellipses"), (7.8, "they turned once, confirm")),
     "leaf-wrap": ((0.2, "filter with the leaf from the cut"), (0.95, "a tap settles the leaf inside"), (2.15, "top folds down twice"), (4.0, "sides fold in, rest and confirm")),
     "tube-scan": ((0.75, "camera follows the packet into the tube"), (2.15, "cap comes down"), (3.75, "code is read"), (4.9, "rest and confirm")),
@@ -50,6 +57,7 @@ def key_poses(scene):
 
 def rows():
     """Returns every row of the sheet as its title and its (label, markup) tiles."""
+    details = [key_poses(f"detail-photo-{name}") for name in ("leaf", "flower", "herbivory", "refuge")]
     return [
         ("Cast, every thing in ink", style.cast()),
         ("One plant drawing, the collected part carries its natural colour", style.part_frames()),
@@ -57,11 +65,11 @@ def rows():
         ("The cut composed from the collected part and the tool in the slot", style.slot_frames()),
         ("C5 Ecosystem photo, four key poses", key_poses("ecosystem-photo")),
         ("Recording for gaussian splatting, four key poses", key_poses("splat-recording")),
-        ("C6 Sample photo, four key poses", style.photo_frames()),
-        ("C6 Sample photo of a labelled plant, four key poses", style.labelled_photo_frames()),
-        ("C7 Detail photo, the shot of each of its four features", style.detail_frames()),
-        ("C7 Detail photo, the end pose of each of its four features", style.detail_ends()),
-        ("C8 Label photo, four key poses", style.label_frames()),
+        ("C6 Sample photo, four key poses", key_poses("sample-photo")),
+        ("C6 Sample photo of a labelled plant, four key poses", key_poses("labelled-sample-photo")),
+        ("C7 Detail photo, the shot of each of its four features", [shot for shot, _ in details]),
+        ("C7 Detail photo, the end pose of each of its four features", [end for _, end in details]),
+        ("C8 Label photo, four key poses", key_poses("label-photo")),
         ("C11 Cut of a leaf with scissors, four key poses", style.cut_frames("leaf", "scissors")),
         ("C11 Cut of a flower with a scalpel, four key poses", style.cut_frames("flower", "scalpel")),
         ("C11 Cut of a fruit with scissors, four key poses", style.cut_frames("fruit", "scissors")),

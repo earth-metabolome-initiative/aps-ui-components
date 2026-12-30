@@ -553,12 +553,6 @@ def mound(tone="ink"):
     return f'<path class="{tone}" d="M{point(MOUND[0])}C{" ".join(point(corner) for corner in MOUND[1:])}Z"/>'
 
 
-def mound_top(across):
-    """Returns how high the top of the mound of the plant stands at a place across it."""
-    samples = cubic(*MOUND, 96)
-    return next(low + (high - low) * (across - left) / (right - left) for (left, low), (right, high) in zip(samples, samples[1:]) if left <= across <= right)
-
-
 def leaf_piece(tone):
     """Returns the leaf and the stalk beyond the cut, placed where they grow."""
     stub = swept(STALK_TAKEN, STALK_WIDTHS[1], STALK_WIDTHS[2], tone)
@@ -2359,17 +2353,11 @@ def sapling_frames():
 
 # The box that the plant in the ground paints while it bears its right leaf, in its own units.
 PLANT_BOX = (60, 55, 204, 210)
-VIEW_MARGINS = (6, 8)
 VIEW_ARM = 18
-# Where the brackets of a viewfinder wait. Their ink stays outside the frame while a join draws the scene at half size with its strokes kept at their width.
-VIEW_AWAY = (-10, -10, TILE + 10, TILE + 10)
 GLINT_RADIUS = 13
-GLINT_INSET = 23
 PICTURE = 0.3
 PICTURE_MARGIN = 5
 CARD_CORNER = 6
-CARD_GAP = 5
-CARD_TILT = -6
 CHECK_MARK = (214, 104)
 CHECK_SIZE = 15
 
@@ -2377,29 +2365,6 @@ CHECK_SIZE = 15
 def bracket(arm=VIEW_ARM):
     """Returns the top left bracket of a viewfinder, its corner at the origin."""
     return f'<path class="shell" d="M0 {arm}L0 0L{arm} 0"/>'
-
-
-def view_corners(box):
-    """Returns the corners of a box from the top left one clockwise, the order in which a bracket turns by quarters."""
-    left, top, right, bottom = box
-    return ((left, top), (right, top), (right, bottom), (left, bottom))
-
-
-def viewfinder(box, arm=VIEW_ARM):
-    """Returns the four brackets of a viewfinder at the corners of a box."""
-    return "".join(group(bracket(arm), f"translate({point(corner)}) rotate({90 * index})") for index, corner in enumerate(view_corners(box)))
-
-
-def plant_view():
-    """Returns the box a viewfinder closes on around the whole plant where the cut of a leaf opens on it, as the centre lines of its strokes."""
-    corner = STAGINGS["leaf"].corner
-    (left, top), (right, bottom) = framed(PLANT_BOX[:2], corner), framed(PLANT_BOX[2:], corner)
-    return (left - VIEW_MARGINS[0], top - VIEW_MARGINS[1], right + VIEW_MARGINS[0], bottom + VIEW_MARGINS[1])
-
-
-def glint_place(view, share=1):
-    """Returns where the glint of a photograph pops, inside the top right corner of its viewfinder, as far in as its share of the full glint."""
-    return (view[2] - GLINT_INSET * share, view[1] + GLINT_INSET * share)
 
 
 def glint(radius=GLINT_RADIUS):
@@ -2434,46 +2399,6 @@ def card():
     return f'<path class="shell-halo" d="{outline}"/><path class="hole" d="{outline}"/>', f'<path class="shell" d="{outline}"/>'
 
 
-def picture(labelled=False):
-    """Returns the picture of a photograph about the origin, the plant as the viewfinder holds it, shrunk with its strokes, with the name plate behind it when the plant is labelled."""
-    center = tuple(-PICTURE * (PLANT_BOX[axis] + PLANT_BOX[axis + 2]) / 2 for axis in (0, 1))
-    corner = STAGINGS["leaf"].corner
-    plate = group(name_plate(), f"translate({point((LABEL_FOOT[0] - corner[0], LABEL_FOOT[1] - corner[1]))})") if labelled else ""
-    return group(plate + scaled(plant("leaf"), CUT_SCALE), f"translate({point(center)}) scale({PICTURE / CUT_SCALE:.5f})")
-
-
-def photograph(held=None):
-    """Returns a photograph about the origin, its picture between the paper and the frame of its card, the picture of the plant unless another is held."""
-    paper, frame = card()
-    return paper + (held or picture()) + frame
-
-
-def photograph_rest(view):
-    """Returns where a photograph rests, midway between its viewfinder and the right edge of the frame and under the check."""
-    return ((view[2] + STROKE / 2 + TILE) / 2, CHECK_MARK[1] + CHECK_SIZE + CARD_GAP + (card_size()[1] + STROKE) / 2)
-
-
-def photograph_frames(standing, held, subject):
-    """Returns the four key poses of the photograph of a subject that stands in the box of the plant, given as it stands at each of the four, with the picture its photograph holds."""
-    view = plant_view()
-    rest = photograph_rest(view)
-    coming = tuple(away + (closed - away) * 0.4 for away, closed in zip(VIEW_AWAY, view))
-    spark = group(glint(), f"translate({point(glint_place(view))})")
-    landing = group(photograph(held), f"translate({point(rest)}) rotate({CARD_TILT})")
-    resting = group(photograph(held), f"translate({point(rest)})")
-    return [
-        ("brackets come in from the frame corners", standing[0] + viewfinder(coming)),
-        (f"brackets close on the {subject}, flash", standing[1] + viewfinder(view) + spark),
-        ("photograph comes out and lands", standing[2] + viewfinder(view) + landing),
-        ("brackets leave, rest and confirm", standing[3] + resting + check(CHECK_MARK, CHECK_SIZE)),
-    ]
-
-
-def photo_frames():
-    """Returns the four key poses of the sample photo."""
-    return photograph_frames([scaled(plant("leaf"), CUT_SCALE, STAGINGS["leaf"].corner)] * 4, picture(), "plant")
-
-
 # The name plate of a labelled plant, in frame units, behind the plant of the sample photo and left of its stem. Its post is given by its width and its height over the foot, its plate by its width, its height and the bend of its corners, and each written line by its depth under the top of the plate and its length.
 LABEL_FOOT = (36, 154)
 LABEL_POST = (4, 24)
@@ -2482,10 +2407,7 @@ LABEL_TUCKED = 3
 LABEL_PLATE = (24, 15, 2.5)
 LABEL_WRITTEN = ((5, 13), (10, 8))
 LABEL_INSET = 5
-LABEL_CLEAR = 3
 LABEL_ARM = 9
-LABEL_SHARE = 0.5
-LABEL_HEIGHT = LABEL_POST[1] + LABEL_PLATE[1] - 1 + LABEL_SUNK
 
 
 @made
@@ -2508,26 +2430,6 @@ def name_plate(tone="accent"):
     return post + plate + f'<path class="cut" d="{written}"/>'
 
 
-def label_stake():
-    """Returns the name plate where it stands in the frame. It is drawn before the plant, whose mound hides the end of its post."""
-    return group(name_plate(), f"translate({point(LABEL_FOOT)})")
-
-
-def label_shown():
-    """Returns the box of the name plate that shows over the mound of the plant of the sample photo, in frame units."""
-    corner = STAGINGS["leaf"].corner
-    half, across = LABEL_POST[0] / 2, LABEL_PLATE[0] / 2
-    hidden = framed((0, mound_top((LABEL_FOOT[0] - half - corner[0]) / CUT_SCALE)), corner)[1]
-    return (LABEL_FOOT[0] - across, LABEL_FOOT[1] + 1 - LABEL_POST[1] - LABEL_PLATE[1], LABEL_FOOT[0] + across, hidden)
-
-
-def label_view():
-    """Returns the box the small viewfinder of the label photo closes on around the name plate, as the centre lines of its brackets."""
-    left, top, right, bottom = label_shown()
-    margin = LABEL_CLEAR + LIGHT / 2
-    return (left - margin, top - margin, right + margin, bottom + margin)
-
-
 def quarter(center, start, end):
     """Returns the curve of a quarter circle about a center, from the place a path stands on to another."""
     first = (start[0] + 0.5523 * (end[0] - center[0]), start[1] + 0.5523 * (end[1] - center[1]))
@@ -2547,51 +2449,13 @@ def fine_bracket(arm=LABEL_ARM):
     return f'<path class="mass" d="{outline}"/>'
 
 
-def fine_viewfinder(box, size=1.0):
-    """Returns the four brackets of a small viewfinder at the corners of a box, each at a share of its size about its corner."""
-    grown = f" scale({number(size)})" if size != 1 else ""
-    return "".join(group(fine_bracket(), f"translate({point(corner)}) rotate({90 * index}){grown}") for index, corner in enumerate(view_corners(box)))
-
-
-def label_reduction():
-    """Returns the size at which the photograph of the label photo holds the name plate, the largest that keeps the whole plate inside the picture."""
-    return min(PICTURE * (PLANT_BOX[2] - PLANT_BOX[0]) / LABEL_PLATE[0], PICTURE * (PLANT_BOX[3] - PLANT_BOX[1]) / LABEL_HEIGHT)
-
-
-def label_picture():
-    """Returns the picture of the label photo about the origin, the name plate whole with its middle on the middle of the card."""
-    return group(name_plate(), f"scale({label_reduction():.5f}) translate(0 {number(LABEL_HEIGHT / 2 - LABEL_SUNK)})")
-
-
-def label_frames():
-    """Returns the four key poses of the label photo. The small brackets grow where they stand, since a bracket that came in from a corner of the frame would cross the plant."""
-    view, rest = label_view(), photograph_rest(plant_view())
-    standing = label_stake() + scaled(plant("leaf"), CUT_SCALE, STAGINGS["leaf"].corner)
-    spark = group(glint(GLINT_RADIUS * LABEL_SHARE), f"translate({point(glint_place(view, LABEL_SHARE))})")
-    landing = group(photograph(label_picture()), f"translate({point(rest)}) rotate({CARD_TILT})")
-    resting = group(photograph(label_picture()), f"translate({point(rest)})")
-    return [
-        ("small brackets grow around the name plate", standing + fine_viewfinder(view, 0.6)),
-        ("brackets close on the plate, flash", standing + fine_viewfinder(view) + spark),
-        ("photograph comes out and lands", standing + fine_viewfinder(view) + landing),
-        ("brackets shrink away, rest and confirm", standing + resting + check(CHECK_MARK, CHECK_SIZE)),
-    ]
-
-
-def labelled_photo_frames():
-    """Returns the four key poses of the sample photo of a labelled plant, whose photograph holds the plant and its name plate."""
-    standing = label_stake() + scaled(plant("leaf"), CUT_SCALE, STAGINGS["leaf"].corner)
-    return photograph_frames([standing] * 4, picture(labelled=True), "plant and its plate")
-
-
-# The detail photos, each the plant of the sample photo under the small viewfinder of the label photo, closed on one feature given by its box in frame units as measured on its drawing. The caterpillar is given by the share of the left leaf at which its middle stands, its bites by their share of the leaf and their radius with the share of the radius their middles stand outside the edge, its body by the radius of its segments, the rim of ink around them, their spacing and the height of their middles over the edge, its head by its radius, its legs by their place along the body and their width with how far they sink into the leaf, and its filaments by their bends from the middle of the segment they grow on. The eggs are given by their half length and half width, by how far their middles stand out from under the leaf and by their shares of the leaf.
+# The detail photos, each the plant of the sample photo with one feature the camera closes in on, given by its box in frame units as measured on its drawing. The caterpillar is given by the share of the left leaf at which its middle stands, its bites by their share of the leaf and their radius with the share of the radius their middles stand outside the edge, its body by the radius of its segments, the rim of ink around them, their spacing and the height of their middles over the edge, its head by its radius, its legs by their place along the body and their width with how far they sink into the leaf, and its filaments by their bends from the middle of the segment they grow on. The eggs are given by their half length and half width, by how far their middles stand out from under the leaf and by their shares of the leaf.
 DETAILS = {
     "leaf": (85.5, 100, 135.5, 127.75),
     "flower": (46.15, 24.75, 81.85, 60.45),
     "herbivory": (17.25, 59.25, 63.75, 88.5),
     "refuge": (18.25, 79.75, 53.75, 110.5),
 }
-DETAIL_SUBJECTS = {"leaf": "leaf to collect", "flower": "flower", "herbivory": "caterpillar", "refuge": "clutch of eggs"}
 EATER_SHARE = 0.47
 BITES = ((0.76, 3.8), (0.84, 3.2), (0.91, 2.5))
 BITE_OUT = 0.25
@@ -2612,13 +2476,6 @@ EGG_SHARES = tuple(0.26 + 0.073 * index for index in range(7))
 def unmoved(name, drawing):
     """Returns a drawing as it is, for a part that nothing moves."""
     return drawing
-
-
-def detail_view(name):
-    """Returns the box the small viewfinder of a detail photo closes on around its feature, as the centre lines of its brackets."""
-    left, top, right, bottom = DETAILS[name]
-    margin = LABEL_CLEAR + LIGHT / 2
-    return (left - margin, top - margin, right + margin, bottom + margin)
 
 
 def leaf_edge(share, side=1):
@@ -2759,25 +2616,6 @@ def detail_picture(name):
     room = f'<clipPath id="held-{name}"><rect x="{number(-across / 2)}" y="{number(-upright / 2)}" width="{number(across)}" height="{number(upright)}"/></clipPath>'
     held = group(detail_standing(name), f"scale({detail_reduction(name):.4f}) translate({point((-middle[0], -middle[1]))})")
     return room + f'<g clip-path="url(#held-{name})">{held}</g>'
-
-
-def detail_frames():
-    """Returns the shot of every detail photo, the small brackets closed on its feature with the small glint inside their top right corner."""
-    tiles = []
-    for name, subject in DETAIL_SUBJECTS.items():
-        view = detail_view(name)
-        spark = group(glint(GLINT_RADIUS * LABEL_SHARE), f"translate({point(glint_place(view, LABEL_SHARE))})")
-        tiles.append((f"brackets close on the {subject}, flash", detail_standing(name) + fine_viewfinder(view) + spark))
-    return tiles
-
-
-def detail_ends():
-    """Returns the end pose of every detail photo, the photograph of its feature at rest under the check."""
-    rest = f"translate({point(photograph_rest(plant_view()))})"
-    return [
-        (f"photograph of the {subject} at rest", detail_standing(name) + group(photograph(detail_picture(name)), rest) + check(CHECK_MARK, CHECK_SIZE))
-        for name, subject in DETAIL_SUBJECTS.items()
-    ]
 
 
 # The habitat of the ecosystem photo, drawn in frame units for the box a viewfinder closes on around the plant, so a photograph of it keeps every place of the sample photo.

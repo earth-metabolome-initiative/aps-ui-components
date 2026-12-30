@@ -19,14 +19,13 @@ const STEPS: u32 = 40;
 const NEAR: f64 = 1e-6;
 /// Drawings of what lives, of what broke, of what flows and of what shines,
 /// which keep their corners.
-const FREE: [&str; 27] = [
+const FREE: [&str; 26] = [
     "detail-flower",
     "detail-herbivory",
     "detail-leaf",
     "detail-refuge",
     "drop",
     "fern",
-    "fine-glint",
     "fruiting-plant",
     "glint",
     "grasses",
@@ -51,7 +50,7 @@ const FREE: [&str; 27] = [
 /// Drawings of the tools that keep their points.
 const POINTED: [&str; 4] = ["gouge", "scalpel", "scissors", "tweezers"];
 /// Drawings of the brackets, marks that keep the corner they frame with.
-const BRACKETS: [&str; 4] = ["bracket", "fine-bracket", "outlined-bracket", "scan-bracket"];
+const BRACKETS: [&str; 3] = ["fine-bracket", "outlined-bracket", "scan-bracket"];
 /// Width of the shell line of a kind icon, drawn on a grid of 24 units.
 const ICON_WIDE: f64 = 2.0;
 /// Radius the inner side of the shell line of a kind icon keeps where the
