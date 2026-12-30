@@ -27,7 +27,7 @@ use crate::TaskError;
 type Compose = fn(Stage<'_>, Sample) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
-const SCENES: [(&str, Compose); 22] = [
+const SCENES: [(&str, Compose); 23] = [
     ("balls-drop", scenes::balls_drop),
     ("blade-clean", |stage, _| scenes::blade_clean(stage)),
     ("box-freeze", |stage, sample| scenes::box_freeze(stage, sample, Displays::default())),
@@ -43,6 +43,7 @@ const SCENES: [(&str, Compose); 22] = [
     ("insect-place", |stage, _| scenes::insect_place(stage)),
     ("leaf-wrap", |stage, _| scenes::leaf_wrap(stage)),
     ("packet-weigh", scenes::packet_weigh),
+    ("splat-recording", |stage, _| scenes::splat_recording(stage)),
     ("tube-dried", |stage, sample| scenes::tube_dried(stage, sample, Displays::default())),
     ("tube-dry", |stage, sample| scenes::tube_dry(stage, sample, Displays::default())),
     ("tube-retrieve", scenes::tube_retrieve),

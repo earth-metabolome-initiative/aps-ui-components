@@ -16,6 +16,7 @@ ENGINE_TONE = re.compile(r"var\(--svgoat-([a-z0-9-]+), [^)]+\)")
 
 KEY_POSES = {
     "ecosystem-photo": ((0.6, "brackets come in from the frame corners"), (1.85, "brackets close on the habitat, flash"), (2.85, "photograph comes out and lands"), (4.55, "brackets leave, rest and confirm")),
+    "splat-recording": ((1.7, "the camera starts round the plant"), (3.6, "half way round, each direction is marked"), (5.85, "the plant turns into ellipses"), (7.8, "they turned once, confirm")),
     "leaf-wrap": ((0.2, "filter with the leaf from the cut"), (0.95, "a tap settles the leaf inside"), (2.15, "top folds down twice"), (4.0, "sides fold in, rest and confirm")),
     "tube-scan": ((0.75, "camera follows the packet into the tube"), (2.15, "cap comes down"), (3.75, "code is read"), (4.9, "rest and confirm")),
     "box-preserve": ((1.35, "the code of the box is read"), (2.6, "the tube tips over as it drops"), (3.65, "the lid comes down"), (5.0, "cold, rest and confirm")),
@@ -55,6 +56,7 @@ def rows():
         ("One tree drawing for the bark, with the scar its strip leaves and the gouge that lifts it", style.tree_frames()),
         ("The cut composed from the collected part and the tool in the slot", style.slot_frames()),
         ("C5 Ecosystem photo, four key poses", key_poses("ecosystem-photo")),
+        ("Recording for gaussian splatting, four key poses", key_poses("splat-recording")),
         ("C6 Sample photo, four key poses", style.photo_frames()),
         ("C6 Sample photo of a labelled plant, four key poses", style.labelled_photo_frames()),
         ("C7 Detail photo, the shot of each of its four features", style.detail_frames()),

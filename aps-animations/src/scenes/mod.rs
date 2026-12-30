@@ -42,6 +42,7 @@ mod sample;
 mod sample_photo;
 mod scanner;
 mod sequence_start;
+mod splat;
 mod stage;
 mod system_scan;
 mod tube_dried;
@@ -89,6 +90,7 @@ pub use self::{
     sample::Sample,
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
+    splat::splat_recording,
     stage::Stage,
     system_scan::system_scan,
     tube_dried::tube_dried,

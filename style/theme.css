@@ -24,6 +24,9 @@
   --color-bloom: oklch(80% 0.17 88);
   --color-berry: oklch(45% 0.21 2);
 
+  /* The red mark of a recording that runs. */
+  --color-record: oklch(67% 0.21 18);
+
   /* The editor palette, a default an application recolours by redefining
      these tokens, light and dark, after importing this theme. */
   --color-editor-1: oklch(57.7% 0.245 27.325);
@@ -64,6 +67,7 @@
 
       --color-bloom: oklch(87% 0.17 95);
       --color-berry: oklch(74% 0.17 358);
+      --color-record: oklch(60% 0.2 18);
 
       --color-editor-1: oklch(70.4% 0.191 22.216);
       --color-editor-2: oklch(75% 0.183 55.934);

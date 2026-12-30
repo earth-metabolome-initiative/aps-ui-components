@@ -4,14 +4,16 @@ mod curves;
 pub mod displays;
 pub mod habitat;
 pub mod motions;
+mod orbit;
 pub mod playlists;
 pub mod scenes;
 
 use svgoat::Registry;
 
-/// Registers the animations of the crate, the life of [`habitat`] and the
-/// [`motions`] the scenes share.
+/// Registers the animations of the crate, the life of [`habitat`], the
+/// [`motions`] the scenes share and the camera that goes round a plant.
 pub fn register(registry: &mut Registry) {
     habitat::register(registry);
     motions::register(registry);
+    orbit::register(registry);
 }

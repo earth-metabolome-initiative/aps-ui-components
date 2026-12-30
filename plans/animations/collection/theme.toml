@@ -26,3 +26,6 @@ color = "#A6004C"
 
 [roles.bark]
 color = "#A86A2C"
+
+[roles.record]
+color = "#FB4C62"
