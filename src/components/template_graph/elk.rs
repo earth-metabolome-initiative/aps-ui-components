@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aps::{
-    aps_resources::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
+    aps_procedure_templates::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
     procedure_template_slots,
 };
 use diesel_builders::GetColumnExt;
@@ -213,7 +213,7 @@ impl Frame<'_> {
             } else {
                 step_node(self.graph, step, &path)
             });
-            for binding in step.bindings() {
+            for binding in keys::bindings(step) {
                 let child_slot = keys::child_slot(binding);
                 let port = port_id(&path, child_slot);
                 let parent = port_id(level, keys::parent_slot(binding));
@@ -473,7 +473,7 @@ fn step_node(graph: &ProcedureTemplateGraph, step: &StepNode, path: &StepPath) -
     let child = graph.child_of(step);
     let fixes = super::setpoints(child, step).next().is_some();
     let slots = child.slots();
-    let bound = step.bindings().iter().map(keys::child_slot).collect::<BTreeSet<_>>();
+    let bound = keys::bindings(step).map(keys::child_slot).collect::<BTreeSet<_>>();
     let ports = slots
         .iter()
         .enumerate()
