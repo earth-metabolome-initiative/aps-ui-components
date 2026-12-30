@@ -8,10 +8,6 @@
 //! and the stylesheet names them by absolute path. A Trunk `pre_build` hook
 //! runs it, so the stylesheet follows the package Cargo resolved.
 //!
-//! `cargo xtask postgres` and `cargo xtask postgres stop` start and remove
-//! the PostgreSQL 17 server the server-judged tests run on, as [`postgres`]
-//! describes.
-//!
 //! `cargo xtask mobile <android|ios> <url>` judges a page as a phone of that
 //! platform shows it, its tap targets and its horizontal overflow, as
 //! [`mobile`] describes.
@@ -23,25 +19,19 @@
 //! still frames of a scene of `aps-animations`, as [`stills`] describes.
 
 #[expect(dead_code, reason = "the demo snapshot builds on part of the test bench")]
-#[path = "../../tests/run_model/bench.rs"]
+#[path = "../../tests/bench/mod.rs"]
 mod bench;
 mod demo;
 mod mobile;
-mod postgres;
 mod stills;
 
 use std::{fs, io, process::ExitCode, time::Duration};
 
-/// The store the test bench writes to.
-use aps_test_utils::Replica as Store;
 use cargo_metadata::{
     MetadataCommand, Package,
     camino::{Utf8Path, Utf8PathBuf},
 };
 use serde::Deserialize;
-
-/// The connection of [`Store`].
-type StoreConnection = diesel::SqliteConnection;
 
 /// The `[package.metadata.tailwind]` table of a package.
 #[derive(Deserialize)]
@@ -57,7 +47,7 @@ struct Tailwind {
 enum TaskError {
     /// The command line names no task this binary runs.
     #[error(
-        "usage: cargo xtask tailwind <output> | cargo xtask postgres [stop] | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output> | cargo xtask stills <collection> <output> <scene> <seconds>..."
+        "usage: cargo xtask tailwind <output> | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output> | cargo xtask stills <collection> <output> <scene> <seconds>..."
     )]
     Usage,
     /// `cargo metadata` failed.
@@ -87,9 +77,6 @@ enum TaskError {
         #[source]
         source: io::Error,
     },
-    /// No package named `aps` is in the dependency graph.
-    #[error("no `aps` package in the dependency graph")]
-    NoAps,
     /// A file or a directory could not be read.
     #[error("reading {path}")]
     Read {
@@ -99,13 +86,7 @@ enum TaskError {
         #[source]
         source: io::Error,
     },
-    /// A slice lies outside the APS checkout the container mounts.
-    #[error("{path} is outside the APS checkout")]
-    OutsideSchema {
-        /// The slice.
-        path: Utf8PathBuf,
-    },
-    /// A command could not be started or stopped.
+    /// A command could not be started.
     #[error("running {command}")]
     Spawn {
         /// The command.
@@ -114,23 +95,6 @@ enum TaskError {
         #[source]
         source: io::Error,
     },
-    /// A command exited unsuccessfully.
-    #[error("{command} failed: {stderr}")]
-    Failed {
-        /// The command.
-        command: String,
-        /// What it wrote to standard error.
-        stderr: String,
-    },
-    /// The server did not log that it accepts connections in time.
-    #[error("PostgreSQL did not accept connections within {within:?}")]
-    NotReady {
-        /// How long the task waited.
-        within: Duration,
-    },
-    /// Docker published no port for the server.
-    #[error("docker published no port for PostgreSQL")]
-    NoPort,
     /// No free port could be found for a WebDriver server.
     #[error("finding a free port")]
     Port(#[source] io::Error),
@@ -290,8 +254,6 @@ fn run() -> Result<(), TaskError> {
     let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
     match arguments.as_slice() {
         ["tailwind", output] => tailwind(Utf8Path::new(output)),
-        ["postgres"] => postgres::start(),
-        ["postgres", "stop"] => postgres::remove(),
         ["mobile", "android", url, options @ ..] => {
             mobile::judge::<mobile::Android>(url, &mobile::Options::parse(options)?)
         }
