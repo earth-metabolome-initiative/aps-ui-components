@@ -5,7 +5,7 @@ use core::time::Duration;
 
 use svgoat::{InstanceSpec, Registry, SceneBuilder, Theme, state::PartState};
 
-use super::{FRAME, cold::jolted, reading::read_out, scanner::Scanner};
+use super::{FRAME, Sample, cold::jolted, reading::read_out, scanner::Scanner};
 use crate::displays::{Celsius, Displays};
 
 /// A freezer, by the box it keeps.
@@ -14,6 +14,8 @@ pub(super) struct Freezer {
     drawing: &'static str,
     /// The drawing of the box on its shelf.
     keeps: &'static str,
+    /// The state of that drawing.
+    state: Option<&'static str>,
     /// Where the box stands on the shelf.
     shelf: [f64; 2],
     /// Size of the box there against its drawing.
@@ -24,19 +26,24 @@ pub(super) struct Freezer {
     temperature: fn(Displays) -> Celsius,
 }
 
-/// The freezer that keeps the box of tubes.
-pub(super) const SAMPLES: Freezer = Freezer {
-    drawing: "freezer",
-    keeps: "packed-box",
-    shelf: [88.0, 82.5],
-    share: 0.4167,
-    sized: true,
-    temperature: |displays| displays.freezer,
-};
+/// Returns the freezer that keeps the box of tubes, which shows the tube of
+/// `sample`.
+pub(super) const fn samples(sample: Sample) -> Freezer {
+    Freezer {
+        drawing: "freezer",
+        keeps: "packed-box",
+        state: Some(sample.state()),
+        shelf: [88.0, 82.5],
+        share: 0.4167,
+        sized: true,
+        temperature: |displays| displays.freezer,
+    }
+}
 /// The deep freezer that keeps the box of vials.
 pub(super) const EXTRACTS: Freezer = Freezer {
     drawing: "deep-freezer",
     keeps: "shut-vial-box",
+    state: None,
     shelf: [88.0, 102.08],
     share: 1.0,
     sized: false,
@@ -48,6 +55,7 @@ pub(super) const EXTRACTS: Freezer = Freezer {
 pub(super) const STOWED: Freezer = Freezer {
     drawing: "deep-freezer",
     keeps: "packed-vial-box",
+    state: None,
     shelf: [88.0, 102.08],
     share: 0.18,
     sized: true,
@@ -99,6 +107,10 @@ impl Freezer {
             scale_y: self.share,
             ..PartState::default()
         });
+        let kept = match self.state {
+            Some(state) => kept.state(state),
+            None => kept,
+        };
         let scene = SceneBuilder::new(name, FRAME, length, registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .instance("freezer", self.drawing, STANDS)

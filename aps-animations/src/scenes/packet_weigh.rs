@@ -1,4 +1,4 @@
-//! The scene of the packet taken out of its tube and weighed.
+//! The scene of the sample taken out of its tube and weighed.
 
 use core::time::Duration;
 
@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY,
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, FRAME, GLIDE, GRAVITY, SWAY, Sample,
     balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
 };
 
@@ -16,9 +16,14 @@ use super::{
 pub(super) const UNSCREWED: f64 = 57.0;
 /// Units the packet rises by until its foot clears the mouth of the tube.
 pub(super) const CLEAR: f64 = 131.5;
-/// Units above where it rests in the tube that the packet stands at on the
-/// empty pan.
-const LANDED: f64 = 39.5;
+/// Returns the units above where it rests in the tube that `sample` stands at
+/// on the empty pan.
+pub(super) const fn landed(sample: Sample) -> f64 {
+    match sample {
+        Sample::Filter => 39.5,
+        Sample::Insect => 38.4,
+    }
+}
 
 /// Seconds at which the cap starts to turn on its thread, starts aside, ends
 /// its lift and is outside the frame.
@@ -63,30 +68,31 @@ fn uncapped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         )
 }
 
-/// Adds the steps by which the packet rises out of the tube, draws back and
+/// Adds the steps by which `sample` rises out of the tube, draws back and
 /// tilts, travels to the balance with the camera, leaning forward as it comes
 /// down, and hovers upright over the pan.
-fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    let thing = sample.thing();
     let [draws, leaves, lowers, leans, hovers] = CARRYING;
     let (back, tilt) = DRAW_BACK;
     let mut scene = scene
         .step(
             "tween",
-            &["packet"],
+            &[thing],
             RISING.0,
             RISING.1,
             Params::new().with("translate", [0.0, -CLEAR]).with("easing", GLIDE),
         )
         .step(
             "tween",
-            &["packet"],
+            &[thing],
             draws,
             leaves,
             Params::new().with("translate", [back, 0.0]).with("rotate", tilt).with("easing", SWAY),
         )
         .step(
             "tween",
-            &["packet"],
+            &[thing],
             leaves,
             hovers,
             Params::new().with("translate", [-BESIDE - back, 0.0]).with("easing", GLIDE),
@@ -94,17 +100,19 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .step("camera", &["balance"], leaves, hovers, Params::new().with("easing", GLIDE))
         .step(
             "tween",
-            &["packet"],
+            &[thing],
             lowers,
             hovers,
-            Params::new().with("translate", [0.0, CLEAR - LANDED - HOVER]).with("easing", SWAY),
+            Params::new()
+                .with("translate", [0.0, CLEAR - landed(sample) - HOVER])
+                .with("easing", SWAY),
         );
     for (start, end, by) in
         [(leaves, lowers, -2.0 * tilt), (lowers, leans, tilt - LEAN), (leans, hovers, LEAN)]
     {
         scene = scene.step(
             "tween",
-            &["packet"],
+            &[thing],
             start,
             end,
             Params::new().with("rotate", by).with("easing", SWAY),
@@ -113,18 +121,18 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
 }
 
-/// Composes the scene of the packet taken out of its tube and weighed. The
+/// Composes the scene of `sample` taken out of its tube and weighed. The
 /// camera opens on the capped tube, which stands beside the balance. The cap
-/// is unscrewed and leaves by the top. The packet rises out of the tube and
+/// is unscrewed and leaves by the top. The sample rises out of the tube and
 /// travels to the balance, the camera with it, to hover over the pan. The
-/// scanner reads the code of the balance. The packet drops on the pan, which
+/// scanner reads the code of the balance. The sample drops on the pan, which
 /// gives under it while the display swings and settles, and the check
 /// confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `balance-pan`, `balance`,
-/// `balance-level`, `balance-wave`, `tube`, `packet`, `vented-cap`,
-/// `fine-bracket`, `scan-bar` and `check`.
+/// `balance-level`, `balance-wave`, `tube`, `packet` or `dried-insect` for the
+/// sample, `vented-cap`, `fine-bracket`, `scan-bar` and `check`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
@@ -132,29 +140,29 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn packet_weigh(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let (drops, lands) = WEIGHING;
+    let thing = sample.thing();
     let scene =
         SceneBuilder::new("packet-weigh", FRAME, Duration::from_millis(5770), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)
         .instance_spec(balance::tube())
-        .instance_spec(
-            InstanceSpec::new("packet", "packet", [0.0, 0.0]).inside("tube").role("accent"),
-        )
+        .instance_spec(sample.placed([0.0, 0.0]).inside("tube"))
         .instance_spec(balance::cap());
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = SCANNER.reads(carried(uncapped(scene)), READING.0, READING.1).step(
+    let scene = SCANNER.reads(carried(uncapped(scene), sample), READING.0, READING.1).step(
         "tween",
-        &["packet"],
+        &[thing],
         drops,
         lands,
         Params::new().with("translate", [0.0, HOVER]).with("easing", GRAVITY),
     );
-    balance::weighed(scene, &["packet"], 0.0, lands)
+    balance::weighed(scene, &[thing], 0.0, lands)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

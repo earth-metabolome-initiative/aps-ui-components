@@ -12,7 +12,7 @@ use svgoat::{
 use crate::curves::{ARRIVE, GATHER, GLIDE, GRAVITY, SPEND, SWAY, SWITCH};
 
 /// Registers `unfold`, `drift`, `seep`, `count`, `give`, `weigh`, `hop`,
-/// `flip`, `snip`, `gouge`, `whirl`, `twirl`, `shimmer` and `tremble`.
+/// `flip`, `snip`, `gouge`, `whirl`, `twirl`, `shimmer`, `tremble` and `walk`.
 pub fn register(registry: &mut Registry) {
     registry
         .register_animation("unfold", Unfold)
@@ -28,7 +28,8 @@ pub fn register(registry: &mut Registry) {
         .register_animation("whirl", Whirl)
         .register_animation("twirl", Twirl)
         .register_animation("shimmer", Shimmer)
-        .register_animation("tremble", Tremble);
+        .register_animation("tremble", Tremble)
+        .register_animation("walk", Walk);
 }
 
 /// Seconds a part takes to open past its size.
@@ -85,6 +86,9 @@ const SPIN_UP: f64 = 0.2;
 const STIR: f64 = 0.2;
 /// Seconds two ripples of a shimmer take to give way to each other.
 const FLICKER: f64 = 0.01;
+
+/// Pairs of legs of an insect.
+const PAIRS: usize = 3;
 
 /// Seconds from the start of a `gouge` step to the start of its push.
 pub const GOUGE_SET: f64 = APPROACH + EDGE_SET;
@@ -892,6 +896,54 @@ impl Animation for Tremble {
             down.push(Key::new(end, 0.0));
             context.change(TargetPath::Root(index), Prop::TranslateX, across);
             context.change(TargetPath::Root(index), Prop::TranslateY, down);
+        }
+        Ok(())
+    }
+}
+
+/// Walks on the six legs of an insect drawn from above, its parts `leg-0` to
+/// `leg-2` down its right side and `leg-3` to `leg-5` down its left. Each leg
+/// swings about its hip by `swing` degrees to either side of where it is
+/// drawn, `strides` times over the step. Three legs swing against the other
+/// three, the middle one of a side with the outer two of the other. The
+/// insect itself stays where it is.
+pub struct Walk;
+
+impl Animation for Walk {
+    fn requirements(&self, _: &Params) -> Requirements {
+        Requirements::exactly(vec![TargetReq::new("insect")])
+    }
+
+    fn params(&self) -> Vec<ParamSpec> {
+        vec![
+            ParamSpec::new(
+                "strides",
+                ParamKind::Number,
+                None,
+                "Times a leg swings there and back, rounded to a whole number.",
+            ),
+            ParamSpec::new("swing", ParamKind::Number, None, "Degrees a leg swings by."),
+        ]
+    }
+
+    fn apply(&self, context: &mut AnimationContext<'_>) -> Result<(), AnimError> {
+        let (strides, swing) = (stated(context, "strides")?.round(), stated(context, "swing")?);
+        if strides < 1.0 {
+            return Err(AnimError("needs at least one stride".to_owned()));
+        }
+        let (start, end) = (context.start(), context.end());
+        let quarter = context.length() / (4.0 * strides);
+        for leg in 0..2 * PAIRS {
+            let ahead = if leg % 2 == 0 { swing } else { -swing };
+            let mut keys = vec![Key::new(start, 0.0).eased(SWAY)];
+            let (mut instant, mut by) = (start + quarter, ahead);
+            while instant < end {
+                keys.push(Key::new(instant, by).eased(SWAY));
+                instant += 2.0 * quarter;
+                by = -by;
+            }
+            keys.push(Key::new(end, 0.0));
+            context.change(TargetPath::Part(0, format!("leg-{leg}")), Prop::Rotate, keys);
         }
         Ok(())
     }

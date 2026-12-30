@@ -10,7 +10,7 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, SWAY,
+    FRAME, GLIDE, SWAY, Sample,
     balls_drop::SWUNG,
     dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slid, strap, swung},
@@ -22,9 +22,15 @@ use super::{
 
 /// Share of its depth the vial is full of ethanol to.
 pub(super) const LEVEL: f64 = 0.45;
-/// Seconds a grain of the powder moves under the stirred ethanol before the
-/// ethanol takes it up.
-const TAKES: f64 = 0.04;
+/// Returns the seconds a grain of the powder of `sample` moves under the
+/// stirred ethanol before the ethanol takes it up, fewer for the insect, which
+/// leaves more powder to take up in the same shake.
+const fn takes(sample: Sample) -> f64 {
+    match sample {
+        Sample::Filter => 0.04,
+        Sample::Insect => 0.03,
+    }
+}
 /// Units a second squared the ethanol is pulled down by, more than the plate
 /// of the mill speeds the vial up by, which keeps the ethanol in the foot of
 /// the vial through the shake and on its way between the stations.
@@ -40,9 +46,6 @@ const SHAKING: f64 = 0.27;
 /// rise and over what the shake throws them at, which leaves the stirring
 /// to the plate.
 const STIRRING: f64 = 600.0;
-/// The paint of the powder the ethanol carries, and the paint of what the
-/// ethanol takes out of it.
-pub(super) const PAINTS: (&str, &str) = ("role:sample", "role:bloom");
 /// The vial and its cap, which stand free in the frame and go where the vial
 /// goes.
 const VIAL: [&str; 2] = ["vial", "cap"];
@@ -69,22 +72,21 @@ const SHAKES: f64 = 7.6;
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (10.2, 10.52);
 
-/// Returns the ethanol, which takes the powder up while it is stirred,
-/// carries it as a veil that does not settle and is tinted by what it takes
-/// out of it.
-fn ethanol() -> Liquid {
-    let (carried, extract) = PAINTS;
+/// Returns the ethanol, which takes the powder of `sample` up while it is
+/// stirred, carries it as a veil that does not settle and is tinted by what it
+/// takes out of it.
+fn ethanol(sample: Sample) -> Liquid {
     Liquid {
         carries: vec![Carried {
             share: 0.0,
             sedimentation: 0.0,
-            paint: carried.to_owned(),
+            paint: sample.powder(),
             takes_up: Some(Uptake {
                 mass: "powder".to_owned(),
-                seconds: TAKES,
+                seconds: takes(sample),
                 shaking: SHAKING,
                 stirring: STIRRING,
-                tint: Some(extract.to_owned()),
+                tint: Some(sample.tint()),
             }),
         }],
         gravity: PULL,
@@ -98,14 +100,17 @@ fn ethanol() -> Liquid {
 /// powder, with both its straps, the shut one hung from its mouth, which
 /// shuts the vial for the ethanol, its cap swung back as a body the balls
 /// meet and the balls as bodies on the powder.
-fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    let dosed = dosed::dosed(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
         .instance_spec(vial_clamp::raised("hood", "mill-hood", [PLATE[0], BASE[1]], LIFTED.0))
         .instance("mill", "mill", BASE)
         .instance("plate", "mill-plate", PLATE);
     let mut scene = ethanol_dose::bench(scene, DRAWN)
-        .instance_spec(vessel(ethanol_dose::stands(FOOT), walls.clone(), LEVEL).liquid(ethanol()))
+        .instance_spec(
+            vessel(ethanol_dose::stands(FOOT), walls.clone(), LEVEL).liquid(ethanol(sample)),
+        )
         .instance_spec(
             InstanceSpec::new(
                 "strap-shut",
@@ -123,8 +128,8 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .pose(PartState { rotate: SWUNG, ..PartState::default() })
                 .mechanics(walls),
         )
-        .instance_spec(dosed::powder());
-    for (id, lies, turn) in dosed::BALLS {
+        .instance_spec(dosed.powder());
+    for (id, lies, turn) in dosed.balls {
         scene = scene
             .instance_spec(ground::ball(
                 id,
@@ -204,14 +209,18 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn wet_grind(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+pub fn wet_grind(
+    registry: &Registry,
+    theme: &Theme,
+    sample: Sample,
+) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("wet-grind", FRAME, Duration::from_millis(11_020), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .element_limit(ELEMENTS)
             .camera("vial", 1.0 / SHARE);
-    let scene = vial_clamp::shut(carried(staged(scene)), &VIAL, BARRING, SHUTTING).step(
+    let scene = vial_clamp::shut(carried(staged(scene, sample)), &VIAL, BARRING, SHUTTING).step(
         "camera",
         &["vial"],
         CLOSING.0,

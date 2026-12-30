@@ -41,7 +41,7 @@ A scene carries no colour of its own. Each role reads a token of `style/theme.cs
 | `sample` | proposed, `--color-role-produced` | collected plant material that is green or has no famous colour (leaf, stem, root, sapling) |
 | `bloom` | new token `--color-bloom`, `oklch(80% 0.17 88)` light and `oklch(87% 0.17 95)` dark | the head of a flower that is collected or photographed, the yellow bands of the monarch caterpillar, the eggs of the ladybird |
 | `berry` | new token `--color-berry`, `oklch(45% 0.21 2)` light and `oklch(74% 0.17 358)` dark | collected berries |
-| `bark` | new token `--color-bark`, `oklch(58% 0.11 62)` light and `oklch(72% 0.11 68)` dark | a collected strip of bark |
+| `bark` | new token `--color-bark`, `oklch(58% 0.11 62)` light and `oklch(72% 0.11 68)` dark | a collected strip of bark, the wing cases of a caught insect and what the lab grinds and extracts of it |
 | `second` | new token `--color-second`, `oklch(50% 0.22 293)` light and `oklch(60% 0.22 293)` dark | a made thing that meets an `accent` thing in one scene (tube with its cap and label) |
 | `third` | new token `--color-third`, `oklch(48% 0.09 215)` light and `oklch(58% 0.09 215)` dark | a made thing that meets an `accent` thing and a `second` thing (extract vial with its cap, its strap and its code) |
 
@@ -98,6 +98,7 @@ Colours drawn so far.
 | head of a collected or photographed flower, yellow bands of the monarch caterpillar, ladybird eggs | `bloom` |
 | collected berries | `berry` |
 | collected strip of bark | `bark` |
+| wing cases of a caught insect, its powder and its extract | `bark` |
 | coffee filter, open and folded | `accent` |
 | tube with its cap and label | `second` |
 | scissors, scalpel, gouge | ink |

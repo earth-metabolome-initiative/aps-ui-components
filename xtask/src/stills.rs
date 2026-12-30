@@ -6,11 +6,15 @@
 //! `<output>/<scene>-<n>.svg`, `n` counting the instants from 0. A frame is a
 //! static SVG whose ids start with `<scene>-<n>-`, so several nest in one
 //! page, and whose paints read the `--svgoat-` custom property of their role,
-//! so the page that nests it sets its scheme.
+//! so the page that nests it sets its scheme. `-insect` after the name of a
+//! scene draws it with an insect for its sample.
 
 use std::fs;
 
-use aps_animations::{displays::Displays, scenes};
+use aps_animations::{
+    displays::Displays,
+    scenes::{self, Sample},
+};
 use cargo_metadata::camino::Utf8Path;
 use svgoat::{
     BuildError, Built, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme, ThemeSpec,
@@ -19,28 +23,38 @@ use svgoat::{
 
 use crate::TaskError;
 
-/// A function that composes a scene.
-type Compose = fn(&Registry, &Theme) -> Result<Built<StandardScene>, BuildError>;
+/// A function that composes a scene of a sample.
+type Compose = fn(&Registry, &Theme, Sample) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
-const SCENES: [(&str, Compose); 20] = [
+const SCENES: [(&str, Compose); 22] = [
     ("balls-drop", scenes::balls_drop),
-    ("blade-clean", scenes::blade_clean),
-    ("box-freeze", |registry, theme| scenes::box_freeze(registry, theme, Displays::default())),
+    ("blade-clean", |registry, theme, _| scenes::blade_clean(registry, theme)),
+    ("box-freeze", |registry, theme, sample| {
+        scenes::box_freeze(registry, theme, sample, Displays::default())
+    }),
     ("box-preserve", scenes::box_preserve),
-    ("box-retrieve", |registry, theme| scenes::box_retrieve(registry, theme, Displays::default())),
+    ("box-retrieve", |registry, theme, sample| {
+        scenes::box_retrieve(registry, theme, sample, Displays::default())
+    }),
     ("centrifuge-spin", scenes::centrifuge_spin),
-    ("ecosystem-photo", scenes::ecosystem_photo),
+    ("ecosystem-photo", |registry, theme, _| scenes::ecosystem_photo(registry, theme)),
     ("ethanol-dose", scenes::ethanol_dose),
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
-    ("fraction-weigh", scenes::fraction_weigh),
-    ("leaf-wrap", scenes::leaf_wrap),
+    ("fraction-weigh", |registry, theme, _| scenes::fraction_weigh(registry, theme)),
+    ("insect-catch", |registry, theme, _| scenes::insect_catch(registry, theme)),
+    ("insect-place", |registry, theme, _| scenes::insect_place(registry, theme)),
+    ("leaf-wrap", |registry, theme, _| scenes::leaf_wrap(registry, theme)),
     ("packet-weigh", scenes::packet_weigh),
-    ("tube-dried", |registry, theme| scenes::tube_dried(registry, theme, Displays::default())),
-    ("tube-dry", |registry, theme| scenes::tube_dry(registry, theme, Displays::default())),
+    ("tube-dried", |registry, theme, sample| {
+        scenes::tube_dried(registry, theme, sample, Displays::default())
+    }),
+    ("tube-dry", |registry, theme, sample| {
+        scenes::tube_dry(registry, theme, sample, Displays::default())
+    }),
     ("tube-retrieve", scenes::tube_retrieve),
-    ("tube-scan", scenes::tube_scan),
+    ("tube-scan", |registry, theme, _| scenes::tube_scan(registry, theme)),
     ("vial-clamp", scenes::vial_clamp),
     ("vial-grind", scenes::vial_grind),
     ("wet-grind", scenes::wet_grind),
@@ -83,12 +97,15 @@ pub(crate) fn write(
     scene: &str,
     instants: &[&str],
 ) -> Result<(), TaskError> {
+    let (named, sample) = scene
+        .strip_suffix("-insect")
+        .map_or((scene, Sample::Filter), |named| (named, Sample::Insect));
     let (_, compose) = SCENES
         .iter()
-        .find(|(name, _)| *name == scene)
+        .find(|(name, _)| *name == named)
         .ok_or_else(|| TaskError::UnknownScene { scene: scene.to_owned() })?;
     let (registry, theme) = cast(collection)?;
-    let composed = compose(&registry, &theme)
+    let composed = compose(&registry, &theme, sample)
         .map_err(|source| TaskError::Scene { scene: scene.to_owned(), source: Box::new(source) })?
         .output;
     let length = composed.duration().as_secs_f64();

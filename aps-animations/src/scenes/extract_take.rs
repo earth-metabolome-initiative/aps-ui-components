@@ -9,13 +9,12 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, SWAY,
+    FRAME, GLIDE, SWAY, Sample,
     balls_drop::SWUNG,
-    centrifuge_spin::{self, STANDS, TINTED, WAITS, WIDE},
+    centrifuge_spin::{self, STANDS, WAITS, WIDE, taken_up},
     ethanol_dose::{strap, swung},
     scanner::Scanner,
     vial::{ETHANOL, FOOT, HINGE, SHARE, filled, held, racked},
-    wet_grind::PAINTS,
 };
 
 /// Where the middle of the foot of the rack stands on the bench.
@@ -58,12 +57,6 @@ const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
 /// Where the foot of the grinding vial stands as the scene opens, upright
 /// over its bore as `centrifuge-spin` leaves it.
 const TAKEN: [f64; 2] = [CENTRIFUGE[0] + WAITS[0], CENTRIFUGE[1] + WAITS[1]];
-/// Share of the liquid the vial holds when full that the rotor packed into
-/// the pellet as `centrifuge-spin` ends.
-pub(super) const PACKED: f64 = 0.1301;
-/// Radians, in the units of the vial, of the way from the extract into the
-/// pellet as `centrifuge-spin` ends.
-pub(super) const TOWARDS: f64 = 0.8346;
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
 /// Where the end of the tip stands in the drawing of the grinding vial while
@@ -128,21 +121,33 @@ const DISCARDING: (f64, f64) = (10.1, 10.7);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (10.7, 11.02);
 
-/// Returns a clear liquid tinted as the extract is once the powder has
-/// settled out of it, pulled down as the ethanol of `centrifuge-spin` is.
-fn tinted() -> Liquid {
+/// Returns the powder of `sample` as the rotor packed it into the pellet,
+/// which `centrifuge-spin` ends with, its amount a share of the liquid the
+/// vial holds when full and the way into it from the extract in radians.
+pub(super) fn pellet(sample: Sample) -> Sediment {
+    let (packed, towards) = match sample {
+        Sample::Filter => (0.1301, 0.8346),
+        Sample::Insect => (0.1763, 0.8456),
+    };
+    Sediment { layers: vec![Deposit { pellet: packed, afloat: 0.0 }], towards }
+}
+
+/// Returns a clear liquid tinted as the extract of `sample` is once the powder
+/// has settled out of it, pulled down as the ethanol of `centrifuge-spin` is.
+fn tinted(sample: Sample) -> Liquid {
     Liquid {
-        extracts: vec![Extract { paint: PAINTS.1.to_owned(), share: TINTED }],
+        extracts: vec![Extract { paint: sample.tint(), share: taken_up(sample) }],
         ..centrifuge_spin::ethanol()
     }
 }
 
-/// Adds the extract vial with its foot at `foot`, full to `level` of its
-/// depth, with its cap and the strap of the shut cap, which ride it. Its cap
-/// is shut under the strap where `shut`, and swung back with no strap
-/// otherwise.
+/// Adds the extract vial with its foot at `foot`, full of the extract of
+/// `sample` to `level` of its depth, with its cap and the strap of the shut
+/// cap, which ride it. Its cap is shut under the strap where `shut`, and swung
+/// back with no strap otherwise.
 pub(super) fn capped(
     scene: SceneBuilder<'_>,
+    sample: Sample,
     foot: [f64; 2],
     level: f64,
     shut: bool,
@@ -155,7 +160,7 @@ pub(super) fn capped(
                 .strokes_follow_size()
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: level, ..PartState::default() })
-                .liquid(tinted()),
+                .liquid(tinted(sample)),
         )
         .instance_spec(
             InstanceSpec::new("extract-strap", "extract-strap", [0.0, 0.0])
@@ -172,12 +177,11 @@ pub(super) fn capped(
 }
 
 /// Adds the shut grinding vial upright over its bore as `centrifuge-spin`
-/// leaves it, the powder packed under the clear extract and the balls where
-/// they lay, with its cap and both its straps, which ride it.
-fn spun(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract());
-    vial.sediment =
-        Some(Sediment { layers: vec![Deposit { pellet: PACKED, afloat: 0.0 }], towards: TOWARDS });
+/// leaves it, the powder of `sample` packed under the clear extract and the
+/// balls where they lay, with its cap and both its straps, which ride it.
+fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+    let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract(sample));
+    vial.sediment = Some(pellet(sample));
     let scene = scene
         .instance_spec(vial)
         .instance_spec(strap("strap-shut", "vial-strap-shut"))
@@ -187,7 +191,7 @@ fn spun(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .attach("vial", "origin")
                 .strokes_follow_size(),
         );
-    centrifuge_spin::balls(scene)
+    centrifuge_spin::balls(scene, sample)
 }
 
 /// Adds the steps by which the grinding vial travels from over its bore to
@@ -301,6 +305,7 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn extract_take(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("extract-take", FRAME, Duration::from_millis(11_520), registry, theme)
@@ -312,9 +317,13 @@ pub fn extract_take(
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
-            .liquid(tinted()),
+            .liquid(tinted(sample)),
     );
-    let scene = spun(capped(scene, EXTRACT, 0.0, false)).instance("rack", "pair-rack", RACK);
+    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample).instance(
+        "rack",
+        "pair-rack",
+        RACK,
+    );
     let scene = SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::new("check", "check", CHECK.0).scale(CHECK.1));

@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Registry, StandardScene, Theme};
 
 use super::{
-    DRAW_BACK, GLIDE, SWAY, TUBE_SHARE,
+    DRAW_BACK, GLIDE, SWAY, Sample, TUBE_SHARE,
     dryer::{AWAY, OVER, TUBE, housed, lifted, racked, timed},
     scanner::Framing,
 };
@@ -22,9 +22,9 @@ const RISING: (f64, f64) = (0.95, 1.3);
 /// dryer and is level there.
 const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 
-/// Composes the scene of a tube taken out of the freeze dryer. The display
-/// reads the cold and the whole time of drying from `displays`. The chamber
-/// comes loose, lifts off and leaves by the
+/// Composes the scene of the tube of `sample` taken out of the freeze dryer.
+/// The display reads the cold and the whole time of drying from `displays`. The
+/// chamber comes loose, lifts off and leaves by the
 /// top. The tube rises out of its rack, draws back and tilts a little, is
 /// carried to where it waits beside the freeze dryer and levels there. The
 /// camera closes in on the tube, the scanner reads its code and the check
@@ -43,10 +43,18 @@ const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 pub fn tube_dried(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, carried, beside, level] = CARRYING;
-    let scene = racked("tube-dried", Duration::from_millis(5220), [0.0, 0.0], registry, theme);
+    let scene = racked(
+        "tube-dried",
+        Duration::from_millis(5220),
+        [0.0, 0.0],
+        sample.dried(),
+        registry,
+        theme,
+    );
     let scene = timed(housed(scene, displays, registry), "time", displays.drying, registry);
     let scene = lifted(CLOSE.placed(scene), LIFTS)
         .step(

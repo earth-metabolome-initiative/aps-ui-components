@@ -5,10 +5,10 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Registry, SceneBuilder, StandardScene, Theme};
 
 use super::{
-    ARRIVE, GRAVITY, after,
+    ARRIVE, GRAVITY, Sample, after,
     cold::{chilled_after, flurried},
     extract_store::WIDE,
-    freezer::{AWAY, Freezer, OPEN, READING, SAMPLES, SCANNER, STOWED, shaken},
+    freezer::{AWAY, Freezer, OPEN, READING, SCANNER, STOWED, samples, shaken},
     housing::{JOLT, shut, slams, slid_in},
 };
 use crate::displays::Displays;
@@ -56,12 +56,13 @@ fn frozen<'a>(
     chilled_after(shaken(scene, slams(shuts), JOLT), later)
 }
 
-/// Composes the scene of the box put in the freezer, its display reading the
-/// temperature of the freezer from `displays`. The scanner reads the
-/// display of the freezer while the box waits beside it. The box draws back,
-/// slides onto its shelf and drops level. The door swings back, comes round
-/// and slams, and the freezer gives under it with the box. Three snowflakes
-/// then appear one after the other and drift down, and the check confirms.
+/// Composes the scene of the box with the tube of `sample` put in the freezer,
+/// its display reading the temperature of the freezer from `displays`. The
+/// scanner reads the display of the freezer while the box waits beside it. The
+/// box draws back, slides onto its shelf and drops level. The door swings back,
+/// comes round and slams, and the freezer gives under it with the box. Three
+/// snowflakes then appear one after the other and drift down, and the check
+/// confirms.
 ///
 /// The registry holds the standard animations of `svgoat`, the animations of
 /// [`crate::register`] and the drawings `freezer`, `packed-box`,
@@ -74,10 +75,19 @@ fn frozen<'a>(
 pub fn box_freeze(
     registry: &Registry,
     theme: &Theme,
+    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    frozen("box-freeze", &SAMPLES, Duration::from_millis(5500), 0.0, displays, registry, theme)
-        .build()
+    frozen(
+        "box-freeze",
+        &samples(sample),
+        Duration::from_millis(5500),
+        0.0,
+        displays,
+        registry,
+        theme,
+    )
+    .build()
 }
 
 /// Composes the scene of the box of vials put in the deep freezer, its

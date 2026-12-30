@@ -359,6 +359,12 @@ The tests of `aps-animations/tests/fixtures.rs` hold these.
 | `packet_return_lifts_the_packet_clear_of_the_tube` | the box of the drawing of the filter stays off the tube until the tube takes the packet in |
 | `packet_return_ends_with_the_rest_in_the_capped_tube` | the rest ends in the filter inside the tube, as deep as the packet of L5 comes out of it, the cap on its seat and the camera on the frame L5 opens on |
 
+## The insect, from L5 on
+
+The playlist `freezer_to_balance` takes a `Sample` and hands it to every scene that shows the sample. The insect is dried, drawn by `dried-insect`. It is weighed alone on the pan in L5 and goes whole into the grinding vial, both on Luca's word. `insect-place` stands in for L6 and for the return of the packet, since nothing of the insect goes back into its tube. Tweezers take the insect off the pan, the rack with the vial shows on the pan, the scanner reads the code of the vial, and the tweezers drop the insect into it. `insect_place` of `aps-animations/src/scenes/insect_place.rs` composes it. Luca approved the scenes with the insect on their clips, from the freeze dryer to the extract.
+
+From L7 on the scenes are those of the plant with the insect in the vial. The balls rest on it, the mill breaks it up, and its powder and its extract are `bark`, since Luca wants nothing of an insect green. The insect gives 1.4 times the powder of the pieces, so what a scene reads from the end of the one before it, the balls, the grains, the share of powder in the ethanol and the pellet, is stated for each sample.
+
 ## L7, the three steel balls
 
 Luca chose the storyboard on stills, row A of `plans/animations/style/options/balls-storyboards.png`, drawn by `/mnt/nvme/scratch/luca/collection-engine/lab/balls.py`. The scene `balls-drop` plays it, and Luca approved it on `plans/animations/collection/proof/balls-drop-pose-of-rest.mp4` on 2026-12-10.

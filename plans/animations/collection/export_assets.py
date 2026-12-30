@@ -309,6 +309,22 @@ def packet():
     return asset(style.packet(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits)})
 
 
+def insect():
+    """Returns the insect about the middle of its body, each leg a part that turns about its hip."""
+    hips = {f"pivot-leg-{index}": hip for index, (hip, _) in enumerate(style.insect_legs())}
+    return asset(style.insect(part), {"origin": (0, 0), "pivot": (0, 0)} | hips)
+
+
+def dried_insect():
+    """Returns the dried insect about the point the insect is about."""
+    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0)})
+
+
+def perch():
+    """Returns the leaf the insect walks on, placed by its tip and turned about its base."""
+    return asset(style.perch(), {"origin": (0, 0), "pivot": style.PERCH[0]})
+
+
 def turning_cap(place=None):
     """Returns the vented cap of the tube with the middle of its lower edge at a place, or at the origin. Its band is the part `grip` and every ridge is a part inside it, drawn where it stands on a cylinder as wide as the band at its turn in degrees from the front, so a scene screws the cap with its ridges going round it."""
 
@@ -357,9 +373,14 @@ def code_plate():
     return asset(style.code_plate(0, 0, style.BOX_PLATE[2], bearer="box"), {"origin": (0, 0)})
 
 
+def tube_states(contents):
+    """Returns what a tube holds as one state of the drawing per content, by the names of the contents."""
+    return "".join(f'<g id="state-{name}">{drawing}</g>' for name, drawing in contents.items())
+
+
 def loaded_tube():
-    """Returns the capped tube with its code plate and the packet it holds, placed and turned by its middle. The packet is a part, so a scene gives it a colour of its own. Its cap is the cap of `vented_cap` on its mouth, with the same parts. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
-    load = part("packet", style.group(style.packet(), f"translate({style.point(style.TUBE_REST)})"))
+    """Returns the capped tube with its code plate and what it holds, placed and turned by its middle. A state of the drawing names each content, the filter unless a scene states another, and each content is a part, so a scene gives it a colour of its own. Its cap is the cap of `vented_cap` on its mouth, with the same parts. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
+    load = tube_states({"filter": part("packet", style.tube_content()), "insect": part("insect", style.tube_content("insect")), "dried-insect": part("dried-insect", style.tube_content("dried-insect"))})
     return asset(style.tube(load) + turning_cap(style.TUBE_MOUTH), {"origin": style.TUBE_MIDDLE, "pivot": style.TUBE_MIDDLE, "focus": style.TUBE_FOCUS})
 
 
@@ -380,7 +401,8 @@ def freezer_door():
 
 def packed_box():
     """Returns the box as the scene that lays the tube in it leaves it, placed, turned and shrunk by its middle. Its strokes have the widths of that scene, those of the tube shrunk with the tube, so a scene that shows it smaller shrinks them with it."""
-    return asset(style.packed_box(), {"origin": (0, 0), "pivot": (0, 0)})
+    load = tube_states({"filter": style.tube_content("filter", "accent"), "insect": style.tube_content("insect")})
+    return asset(style.packed_box(load), {"origin": (0, 0), "pivot": (0, 0)})
 
 
 def deep_freezer():
@@ -759,11 +781,11 @@ def vial_vessel():
 
 
 def ethanol_bottle():
-    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate is drawn over both."""
+    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it, which the dose drawn from it keeps. The bottle is drawn over it and hides it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate is drawn over both."""
     left, top, wide, tall = (style.number(side) for side in style.dispenser_ethanol())
     held = f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" fill="slot:liquid"/>'
     room = f'<defs><clipPath id="inner"><path d="{style.dispenser_outline(style.DISPENSER_BOTTLE)}"/></clipPath></defs>'
-    drawing = style.dispenser_bottle() + room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g><g id="front">{part("level", style.dispenser_level())}{style.dispenser_code()}</g>'
+    drawing = room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g>' + style.dispenser_bottle() + f'<g id="front">{part("level", style.dispenser_level())}{style.dispenser_code()}</g>'
     return asset(drawing, {"origin": (0, 0), "pivot-liquid": (0, 0)}, tags="container")
 
 
@@ -926,6 +948,9 @@ ASSETS = {
     "eggs": eggs,
     "tube": tube,
     "packet": packet,
+    "insect": insect,
+    "dried-insect": dried_insect,
+    "perch": perch,
     "vented-cap": vented_cap,
     "scan-bracket": scan_bracket,
     "scan-line": scan_line,

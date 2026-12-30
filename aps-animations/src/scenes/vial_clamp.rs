@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY,
+    ARRIVE, FRAME, GLIDE, GRAVITY, SWAY, Sample,
     balance::{self, BESIDE, LOADED, PAN},
     balls_drop,
     cold::jolted,
@@ -73,13 +73,13 @@ pub(super) fn raised(id: &str, drawing: &str, place: [f64; 2], raised: f64) -> I
 /// Adds the balance, the open mill with its hood outside the frame, the rack
 /// on the pan with the shut vial and what it holds, the bar outside the frame
 /// and the scanner. The strap and the cap ride the vial.
-fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let scene = balance::level(scene, LOADED)
         .instance_spec(raised("hood", "mill-hood", [PLATE[0], BASE[1]], LIFTED.0))
         .instance("mill", "mill", BASE)
         .instance("plate", "mill-plate", PLATE)
         .instance("mill-rack", "mill-rack", PLATE);
-    let scene = balls_drop::settled(vial::hanging(scene, "vial-body"))
+    let scene = balls_drop::settled(vial::hanging(scene, "vial-body"), sample)
         .instance_spec(
             InstanceSpec::new("strap-shut", "vial-strap-shut", held(FOOT))
                 .attach("vial", "origin")
@@ -196,12 +196,12 @@ pub(super) fn shut<'a>(
     jolted(scene, &covered, lands, [0.0, under_hood])
 }
 
-/// Composes the scene of the grinding vial clamped in the mill. The camera
-/// opens close on the shut vial, which hangs in its rack on the pan of the
-/// balance, and draws back while the vial rises out of the rack. The vial
-/// travels to the mill, the camera with it, and comes down between the posts
-/// of the rack of the mill to hover over its seat. The scanner reads the code
-/// of the mill. The vial drops into its seat, the bar comes down onto its
+/// Composes the scene of the grinding vial with `sample` clamped in the mill.
+/// The camera opens close on the shut vial, which hangs in its rack on the pan
+/// of the balance, and draws back while the vial rises out of the rack. The
+/// vial travels to the mill, the camera with it, and comes down between the
+/// posts of the rack of the mill to hover over its seat. The scanner reads the
+/// code of the mill. The vial drops into its seat, the bar comes down onto its
 /// cap, the hood comes down onto the base, and the camera closes in on the
 /// vial.
 ///
@@ -209,19 +209,23 @@ pub(super) fn shut<'a>(
 /// [`crate::register`] and the drawings `balance-pan`, `balance`,
 /// `balance-level`, `balance-wave`, `mill-hood`, `mill`, `mill-plate`,
 /// `mill-rack`, `pan-rack`, `vial-body`, `steel-ball`, `sample-piece-0`,
-/// `sample-piece-1`, `sample-piece-2`, `vial-strap-shut`, `vial-cap`,
-/// `mill-bar`, `fine-bracket` and `scan-bar`.
+/// `sample-piece-1`, `sample-piece-2`, `dried-insect`, `vial-strap-shut`,
+/// `vial-cap`, `mill-bar`, `fine-bracket` and `scan-bar`.
 ///
 /// # Errors
 /// [`BuildError`] when the registry lacks a drawing or an animation, or the
 /// theme a role.
-pub fn vial_clamp(registry: &Registry, theme: &Theme) -> Result<Built<StandardScene>, BuildError> {
+pub fn vial_clamp(
+    registry: &Registry,
+    theme: &Theme,
+    sample: Sample,
+) -> Result<Built<StandardScene>, BuildError> {
     let scene =
         SceneBuilder::new("vial-clamp", FRAME, Duration::from_millis(8300), registry, theme)
             .seam(Duration::ZERO, Duration::from_millis(200))
             .light(super::daylight())
             .camera("vial", 1.0 / SHARE);
-    clamped(SCANNER.reads(carried(staged(scene)), READING.0, READING.1))
+    clamped(SCANNER.reads(carried(staged(scene, sample)), READING.0, READING.1))
         .step(
             "camera",
             &["vial"],

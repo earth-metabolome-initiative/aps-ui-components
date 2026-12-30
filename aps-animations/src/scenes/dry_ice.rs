@@ -8,7 +8,7 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{FRAME, loaded_tube};
+use super::{FRAME, Sample, loaded_tube};
 
 /// Where the mouth of the box stands, and the scale of the box.
 const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
@@ -170,9 +170,9 @@ fn dry_ice() -> InstanceSpec {
         .mechanics(Mechanics::default())
 }
 
-/// Returns the scene `name` of `length` with the box, the tube `above` units
-/// over where it lies on `bed` and turned by `turned` degrees, the code plate
-/// and the lid.
+/// Returns the scene `name` of `length` with the box, the tube of `sample`
+/// `above` units over where it lies on `bed` and turned by `turned` degrees,
+/// the code plate and the lid.
 ///
 /// The tube and the code plate stand beside the box, since the tube lies in
 /// front of what the box holds and behind the plate, so each gives by steps
@@ -182,8 +182,8 @@ pub(super) fn staged<'a>(
     name: &str,
     length: Duration,
     bed: Bed,
-    above: f64,
-    turned: f64,
+    (above, turned): (f64, f64),
+    sample: Sample,
     registry: &'a Registry,
     theme: &'a Theme,
 ) -> SceneBuilder<'a> {
@@ -196,12 +196,14 @@ pub(super) fn staged<'a>(
             scene
                 .instance_spec(holder.mechanics(Mechanics::default()))
                 .instance_spec(dry_ice())
-                .instance_spec(loaded_tube(TUBE).pose(pose).mechanics(Mechanics::default()))
+                .instance_spec(
+                    loaded_tube(sample.state(), TUBE).pose(pose).mechanics(Mechanics::default()),
+                )
         }
         Bed::Floor => {
             scene
                 .instance_spec(holder)
-                .instance_spec(loaded_tube([TUBE[0], TUBE[1] + FLOOR]).pose(pose))
+                .instance_spec(loaded_tube(sample.state(), [TUBE[0], TUBE[1] + FLOOR]).pose(pose))
         }
     };
     scene
