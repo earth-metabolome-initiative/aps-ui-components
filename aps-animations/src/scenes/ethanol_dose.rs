@@ -24,12 +24,8 @@ pub(super) const SEAT: [f64; 2] = [PLATE[0] - 215.0, 222.0];
 /// Units the piston of the dispenser lies under where its drawing has it
 /// while the cylinder is empty, the height of the dose.
 const STROKE: f64 = 18.95;
-/// Units the level of the bottle falls by as the dose is drawn, on the curve
-/// the dose is drawn on.
-const SINKS: (f64, &str) = (6.45, "bezier(0.5,1,0.89,1)");
-/// Share of its depth the bottle holds, and units its level line lies under
-/// where its drawing has it, once the dose is drawn.
-pub(super) const DRAWN: (f64, f64) = (0.870_209, SINKS.0);
+/// Share of its depth the bottle holds once the dose is drawn.
+pub(super) const DRAWN: f64 = 0.843_707;
 /// Units to the right of the seat at which the rack takes the vial, clear of
 /// the spout.
 pub(super) const ASIDE: f64 = 30.0;
@@ -115,24 +111,23 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .placeholder("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]])
         .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
         .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
-    bench(scene, (1.0, 0.0))
+    bench(scene, 1.0)
 }
 
 /// Adds the bottle of ethanol on the bench under its dispenser, the tip of the
 /// spout over the seat, the cylinder empty and the piston down. The bottle
-/// holds the first of `drawn` of its depth, and its level line lies the second
-/// of `drawn` units under where its drawing has it.
-pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> SceneBuilder<'_> {
+/// holds the share `holds` of its depth.
+pub(super) fn bench(scene: SceneBuilder<'_>, holds: f64) -> SceneBuilder<'_> {
     scene
         .instance_spec(
             InstanceSpec::placeholder("bottle", "solvent", AnchorPoint::new("dispenser", "origin"))
                 .slot("liquid", ETHANOL)
-                .part("liquid", PartState { scale_y: holds, ..PartState::default() })
-                .part("level", PartState { translate_y: sunk, ..PartState::default() }),
+                .part("liquid", PartState { scale_y: holds, ..PartState::default() }),
         )
         .instance_spec(
             InstanceSpec::placeholder("dispenser", "dispenser", SEAT)
                 .aligned_x("tip")
+                .stream_under("dispenser")
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
                 .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
@@ -317,16 +312,6 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
     scanner
         .reads(scene, READING.0, READING.1)
         .step("draw", &["dispenser"], DRAWING.0, DRAWING.1, Params::new())
-        .step(
-            "tween",
-            &["bottle"],
-            DRAWING.0,
-            DRAWING.1,
-            Params::new()
-                .with("part", "level")
-                .with("translate", [0.0, SINKS.0])
-                .with("easing", SINKS.1),
-        )
         .step(
             "camera",
             &["vial"],

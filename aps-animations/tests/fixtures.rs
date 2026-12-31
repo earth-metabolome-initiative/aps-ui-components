@@ -1556,6 +1556,72 @@ fn changing(composed: &Built<StandardScene>, thing: &str, measure: fn(&Pose) -> 
     (first, changed.next_back().unwrap_or(first))
 }
 
+/// The dose of `ethanol-dose` fills the cylinder of the dispenser from when
+/// the piston has drawn it until the piston comes down on it.
+#[test]
+fn ethanol_dose_keeps_the_dose_in_the_cylinder_until_it_is_poured() {
+    const DRAWN: f64 = 7.45;
+    const POURED: f64 = 8.55;
+    const NEAR: f64 = 0.5;
+    let collection = Collection::read();
+    for sample in Sample::ALL {
+        let composed =
+            scenes::ethanol_dose(collection.stage(sample), sample).expect("The scene builds.");
+        let dose = &composed.output.timeline().tracks["dispenser--surface-liquid"];
+        let top = |instant: f64| {
+            let outline = dose.outline_at(instant).expect("The dose has an outline.");
+            outline.iter().map(|corner| corner.y).fold(f64::INFINITY, f64::min)
+        };
+        let full = top(DRAWN - 0.01);
+        assert!(top(0.0) - full > 1.0, "The cylinder does not fill");
+        for instant in
+            instants(&composed).into_iter().filter(|instant| (DRAWN..=POURED).contains(instant))
+        {
+            let stands = top(instant);
+            assert!(
+                (stands - full).abs() < NEAR,
+                "The dose stands at {stands} at {instant:.3} s and was drawn to {full}"
+            );
+        }
+    }
+}
+
+/// The stream of `ethanol-dose` is painted before the dispenser, whose spout
+/// covers its start, and so before the vial and the rack.
+#[test]
+fn ethanol_dose_pours_from_under_the_spout() {
+    let collection = Collection::read();
+    for sample in Sample::ALL {
+        let composed =
+            scenes::ethanol_dose(collection.stage(sample), sample).expect("The scene builds.");
+        let mut painted = Vec::new();
+        composed.output.timeline().root.walk(&mut |element| {
+            painted.extend(element.id().map(str::to_owned));
+        });
+        let place = |thing: &str| {
+            painted
+                .iter()
+                .position(|id| id == thing)
+                .unwrap_or_else(|| panic!("The {thing} is not painted."))
+        };
+        let stream = place("dispenser--stream-liquid");
+        for thing in ["dispenser", "vial", "bench-rack"] {
+            assert!(stream < place(thing), "The stream is painted over the {thing}");
+        }
+    }
+}
+
+/// The ethanol shows in the bottle of `ethanol-dose`.
+#[test]
+fn the_ethanol_shows_in_its_bottle() {
+    let collection = Collection::read();
+    let stage = collection.stage(Sample::Filter);
+    let dose = scenes::ethanol_dose(stage, Sample::Filter).expect("The scene builds.");
+    let hidden: Vec<_> =
+        dose.diagnostics.iter().filter(|told| told.code == DiagnosticCode::HiddenSurface).collect();
+    assert!(hidden.is_empty(), "A liquid is hidden, {hidden:?}");
+}
+
 /// The cap of `ethanol-dose` is open before the ethanol is poured. It swings
 /// back over half a second or more, and it is swung back before the rack
 /// slides the vial under the spout, which happens before the piston of the

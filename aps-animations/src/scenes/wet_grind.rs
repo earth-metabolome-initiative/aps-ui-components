@@ -82,7 +82,8 @@ fn ethanol(sample: Sample) -> Liquid {
             paint: sample.powder(),
             takes_up: Some(Uptake {
                 mass: "powder".to_owned(),
-                seconds: takes(sample),
+                seconds: Some(takes(sample)),
+                material: None,
                 shaking: SHAKING,
                 stirring: STIRRING,
                 tint: Some(sample.tint()),

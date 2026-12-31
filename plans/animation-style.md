@@ -107,7 +107,7 @@ Colours drawn so far.
 | dry ice | ink |
 | upright freezer with its door and display | ink |
 | wash bottle, sheet of paper that wipes a blade, drop of ethanol on a blade | ink |
-| ethanol in a vessel (cylinder of the dispenser, grinding vial) | `accent` |
+| ethanol in a vessel (bottle and cylinder of the dispenser, grinding vial) | `accent` |
 | pin, dewar | none assigned |
 
 ## Icon weights

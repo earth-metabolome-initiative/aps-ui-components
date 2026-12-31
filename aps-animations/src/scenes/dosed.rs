@@ -171,9 +171,9 @@ const HEAP: [Grain; 152] = [
 
 /// The balls over the powder of the insect.
 const INSECT_BALLS: Balls = [
-    ("ball-0", [-14.303, -61.264], 217.44),
-    ("ball-1", [11.053, -51.162], 251.52),
-    ("ball-2", [-2.608, -53.748], 3.23),
+    ("ball-0", [-14.317, -61.282], 214.03),
+    ("ball-1", [11.060, -51.164], 255.11),
+    ("ball-2", [-2.597, -53.755], 5.26),
 ];
 
 /// The powder of the insect.

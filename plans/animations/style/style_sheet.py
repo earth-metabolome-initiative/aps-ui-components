@@ -2170,8 +2170,9 @@ def vial_top():
 
 DISPENSER_SIZE = 0.92
 DISPENSER_FOOT = (98, 220)
-DISPENSER_BOTTLE = "M52 134Q52 120 66 118L80 112L80 100L116 100L116 112L130 118Q144 120 144 134L144 210Q144 220 134 220L62 220Q52 220 52 210Z"
-DISPENSER_LEVEL = "M60 166L136 166"
+DISPENSER_BOTTLE = "M84.35 100L84.35 114.6L67.5 122.1Q56.35 124.1 56.35 134L56.35 207.65Q56.35 215.65 64.35 215.65L131.65 215.65Q139.65 215.65 139.65 207.65L139.65 134Q139.65 124.1 128.5 122.1L111.65 114.6L111.65 100"
+DISPENSER_ROOM = "M88.7 100L88.7 117.2L69 126.3Q60.7 128.3 60.7 134L60.7 209.8Q60.7 211.3 62.2 211.3L133.8 211.3Q135.3 211.3 135.3 209.8L135.3 134Q135.3 128.3 127 126.3L107.3 117.2L107.3 100Z"
+DISPENSER_LEVEL = 156
 DISPENSER_CODE = (84, 176, 28)
 DISPENSER_SPOUT = "M122 90L198 90Q206 90 206 98L206 112"
 DISPENSER_TIP = (206, 112)
@@ -2230,20 +2231,16 @@ def dispenser_block(tone, left, top, wide, tall, corner):
 
 @made
 def dispenser_bottle():
-    """Returns the ethanol bottle of the dispenser about the middle of its foot."""
-    return f'<path class="ink" d="{dispenser_outline(DISPENSER_BOTTLE)}"/>'
+    """Returns the glass ethanol bottle of the dispenser about the middle of its foot, open above where the head of the dispenser shuts it."""
+    return f'<path class="shell" d="{dispenser_outline(DISPENSER_BOTTLE)}"/>'
 
 
 def dispenser_ethanol():
-    """Returns the box of the ethanol in the bottle, from wall to wall and from its level down to the foot, as its left, its top, its width and its height."""
-    walls = [across for across, _ in corners(DISPENSER_BOTTLE)]
-    left, top = dispenser_place((min(walls), corners(DISPENSER_LEVEL)[0][1]))
-    return (left, top, DISPENSER_SIZE * (max(walls) - min(walls)), -top)
-
-
-def dispenser_level():
-    """Returns the cut that shows the level of the ethanol in the bottle."""
-    return f'<path class="cut" d="{dispenser_outline(DISPENSER_LEVEL)}"/>'
+    """Returns the box of the ethanol in the bottle, from wall to wall and from its level down to the floor, as its left, its top, its width and its height."""
+    across, down = zip(*corners(DISPENSER_ROOM))
+    left, top = dispenser_place((min(across), DISPENSER_LEVEL))
+    right, floor = dispenser_place((max(across), max(down)))
+    return (left, top, right - left, floor - top)
 
 
 def dispenser_code():
