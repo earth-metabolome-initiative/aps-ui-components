@@ -13,7 +13,7 @@ use super::{
     balls_drop,
     cold::jolted,
     scanner::Scanner,
-    vial::{self, FOOT, HINGE, SHARE, held},
+    vial::{self, SHARE, riding},
 };
 
 /// Where the middle of the top of the plate of the mill stands, as far to the
@@ -80,20 +80,8 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE)
         .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE);
     let scene = balls_drop::settled(vial::bare(scene), sample)
-        .instance_spec(
-            InstanceSpec::placeholder(
-                "strap-shut",
-                Placeholder::new("vial").part("strap"),
-                held(FOOT),
-            )
-            .attach("vial", "foot")
-            .strokes_follow_size(),
-        )
-        .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
-                .attach("vial", "foot")
-                .strokes_follow_size(),
-        )
+        .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
+        .instance_spec(riding("cap", "cap", ("vial", "hinge")))
         .instance_spec(raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
     SCANNER.placed(scene)
 }

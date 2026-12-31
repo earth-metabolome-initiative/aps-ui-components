@@ -12,7 +12,7 @@ use super::{
     ARRIVE, GLIDE, Sample, Stage,
     ethanol_dose::{LIFT, LIFTING, opened},
     scanner::Scanner,
-    vial::{FOOT, HINGE, LIP, SHARE, filled, held, racked},
+    vial::{self, SHARE, filled, racked, riding, shutting},
     vial_clamp::{BASE, CLAMPS, PLATE},
     wet_grind::PULL,
 };
@@ -32,9 +32,6 @@ const CLOSE: f64 = 1.45;
 /// Degrees from the upright that the bores of the rotor lean towards its
 /// axis by.
 const LEAN: f64 = 45.0;
-/// Units from the middle of the drawing of the vial, which a pose turns it
-/// about, down to its foot, at the size the vial is shown at.
-const HALF: f64 = 67.0 * SHARE;
 /// Where the vial of the sample waits upright from the seat of its bore, over
 /// the bore and inside the frame.
 const OVER: [f64; 2] = [-30.0, -96.0];
@@ -49,8 +46,10 @@ pub(super) const WAITS: [f64; 2] = [BORE[0] + OVER[0], BORE[1] + OVER[1]];
 const MILL: [f64; 2] = [AXIS[0] - 340.0, PLATE[1]];
 /// Where the vial of the sample hangs in the rack of the mill from the seat
 /// of its bore, as `wet-grind` leaves it.
-const CLAMPED: [f64; 2] =
-    [MILL[0] + racked(FOOT)[0] - AXIS[0] - BORE[0], MILL[1] + racked(FOOT)[1] - AXIS[1] - BORE[1]];
+const CLAMPED: [f64; 2] = {
+    let [across, down] = racked([0.0; 2]);
+    [MILL[0] + across - AXIS[0] - BORE[0], MILL[1] + down - AXIS[1] - BORE[1]]
+};
 /// Where the blank waits upright from the seat of its bore, above the frame
 /// and under the lid.
 const AWAY: [f64; 2] = [30.0, -231.0];
@@ -65,8 +64,8 @@ const LEANT: f64 = 0.84;
 /// by.
 pub(super) const fn taken_up(sample: Sample) -> f64 {
     match sample {
-        Sample::Filter => 0.3432,
-        Sample::Insect => 0.4595,
+        Sample::Filter => 0.3363,
+        Sample::Insect => 0.4731,
     }
 }
 /// How fast the powder settles in the ethanol, which packs it against the
@@ -85,16 +84,16 @@ const fn left(sample: Sample) -> [(&'static str, [f64; 2], f64); 3] {
     match sample {
         Sample::Filter => {
             [
-                ("ball-0", [2.497, -49.305], 290.45),
-                ("ball-1", [-7.333, -39.445], 90.94),
-                ("ball-2", [6.132, -35.876], 283.85),
+                ("ball-0", [-0.901, -30.517], 107.44),
+                ("ball-1", [0.003, -16.652], 315.96),
+                ("ball-2", [7.918, -41.266], 223.59),
             ]
         }
         Sample::Insect => {
             [
-                ("ball-0", [-3.191, -48.593], 261.15),
-                ("ball-1", [-5.889, -34.971], 43.36),
-                ("ball-2", [7.269, -39.444], 20.22),
+                ("ball-0", [-6.209, -36.112], 260.82),
+                ("ball-1", [7.313, -39.528], 112.39),
+                ("ball-2", [0.026, -16.743], 172.10),
             ]
         }
     }
@@ -157,13 +156,6 @@ const RIGHTING: (f64, f64) = (TAKING.1, 12.28);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (12.03, 12.35);
 
-/// Returns where a vial turned by `turn` degrees stands from the seat its
-/// foot sits on, since a pose turns it about the middle of its drawing.
-fn seat(turn: f64) -> [f64; 2] {
-    let (sine, cosine) = turn.to_radians().sin_cos();
-    [HALF * sine, HALF * (1.0 - cosine)]
-}
-
 /// Returns the way up the axis of a bore that turns its vial by `turn`
 /// degrees, from the seat to where a vial stands clear of the mouth.
 fn out(turn: f64) -> [f64; 2] {
@@ -173,10 +165,11 @@ fn out(turn: f64) -> [f64; 2] {
 
 /// Returns the way of a vial from where it waits upright, `waits` from the
 /// seat of its bore, to where it stands clear of the mouth of the bore,
-/// turned by `turn` degrees with it.
-fn aims(waits: [f64; 2], turn: f64) -> [f64; 2] {
-    let (lands, clear) = (seat(turn), out(turn));
-    [lands[0] + clear[0] - waits[0], lands[1] + clear[1] - waits[1]]
+/// turned by `turn` degrees with it. The foot of the upright vial lies at
+/// `foot` from the point a pose turns it about.
+fn aims(waits: [f64; 2], turn: f64, foot: [f64; 2]) -> [f64; 2] {
+    let (swung, clear) = (vial::turned(foot, turn), out(turn));
+    [foot[0] - swung[0] + clear[0] - waits[0], foot[1] - swung[1] + clear[1] - waits[1]]
 }
 
 /// Adds the shut vial `id`, with ethanol up to `level` of its depth and what
@@ -195,22 +188,11 @@ fn bored<'a>(
         .attach("rotor", bore)
         .pose(PartState { rotate: lean, ..PartState::default() })
         .liquid(liquid);
-    scene
-        .instance_spec(vial)
-        .instance_spec(
-            InstanceSpec::placeholder(
-                strap,
-                Placeholder::new("vial").part("strap"),
-                [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
-            )
-            .attach(id, "mouth")
-            .strokes_follow_size(),
-        )
-        .instance_spec(
-            InstanceSpec::placeholder(cap, Placeholder::new("vial").part("cap"), held(HINGE))
-                .attach(id, "foot")
-                .strokes_follow_size(),
-        )
+    scene.instance_spec(vial).instance_spec(shutting(strap, id)).instance_spec(riding(
+        cap,
+        "cap",
+        (id, "hinge"),
+    ))
 }
 
 /// Returns ethanol, pulled down as `wet-grind` pulls it, which keeps it in
@@ -275,7 +257,7 @@ fn balanced(scene: SceneBuilder<'_>, stands: [f64; 2], lean: f64) -> SceneBuilde
 /// sample is out of it, the foot of its axis at `axis`. The blank leans in
 /// its bore and the lid waits above the bowl.
 pub(super) fn emptied(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
-    balanced(bowl(scene, axis), seat(LEAN), LEAN)
+    balanced(bowl(scene, axis), [0.0; 2], LEAN)
 }
 
 /// Adds the balls as drawings the vial holds, where `wet-grind` leaves them
@@ -441,6 +423,7 @@ pub fn centrifuge_spin(
     stage: Stage<'_>,
     sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
+    let foot = vial::reach(stage, "centrifuge-spin", "foot")?;
     let scene = stage
         .scene("centrifuge-spin", Duration::from_millis(12_850))
         .seam(Duration::ZERO, Duration::from_millis(200))
@@ -459,7 +442,7 @@ pub fn centrifuge_spin(
     );
     let scene = framed(scene, "centrifuge", WIDE, REVEALING, GLIDE);
     let scene = SCANNER.reads(scene, READING.0, READING.1);
-    let (aimed, lowered) = (aims(OVER, -LEAN), aims(AWAY, LEAN));
+    let (aimed, lowered) = (aims(OVER, -LEAN, foot), aims(AWAY, LEAN, foot));
     let (rises, climbs) = (out(-LEAN), out(LEAN));
     let scene = carried(scene, "vial", aimed, -LEAN, AIMING);
     let scene = carried(scene, "vial", [-rises[0], -rises[1]], 0.0, SEATING);

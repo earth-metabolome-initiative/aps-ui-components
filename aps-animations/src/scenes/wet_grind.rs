@@ -14,7 +14,7 @@ use super::{
     dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
     ground,
-    vial::{FOOT, HINGE, LIP, SHARE, vessel},
+    vial::{SHARE, beside, shutting, vessel},
     vial_clamp::{self, BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
 };
@@ -108,28 +108,14 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
     let mut scene = ethanol_dose::bench(scene, DRAWN)
         .instance_spec(
-            vessel(ethanol_dose::stands(FOOT), walls.clone(), LEVEL).liquid(ethanol(sample)),
+            vessel(ethanol_dose::stands([0.0; 2]), walls.clone(), LEVEL).liquid(ethanol(sample)),
         )
-        .instance_spec(
-            InstanceSpec::placeholder(
-                "strap-shut",
-                Placeholder::new("vial").part("strap"),
-                [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
-            )
-            .attach("vial", "mouth")
-            .strokes_follow_size(),
-        )
+        .instance_spec(shutting("strap-shut", "vial"))
         .instance_spec(slack())
         .instance_spec(
-            InstanceSpec::placeholder(
-                "cap",
-                Placeholder::new("vial").part("cap"),
-                ethanol_dose::stands(HINGE),
-            )
-            .scale(SHARE)
-            .strokes_follow_size()
-            .pose(PartState { rotate: SWUNG, ..PartState::default() })
-            .mechanics(walls),
+            beside("cap", "cap", "hinge")
+                .pose(PartState { rotate: SWUNG, ..PartState::default() })
+                .mechanics(walls),
         )
         .instance_spec(dosed.powder());
     for (id, lies, turn) in dosed.balls {

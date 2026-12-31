@@ -14,7 +14,7 @@ use super::{
     centrifuge_spin::{self, STANDS, WAITS, WIDE, taken_up},
     ethanol_dose::{bent, slack, swung},
     scanner::Scanner,
-    vial::{ETHANOL, FOOT, HINGE, SHARE, filled, held, racked},
+    vial::{ETHANOL, SHARE, filled, racked, riding},
 };
 
 /// Where the middle of the foot of the rack stands on the bench.
@@ -23,7 +23,7 @@ pub(super) const RACK: [f64; 2] = [114.0, 222.0];
 /// on the left and the grinding vial on the right.
 const SEAT: f64 = 42.0;
 /// Where the foot of the grinding vial hangs in its seat.
-const VIAL: [f64; 2] = [RACK[0] + SEAT + racked(FOOT)[0], RACK[1] + racked(FOOT)[1]];
+const VIAL: [f64; 2] = [RACK[0] + SEAT + racked([0.0; 2])[0], RACK[1] + racked([0.0; 2])[1]];
 /// Units of its drawing the extract vial is shorter by than the grinding
 /// vial, from the lower edge of the rim it hangs by down to its foot.
 const SHORTER: f64 = 33.0;
@@ -62,12 +62,12 @@ const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
 const TAKEN: [f64; 2] = [CENTRIFUGE[0] + WAITS[0], CENTRIFUGE[1] + WAITS[1]];
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
-/// Where the end of the tip stands in the drawing of the grinding vial while
-/// the pipette draws, over the notch between the two upper balls.
-const NOTCH: [f64; 2] = [118.0, 160.0];
+/// Where the end of the tip stands from the foot of the grinding vial, in the
+/// units of its drawing, while the pipette draws, over the notch between the
+/// two upper balls.
+const NOTCH: [f64; 2] = [-2.0, -46.0];
 /// Where the end of the tip stands in the frame while the pipette draws.
-const DRAWS: [f64; 2] =
-    [VIAL[0] + SHARE * (NOTCH[0] - FOOT[0]), VIAL[1] + SHARE * (NOTCH[1] - FOOT[1])];
+const DRAWS: [f64; 2] = [VIAL[0] + SHARE * NOTCH[0], VIAL[1] + SHARE * NOTCH[1]];
 /// Height in the frame at which the end of the tip waits and ends, the whole
 /// pipette above the frame and above what the camera shows while it is drawn
 /// back over the rack.
@@ -129,8 +129,8 @@ const CONFIRMING: (f64, f64) = (10.7, 11.02);
 /// vial holds when full and the way into it from the extract in radians.
 pub(super) fn pellet(sample: Sample) -> Sediment {
     let (packed, towards) = match sample {
-        Sample::Filter => (0.1317, 0.8349),
-        Sample::Insect => (0.1763, 0.8456),
+        Sample::Filter => (0.1291, 0.8343),
+        Sample::Insect => (0.1816, 0.8472),
     };
     Sediment { layers: vec![Deposit { pellet: packed, afloat: 0.0 }], towards }
 }
@@ -197,12 +197,11 @@ pub(super) fn capped(
 fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
-    let scene =
-        scene.instance_spec(vial).instance_spec(bent()).instance_spec(slack()).instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
-                .attach("vial", "foot")
-                .strokes_follow_size(),
-        );
+    let scene = scene
+        .instance_spec(vial)
+        .instance_spec(bent())
+        .instance_spec(slack())
+        .instance_spec(riding("cap", "cap", ("vial", "hinge")));
     centrifuge_spin::balls(scene, sample)
 }
 

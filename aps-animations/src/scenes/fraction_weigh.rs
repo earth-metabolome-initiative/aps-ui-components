@@ -12,7 +12,7 @@ use super::{
     balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
     filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
     scanner::Scanner,
-    vial::{self, MOUTH, PIECES, SHARE},
+    vial::{self, PIECES, SHARE},
 };
 
 /// Where the mouth of the filter stands while the packet rests on the pan.
@@ -38,11 +38,8 @@ pub(super) const OPEN: f64 = 1.35;
 const LIFT: f64 = 16.0;
 /// How far down the frame the tips are at the top of their way.
 const TOP: f64 = 14.0;
-/// Where the tips hold a piece over the mouth of the vial.
-const OVER: [f64; 2] = {
-    let [across, down] = vial::stands(MOUTH);
-    [across - 2.0, down - 12.0]
-};
+/// Where the tips hold a piece from the mouth of the vial, over it.
+const OVER: [f64; 2] = [-2.0, -10.76];
 
 /// How the tweezers take a piece of the dried sample.
 struct Take {
@@ -320,8 +317,8 @@ pub(super) fn gripped<'a>(
 /// lift it out over the rim and carry it to above the mouth of the vial,
 /// levelling and leaning on the way. The filter holds the tweezers while
 /// their tips are inside it, and the piece after them, so the piece is drawn
-/// over the tips.
-fn picked(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// over the tips. The tips end at `over_mouth` in the frame.
+fn picked(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
     let [comes, dips, reaches, grips, lifts, leaves] = PICKING;
     let [rises, levels, tops, holds] = BRINGING;
     let [steep, level, leaning] = TURNS;
@@ -338,9 +335,9 @@ fn picked(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .step("release", &["tweezers"], leaves, leaves, Params::new())
         .step("release", &[first], leaves, leaves, Params::new());
     let first = Some(first);
-    let scene = moved(scene, first, (leaves, holds), [OVER[0] - pick[0], 0.0], GLIDE);
+    let scene = moved(scene, first, (leaves, holds), [over_mouth[0] - pick[0], 0.0], GLIDE);
     let scene = moved(scene, first, (rises, tops), [0.0, TOP - pick[1] + LIFT], SWAY);
-    moved(scene, first, (tops, holds), [0.0, OVER[1] - TOP], SWAY)
+    moved(scene, first, (tops, holds), [0.0, over_mouth[1] - TOP], SWAY)
         .step(
             "tween",
             &["tweezers"],
@@ -361,8 +358,9 @@ fn picked(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// open over the mouth, the vial takes the piece, which falls to its place,
 /// the pan and the rack give under it while the display swings, and the
 /// tweezers leave by the right. They come back with the next piece, which
-/// leaves the filter as they take it beside the frame.
-fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// leaves the filter as they take it beside the frame. The tips let go at
+/// `over_mouth` in the frame.
+fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
     let [_, away] = WAITS;
     let [_, level, leaning] = TURNS;
     for (count, (piece, take)) in PIECES.iter().zip(&TAKES).enumerate() {
@@ -378,11 +376,11 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             );
             scene =
                 shifted(scene, piece.id, (takes, shut), [away[0] - across, away[1] - down], SWAY);
-            scene = swept(scene, Some(piece.id), (back, there), away, OVER, leaning - level);
+            scene = swept(scene, Some(piece.id), (back, there), away, over_mouth, leaning - level);
         }
         let [open, leaves, gone] = PARTING.map(|after| take.drops + after);
         let (falls, lands) = (take.drops + FALL.0, take.drops + FALL.1);
-        let fall = within(OVER, take.tips(vial::stands(piece.home)));
+        let fall = within(over_mouth, take.tips(vial::stands(piece.home)));
         scene = gripped(scene, (take.drops, open), OPEN, ARRIVE).step(
             "contain",
             &[piece.id, "vial"],
@@ -392,7 +390,7 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         );
         scene = shifted(scene, piece.id, (falls, lands), fall, GRAVITY);
         scene = balance::weighed(scene, &["rack"], LOADED, lands);
-        scene = swept(scene, None, (leaves, gone), OVER, away, level - leaning);
+        scene = swept(scene, None, (leaves, gone), over_mouth, away, level - leaning);
     }
     scene
 }
@@ -415,17 +413,19 @@ fn dropped(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn fraction_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let [across, down] = vial::mouth(stage, "fraction-weigh")?;
+    let over_mouth = [across + OVER[0], down + OVER[1]];
     let scene = stage
         .scene("fraction-weigh", Duration::from_millis(11_820))
         .seam(Duration::ZERO, Duration::from_millis(200));
-    let scene = picked(opened(unloaded(staged(scene)))).step(
+    let scene = picked(opened(unloaded(staged(scene))), over_mouth).step(
         "camera",
         &["balance"],
         RETURNING.0,
         RETURNING.1,
         Params::new().with("zoom", 1.0).with("easing", GLIDE),
     );
-    dropped(SCANNER.reads(scene, READING.0, READING.1))
+    dropped(SCANNER.reads(scene, READING.0, READING.1), over_mouth)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }
