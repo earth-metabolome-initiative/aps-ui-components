@@ -13,7 +13,7 @@ use super::{
     centrifuge_spin,
     ethanol_dose::slack,
     extract_take::pellet,
-    vial::{ETHANOL, FOOT, HINGE, LIP, SHARE, filled, held},
+    vial::{self, ETHANOL, SHARE, filled, riding},
 };
 
 /// Height of the bench in the frame.
@@ -36,9 +36,6 @@ const LEFT: f64 = 0.435;
 /// Where the foot of the grinding vial stands as the scene opens, above the
 /// frame, and where it hangs over the wash beaker before it tips.
 const VIAL: [[f64; 2]; 2] = [[198.0, -20.0], [198.0, 110.0]];
-/// Units of its drawing the centre the vial turns about stands under its
-/// mouth, the middle of the box of the drawing of the vessel.
-const CENTRE: f64 = 71.0;
 /// Where the mouth of the vial stands while it is tipped over the wash
 /// beaker, the degrees it is tipped by as its mouth gets there, and the
 /// degrees it is tipped by once it has turned about its mouth.
@@ -203,29 +200,20 @@ fn taken(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
     let scene = scene.instance_spec(vial).instance_spec(slack()).instance_spec(
-        InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
-            .attach("vial", "foot")
-            .strokes_follow_size()
+        riding("cap", "cap", ("vial", "hinge"))
             .pose(PartState { rotate: SWUNG, ..PartState::default() }),
     );
     centrifuge_spin::balls(scene, sample)
 }
 
-/// Returns where the mouth of the vial stands from the centre it turns about
-/// while the vial is tipped by `turn` degrees.
-fn mouth(turn: f64) -> [f64; 2] {
-    let (sine, cosine) = turn.to_radians().sin_cos();
-    let reach = SHARE * CENTRE;
-    [reach * sine, -reach * cosine]
-}
-
 /// Returns the ways the centre the vial turns about travels from where it
 /// hangs upright over the wash beaker until its mouth stands where it is
-/// tipped, and while the vial turns about its mouth.
-fn tipping() -> [[f64; 2]; 2] {
+/// tipped, and while the vial turns about its mouth. The vial has its foot at
+/// `foot` and its mouth at `mouth` from that centre while it is upright.
+fn tipping(foot: [f64; 2], mouth: [f64; 2]) -> [[f64; 2]; 2] {
     let ([mouth_x, mouth_y], reached, turned) = TIPPED;
-    let [reach, turn] = [mouth(reached), mouth(turned)];
-    let hangs = [VIAL[1][0], VIAL[1][1] - SHARE * (FOOT[1] - LIP[1] - CENTRE)];
+    let [reach, turn] = [vial::turned(mouth, reached), vial::turned(mouth, turned)];
+    let hangs = [VIAL[1][0] - foot[0], VIAL[1][1] - foot[1]];
     [
         [mouth_x - reach[0] - hangs[0], mouth_y - reach[1] - hangs[1]],
         [reach[0] - turn[0], reach[1] - turn[1]],
@@ -273,10 +261,9 @@ fn hopped<'a>(
 /// Adds the steps by which the vial comes down over the wash beaker, tips
 /// over it, which pours what is left in it into the beaker, lets the beads
 /// drop into the beaker, turns back upright and leaves by the top of the
-/// frame.
-fn emptied(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// frame. Its centre goes by the ways `reaches` and `turns` as it tips.
+fn emptied(scene: SceneBuilder<'_>, [reaches, turns]: [[f64; 2]; 2]) -> SceneBuilder<'_> {
     let [from, to] = VIAL;
-    let [reaches, turns] = tipping();
     let [tips, turning, rights] = TIPPING;
     let way = [reaches[0] + turns[0], reaches[1] + turns[1]];
     let scene = moved(scene, "vial", [to[0] - from[0], to[1] - from[1]], LOWERING)
@@ -429,10 +416,12 @@ fn stored(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn beads_wash(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let reach = |anchor| vial::reach(stage, "beads-wash", anchor);
+    let ways = tipping(reach("foot")?, reach("mouth")?);
     let scene = stage
         .scene("beads-wash", Duration::from_secs(34))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene = WASHES.iter().fold(emptied(taken(bench(scene, sample), sample)), washed);
+    let scene = WASHES.iter().fold(emptied(taken(bench(scene, sample), sample), ways), washed);
     stored(scene).build()
 }

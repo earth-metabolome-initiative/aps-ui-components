@@ -694,7 +694,7 @@ def grinding_vial():
     mouth, foot = style.VIAL_DEPTH
     room = f'<defs><path id="inside" d="{style.VIAL_ROOM}"/><clipPath id="inner"><path d="{style.vial_room(style.VIAL_WET_TOP)}"/></clipPath></defs>'
     liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="96" y="{mouth}" width="48" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
-    places = {"inside": style.VIAL_FOOT, "foot": style.VIAL_FOOT, "mouth": style.VIAL_ROOM_MOUTH, "pivot-liquid": (style.VIAL_FOOT[0], foot), "focus": style.VIAL_FOCUS}
+    places = {"inside": style.VIAL_FOOT, "foot": style.VIAL_FOOT, "mouth": style.VIAL_ROOM_MOUTH, "hinge": style.VIAL_HINGE, "pivot-liquid": (style.VIAL_FOOT[0], foot), "focus": style.VIAL_FOCUS}
     body = part("body", liquid + f'<g id="front">{style.vial_body()}</g>' + "".join(mark(name, place) for name, place in places.items()))
     strap = part("strap", f'<g id="state-shut" data-closure="cap">{style.vial_strap(True)}</g><g id="state-open">{style.vial_strap(False)}</g>')
     pivots = {"pivot": VIAL_MIDDLE, "pivot-body": VIAL_MIDDLE, "pivot-strap": style.VIAL_FOOT, "pivot-cap": style.VIAL_HINGE}

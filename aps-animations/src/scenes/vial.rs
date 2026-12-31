@@ -1,10 +1,12 @@
 //! What the scenes of the grinding vial share, the vial hung in its rack on
 //! the loaded pan and the pieces of the dried sample it holds.
 
-use svgoat::{InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{
+    AnchorPoint, BuildError, InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState,
+};
 
 use super::{
-    Sample,
+    Sample, Stage,
     balance::{LOADED, PAN},
     balls_drop::SWUNG,
     stage,
@@ -12,18 +14,6 @@ use super::{
 
 /// Size of the vial against its drawing.
 pub(super) const SHARE: f64 = 0.62;
-/// Where the foot of the vial stands in its drawing.
-pub(super) const FOOT: [f64; 2] = [120.0, 206.0];
-/// Where the middle of the body of the vial stands in its drawing, which it
-/// is placed and turned by.
-const MIDDLE: [f64; 2] = [120.0, 139.0];
-/// Where the mouth of the vial stands in its drawing.
-pub(super) const MOUTH: [f64; 2] = [120.0, 70.0];
-/// Where the room of the vessel opens under the shut cap in the drawing of
-/// the vial, the mouth a liquid leaves by.
-pub(super) const LIP: [f64; 2] = [120.0, 68.0];
-/// Where the hinge of the cap stands in the drawing of the vial.
-pub(super) const HINGE: [f64; 2] = [162.0, 70.0];
 /// Units above the pan that the foot of the vial hangs at in its rack.
 const HANGS: f64 = 12.0;
 
@@ -36,21 +26,21 @@ pub(super) struct Piece {
     broken: Option<&'static str>,
     /// Size of it in the vial against its drawing.
     size: f64,
-    /// Where it lies in the foot of the empty vial, in the drawing of the
-    /// vial.
+    /// Where it lies in the foot of the empty vial, from the foot in the units
+    /// of the drawing of the vial.
     pub(super) home: [f64; 2],
 }
 
 /// The pieces of the dried sample.
 pub(super) const PIECES: [Piece; 3] = [
-    Piece { id: "piece-0", broken: Some("sample-piece-0"), size: 1.0, home: [118.0, 169.5] },
-    Piece { id: "piece-1", broken: Some("sample-piece-1"), size: 1.0, home: [105.0, 155.5] },
-    Piece { id: "piece-2", broken: Some("sample-piece-2"), size: 1.0, home: [124.0, 140.5] },
+    Piece { id: "piece-0", broken: Some("sample-piece-0"), size: 1.0, home: [-2.0, -36.5] },
+    Piece { id: "piece-1", broken: Some("sample-piece-1"), size: 1.0, home: [-15.0, -50.5] },
+    Piece { id: "piece-2", broken: Some("sample-piece-2"), size: 1.0, home: [4.0, -65.5] },
 ];
 
 /// The dried insect, which goes into the vial whole.
 pub(super) const INSECT: Piece =
-    Piece { id: Sample::Insect.thing(), broken: None, size: 0.62, home: [120.0, 168.0] };
+    Piece { id: Sample::Insect.thing(), broken: None, size: 0.62, home: [0.0, -38.0] };
 
 /// Returns what of `sample` is ground in the vial.
 pub(super) const fn pieces(sample: Sample) -> &'static [Piece] {
@@ -93,9 +83,9 @@ impl Piece {
         self.free(place, size).inside(holder)
     }
 
-    /// Returns the piece at `place` of the drawing of the vial `vial`.
+    /// Returns the piece at `place` from the foot of the vial `vial`.
     pub(super) fn placed(&self, place: [f64; 2]) -> InstanceSpec {
-        self.held_by("vial", held(place), 1.0)
+        self.held_by("vial", place, 1.0)
     }
 
     /// Returns the piece where it lies in the foot of the empty vial `vial`.
@@ -104,34 +94,81 @@ impl Piece {
     }
 }
 
-/// Returns where a place of the drawing of the vial lies among what the vial
-/// holds.
-pub(super) const fn held(place: [f64; 2]) -> [f64; 2] {
-    [place[0] - FOOT[0], place[1] - FOOT[1]]
-}
-
-/// Returns where a place of the drawing of the vial lies in the rack that
-/// hangs the vial.
-pub(super) const fn racked(place: [f64; 2]) -> [f64; 2] {
-    let [across, down] = held(place);
+/// Returns where a place, given from the foot of the vial in the units of its
+/// drawing, lies in the rack that hangs the vial.
+pub(super) const fn racked([across, down]: [f64; 2]) -> [f64; 2] {
     [SHARE * across, SHARE * down - HANGS]
 }
 
-/// Returns where a place of the drawing of the vial stands in the frame while
-/// the vial hangs in its rack on the loaded pan.
+/// Returns where a place, given from the foot of the vial in the units of its
+/// drawing, stands in the frame while the vial hangs in its rack on the
+/// loaded pan.
 pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     let [across, down] = racked(place);
     [PAN[0] + across, PAN[1] + LOADED + down]
 }
 
-/// Returns `drawn` of the vial as `id`, hung in the rack with `place` of the
-/// drawing of the vial where the rack holds it, its lines as
-/// thin as it is shown small.
-pub(super) fn hung(id: &str, drawn: impl Into<Placeholder>, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::placeholder(id, drawn, racked(place))
-        .inside("rack")
+/// Returns `reach` turned by `turn` degrees.
+pub(super) fn turned([across, down]: [f64; 2], turn: f64) -> [f64; 2] {
+    let (sine, cosine) = turn.to_radians().sin_cos();
+    [across * cosine - down * sine, across * sine + down * cosine]
+}
+
+/// Returns where `anchor` of the drawing of the vial lies in the scene `scene`
+/// from the point its body is placed and turned by, at the size the vial is
+/// shown at.
+pub(super) fn reach(stage: Stage<'_>, scene: &str, anchor: &str) -> Result<[f64; 2], BuildError> {
+    let [across, down] = stage.reach(scene, ("vial", "body"), anchor)?;
+    Ok([SHARE * across, SHARE * down])
+}
+
+/// Returns where the mouth of the vial stands in the frame of the scene
+/// `scene` while the vial hangs in its rack on the loaded pan.
+pub(super) fn mouth(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildError> {
+    let ([across, down], foot) = (stands([0.0; 2]), reach(stage, scene, "foot")?);
+    let mouth = reach(stage, scene, "mouth")?;
+    Ok([across + mouth[0] - foot[0], down + mouth[1] - foot[1]])
+}
+
+/// Returns `part` of the vial as `id`, which rides the vial `vial` at
+/// `anchor`.
+pub(super) fn riding(id: &str, part: &str, (vial, anchor): (&str, &str)) -> InstanceSpec {
+    InstanceSpec::placeholder(id, Placeholder::new("vial").part(part), [0.0; 2])
+        .attach(vial, anchor)
+        .strokes_follow_size()
+}
+
+/// Returns the strap of the vial `vial` as `id`, which hangs from the mouth
+/// it shuts and lies about the foot.
+pub(super) fn shutting(id: &str, vial: &str) -> InstanceSpec {
+    InstanceSpec {
+        at: AnchorPoint::new(vial, "foot").into(),
+        ..riding(id, "strap", (vial, "mouth"))
+    }
+}
+
+/// Returns `part` of the vial as `id`, which starts at `anchor` of the vial
+/// `vial` and does not ride it.
+pub(super) fn beside(id: &str, part: &str, anchor: &str) -> InstanceSpec {
+    let drawn = Placeholder::new("vial").part(part);
+    InstanceSpec::placeholder(id, drawn, AnchorPoint::new("vial", anchor))
         .scale(SHARE)
         .strokes_follow_size()
+}
+
+/// Returns `drawn` of the vial as `id`, its foot at `foot`, its lines as thin
+/// as it is shown small.
+fn footed(id: &str, drawn: impl Into<Placeholder>, foot: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::placeholder(id, drawn, foot)
+        .aligned_x("foot")
+        .aligned_y("foot")
+        .scale(SHARE)
+        .strokes_follow_size()
+}
+
+/// Returns `drawn` of the vial as `vial`, hung in the rack.
+fn hung(drawn: impl Into<Placeholder>) -> InstanceSpec {
+    footed("vial", drawn, racked([0.0; 2])).inside("rack")
 }
 
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
@@ -143,14 +180,14 @@ fn hanging(scene: SceneBuilder<'_>, drawn: InstanceSpec) -> SceneBuilder<'_> {
 /// Adds the rack `rack` on the loaded pan and the body of the vial `vial` that
 /// hangs in it.
 pub(super) fn bare(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    hanging(scene, hung("vial", Placeholder::new("vial").part("body"), MIDDLE))
+    hanging(scene, hung(Placeholder::new("vial").part("body")))
 }
 
 /// Adds the rack `rack` on the loaded pan and the whole vial `vial` that hangs
 /// in it, its cap swung back.
 pub(super) fn open(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let swung = PartState { rotate: SWUNG, ..PartState::default() };
-    hanging(scene, hung("vial", "vial", MIDDLE).state("open").part("cap", swung))
+    hanging(scene, hung("vial").state("open").part("cap", swung))
 }
 
 /// The paint of the ethanol.
@@ -165,11 +202,7 @@ fn holding(vial: InstanceSpec, level: f64) -> InstanceSpec {
 /// Returns the body of the vial as `id`, its foot at `place`, with ethanol up
 /// to `level` of its depth, its lines as thin as it is shown small.
 pub(super) fn filled(id: &str, place: [f64; 2], level: f64) -> InstanceSpec {
-    let middle = [place[0], place[1] - SHARE * (FOOT[1] - MIDDLE[1])];
-    let body = InstanceSpec::placeholder(id, Placeholder::new("vial").part("body"), middle)
-        .scale(SHARE)
-        .strokes_follow_size();
-    holding(body, level)
+    holding(footed(id, Placeholder::new("vial").part("body"), place), level)
 }
 
 /// Returns the vial `vial` as a vessel that bodies and a liquid meet, with

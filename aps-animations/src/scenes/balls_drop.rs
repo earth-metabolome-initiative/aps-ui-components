@@ -3,15 +3,14 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
-    state::PartState,
+    BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
 };
 
 use super::{
     GLIDE, GRAVITY, Sample, Stage,
     balance::{self, LOADED},
     cold::jolted,
-    vial::{self, FOOT, HINGE, Piece, SHARE, held, hung},
+    vial::{self, Piece, SHARE, beside},
 };
 
 /// Degrees the open cap is swung back by.
@@ -20,11 +19,12 @@ pub(super) const SWUNG: f64 = 150.0;
 const ENTERS: f64 = 76.0;
 /// Units the pan gives by as the cap snaps shut.
 const SNAP: f64 = 2.0;
-/// Where the check stands in the frame that shows the vial at the size of its
+/// Where the check stands from the foot of the vial in the units of its
 /// drawing, and its scale there.
-const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
+const CHECK: ([f64; 2], f64) = ([94.0, -166.0], 0.75);
 
-/// A steel ball, by two places of the drawing of the vial.
+/// A steel ball, by a place from the foot of the vial in the units of its
+/// drawing.
 struct Ball {
     /// Its name in the scene.
     id: &'static str,
@@ -34,31 +34,30 @@ struct Ball {
 
 /// The steel balls in the order they drop.
 const BALLS: [Ball; 3] = [
-    Ball { id: "ball-0", waits: [118.0, 50.0] },
-    Ball { id: "ball-1", waits: [118.0, 32.0] },
-    Ball { id: "ball-2", waits: [118.0, 14.0] },
+    Ball { id: "ball-0", waits: [-2.0, -156.0] },
+    Ball { id: "ball-1", waits: [-2.0, -174.0] },
+    Ball { id: "ball-2", waits: [-2.0, -192.0] },
 ];
 
-/// Returns where each of [`BALLS`] rests in the vial with `sample`, in the
-/// drawing of the vial. They rest where the bodies of the grind do, which
-/// their outlines keep apart.
+/// Returns where each of [`BALLS`] rests in the vial with `sample`, from
+/// its foot. They rest where the bodies of the grind do, which their outlines
+/// keep apart. The lowest ball of the filter lies off the axis of the vial,
+/// since one balanced on it can stay under the powder.
 const fn rests(sample: Sample) -> [[f64; 2]; 3] {
     match sample {
-        Sample::Filter => [[120.0, 189.35], [115.78, 176.12], [126.89, 167.76]],
-        Sample::Insect => [[105.49, 144.27], [132.01, 151.87], [118.24, 149.76]],
+        Sample::Filter => [[0.001, -16.65], [-4.22, -29.88], [6.89, -38.24]],
+        Sample::Insect => [[-14.51, -61.73], [12.01, -54.13], [-1.76, -56.24]],
     }
 }
 
 impl Ball {
     /// Returns the ball where it rests at `rests` in the vial `vial`.
     fn resting(&self, rests: [f64; 2]) -> InstanceSpec {
-        InstanceSpec::placeholder(self.id, "balls", held(rests))
-            .inside("vial")
-            .strokes_follow_size()
+        InstanceSpec::placeholder(self.id, "balls", rests).inside("vial").strokes_follow_size()
     }
 }
 
-/// Where a piece lies in the drawing of the vial, and the degrees it is
+/// Where a piece lies from the foot of the vial, and the degrees it is
 /// turned by about the corner its outline starts from.
 pub(super) type Lies = ([f64; 2], f64);
 
@@ -71,14 +70,14 @@ type Hop = (f64, [Lies; 3]);
 /// where it lay and where it comes to lie, and how it lies over one ball, over
 /// two and over three, where a body of its outline rests on the balls.
 const HOPS: [Hop; 3] = [
-    (4.0, [([110.11, 169.86], -38.6), ([123.55, 156.51], 1.9), ([115.09, 151.68], 42.4)]),
-    (3.0, [([103.15, 151.58], 17.7), ([100.81, 144.29], 17.7), ([98.48, 137.35], 8.7)]),
-    (2.0, [([123.33, 145.97], -5.4), ([124.28, 141.53], 0.6), ([122.46, 146.79], -3.0)]),
+    (4.0, [([-9.89, -36.14], -38.6), ([3.55, -49.49], 1.9), ([-4.91, -54.32], 42.4)]),
+    (3.0, [([-16.85, -54.42], 17.7), ([-19.19, -61.71], 17.7), ([-21.52, -68.65], 8.7)]),
+    (2.0, [([3.33, -60.03], -5.4), ([4.28, -64.47], 0.6), ([2.46, -59.21], -3.0)]),
 ];
 
 /// How the insect hops under the balls, which land on it.
 const JOLTS: Hop =
-    (2.0, [(vial::INSECT.home, 0.0), ([120.72, 171.25], 7.22), ([120.72, 171.25], 7.22)]);
+    (2.0, [(vial::INSECT.home, 0.0), ([0.72, -34.75], 7.22), ([0.72, -34.75], 7.22)]);
 
 /// Returns how each of [`vial::pieces`] of `sample` hops.
 const fn hops(sample: Sample) -> &'static [Hop] {
@@ -118,18 +117,17 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene.instance_spec(piece.lying());
     }
     scene
+        .instance_spec(beside("strap-open", "strap", "foot").inside("rack").state("open"))
+        .instance_spec(beside("strap-shut", "strap", "foot").inside("rack"))
         .instance_spec(
-            hung("strap-open", Placeholder::new("vial").part("strap"), FOOT).state("open"),
-        )
-        .instance_spec(hung("strap-shut", Placeholder::new("vial").part("strap"), FOOT))
-        .instance_spec(
-            hung("cap", Placeholder::new("vial").part("cap"), HINGE)
+            beside("cap", "cap", "hinge")
+                .inside("rack")
                 .pose(PartState { rotate: SWUNG, ..PartState::default() }),
         )
 }
 
 /// Returns the balls by their names, each with where it rests in the vial with
-/// `sample`, in the drawing of the vial.
+/// `sample`, from its foot.
 pub(super) fn rested(sample: Sample) -> impl Iterator<Item = (&'static str, [f64; 2])> {
     BALLS.iter().map(|ball| ball.id).zip(rests(sample))
 }

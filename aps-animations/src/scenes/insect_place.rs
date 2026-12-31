@@ -11,7 +11,7 @@ use super::{
     balance::{self, CHECK, LOADED},
     fraction_weigh::{OPEN, SCANNER, TURNS, gripped, moved},
     packet_weigh::landed,
-    vial::{self, INSECT, MOUTH, SHARE},
+    vial::{self, INSECT, SHARE},
 };
 
 /// Where the tips of the tweezers wait outside the frame, and where they are
@@ -22,11 +22,8 @@ const WAITS: [[f64; 2]; 2] = [[262.0, -8.0], [290.0, 24.0]];
 const GRIP: [f64; 2] = [7.8, -5.0];
 /// Units the tweezers lift the insect off the pan by.
 const LIFT: f64 = 40.0;
-/// Where the middle of the insect hangs over the mouth of the vial.
-const OVER: [f64; 2] = {
-    let [across, down] = vial::stands(MOUTH);
-    [across, down - 14.0]
-};
+/// Units over the mouth of the vial at which the middle of the insect hangs.
+const HANGS: f64 = 12.76;
 
 /// Seconds at which the tweezers come, are on the insect, have closed on it,
 /// have lifted it and are outside the frame with it.
@@ -138,10 +135,11 @@ fn taken(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
 
 /// Adds the steps by which the tweezers bring the insect to over the mouth of
 /// the vial and open. The vial takes the insect, which falls to where it lies,
-/// the pan and the rack give under it, and the tweezers leave.
-fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// the pan and the rack give under it, and the tweezers leave. The middle of
+/// the insect hangs at `over_mouth` in the frame.
+fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
     let [opens, open, leaves, gone] = PARTING;
-    let (away, over) = (WAITS[1], tips(OVER, small()));
+    let (away, over) = (WAITS[1], tips(over_mouth, small()));
     let scene =
         moved(scene, Some(INSECT.id), BRINGING, [over[0] - away[0], over[1] - away[1]], GLIDE);
     let scene = gripped(scene, (opens, open), OPEN, ARRIVE).step(
@@ -152,7 +150,7 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         Params::new(),
     );
     let lies = vial::stands(INSECT.home);
-    let fall = [(lies[0] - OVER[0]) / SHARE, (lies[1] - OVER[1]) / SHARE];
+    let fall = [(lies[0] - over_mouth[0]) / SHARE, (lies[1] - over_mouth[1]) / SHARE];
     let scene = scene.step(
         "tween",
         &[INSECT.id],
@@ -179,9 +177,12 @@ pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
     let sample = Sample::Insect;
     let [across, down] = Sample::rests(TUBE_MOUTH);
     let stands = [across, down - landed(sample) + LOADED];
+    let mouth = vial::mouth(stage, "insect-place")?;
     let scene = stage
         .scene("insect-place", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200));
     let scene = SCANNER.reads(taken(staged(scene, stands), stands), READING.0, READING.1);
-    placed(scene).step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new()).build()
+    placed(scene, [mouth[0], mouth[1] - HANGS])
+        .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
+        .build()
 }

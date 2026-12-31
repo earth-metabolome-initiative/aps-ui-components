@@ -4,7 +4,7 @@
 use core::time::Duration;
 use std::collections::BTreeSet;
 
-use svgoat::{Cast, Fits, InstanceSpec, Redraw, Registry, SceneBuilder, Theme};
+use svgoat::{BuildError, Cast, Fits, InstanceSpec, Redraw, Registry, SceneBuilder, Theme};
 
 use super::FRAME;
 
@@ -25,6 +25,42 @@ impl<'a> Stage<'a> {
     /// Returns the builder of a scene `name` that lasts `length`.
     pub(super) fn scene(self, name: impl Into<String>, length: Duration) -> SceneBuilder<'a> {
         SceneBuilder::new(name, FRAME, length, self.registry, self.theme).cast(self.cast)
+    }
+
+    /// Returns where `anchor` of the drawing that fills `key` lies from the
+    /// point its part `part` is placed and turned by, for the scene `scene`.
+    ///
+    /// # Errors
+    /// [`BuildError`] when no drawing fills `key`, or the drawing lacks the
+    /// part or the anchor.
+    pub(super) fn reach(
+        self,
+        scene: &str,
+        (key, part): (&str, &str),
+        anchor: &str,
+    ) -> Result<[f64; 2], BuildError> {
+        let lacks = |kind, name: &str| {
+            BuildError::MissingPart {
+                scene: scene.to_owned(),
+                animation: "at".to_owned(),
+                instance: key.to_owned(),
+                kind,
+                name: name.to_owned(),
+            }
+        };
+        let drawing = self.cast.get(key).and_then(|fill| fill.seen(None)).ok_or_else(|| {
+            BuildError::Unfilled {
+                scene: scene.to_owned(),
+                instance: key.to_owned(),
+                key: key.to_owned(),
+            }
+        })?;
+        let asset = self.registry.asset(drawing).ok_or_else(|| {
+            BuildError::UnknownAsset { scene: scene.to_owned(), name: drawing.to_owned() }
+        })?;
+        let pivot = asset.info().part(part).ok_or_else(|| lacks("part", part))?.pivot;
+        let point = asset.info().anchors.get(anchor).ok_or_else(|| lacks("anchor", anchor))?;
+        Ok([point.x - pivot.x, point.y - pivot.y])
     }
 }
 

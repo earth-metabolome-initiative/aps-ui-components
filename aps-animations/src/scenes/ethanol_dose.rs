@@ -12,7 +12,7 @@ use super::{
     balls_drop::SWUNG,
     ground,
     scanner::Scanner,
-    vial::{ETHANOL, FOOT, HINGE, SHARE, held, racked, vessel},
+    vial::{ETHANOL, SHARE, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
 };
@@ -77,7 +77,8 @@ const DOSING: (f64, f64) = (8.55, 10.15);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (10.45, 10.77);
 
-/// Returns where a place of the drawing of the vial stands in the frame while
+/// Returns where a place, given from the foot of the vial in the units of its
+/// drawing, stands in the frame while
 /// the vial hangs in the rack under the spout.
 pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     let [across, down] = racked(place);
@@ -87,10 +88,7 @@ pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
 /// Returns the strap of the cap of the vial as `id`, in its state `state`,
 /// which rides the vial.
 fn strap(id: &str, state: &str) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("vial").part("strap"), held(FOOT))
-        .attach("vial", "foot")
-        .strokes_follow_size()
-        .state(state)
+    riding(id, "strap", ("vial", "foot")).state(state)
 }
 
 /// Returns the strap `strap-open` as it lies while the cap is swung back.
@@ -140,14 +138,10 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let ground = ground::ground(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
-        .instance_spec(vessel(vial_grind::stands(FOOT), walls, 0.0))
+        .instance_spec(vessel(vial_grind::stands([0.0; 2]), walls, 0.0))
         .instance_spec(bent())
         .instance_spec(slack())
-        .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
-                .attach("vial", "foot")
-                .strokes_follow_size(),
-        )
+        .instance_spec(riding("cap", "cap", ("vial", "hinge")))
         .instance_spec(ground.powder());
     for (id, lies, turn) in ground.balls {
         scene = scene

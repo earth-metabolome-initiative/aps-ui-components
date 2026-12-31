@@ -9,7 +9,7 @@ use svgoat::{
 
 use super::{
     SWAY, Sample, Stage, balls_drop, ground,
-    vial::{FOOT, HINGE, SHARE, held, racked, vessel},
+    vial::{SHARE, beside, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, PLATE},
 };
 
@@ -37,13 +37,14 @@ const fn brittle(sample: Sample) -> (f64, f64) {
 /// Elements the scene holds at most, the chips and the grains of the powder
 /// among them.
 pub(super) const ELEMENTS: usize = 800;
-/// Where the check stands in the frame that shows the vial at the size of its
+/// Where the check stands from the foot of the vial in the units of its
 /// drawing, and its scale there.
-pub(super) const CHECK: ([f64; 2], f64) = ([170.0, 160.0], 0.75);
+pub(super) const CHECK: ([f64; 2], f64) = ([50.0, -46.0], 0.75);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (3.0, 3.32);
 
-/// Returns where a place of the drawing of the vial stands in the frame while
+/// Returns where a place, given from the foot of the vial in the units of its
+/// drawing, stands in the frame while
 /// the vial hangs in the rack of the mill.
 pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     let [across, down] = racked(place);
@@ -60,22 +61,9 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let thrown = |density: f64| Mechanics::default().density(density).restitution(BOUNCE);
     let (toughness, smallest) = brittle(sample);
     let mut scene = scene
-        .instance_spec(vessel(stands(FOOT), walls.clone(), 0.0))
-        .instance_spec(
-            InstanceSpec::placeholder(
-                "strap-shut",
-                Placeholder::new("vial").part("strap"),
-                held(FOOT),
-            )
-            .attach("vial", "foot")
-            .strokes_follow_size(),
-        )
-        .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), stands(HINGE))
-                .scale(SHARE)
-                .strokes_follow_size()
-                .mechanics(walls),
-        )
+        .instance_spec(vessel(stands([0.0; 2]), walls.clone(), 0.0))
+        .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
+        .instance_spec(beside("cap", "cap", "hinge").mechanics(walls))
         .instance_spec(
             InstanceSpec::redraw("powder", ground::grain(), [0.0, 0.0])
                 .grains(Grains::new(0))
