@@ -3416,19 +3416,19 @@ fn stated<'a>(composed: &'a Built<StandardScene>, thing: &str) -> &'a InstanceSp
     instances.iter().find(|instance| instance.id == thing).expect("The thing stands in the scene.")
 }
 
-/// Returns where the origin of `thing` stands at the second `instant` of
-/// `composed`, from where the scene states it, on what it rides when it
-/// rides a thing that stands still at the size of its drawing.
+/// Returns where the pivot of `thing` stands at the second `instant` of
+/// `composed`, on what it rides when it rides a thing that stands still at the
+/// size of its drawing.
 fn standing(composed: &Built<StandardScene>, thing: &str, instant: f64) -> [f64; 2] {
-    let own = stated(composed, thing);
-    let rides =
-        own.attach.as_ref().map_or([0.0, 0.0], |attach| numbers(&stated(composed, &attach.to).at));
-    let stands = numbers(&own.at);
+    let rides = stated(composed, thing)
+        .attach
+        .as_ref()
+        .map_or([0.0, 0.0], |attach| numbers(&stated(composed, &attach.to).at));
     let track = &composed.output.timeline().tracks[thing];
     let (rest, pose) = (track.pose_at(0.0), track.pose_at(instant));
     [
-        stands[0] + rides[0] + pose.translate_x - rest.translate_x,
-        stands[1] + rides[1] + pose.translate_y - rest.translate_y,
+        track.pivot.x + rides[0] + pose.translate_x - rest.translate_x,
+        track.pivot.y + rides[1] + pose.translate_y - rest.translate_y,
     ]
 }
 

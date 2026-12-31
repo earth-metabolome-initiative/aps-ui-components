@@ -2,7 +2,9 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
+use svgoat::{
+    AnchorPoint, BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
+};
 
 use super::{
     GLIDE, GRAVITY, SWAY, Sample, Stage,
@@ -28,10 +30,6 @@ const BOX: [f64; 2] = [APART, -RAISED];
 const FIRST: [f64; 2] = [39.0, 40.0];
 /// Where the middle of the box stands, seen from above and from its front.
 const MIDDLE: [f64; 2] = [BOX[0] + 120.0, BOX[1] + 120.0];
-/// Where the vial turns from its side to its cap, from the corner of the
-/// frame of the box, the middle of its body as it waits above the rack.
-const TURNS: [f64; 2] =
-    [WEIGHED[0] - BOX[0], WEIGHED[1] - OVER - SHARE * extract_take::WAIST - BOX[1]];
 /// The size of the vial seen from above as near as it shows from its side,
 /// against its size in its place, the width of its cap from its side over
 /// the width of its cap from above.
@@ -101,9 +99,13 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .placeholder("box", "vial-box", BOX)
         .instance_spec(InstanceSpec::scene("mark", "place-mark", FIRST).attach("box", "origin"))
         .instance_spec(
-            InstanceSpec::placeholder("top", Placeholder::new("extract-vial").view("above"), TURNS)
-                .attach("box", "origin")
-                .scale(NEAR),
+            InstanceSpec::placeholder(
+                "top",
+                Placeholder::new("extract-vial").view("above"),
+                AnchorPoint::new("extract-vial", "origin").by([0.0, -OVER]),
+            )
+            .attach("box", "origin")
+            .scale(NEAR),
         )
         .instance_spec(
             InstanceSpec::placeholder(
@@ -156,7 +158,7 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             CARRYING.0,
             CARRYING.1,
             Params::new()
-                .with("translate", [FIRST[0] - TURNS[0], FIRST[1] - TURNS[1]])
+                .with("translate", AnchorPoint::new("mark", "origin"))
                 .with("scale", [LIFTED / NEAR, LIFTED / NEAR])
                 .with("easing", GLIDE),
         )

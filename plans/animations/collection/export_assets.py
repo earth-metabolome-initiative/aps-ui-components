@@ -568,11 +568,12 @@ def pair_rack():
 
 
 def extract_vial():
-    """Returns the extract vial shut under its cap, placed by its foot. Its body, about its middle, is the vessel a scene lets a liquid into and is drawn over what it holds. The room of the body is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to the point `foot`. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it. The strap as it bends while the cap is shut and the cap, turned by its hinge, are parts too."""
+    """Returns the extract vial shut under its cap, placed by its foot. Its body, about its middle, is the vessel a scene lets a liquid into and is drawn over what it holds. It hangs in a rack by the point `rim`, the lower edge of its rim, and the points `code-start` and `code-end` are the corners of its code plate. The room of the body is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to the point `foot`. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it. The strap as it bends while the cap is shut and the cap, turned by its hinge, are parts too."""
     mouth, foot = style.EXTRACT_DEPTH
+    left, top, wide, tall, _ = style.EXTRACT_RIM
     room = f'<defs><path id="inside" d="{style.extract_room(style.EXTRACT_ROOM_MOUTH[1])}"/><clipPath id="inner"><path d="{style.extract_room(style.EXTRACT_WET_TOP)}"/></clipPath></defs>'
     liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="100" y="{mouth}" width="40" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
-    places = {"inside": style.EXTRACT_FOOT, "foot": style.EXTRACT_FOOT, "mouth": style.EXTRACT_ROOM_MOUTH, "pivot-liquid": (style.EXTRACT_FOOT[0], foot)}
+    places = {"inside": style.EXTRACT_FOOT, "foot": style.EXTRACT_FOOT, "mouth": style.EXTRACT_ROOM_MOUTH, "hinge": style.EXTRACT_HINGE, "rim": (left + wide / 2, top + tall)} | code_marks(style.EXTRACT_CODE) | {"pivot-liquid": (style.EXTRACT_FOOT[0], foot)}
     body = part("body", liquid + f'<g id="front">{style.extract_body()}</g>' + "".join(mark(name, place) for name, place in places.items()))
     pivots = {"pivot-body": EXTRACT_MIDDLE, "pivot-strap": style.EXTRACT_FOOT, "pivot-cap": style.EXTRACT_HINGE}
     return asset(room + body + part("strap", style.extract_strap()) + part("cap", style.extract_cap()), {"origin": style.EXTRACT_FOOT} | pivots, tags="container")
@@ -689,6 +690,12 @@ def centrifuge():
     return asset(body + carrier + part("lid", style.centrifuge_lid()), {"origin": foot, "pivot-body": middle, "pivot-carrier": foot, "pivot-lid": rim}, CENTRIFUGE_FRAME)
 
 
+def code_marks(plate):
+    """Returns the top left and bottom right corners of a square code plate as marks."""
+    left, top, side = plate
+    return {"code-start": (left, top), "code-end": (left + side, top + side)}
+
+
 def grinding_vial():
     """Returns the grinding vial with its code, shut under its cap, placed and turned by the middle of its body. The body is the vessel a scene throws bodies in and doses a liquid into, drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to the point `foot`. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it. The point a camera centres on is the middle of the whole vial with its cap, which the frame shows at its size once the camera has closed in. The strap is a part about the foot, its state `shut` as it bends while the cap is shut and its state `open` as it lies while the cap is swung back. Shut it is a closure, so a scene that hangs it from the mouth of the body shuts the vial for its liquid. The cap is a part turned by its hinge."""
     mouth, foot = style.VIAL_DEPTH
@@ -702,12 +709,13 @@ def grinding_vial():
 
 
 def ethanol_bottle():
-    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it, which the dose drawn from it keeps. The bottle is drawn over it and hides it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate is drawn over both."""
+    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it, which the dose drawn from it keeps. The bottle is drawn over it and hides it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate, with its corners at the points `code-start` and `code-end`, is drawn over both."""
     left, top, wide, tall = (style.number(side) for side in style.dispenser_ethanol())
     held = f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" fill="slot:liquid"/>'
     room = f'<defs><clipPath id="inner"><path d="{style.dispenser_outline(style.DISPENSER_BOTTLE)}"/></clipPath></defs>'
     drawing = room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g>' + style.dispenser_bottle() + f'<g id="front">{part("level", style.dispenser_level())}{style.dispenser_code()}</g>'
-    return asset(drawing, {"origin": (0, 0), "pivot-liquid": (0, 0)}, tags="container")
+    corners = {name: style.dispenser_place(place) for name, place in code_marks(style.DISPENSER_CODE).items()}
+    return asset(drawing, {"origin": (0, 0), "pivot-liquid": (0, 0)} | corners, tags="container")
 
 
 def ethanol_dispenser():

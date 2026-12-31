@@ -27,27 +27,18 @@ impl<'a> Stage<'a> {
         SceneBuilder::new(name, FRAME, length, self.registry, self.theme).cast(self.cast)
     }
 
-    /// Returns where `anchor` of the drawing that fills `key` lies from the
-    /// point its part `part` is placed and turned by, for the scene `scene`.
+    /// Returns where the anchor `to` of the drawing that fills `key` lies from
+    /// its anchor `from`, for the scene `scene`.
     ///
     /// # Errors
-    /// [`BuildError`] when no drawing fills `key`, or the drawing lacks the
-    /// part or the anchor.
+    /// [`BuildError`] when no drawing fills `key`, or the drawing lacks an
+    /// anchor.
     pub(super) fn reach(
         self,
         scene: &str,
-        (key, part): (&str, &str),
-        anchor: &str,
+        key: &str,
+        [from, to]: [&str; 2],
     ) -> Result<[f64; 2], BuildError> {
-        let lacks = |kind, name: &str| {
-            BuildError::MissingPart {
-                scene: scene.to_owned(),
-                animation: "at".to_owned(),
-                instance: key.to_owned(),
-                kind,
-                name: name.to_owned(),
-            }
-        };
         let drawing = self.cast.get(key).and_then(|fill| fill.seen(None)).ok_or_else(|| {
             BuildError::Unfilled {
                 scene: scene.to_owned(),
@@ -58,9 +49,19 @@ impl<'a> Stage<'a> {
         let asset = self.registry.asset(drawing).ok_or_else(|| {
             BuildError::UnknownAsset { scene: scene.to_owned(), name: drawing.to_owned() }
         })?;
-        let pivot = asset.info().part(part).ok_or_else(|| lacks("part", part))?.pivot;
-        let point = asset.info().anchors.get(anchor).ok_or_else(|| lacks("anchor", anchor))?;
-        Ok([point.x - pivot.x, point.y - pivot.y])
+        let place = |anchor: &str| {
+            asset.info().anchors.get(anchor).ok_or_else(|| {
+                BuildError::MissingPart {
+                    scene: scene.to_owned(),
+                    animation: "at".to_owned(),
+                    instance: key.to_owned(),
+                    kind: "anchor",
+                    name: anchor.to_owned(),
+                }
+            })
+        };
+        let (from, to) = (place(from)?, place(to)?);
+        Ok([to.x - from.x, to.y - from.y])
     }
 }
 

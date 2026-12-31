@@ -118,7 +118,7 @@ pub(super) fn turned([across, down]: [f64; 2], turn: f64) -> [f64; 2] {
 /// from the point its body is placed and turned by, at the size the vial is
 /// shown at.
 pub(super) fn reach(stage: Stage<'_>, scene: &str, anchor: &str) -> Result<[f64; 2], BuildError> {
-    let [across, down] = stage.reach(scene, ("vial", "body"), anchor)?;
+    let [across, down] = stage.reach(scene, "vial", ["pivot-body", anchor])?;
     Ok([SHARE * across, SHARE * down])
 }
 
