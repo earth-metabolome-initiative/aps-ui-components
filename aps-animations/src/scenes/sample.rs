@@ -1,10 +1,9 @@
 //! The sample a tube is filled with in the field, which every scene that
 //! shows the tube afterwards shows in it.
 
-use svgoat::{InstanceSpec, Placeholder};
+use svgoat::{BuildError, InstanceSpec, Placeholder};
 
-/// Units from the mouth of a tube down to the middle of the sample in it.
-const RESTS: f64 = 100.0;
+use super::Stage;
 
 /// A sample as it goes into its tube.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -81,9 +80,18 @@ impl Sample {
     }
 
     /// Returns where the middle of a sample rests in a tube whose mouth stands
-    /// at `mouth`, the tube at the size of its drawing.
-    pub(super) const fn rests(mouth: [f64; 2]) -> [f64; 2] {
-        [mouth[0], mouth[1] + RESTS]
+    /// at `mouth`, the tube at the size of its drawing, for the scene `scene`.
+    ///
+    /// # Errors
+    /// [`BuildError`] when what fills the key of the tube lacks its mouth or
+    /// the place inside it.
+    pub(super) fn rests(
+        stage: Stage<'_>,
+        scene: &str,
+        mouth: [f64; 2],
+    ) -> Result<[f64; 2], BuildError> {
+        let [across, down] = stage.reach(scene, "container", ["pivot-vessel", "inside"])?;
+        Ok([mouth[0] + across, mouth[1] + down])
     }
 
     /// Returns the paint of the powder of this that a liquid carries.

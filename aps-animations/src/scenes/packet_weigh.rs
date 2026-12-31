@@ -6,7 +6,7 @@ use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScen
 
 use super::{
     ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
-    balance::{self, BESIDE, CHECK, HOVER, LEAN, SCANNER},
+    balance::{self, BESIDE, CHECK, HOVER, LEAN},
 };
 
 /// Units above its seat that `cap-off` leaves the cap at, one and a half
@@ -131,6 +131,7 @@ fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn packet_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scanner = balance::scanner(stage, "packet-weigh")?;
     let (drops, lands) = WEIGHING;
     let thing = sample.thing();
     let scene = stage
@@ -141,10 +142,10 @@ pub fn packet_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .instance_spec(balance::tube())
         .instance_spec(sample.placed([0.0, 0.0]).inside("tube"))
         .instance_spec(balance::cap());
-    let scene = SCANNER
+    let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = SCANNER.reads(carried(uncapped(scene), sample), READING.0, READING.1).step(
+    let scene = scanner.reads(carried(uncapped(scene), sample), READING.0, READING.1).step(
         "tween",
         &[thing],
         drops,

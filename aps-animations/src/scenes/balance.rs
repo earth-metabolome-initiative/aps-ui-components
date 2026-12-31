@@ -1,16 +1,14 @@
 //! What the scenes of the balance share, the balance with its pan and the two
 //! lines of its display, and the give of the pan under what lands on it.
 
-use svgoat::{InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{
+    AnchorPoint, BuildError, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState,
+};
 
-use super::{TUBE_MOUTH, scanner::Scanner};
+use super::{Stage, TUBE_MOUTH, scanner::Scanner};
 
 /// Where the top of the empty pan stands.
 pub(super) const PAN: [f64; 2] = [120.0, 144.0];
-/// Where the base of the balance stands.
-const BASE: [f64; 2] = [44.0, 166.0];
-/// Where the lines of the display start.
-const DISPLAY: [f64; 2] = [60.0, 193.0];
 /// Units down from where it stands empty that the pan gives by under what
 /// lands on it, is at once it has come back the most and rests at under a
 /// load.
@@ -36,23 +34,45 @@ pub(super) const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 /// Where the mouth of the tube stands beside the balance, the place it has in
 /// the frame that shows it whole, beside the balance.
 pub(super) const TUBE: [f64; 2] = [TUBE_MOUTH[0] + BESIDE, TUBE_MOUTH[1]];
-/// The scanner on the code of the balance. Its line reaches to 4 units from
-/// the brackets, as the one of the freezer does around a code 2 units
-/// narrower.
-pub(super) const SCANNER: Scanner = Scanner {
-    code: [155.0, 171.0, 199.0, 215.0],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 18.0 / 17.0),
-    margin: 7.0,
-};
+/// Units outside the code plate of the balance that the brackets of the scanner
+/// stand at.
+const AROUND: f64 = 9.0;
+
+/// Returns the scanner on the code of the balance, for the scene `scene`. Its
+/// line reaches to 4 units from the brackets, as the one of the freezer does
+/// around a code 2 units narrower.
+///
+/// # Errors
+/// [`BuildError`] when what fills the key of the balance lacks the top of its
+/// pan or a corner of its code plate.
+pub(super) fn scanner(stage: Stage<'_>, scene: &str) -> Result<Scanner, BuildError> {
+    let plate = stage.plate(scene, "balance", "pan", (PAN, 1.0))?;
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 18.0 / 17.0),
+        margin: 7.0,
+    };
+    Ok(scanner.around(plate, AROUND))
+}
+
+/// Returns the line `id` of the display of the balance, where it starts.
+fn line(id: &str) -> InstanceSpec {
+    let drawn = Placeholder::new("balance").part(id);
+    InstanceSpec::placeholder(id, drawn, AnchorPoint::new("balance", "display"))
+}
 
 /// Adds the pan `down` units under where it stands empty, the base, the level
 /// line of the display and `wave`, its line that swings.
 fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilder<'_> {
     scene
         .placeholder("pan", Placeholder::new("balance").part("pan"), [PAN[0], PAN[1] + down])
-        .placeholder("balance", Placeholder::new("balance").part("body"), BASE)
-        .placeholder("level", Placeholder::new("balance").part("level"), DISPLAY)
+        .instance_spec(
+            InstanceSpec::placeholder("balance", Placeholder::new("balance").part("body"), PAN)
+                .aligned_x("pan")
+                .aligned_y("pan"),
+        )
+        .instance_spec(line("level"))
         .instance_spec(wave)
 }
 
@@ -60,11 +80,7 @@ fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilde
 /// it stands empty. A `weigh` step holds the line that swings flat until it
 /// plays.
 pub(super) fn weighing(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
-    staged(
-        scene,
-        down,
-        InstanceSpec::placeholder("wave", Placeholder::new("balance").part("wave"), DISPLAY),
-    )
+    staged(scene, down, line("wave"))
 }
 
 /// Returns the tube `tube` that stands beside the balance, at the size of its
@@ -86,12 +102,7 @@ pub(super) fn cap() -> InstanceSpec {
 /// under where it stands empty.
 pub(super) fn level(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     let flat = PartState { scale_y: 0.0, ..PartState::default() };
-    staged(
-        scene,
-        down,
-        InstanceSpec::placeholder("wave", Placeholder::new("balance").part("wave"), DISPLAY)
-            .pose(flat),
-    )
+    staged(scene, down, line("wave").pose(flat))
 }
 
 /// Adds the step by which the pan and its `load` go through `depths` from the

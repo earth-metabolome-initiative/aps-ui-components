@@ -237,11 +237,11 @@ fn chased(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 
 /// Adds the steps by which the insect tumbles off the tip into the tube, which
 /// gives under it, while the leaf springs back and the camera goes down to the
-/// tube.
-fn dropped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// tube. The middle of the insect comes to rest at `rests`.
+fn dropped(scene: SceneBuilder<'_>, rests: [f64; 2]) -> SceneBuilder<'_> {
     let insect = Sample::Insect.thing();
     let (hop, highest, lies) = HOPS;
-    let [across, down] = way(on_leaf(WALKS[WALKS.len() - 1].1), Sample::rests(TUBE_MOUTH));
+    let [across, down] = way(on_leaf(WALKS[WALKS.len() - 1].1), rests);
     let mut scene = scene.step("release", &[insect], FALLS, FALLS, Params::new()).step(
         "contain",
         &[insect, "tube"],
@@ -296,11 +296,12 @@ fn capped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// what fills a key lacks what the scene uses of it.
 pub fn insect_catch(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let framing = Framing::WHOLE;
+    let rests = Sample::rests(stage, "insect-catch", TUBE_MOUTH)?;
     let scene = stage
         .scene("insect-catch", Duration::from_millis(7320))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("frame", 1.0);
-    let mut scene = capped(dropped(chased(framing.placed(staged(scene)))));
+    let mut scene = capped(dropped(chased(framing.placed(staged(scene))), rests));
     for ((from, until), cycles, swing) in STRIDES {
         scene = scene.step(
             "walk",

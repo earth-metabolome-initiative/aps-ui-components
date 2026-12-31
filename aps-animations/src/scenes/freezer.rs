@@ -28,8 +28,8 @@ pub(super) struct Freezer {
     key: &'static str,
     /// The box on its shelf.
     keeps: Kept,
-    /// Where the box stands on the shelf.
-    shelf: [f64; 2],
+    /// Units from the shelf up to the middle of the box.
+    rise: f64,
     /// Size of the box there against its drawing.
     share: f64,
     /// The temperature its display reads.
@@ -42,7 +42,7 @@ pub(super) const fn samples(sample: Sample) -> Freezer {
     Freezer {
         key: "freezer",
         keeps: Kept::Tubes(sample),
-        shelf: [88.0, 82.5],
+        rise: 27.5,
         share: 0.4167,
         temperature: |displays| displays.freezer,
     }
@@ -51,7 +51,7 @@ pub(super) const fn samples(sample: Sample) -> Freezer {
 pub(super) const EXTRACTS: Freezer = Freezer {
     key: "deep-freezer",
     keeps: Kept::Vials { drawing: "shut-vial-box", sized: false },
-    shelf: [88.0, 102.08],
+    rise: 7.92,
     share: 1.0,
     temperature: |displays| displays.deep_freezer,
 };
@@ -61,7 +61,7 @@ pub(super) const EXTRACTS: Freezer = Freezer {
 pub(super) const STOWED: Freezer = Freezer {
     key: "deep-freezer",
     keeps: Kept::Vials { drawing: "packed-vial-box", sized: true },
-    shelf: [88.0, 102.08],
+    rise: 7.92,
     share: 0.18,
     temperature: |displays| displays.deep_freezer,
 };
@@ -119,9 +119,10 @@ impl Freezer {
         width: f64,
         stage: Stage<'a>,
     ) -> SceneBuilder<'a> {
+        let stands = AnchorPoint::new("freezer", "shelf").by([0.0, -self.rise]);
         let kept = match self.keeps {
             Kept::Tubes(_) => {
-                InstanceSpec::placeholder("box", "transport-box", self.shelf)
+                InstanceSpec::placeholder("box", "transport-box", stands)
                     .scale(BOX_SHARE)
                     .strokes_follow_size()
                     .part_role("wall", "accent")
@@ -134,7 +135,7 @@ impl Freezer {
                     &["vial-box-empty"],
                     "The box is drawn small and whole on the shelf.",
                 );
-                let drawn = InstanceSpec::redraw("box", whole, self.shelf);
+                let drawn = InstanceSpec::redraw("box", whole, stands);
                 if sized { drawn.strokes_follow_size() } else { drawn }
             }
         }

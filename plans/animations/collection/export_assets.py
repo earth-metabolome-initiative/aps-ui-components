@@ -330,8 +330,8 @@ def insect():
 
 
 def dried_insect():
-    """Returns the dried insect about the point the insect is about."""
-    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the dried insect about the point the insect is about. Tweezers hold it at the point `grip`."""
+    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0), "grip": (7.8, -5)})
 
 
 def perch():
@@ -388,9 +388,10 @@ def snowflake():
 
 
 def shut_freezer(drawing):
-    """Returns an upright freezer shut and its display blank, placed by its top left corner. The freezer and its door are parts, the door folded by the top of its hinge, which the freezer has at `hinge`. A reading starts at `reading`, and the corners of the code plate are at `code-start` and `code-end`."""
+    """Returns an upright freezer shut and its display blank, placed by its top left corner. The freezer and its door are parts, the door folded by the top of its hinge, which the freezer has at `hinge`. A box stands on the upper shelf at `shelf`. A reading starts at `reading`, and the corners of the code plate are at `code-start` and `code-end`."""
     corner, hinge = style.FREEZER[:2], (style.FREEZER[0], style.FREEZER[1] + DOOR_DROP)
-    body = part("body", drawing + mark("reading", style.FREEZER_READING[1]) + mark("hinge", hinge) + code_corners(style.FREEZER_PLATE))
+    left, top, wide, tall = style.FREEZER_SHELVES[0]
+    body = part("body", drawing + mark("reading", style.FREEZER_READING[1]) + mark("hinge", hinge) + mark("shelf", (left + wide / 2, top + tall)) + code_corners(style.FREEZER_PLATE))
     return asset(body + piece("door", style.freezer_door(), hinge), {"origin": corner, "pivot-body": corner, "pivot-door": hinge})
 
 
@@ -548,9 +549,9 @@ def freeze_dryer():
 
 
 def balance():
-    """Returns the balance with its pan, placed by its top left corner. The base, the pan about the middle of its top and the two lines of the display about their left end are parts. The state `still` shows the level line and the state `weighing` the line as high as it swings, which a scene flattens about the level it comes back to. The point a camera centres on is the middle of the frame that shows the balance close."""
+    """Returns the balance with its pan, placed by its top left corner. The base, the pan about the middle of its top and the two lines of the display about their left end are parts. The state `still` shows the level line and the state `weighing` the line as high as it swings, which a scene flattens about the level it comes back to. The base has the middle of the top of the empty pan at `pan`, the left end of the lines at `display` and the corners of its code plate at `code-start` and `code-end`. The point a camera centres on is the middle of the frame that shows the balance close."""
     corner = style.BALANCE[:2]
-    body = part("body", style.balance() + mark("focus", (style.TILE / 2, style.TILE / 2)))
+    body = part("body", style.balance() + mark("focus", (style.TILE / 2, style.TILE / 2)) + mark("pan", BALANCE_PAN) + mark("display", BALANCE_LINE) + code_corners(style.BALANCE_PLATE))
     lines = piece("level", f'<g id="state-still">{style.balance_level()}</g>', BALANCE_LINE) + piece("wave", f'<g id="state-weighing">{style.balance_wave()}</g>', BALANCE_LINE)
     pivots = {"pivot-body": corner, "pivot-pan": BALANCE_PAN, "pivot-level": BALANCE_LINE, "pivot-wave": BALANCE_LINE}
     return asset(piece("pan", style.balance_pan(), BALANCE_PAN) + body + lines, {"origin": corner} | pivots)
