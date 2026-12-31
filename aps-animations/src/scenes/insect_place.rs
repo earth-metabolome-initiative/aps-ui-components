@@ -10,8 +10,9 @@ use super::{
     ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH,
     balance::{self, CHECK, LOADED},
     fitting,
-    fraction_weigh::{OPEN, SCANNER, TURNS, gripped, moved},
+    fraction_weigh::{OPEN, TURNS, gripped, moved},
     packet_weigh::landed,
+    scanner::Scanner,
     vial::{self, INSECT, SHARE},
 };
 
@@ -60,7 +61,7 @@ const fn tips(grip: [f64; 2], stands: [f64; 2], size: f64) -> [f64; 2] {
 /// Adds the loaded balance with the insect on its pan, the tube beside it, the
 /// tweezers outside the frame, the rack with the vial, the scanner and the
 /// check.
-fn staged(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
+fn staged<'a>(scene: SceneBuilder<'a>, stands: [f64; 2], scanner: &Scanner) -> SceneBuilder<'a> {
     let [steep, ..] = TURNS;
     let scene = balance::weighing(scene, LOADED)
         .instance_spec(balance::tube())
@@ -71,7 +72,7 @@ fn staged(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
         }))
         .instance_spec(Sample::Insect.placed(stands));
     let scene = vial::open(scene);
-    SCANNER
+    scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
@@ -134,9 +135,13 @@ fn taken(scene: SceneBuilder<'_>, stands: [f64; 2], grip: [f64; 2]) -> SceneBuil
 /// Adds the steps by which the tweezers bring the insect to over the mouth of
 /// the vial and open. The vial takes the insect, which falls to where it lies,
 /// the pan and the rack give under it, and the tweezers leave. The middle of
-/// the insect hangs at `over_mouth` in the frame, and the tweezers hold it at
-/// `grip` from there, in the units of its drawing.
-fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2], grip: [f64; 2]) -> SceneBuilder<'_> {
+/// the insect hangs at `over_mouth` in the frame and comes to lie at `lies`,
+/// and the tweezers hold it at `grip` from there, in the units of its drawing.
+fn placed(
+    scene: SceneBuilder<'_>,
+    [over_mouth, lies]: [[f64; 2]; 2],
+    grip: [f64; 2],
+) -> SceneBuilder<'_> {
     let [opens, open, leaves, gone] = PARTING;
     let (away, over) = (WAITS[1], tips(grip, over_mouth, small()));
     let scene =
@@ -148,7 +153,6 @@ fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2], grip: [f64; 2]) -> Scen
         opens,
         Params::new(),
     );
-    let lies = vial::stands(INSECT.home);
     let fall = [(lies[0] - over_mouth[0]) / SHARE, (lies[1] - over_mouth[1]) / SHARE];
     let scene = scene.step(
         "tween",
@@ -178,11 +182,15 @@ pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
     let grip = stage.reach("insect-place", sample.drawn(), ["origin", "grip"])?;
     let stands = [across, down - landed(sample) + LOADED];
     let mouth = vial::mouth(stage, "insect-place")?;
+    let hangs = vial::hangs(stage, "insect-place")?;
+    let lies = vial::stands(hangs, INSECT.home);
+    let scanner = vial::scanner(stage, "insect-place", hangs)?;
     let scene = stage
         .scene("insect-place", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200));
-    let scene = SCANNER.reads(taken(staged(scene, stands), stands, grip), READING.0, READING.1);
-    placed(scene, [mouth[0], mouth[1] - HANGS], grip)
+    let scene =
+        scanner.reads(taken(staged(scene, stands, &scanner), stands, grip), READING.0, READING.1);
+    placed(scene, [[mouth[0], mouth[1] - HANGS], lies], grip)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

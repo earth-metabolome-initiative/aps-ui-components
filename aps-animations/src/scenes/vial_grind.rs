@@ -9,7 +9,7 @@ use svgoat::{
 
 use super::{
     SWAY, Sample, Stage, balls_drop, fitting, ground,
-    vial::{SHARE, beside, racked, riding, vessel},
+    vial::{self, SHARE, beside, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, PLATE},
 };
 
@@ -44,24 +44,24 @@ pub(super) const CHECK: ([f64; 2], f64) = ([50.0, -46.0], 0.75);
 const CONFIRMING: (f64, f64) = (3.0, 3.32);
 
 /// Returns where a place, given from the foot of the vial in the units of its
-/// drawing, stands in the frame while
-/// the vial hangs in the rack of the mill.
-pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
-    let [across, down] = racked(place);
+/// drawing, stands in the frame while the foot of the vial hangs at `hangs` in
+/// the rack of the mill.
+pub(super) const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked(hangs, place);
     [PLATE[0] + across, PLATE[1] + down]
 }
 
-/// Adds the shut vial as a vessel in the frame, where it hangs in the rack of
-/// the mill, with its strap, its cap as a body that shuts its mouth, the
-/// powder as a mass of no grain, and the balls and the pieces as bodies where
-/// they rest. A blow breaks a piece into chips, and a chip too small to break
-/// turns into grains of the powder.
-fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+/// Adds the shut vial as a vessel in the frame, its foot at `hangs` in the
+/// rack of the mill, with its strap, its cap as a body that shuts its mouth,
+/// the powder as a mass of no grain, and the balls and the pieces as bodies
+/// where they rest. A blow breaks a piece into chips, and a chip too small to
+/// break turns into grains of the powder.
+fn loaded(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let thrown = |density: f64| Mechanics::default().density(density).restitution(BOUNCE);
     let (toughness, smallest) = brittle(sample);
     let mut scene = scene
-        .instance_spec(vessel(stands([0.0; 2]), walls.clone(), 0.0))
+        .instance_spec(vessel(stands(hangs, [0.0; 2]), walls.clone(), 0.0))
         .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
         .instance_spec(beside("cap", "cap", "hinge").mechanics(walls))
         .instance_spec(
@@ -74,7 +74,7 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     for (id, rests) in balls_drop::rested(sample) {
         scene = scene
             .instance_spec(
-                fitting(id, "balls", stands(rests))
+                fitting(id, "balls", stands(hangs, rests))
                     .scale(SHARE)
                     .strokes_follow_size()
                     .mechanics(thrown(STEEL)),
@@ -86,7 +86,7 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene
             .instance_spec(
                 piece
-                    .free(stands(lies), SHARE)
+                    .free(stands(hangs, lies), SHARE)
                     .pose(PartState { rotate: turn, ..PartState::default() })
                     .mechanics(thrown(1.0).fracture(breaks)),
             )
@@ -144,6 +144,7 @@ pub(super) fn shaken<'a>(
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let hangs = vial::hangs(stage, "vial-grind")?;
     let scene = stage
         .scene("vial-grind", Duration::from_millis(3820))
         .seam(Duration::ZERO, Duration::from_millis(200))
@@ -153,7 +154,7 @@ pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
         .instance_spec(fitting("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]]))
         .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
         .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
-    let scene = loaded(scene, sample)
+    let scene = loaded(scene, sample, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",
@@ -161,7 +162,7 @@ pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
             [PLATE[0], PLATE[1] - CLAMPS],
         ))
         .instance_spec(
-            InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
+            InstanceSpec::scene("check", "check", stands(hangs, CHECK.0)).scale(SHARE * CHECK.1),
         );
     shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())

@@ -3,15 +3,18 @@
 
 use core::time::Duration;
 
-use svgoat::{AnchorPoint, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{
+    AnchorPoint, BuildError, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState,
+};
 
 use super::{ARRIVE, GRAVITY, Stage, capped_tube, fitting, reading::read_out};
 use crate::displays::{Displays, Hours};
 
 /// Where the base of the freeze dryer stands.
 pub(super) const BASE: [f64; 2] = [26.0, 152.0];
-/// Where the middle of the tube stands in its rack.
-pub(super) const TUBE: [f64; 2] = [106.0, 97.36];
+/// Units above the mouth of the chamber that the middle of the tube stands at
+/// in its rack.
+const HELD: f64 = 54.64;
 /// Offset from its rack at which the tube waits beside the freeze dryer.
 pub(super) const AWAY: [f64; 2] = [102.0, -16.0];
 /// Units above where it stands in its rack that the tube clears the rack at.
@@ -23,32 +26,58 @@ pub(super) const GONE: f64 = 165.0;
 /// Seconds the chamber takes to come loose, and to be outside the frame.
 const LIFTING: (f64, f64) = (0.15, 0.6);
 
+/// Returns where the middle of the mouth of the chamber lies from the top left
+/// corner of the base, for the scene `scene`.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the freeze dryer, or the drawing lacks
+/// its mouth.
+pub(super) fn mouth(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildError> {
+    stage.reach(scene, "dryer", ["origin", "mouth"])
+}
+
+/// Returns where the middle of the tube stands in its rack, for the scene
+/// `scene`.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the freeze dryer, or the drawing lacks
+/// its mouth.
+pub(super) fn seat(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildError> {
+    let [across, down] = mouth(stage, scene)?;
+    Ok([BASE[0] + across, BASE[1] + down - HELD])
+}
+
 /// Returns the scene `name` of `length` with the tube at the offset `away`
 /// from where it stands in its rack, `held` in it, and the rack.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the freeze dryer, or the drawing lacks
+/// its mouth.
 pub(super) fn racked<'a>(
     name: &str,
     length: Duration,
     away: [f64; 2],
     held: impl IntoIterator<Item = InstanceSpec>,
     stage: Stage<'a>,
-) -> SceneBuilder<'a> {
+) -> Result<SceneBuilder<'a>, BuildError> {
     let scene = stage
         .scene(name, length)
         .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance_spec(capped_tube(TUBE).pose(PartState {
+        .instance_spec(capped_tube(seat(stage, name)?).pose(PartState {
             translate_x: away[0],
             translate_y: away[1],
             ..PartState::default()
         }));
-    held.into_iter().fold(scene, SceneBuilder::instance_spec).instance_spec(fitting(
+    Ok(held.into_iter().fold(scene, SceneBuilder::instance_spec).instance_spec(fitting(
         "rack",
         Placeholder::new("dryer").part("rack"),
         AnchorPoint::new("dryer", "mouth"),
-    ))
+    )))
 }
 
 /// Adds the chamber and the base of the freeze dryer over what the scene
-/// holds, its display reading the cold from `displays`.
+/// holds, its display reading the cold from `displays`. The tube keeps its
+/// size, so a drawing whose chamber is lower than the tube does not cover it.
 pub(super) fn housed<'a>(
     scene: SceneBuilder<'a>,
     displays: Displays,

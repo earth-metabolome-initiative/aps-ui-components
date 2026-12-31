@@ -220,13 +220,15 @@ fn dropped(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// what fills a key lacks what the scene uses of it.
 pub fn balls_drop(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let [swings, bends, shut] = SHUTTING;
+    let hangs = vial::hangs(stage, "balls-drop")?;
     let scene = stage
         .scene("balls-drop", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
     let scene = loaded(balance::level(scene, LOADED), sample)
         .instance_spec(
-            InstanceSpec::scene("check", "check", vial::stands(CHECK.0)).scale(SHARE * CHECK.1),
+            InstanceSpec::scene("check", "check", vial::stands(hangs, CHECK.0))
+                .scale(SHARE * CHECK.1),
         )
         .step(
             "camera",

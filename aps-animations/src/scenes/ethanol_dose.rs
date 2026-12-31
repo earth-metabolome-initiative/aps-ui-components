@@ -12,7 +12,7 @@ use super::{
     balls_drop::SWUNG,
     fitting, ground,
     scanner::Scanner,
-    vial::{ETHANOL, SHARE, racked, riding, vessel},
+    vial::{self, ETHANOL, SHARE, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
 };
@@ -63,10 +63,10 @@ const DOSING: (f64, f64) = (8.55, 10.15);
 const CONFIRMING: (f64, f64) = (10.45, 10.77);
 
 /// Returns where a place, given from the foot of the vial in the units of its
-/// drawing, stands in the frame while
-/// the vial hangs in the rack under the spout.
-pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
-    let [across, down] = racked(place);
+/// drawing, stands in the frame while the foot of the vial hangs at `hangs` in
+/// the rack under the spout.
+pub(super) const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked(hangs, place);
     [SEAT[0] + across, SEAT[1] + down]
 }
 
@@ -131,14 +131,14 @@ pub(super) fn bench(scene: SceneBuilder<'_>, holds: f64) -> SceneBuilder<'_> {
         )
 }
 
-/// Adds the shut vial as a vessel in the frame, where it hangs in the rack of
-/// the mill, with its cap and both its straps, which ride it, the powder in
-/// its foot and the balls as bodies on the powder.
-fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+/// Adds the shut vial as a vessel in the frame, its foot at `hangs` in the
+/// rack of the mill, with its cap and both its straps, which ride it, the
+/// powder in its foot and the balls as bodies on the powder.
+fn loaded(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
     let ground = ground::ground(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
-        .instance_spec(vessel(vial_grind::stands([0.0; 2]), walls, 0.0))
+        .instance_spec(vessel(vial_grind::stands(hangs, [0.0; 2]), walls, 0.0))
         .instance_spec(bent())
         .instance_spec(slack())
         .instance_spec(riding("cap", "cap", ("vial", "hinge")))
@@ -147,7 +147,7 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene
             .instance_spec(ground::ball(
                 id,
-                vial_grind::stands(lies),
+                vial_grind::stands(hangs, lies),
                 turn,
                 Mechanics::default().density(STEEL).restitution(BOUNCE),
             ))
@@ -284,6 +284,7 @@ pub(super) fn swung<'a>(
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let hangs = vial::hangs(stage, "ethanol-dose")?;
     let scanner = scanner(stage)?;
     let scene = stage
         .scene("ethanol-dose", Duration::from_millis(11_250))
@@ -291,7 +292,7 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = loaded(staged(scene), sample)
+    let scene = loaded(staged(scene), sample, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",
@@ -300,7 +301,7 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         ))
         .instance_spec(fitting("bench-rack", "rack", [SEAT[0] + ASIDE, SEAT[1]]))
         .instance_spec(
-            InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
+            InstanceSpec::scene("check", "check", stands(hangs, CHECK.0)).scale(SHARE * CHECK.1),
         );
     let scene = swung(
         carried(opened(scanner.placed(scene))),

@@ -14,7 +14,7 @@ use super::{
     dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
     fitting, ground,
-    vial::{SHARE, beside, shutting, vessel},
+    vial::{self, SHARE, beside, shutting, vessel},
     vial_clamp::{self, BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
 };
@@ -99,8 +99,9 @@ fn ethanol(sample: Sample) -> Liquid {
 /// vessel in the rack under the spout, full of ethanol to [`LEVEL`] over the
 /// powder, with both its straps, the shut one hung from its mouth, which
 /// shuts the vial for the ethanol, its cap swung back as a body the balls
-/// meet and the balls as bodies on the powder.
-fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+/// meet and the balls as bodies on the powder. The foot of the vial hangs at
+/// `hangs` in its rack.
+fn staged(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
     let dosed = dosed::dosed(sample);
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
@@ -109,7 +110,8 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
     let mut scene = ethanol_dose::bench(scene, DRAWN)
         .instance_spec(
-            vessel(ethanol_dose::stands([0.0; 2]), walls.clone(), LEVEL).liquid(ethanol(sample)),
+            vessel(ethanol_dose::stands(hangs, [0.0; 2]), walls.clone(), LEVEL)
+                .liquid(ethanol(sample)),
         )
         .instance_spec(shutting("strap-shut", "vial"))
         .instance_spec(slack())
@@ -123,7 +125,7 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene
             .instance_spec(ground::ball(
                 id,
-                ethanol_dose::stands(lies),
+                ethanol_dose::stands(hangs, lies),
                 turn,
                 Mechanics::default().density(STEEL).restitution(BOUNCE),
             ))
@@ -134,7 +136,7 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .instance_spec(vial_clamp::raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED))
         .instance_spec(fitting("bench-rack", "rack", SEAT))
         .instance_spec(
-            InstanceSpec::scene("check", "check", vial_grind::stands(CHECK.0))
+            InstanceSpec::scene("check", "check", vial_grind::stands(hangs, CHECK.0))
                 .scale(SHARE * CHECK.1),
         )
 }
@@ -194,19 +196,21 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn wet_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let hangs = vial::hangs(stage, "wet-grind")?;
     let scene = stage
         .scene("wet-grind", Duration::from_millis(11_020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = vial_clamp::shut(carried(staged(scene, sample)), &VIAL, BARRING, SHUTTING).step(
-        "camera",
-        &["vial"],
-        CLOSING.0,
-        CLOSING.1,
-        Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
-    );
+    let scene = vial_clamp::shut(carried(staged(scene, sample, hangs)), &VIAL, BARRING, SHUTTING)
+        .step(
+            "camera",
+            &["vial"],
+            CLOSING.0,
+            CLOSING.1,
+            Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
+        );
     vial_grind::shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()

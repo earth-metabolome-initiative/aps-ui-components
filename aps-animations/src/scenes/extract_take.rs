@@ -15,7 +15,7 @@ use super::{
     ethanol_dose::{bent, slack, swung},
     fitting,
     scanner::Scanner,
-    vial::{ETHANOL, SHARE, filled, racked, riding},
+    vial::{self, ETHANOL, SHARE, filled, racked, riding},
 };
 
 /// Where the middle of the foot of the rack stands on the bench.
@@ -23,8 +23,6 @@ pub(super) const RACK: [f64; 2] = [114.0, 222.0];
 /// Units from the middle of the rack to the seat of a vial, the extract vial
 /// on the left and the grinding vial on the right.
 const SEAT: f64 = 42.0;
-/// Where the foot of the grinding vial hangs in its seat.
-const VIAL: [f64; 2] = [RACK[0] + SEAT + racked([0.0; 2])[0], RACK[1] + racked([0.0; 2])[1]];
 /// Units above the middle of the foot of the rack at which the rim of the
 /// extract vial rests on it.
 const RESTS: f64 = 85.78;
@@ -40,12 +38,11 @@ const AROUND: f64 = 8.0;
 const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
-/// Where the end of the tip stands from the foot of the grinding vial, in the
-/// units of its drawing, while the pipette draws, over the notch between the
-/// two upper balls.
+/// Where the end of the tip stands from the foot of a grinding vial as deep as
+/// its room allows, in the units of its drawing, while the pipette draws, over
+/// the notch between the two upper balls. It stands as much lower in a
+/// shallower vial as the extract does.
 const NOTCH: [f64; 2] = [-2.0, -46.0];
-/// Where the end of the tip stands in the frame while the pipette draws.
-const DRAWS: [f64; 2] = [VIAL[0] + SHARE * NOTCH[0], VIAL[1] + SHARE * NOTCH[1]];
 /// Height in the frame at which the end of the tip waits and ends, the whole
 /// pipette above the frame and above what the camera shows while it is drawn
 /// back over the rack.
@@ -122,6 +119,14 @@ fn tinted(sample: Sample) -> Liquid {
     }
 }
 
+/// Returns where a place, given from the foot of the grinding vial in the
+/// units of its drawing, stands in the frame while the foot of the vial hangs
+/// at `hangs` in its seat.
+const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked(hangs, place);
+    [RACK[0] + SEAT + across, RACK[1] + down]
+}
+
 /// Returns the scanner on the code of the extract vial in its seat.
 fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
     let plate = stage.plate("extract-take", "extract-vial", "rim", (EXTRACT, SHARE))?;
@@ -188,12 +193,12 @@ fn spun(scene: SceneBuilder<'_>, sample: Sample, foot: [f64; 2]) -> SceneBuilder
 
 /// Adds the steps by which the grinding vial travels from over its bore, where
 /// its foot stands at `foot`, to over its seat in the rack, the camera with it
-/// as far back, and comes down into the seat while the camera closes in on the
-/// rack.
-fn seated(mut scene: SceneBuilder<'_>, foot: [f64; 2]) -> SceneBuilder<'_> {
+/// as far back, and comes down into the seat, its foot at `seat`, while the
+/// camera closes in on the rack.
+fn seated(mut scene: SceneBuilder<'_>, foot: [f64; 2], seat: [f64; 2]) -> SceneBuilder<'_> {
     let moves = [
-        ([VIAL[0] - foot[0], 0.0], CARRYING, GLIDE, WIDE),
-        ([0.0, VIAL[1] - foot[1]], SEATING, SWAY, 1.0),
+        ([seat[0] - foot[0], 0.0], CARRYING, GLIDE, WIDE),
+        ([0.0, seat[1] - foot[1]], SEATING, SWAY, 1.0),
     ];
     for (way, span, easing, zoom) in moves {
         scene = scene
@@ -242,9 +247,10 @@ fn pressed(scene: SceneBuilder<'_>, down: f64, span: (f64, f64)) -> SceneBuilder
 /// Adds the steps by which the pipette comes down into the grinding vial with
 /// its button pressed on the way, draws the extract that lies over the end of
 /// its tip, crosses over the open cap of the extract vial, gives the extract
-/// and leaves by the top of the frame.
-fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let scene = carried(scene, [0.0, DRAWS[1] - AWAY], LOWERING);
+/// and leaves by the top of the frame. The end of the tip stands at `draws` in
+/// the frame while the pipette draws.
+fn stroke(scene: SceneBuilder<'_>, draws: [f64; 2]) -> SceneBuilder<'_> {
+    let scene = carried(scene, [0.0, draws[1] - AWAY], LOWERING);
     let scene = pressed(scene, PRESS, PRESSING).step(
         "draw",
         &["pipette"],
@@ -252,8 +258,8 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         DRAWING.1,
         Params::new().with("amount", DOSE),
     );
-    let scene = carried(pressed(scene, -PRESS, DRAWING), [0.0, OVER - DRAWS[1]], LIFTING);
-    let scene = carried(scene, [GIVES[0] - DRAWS[0], 0.0], CROSSING);
+    let scene = carried(pressed(scene, -PRESS, DRAWING), [0.0, OVER - draws[1]], LIFTING);
+    let scene = carried(scene, [GIVES[0] - draws[0], 0.0], CROSSING);
     let scene = carried(scene, [0.0, GIVES[1] - OVER], DIPPING).step(
         "expel",
         &["pipette"],
@@ -292,13 +298,17 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
     let [across, down] = centrifuge_spin::waits(stage, "extract-take")?;
     let foot = [CENTRIFUGE[0] + across, CENTRIFUGE[1] + down];
+    let hangs = vial::hangs(stage, "extract-take")?;
+    let [across, down] = NOTCH;
+    let notch = [across, down * vial::depth(stage, "extract-take")?];
+    let (seat, draws) = (stands(hangs, [0.0; 2]), stands(hangs, notch));
     let scene = stage
         .scene("extract-take", Duration::from_millis(11_520))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight())
         .camera("centrifuge", WIDE);
     let scene = centrifuge_spin::emptied(scene, CENTRIFUGE).instance_spec(
-        fitting("pipette", "pipette", [DRAWS[0], AWAY])
+        fitting("pipette", "pipette", [draws[0], AWAY])
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
@@ -310,10 +320,10 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = scanner.reads(seated(scene, foot), READING.0, READING.1);
+    let scene = scanner.reads(seated(scene, foot, seat), READING.0, READING.1);
     let scene = swung(scene, SWUNG, UNCAPPING, ["strap-shut", "strap-open"], SWAY);
     let [swings, shows, shut] = CAPPING;
-    stroke(scene)
+    stroke(scene, draws)
         .step(
             "tween",
             &["extract-cap"],

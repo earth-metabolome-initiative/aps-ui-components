@@ -10,7 +10,8 @@ use svgoat::{
 
 use super::{Sample, Stage, capped_tube, fitting, stage};
 
-/// Where the mouth of the box stands, and the scale of the box.
+/// Where the mouth of the box stands, and the scale of the box. The tube keeps
+/// its size, so a box drawn narrower than the tube does not hold it.
 pub(super) const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
 /// Where the middle of the tube lies on the dry ice.
 pub(super) const TUBE: [f64; 2] = [120.0, 162.4];

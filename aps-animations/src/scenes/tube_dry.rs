@@ -9,7 +9,7 @@ use svgoat::{
 use super::{
     ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
     cold::jolted,
-    dryer::{AWAY, BASE, GONE, OVER, housed, lifted, racked, timed},
+    dryer::{AWAY, BASE, GONE, OVER, housed, lifted, mouth, racked, seat, timed},
     scanner::Scanner,
 };
 use crate::displays::Displays;
@@ -36,12 +36,13 @@ const RACKED: f64 = 3.45;
 const READINGS: [&str; 5] = ["time-0", "time-1", "time-2", "time-3", "time-4"];
 /// Seconds between which the display counts through the readings.
 const COUNTING: (f64, f64) = (4.45, 5.77);
-/// Where the vent of the cap stands, which the drops seep out of, and the
-/// scale of a drop.
-const VENT: ([f64; 2], f64) = ([106.0, 55.0], 0.85);
-/// The drops in the order they seep, each by its name and the units across
-/// from the vent to the wall of the chamber it goes to.
-const DROPS: [(&str, f64); 3] = [("drop-0", -37.0), ("drop-1", 37.0), ("drop-2", -37.0)];
+/// Units above the middle of the tube that the vent of its cap stands at,
+/// which the drops seep out of, and the scale of a drop.
+const VENT: (f64, f64) = (42.36, 0.85);
+/// The drops in the order they seep, each by its name and the way across from
+/// the vent to the wall of the chamber it goes to, against the way from the
+/// side of the base to the middle of the chamber.
+const DROPS: [(&str, f64); 3] = [("drop-0", -0.4625), ("drop-1", 0.4625), ("drop-2", -0.4625)];
 /// Units down from the vent at which a drop reaches the wall of the chamber,
 /// and at which it is gone.
 const LANE: (f64, f64) = (6.0, 110.0);
@@ -72,7 +73,11 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// Returns the scene with the tube of `sample` beside the freeze dryer, its
 /// rack, the drops at the vent, the chamber, the base and the readings of the
 /// time, in the order they are drawn.
-fn staged(stage: Stage<'_>, sample: Sample, displays: Displays) -> SceneBuilder<'_> {
+fn staged(
+    stage: Stage<'_>,
+    sample: Sample,
+    displays: Displays,
+) -> Result<SceneBuilder<'_>, BuildError> {
     let mut held = vec![sample.held(sample.collected())];
     if sample.shrinks() {
         let unseen = PartState { opacity: 0.0, ..PartState::default() };
@@ -80,15 +85,17 @@ fn staged(stage: Stage<'_>, sample: Sample, displays: Displays) -> SceneBuilder<
             InstanceSpec { id: DRIED.to_owned(), ..sample.held(sample.drawn()) }.pose(unseen),
         );
     }
-    let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, held, stage);
+    let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, held, stage)?;
+    let [across, down] = seat(stage, "tube-dry")?;
+    let vent = [across, down - VENT.0];
     for (bead, _) in DROPS {
-        scene = scene.instance_spec(InstanceSpec::scene(bead, "drop", VENT.0).scale(VENT.1));
+        scene = scene.instance_spec(InstanceSpec::scene(bead, "drop", vent).scale(VENT.1));
     }
     scene = housed(scene, displays, stage);
     for (quarters, reading) in (0..).zip(READINGS) {
         scene = timed(scene, reading, displays.drying.quarters(quarters), stage);
     }
-    scene
+    Ok(scene)
 }
 
 /// Composes the scene of the tube of `sample` put into the freeze dryer. The
@@ -114,8 +121,9 @@ pub fn tube_dry(
     let [returns, hovers, lowers, seated] = SHUTTING;
     let [draws, carried, above, level] = CARRYING;
     let scanner = scanner(stage)?;
+    let [half, _] = mouth(stage, "tube-dry")?;
     let scene = scanner
-        .placed(staged(stage, sample, displays))
+        .placed(staged(stage, sample, displays)?)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = lifted(scanner.reads(scene, READING.0, READING.1), LIFTS)
         .step(
@@ -182,6 +190,7 @@ pub fn tube_dry(
     );
     let (mut seeps, pace, lasting) = SEEPING;
     for (bead, side) in DROPS {
+        let side = side * half;
         scene = scene.step(
             "seep",
             &[bead],
