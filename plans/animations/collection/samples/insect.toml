@@ -1,0 +1,3 @@
+# A whole insect, which nothing wraps.
+
+sample = { drawing = "insect", views = { dried = "dried-insect" } }

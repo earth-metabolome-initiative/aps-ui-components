@@ -13,6 +13,7 @@ mod centrifuge_spin;
 mod cold;
 mod cut;
 mod detail_photo;
+mod drop;
 mod dry_ice;
 mod dryer;
 mod ecosystem_photo;
@@ -88,9 +89,8 @@ pub use self::{
     leaf_wrap::leaf_wrap,
     packet_return::packet_return,
     packet_weigh::packet_weigh,
-    poses::{Grain, Ground, Lies, Mixed, Packed, Poses},
+    poses::{Dropped, Grain, Ground, Lies, Mixed, Packed, Poses},
     record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},
-    sample::Sample,
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
     splat::splat_recording,

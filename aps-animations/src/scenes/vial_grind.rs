@@ -8,7 +8,10 @@ use svgoat::{
 };
 
 use super::{
-    SWAY, Sample, Stage, balls_drop, fitting, ground,
+    SWAY, Stage, fitting,
+    ground::{self, ball},
+    poses::BALLS,
+    sample::POWDER,
     vial::{self, SHARE, beside, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, PLATE},
 };
@@ -25,15 +28,6 @@ pub(super) const BOUNCE: f64 = 0.5;
 /// Mass of a steel ball for each square unit it covers, that of a piece of
 /// the sample being 1.
 pub(super) const STEEL: f64 = 11.8;
-/// Returns the energy a unit of crack takes of the blow that breaks a piece of
-/// `sample`, and the side in units of the square that the smallest chip
-/// covers, under which a chip turns into powder.
-const fn brittle(sample: Sample) -> (f64, f64) {
-    match sample {
-        Sample::Filter => (2.4e4, 4.0),
-        Sample::Insect => (1.4e4, 6.0),
-    }
-}
 /// Elements the scene holds at most, the chips and the grains of the powder
 /// among them.
 pub(super) const ELEMENTS: usize = 800;
@@ -56,10 +50,9 @@ pub(super) const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
 /// the powder as a mass of no grain, and the balls and the pieces as bodies
 /// where they rest. A blow breaks a piece into chips, and a chip too small to
 /// break turns into grains of the powder.
-fn loaded(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
+fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>, hangs: f64) -> SceneBuilder<'a> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let thrown = |density: f64| Mechanics::default().density(density).restitution(BOUNCE);
-    let (toughness, smallest) = brittle(sample);
     let mut scene = scene
         .instance_spec(vessel(stands(hangs, [0.0; 2]), walls.clone(), 0.0))
         .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
@@ -68,25 +61,21 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'
             InstanceSpec::redraw("powder", ground::grain(), [0.0, 0.0])
                 .grains(Grains::new(0))
                 .inside("vial")
-                .role(sample.ground())
+                .role(POWDER)
                 .mechanics(Mechanics::default()),
         );
-    for (id, rests) in balls_drop::rested(sample) {
+    let (pieces, balls) = stage.poses.dropped.settled();
+    for (id, &[across, down, turn]) in BALLS.into_iter().zip(balls) {
         scene = scene
-            .instance_spec(
-                fitting(id, "balls", stands(hangs, rests))
-                    .scale(SHARE)
-                    .strokes_follow_size()
-                    .mechanics(thrown(STEEL)),
-            )
+            .instance_spec(ball(id, stands(hangs, [across, down]), turn, thrown(STEEL)))
             .step("release", &[id], 0.0, 0.0, Params::new());
     }
-    for (piece, (lies, turn)) in balls_drop::laid(sample) {
-        let breaks = Fracture::new(toughness, smallest).grinds_into("powder");
+    for (piece, &[across, down, turn]) in stage.pieces().iter().zip(pieces) {
+        let breaks = Fracture::of("sample").grinds_into("powder");
         scene = scene
             .instance_spec(
                 piece
-                    .free(stands(hangs, lies), SHARE)
+                    .free(stands(hangs, [across, down]), SHARE)
                     .pose(PartState { rotate: turn, ..PartState::default() })
                     .mechanics(thrown(1.0).fracture(breaks)),
             )
@@ -131,7 +120,7 @@ pub(super) fn shaken<'a>(
 
 /// Composes the scene of the dried `sample` ground to powder in the mill. The
 /// camera is close on the shut vial, which hangs in the rack of the shut mill
-/// with the balls in its foot and the pieces over them. The plate shakes up
+/// with the pieces in its foot and the balls over them. The plate shakes up
 /// and down with the rack, the bar, the vial and its cap. The balls fly the
 /// length of the vial, the pieces break into chips and the chips grind into
 /// powder. The plate comes back to where it stood, the powder lies in the foot
@@ -143,7 +132,7 @@ pub(super) fn shaken<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn vial_grind(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let hangs = vial::hangs(stage, "vial-grind")?;
     let scene = stage
         .scene("vial-grind", Duration::from_millis(3820))
@@ -154,7 +143,7 @@ pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
         .instance_spec(fitting("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]]))
         .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
         .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
-    let scene = loaded(scene, sample, hangs)
+    let scene = loaded(scene, stage, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",

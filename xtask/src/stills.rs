@@ -6,73 +6,111 @@
 //! `<output>/<scene>-<n>.svg`, `n` counting the instants from 0. A frame is a
 //! static SVG whose ids start with `<scene>-<n>-`, so several nest in one
 //! page, and whose paints read the `--svgoat-` custom property of their role,
-//! so the page that nests it sets its scheme. `-insect` after the name of a
-//! scene draws it with an insect for its sample.
+//! so the page that nests it sets its scheme. `-SAMPLE` after the name of a
+//! scene draws it with the sample of `samples/SAMPLE.toml` in place of the
+//! plant of the cast.
 //!
 //! `cargo xtask poses <collection>` plays the scenes of the lab with each
 //! sample and writes where they leave it into `collection`, for the scenes that
 //! open there. It is run again when a drawing or a scene of the lab changes.
 
-use std::fs;
+use std::{collections::BTreeMap, fs};
 
 use aps_animations::{
     displays::Displays,
-    scenes::{self, Poses, Sample, Stage},
+    scenes::{self, Poses, Stage},
 };
 use cargo_metadata::camino::{Utf8Path, Utf8PathBuf};
 use svgoat::{
-    BuildError, Built, Cast, Fill, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme,
-    ThemeSpec, compile::frame,
+    BuildError, Built, Cast, Fill, Material, Registry, RenderCtx, Scene, StandardScene, SvgAsset,
+    Theme, ThemeSpec, compile::frame,
 };
 
 use crate::TaskError;
 
-/// A function that composes a scene of a sample.
-type Compose = fn(Stage<'_>, Sample) -> Result<Built<StandardScene>, BuildError>;
+/// A function that composes a scene.
+type Compose = fn(Stage<'_>) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
 const SCENES: [(&str, Compose); 32] = [
     ("balls-drop", scenes::balls_drop),
-    ("blade-clean", |stage, _| scenes::blade_clean(stage)),
-    ("box-freeze", |stage, sample| scenes::box_freeze(stage, sample, Displays::default())),
+    ("blade-clean", scenes::blade_clean),
+    ("box-freeze", |stage| scenes::box_freeze(stage, Displays::default())),
     ("box-preserve", scenes::box_preserve),
-    ("box-retrieve", |stage, sample| scenes::box_retrieve(stage, sample, Displays::default())),
+    ("box-retrieve", |stage| scenes::box_retrieve(stage, Displays::default())),
     ("centrifuge-spin", scenes::centrifuge_spin),
-    ("detail-photo-flower", |stage, _| scenes::detail_photo_flower(stage)),
-    ("detail-photo-herbivory", |stage, _| scenes::detail_photo_herbivory(stage)),
-    ("detail-photo-leaf", |stage, _| scenes::detail_photo_leaf(stage)),
-    ("detail-photo-refuge", |stage, _| scenes::detail_photo_refuge(stage)),
-    ("ecosystem-photo", |stage, _| scenes::ecosystem_photo(stage)),
+    ("detail-photo-flower", scenes::detail_photo_flower),
+    ("detail-photo-herbivory", scenes::detail_photo_herbivory),
+    ("detail-photo-leaf", scenes::detail_photo_leaf),
+    ("detail-photo-refuge", scenes::detail_photo_refuge),
+    ("ecosystem-photo", scenes::ecosystem_photo),
     ("ethanol-dose", scenes::ethanol_dose),
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
-    ("fraction-weigh", |stage, _| scenes::fraction_weigh(stage)),
-    ("insect-catch", |stage, _| scenes::insect_catch(stage)),
-    ("insect-place", |stage, _| scenes::insect_place(stage)),
-    ("label-photo", |stage, _| scenes::label_photo(stage)),
-    ("labelled-sample-photo", |stage, _| scenes::labelled_sample_photo(stage)),
-    ("leaf-wrap", |stage, _| scenes::leaf_wrap(stage)),
+    ("fraction-weigh", scenes::fraction_weigh),
+    ("insect-catch", scenes::insect_catch),
+    ("insect-place", scenes::insect_place),
+    ("label-photo", scenes::label_photo),
+    ("labelled-sample-photo", scenes::labelled_sample_photo),
+    ("leaf-wrap", scenes::leaf_wrap),
     ("packet-weigh", scenes::packet_weigh),
-    ("sample-photo", |stage, _| scenes::sample_photo(stage)),
-    ("sample-video", |stage, _| scenes::sample_video(stage)),
-    ("site-video", |stage, _| scenes::site_video(stage)),
-    ("splat-recording", |stage, _| scenes::splat_recording(stage)),
-    ("tube-dried", |stage, sample| scenes::tube_dried(stage, sample, Displays::default())),
-    ("tube-dry", |stage, sample| scenes::tube_dry(stage, sample, Displays::default())),
+    ("sample-photo", scenes::sample_photo),
+    ("sample-video", scenes::sample_video),
+    ("site-video", scenes::site_video),
+    ("splat-recording", scenes::splat_recording),
+    ("tube-dried", |stage| scenes::tube_dried(stage, Displays::default())),
+    ("tube-dry", |stage| scenes::tube_dry(stage, Displays::default())),
     ("tube-retrieve", scenes::tube_retrieve),
-    ("tube-scan", |stage, _| scenes::tube_scan(stage)),
+    ("tube-scan", scenes::tube_scan),
     ("vial-clamp", scenes::vial_clamp),
     ("vial-grind", scenes::vial_grind),
     ("wet-grind", scenes::wet_grind),
 ];
 
+/// The sample of the cast of a project, which a scene shows whose name ends on
+/// no sample.
+const PLANT: &str = "plant";
 /// The scenes that show an insect though their names do not end on it.
 const INSECT: [&str; 2] = ["insect-catch", "insect-place"];
+/// The fills of a cast, by key.
+type Fills = BTreeMap<String, Fill>;
+
+/// Returns the fills that the file `path` states.
+fn fills(path: Utf8PathBuf) -> Result<Fills, TaskError> {
+    let text = fs::read_to_string(&path)
+        .map_err(|source| TaskError::Read { path: path.clone(), source })?;
+    toml::from_str(&text).map_err(|source| TaskError::CastFile { path, source })
+}
+
+/// Returns the cast of the project folder `collection` with the sample
+/// `sample`, whose file fills `sample` and `wrap` in place of the plant and
+/// its filter.
+fn cast(collection: &Utf8Path, sample: &str) -> Result<Cast, TaskError> {
+    let mut filled = fills(collection.join("cast.toml"))?;
+    if sample != PLANT {
+        filled.retain(|key, _| key != "sample" && key != "wrap");
+        filled.extend(fills(collection.join(format!("samples/{sample}.toml")))?);
+    }
+    Ok(filled.into_iter().fold(Cast::new(), |cast, (key, fill)| cast.fill(key, fill)))
+}
+
+/// Returns the names of the samples of the project folder `collection`, the
+/// plant of its cast and those with a file of their own.
+fn samples(collection: &Utf8Path) -> Result<Vec<String>, TaskError> {
+    let folder = collection.join("samples");
+    let failed = |source| TaskError::Read { path: folder.clone(), source };
+    let mut names = vec![PLANT.to_owned()];
+    for entry in folder.read_dir_utf8().map_err(failed)? {
+        names.extend(entry.map_err(failed)?.path().file_stem().map(str::to_owned));
+    }
+    names.sort_unstable();
+    Ok(names)
+}
 
 /// Returns the standard registry with the animations of `aps-animations` and
-/// the drawings of the project folder `collection` over it, and the theme and
-/// the cast of that folder.
-fn project(collection: &Utf8Path) -> Result<(Registry, Theme, Cast), TaskError> {
+/// the drawings and the materials of the project folder `collection` over it,
+/// and the theme of that folder.
+fn project(collection: &Utf8Path) -> Result<(Registry, Theme), TaskError> {
     let read = |path: &Utf8Path| {
         fs::read_to_string(path).map_err(|source| TaskError::Read { path: path.to_owned(), source })
     };
@@ -95,39 +133,30 @@ fn project(collection: &Utf8Path) -> Result<(Registry, Theme, Cast), TaskError> 
     let spec = toml::from_str::<ThemeSpec>(&read(&path)?)
         .map_err(|source| TaskError::ThemeFile { path: path.clone(), source })?;
     let theme = Theme::new(spec).map_err(|source| TaskError::Theme { path, source })?;
-    let path = collection.join("cast.toml");
-    let cast =
-        toml::from_str(&read(&path)?).map_err(|source| TaskError::CastFile { path, source })?;
-    Ok((registry, theme, cast))
+    let path = collection.join("materials.toml");
+    let materials: BTreeMap<String, Material> = toml::from_str(&read(&path)?)
+        .map_err(|source| TaskError::MaterialsFile { path, source })?;
+    for (name, material) in materials {
+        registry.register_material(name, material);
+    }
+    Ok((registry, theme))
 }
 
 /// Returns the file of the project folder `collection` that keeps where the lab
-/// leaves `sample`.
-fn kept(collection: &Utf8Path, sample: Sample) -> Utf8PathBuf {
-    collection.join(match sample {
-        Sample::Filter => "poses/plant.toml",
-        Sample::Insect => "poses/insect.toml",
-    })
-}
-
-/// Returns `cast` with an insect for its sample.
-fn caught(cast: Cast) -> Cast {
-    cast.fill("sample", Fill::new("insect").view("dried", "dried-insect"))
+/// leaves the sample `sample`.
+fn kept(collection: &Utf8Path, sample: &str) -> Utf8PathBuf {
+    collection.join(format!("poses/{sample}.toml"))
 }
 
 /// Plays the scenes of the lab with every sample and writes where they leave
 /// it into the folder `poses` of the project folder `collection`.
 pub(crate) fn record(collection: &Utf8Path) -> Result<(), TaskError> {
-    let (registry, theme, cast) = project(collection)?;
-    for sample in Sample::ALL {
-        let cast = match sample {
-            Sample::Filter => cast.clone(),
-            Sample::Insect => caught(cast.clone()),
-        };
-        let poses = Poses::played(&registry, &theme, &cast, sample).map_err(|source| {
-            TaskError::Scene { scene: format!("{sample:?}"), source: Box::new(source) }
-        })?;
-        let path = kept(collection, sample);
+    let (registry, theme) = project(collection)?;
+    for sample in samples(collection)? {
+        let cast = cast(collection, &sample)?;
+        let path = kept(collection, &sample);
+        let poses = Poses::played(&registry, &theme, &cast)
+            .map_err(|source| TaskError::Scene { scene: sample, source: Box::new(source) })?;
         let text = toml::to_string(&poses)
             .map_err(|source| TaskError::Poses { path: path.clone(), source })?;
         fs::write(&path, text).map_err(|source| TaskError::Write { path, source })?;
@@ -143,23 +172,25 @@ pub(crate) fn write(
     scene: &str,
     instants: &[&str],
 ) -> Result<(), TaskError> {
-    let (named, sample) = scene
-        .strip_suffix("-insect")
-        .map_or((scene, Sample::Filter), |named| (named, Sample::Insect));
+    let samples = samples(collection)?;
+    let stated = samples.iter().find_map(|sample| {
+        let named = scene.strip_suffix(sample.as_str())?.strip_suffix('-')?;
+        Some((named, sample.as_str()))
+    });
+    let usual = if INSECT.contains(&scene) { "insect" } else { PLANT };
+    let (named, sample) = stated.unwrap_or((scene, usual));
     let (_, compose) = SCENES
         .iter()
         .find(|(name, _)| *name == named)
         .ok_or_else(|| TaskError::UnknownScene { scene: scene.to_owned() })?;
-    let (registry, theme, mut cast) = project(collection)?;
-    if sample == Sample::Insect || INSECT.contains(&named) {
-        cast = caught(cast);
-    }
+    let (registry, theme) = project(collection)?;
+    let cast = cast(collection, sample)?;
     let path = kept(collection, sample);
     let poses = fs::read_to_string(&path)
         .map_err(|source| TaskError::Read { path: path.clone(), source })?;
     let poses = toml::from_str(&poses).map_err(|source| TaskError::PosesFile { path, source })?;
     let stage = Stage { registry: &registry, theme: &theme, cast: &cast, poses: &poses };
-    let composed = compose(stage, sample)
+    let composed = compose(stage)
         .map_err(|source| TaskError::Scene { scene: scene.to_owned(), source: Box::new(source) })?
         .output;
     let length = composed.duration().as_secs_f64();

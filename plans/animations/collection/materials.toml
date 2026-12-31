@@ -1,0 +1,9 @@
+# What the drawings mean by the name in their `data-material`. `toughness` is
+# the energy a unit of crack takes of the blow that breaks a piece, `smallest`
+# the side in units of the square that the smallest chip covers, under which it
+# turns into powder, and `seconds` the time a grain of the powder moves under a
+# stirred liquid before the liquid takes it up.
+
+insect = { toughness = 1.4e4, smallest = 6.0, seconds = 0.03 }
+leaf = { toughness = 1.8e4, smallest = 4.0, seconds = 0.04 }
+soil = { toughness = 1.6e4, smallest = 5.0, seconds = 0.035 }

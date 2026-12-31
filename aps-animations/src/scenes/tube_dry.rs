@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
+    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Stage,
     cold::jolted,
     dryer::{AWAY, BASE, GONE, OVER, housed, lifted, mouth, racked, seat, timed},
     scanner::Scanner,
@@ -73,17 +73,11 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// Returns the scene with the tube of `sample` beside the freeze dryer, its
 /// rack, the drops at the vent, the chamber, the base and the readings of the
 /// time, in the order they are drawn.
-fn staged(
-    stage: Stage<'_>,
-    sample: Sample,
-    displays: Displays,
-) -> Result<SceneBuilder<'_>, BuildError> {
-    let mut held = vec![sample.held(sample.collected())];
-    if sample.shrinks() {
+fn staged(stage: Stage<'_>, displays: Displays) -> Result<SceneBuilder<'_>, BuildError> {
+    let mut held = vec![stage.held(stage.collected())];
+    if stage.shrinks() {
         let unseen = PartState { opacity: 0.0, ..PartState::default() };
-        held.push(
-            InstanceSpec { id: DRIED.to_owned(), ..sample.held(sample.drawn()) }.pose(unseen),
-        );
+        held.push(InstanceSpec { id: DRIED.to_owned(), ..stage.held(stage.dried()) }.pose(unseen));
     }
     let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, held, stage)?;
     let [across, down] = seat(stage, "tube-dry")?;
@@ -113,17 +107,13 @@ fn staged(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn tube_dry(
-    stage: Stage<'_>,
-    sample: Sample,
-    displays: Displays,
-) -> Result<Built<StandardScene>, BuildError> {
+pub fn tube_dry(stage: Stage<'_>, displays: Displays) -> Result<Built<StandardScene>, BuildError> {
     let [returns, hovers, lowers, seated] = SHUTTING;
     let [draws, carried, above, level] = CARRYING;
     let scanner = scanner(stage)?;
     let [half, _] = mouth(stage, "tube-dry")?;
     let scene = scanner
-        .placed(staged(stage, sample, displays)?)
+        .placed(staged(stage, displays)?)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = lifted(scanner.reads(scene, READING.0, READING.1), LIFTS)
         .step(
@@ -200,9 +190,9 @@ pub fn tube_dry(
         );
         seeps += pace;
     }
-    if sample.shrinks() {
+    if stage.shrinks() {
         scene = scene
-            .step("fade", &[sample.thing()], DRYING.0, DRYING.1, Params::new().with("to", 0.0))
+            .step("fade", &[stage.thing()], DRYING.0, DRYING.1, Params::new().with("to", 0.0))
             .step("fade", &[DRIED], DRYING.0, DRYING.1, Params::new().with("to", 1.0));
     }
     scene.step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new()).build()

@@ -1,17 +1,16 @@
 //! What the scenes of the grinding vial share, the vial hung in its rack on
-//! the loaded pan and the pieces of the dried sample it holds.
+//! the loaded pan.
 
 use svgoat::{
     AnchorPoint, BuildError, InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState,
 };
 
 use super::{
-    Sample, Stage,
+    Stage,
     balance::{LOADED, PAN},
     balls_drop::SWUNG,
     fitting,
     scanner::Scanner,
-    stage,
 };
 
 /// Size of the vial against its drawing.
@@ -28,80 +27,6 @@ const MOUTH: f64 = DEPTH.1 + SHARE * DEPTH.0;
 const AROUND: (f64, f64) = (9.0, 4.0);
 /// Units that the line of the scanner is wide in its drawing.
 const LINE: f64 = 34.0;
-
-/// A piece of the dried sample.
-pub(super) struct Piece {
-    /// Its name in the scene.
-    pub(super) id: &'static str,
-    /// The drawing of it as a broken part of a plant, none for a sample that
-    /// goes in whole.
-    broken: Option<&'static str>,
-    /// Size of it in the vial against its drawing.
-    size: f64,
-    /// Where it lies in the foot of the empty vial, from the foot in the units
-    /// of the drawing of the vial.
-    pub(super) home: [f64; 2],
-}
-
-/// The pieces of the dried sample.
-pub(super) const PIECES: [Piece; 3] = [
-    Piece { id: "piece-0", broken: Some("sample-piece-0"), size: 1.0, home: [-2.0, -36.5] },
-    Piece { id: "piece-1", broken: Some("sample-piece-1"), size: 1.0, home: [-15.0, -50.5] },
-    Piece { id: "piece-2", broken: Some("sample-piece-2"), size: 1.0, home: [4.0, -65.5] },
-];
-
-/// The dried insect, which goes into the vial whole.
-pub(super) const INSECT: Piece =
-    Piece { id: Sample::Insect.thing(), broken: None, size: 0.62, home: [0.0, -38.0] };
-
-/// Returns what of `sample` is ground in the vial.
-pub(super) const fn pieces(sample: Sample) -> &'static [Piece] {
-    match sample {
-        Sample::Filter => &PIECES,
-        Sample::Insect => &[INSECT],
-    }
-}
-
-impl Piece {
-    /// Returns a piece drawn as this one, under the name `id`.
-    pub(super) const fn renamed(&self, id: &'static str) -> Self {
-        Self { id, ..*self }
-    }
-
-    /// Returns the piece free in the frame at `place`, at `size` of
-    /// what it has in the vial.
-    pub(super) fn free(&self, place: [f64; 2], size: f64) -> InstanceSpec {
-        let piece = match self.broken {
-            Some(drawing) => {
-                let piece = stage::fitted(
-                    &["sample"],
-                    drawing,
-                    &["plant/leaf"],
-                    "The dried part is broken into pieces.",
-                );
-                InstanceSpec::redraw(self.id, piece, place).role(Sample::Filter.ground())
-            }
-            None => fitting(self.id, Sample::Insect.drawn(), place).strokes_follow_size(),
-        };
-        piece.scale(size * self.size)
-    }
-
-    /// Returns the piece inside `holder`, at `place` among what it holds and
-    /// at `size` of what it has in the vial against the holder.
-    pub(super) fn held_by(&self, holder: &str, place: [f64; 2], size: f64) -> InstanceSpec {
-        self.free(place, size).inside(holder)
-    }
-
-    /// Returns the piece at `place` from the foot of the vial `vial`.
-    pub(super) fn placed(&self, place: [f64; 2]) -> InstanceSpec {
-        self.held_by("vial", place, 1.0)
-    }
-
-    /// Returns the piece where it lies in the foot of the empty vial `vial`.
-    pub(super) fn lying(&self) -> InstanceSpec {
-        self.placed(self.home)
-    }
-}
 
 /// Returns the depth of the vial for the scene `scene`, from its mouth down to
 /// its foot, against that of a vial as deep as its room allows.

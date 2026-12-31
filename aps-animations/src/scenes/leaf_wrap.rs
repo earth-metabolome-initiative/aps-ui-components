@@ -10,6 +10,7 @@ use super::{
     ARRIVE, GRAVITY, SWAY, Stage,
     filter::{self, FOLDS},
     fitting,
+    sample::{POWDER, WRAP},
 };
 
 /// Where the mouth of the filter stands, and the scale of the filter.
@@ -54,14 +55,14 @@ pub fn leaf_wrap(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .instance_spec(
             fitting("filter", Placeholder::new("wrap").view("folding"), FILTER.0)
                 .scale(FILTER.1)
-                .role("accent"),
+                .role(WRAP),
         )
         .instance_spec(
             InstanceSpec::placeholder("leaf", "sample", LEAF.0)
                 .fit(Fit::width(WIDE))
                 .inside("filter")
                 .scale(LEAF.1)
-                .role("sample")
+                .role(POWDER)
                 .pose(PartState { rotate: LAID, ..PartState::default() }),
         )
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))

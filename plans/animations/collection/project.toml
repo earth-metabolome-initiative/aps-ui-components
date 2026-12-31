@@ -1,6 +1,7 @@
 title = "Collection animations"
 theme = "theme.toml"
 cast = "cast.toml"
+materials = "materials.toml"
 assets = "assets"
 scenes = "scenes"
 playlists = "playlists.toml"

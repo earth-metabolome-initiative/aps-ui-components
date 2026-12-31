@@ -3,7 +3,7 @@
 
 use svgoat::{GrainState, Grains, Heap, InstanceSpec, Mechanics, Redraw, state::PartState};
 
-use super::{Sample, fitting, poses::Ground, stage, vial::SHARE};
+use super::{fitting, poses::Ground, sample::POWDER, stage, vial::SHARE};
 
 /// Returns a grain of the powder of the sample.
 pub(super) fn grain() -> Redraw {
@@ -13,7 +13,7 @@ pub(super) fn grain() -> Redraw {
 impl Ground {
     /// Returns the powder `powder` of `sample` at rest in the foot of the vial
     /// `vial`, a mass of grains that give way under what meets them.
-    pub(super) fn powder(&self, sample: Sample) -> InstanceSpec {
+    pub(super) fn powder(&self) -> InstanceSpec {
         let grains: Vec<GrainState> = self
             .heap
             .iter()
@@ -26,7 +26,7 @@ impl Ground {
             .grains(Grains::new(count))
             .heap(Heap { grains })
             .inside("vial")
-            .role(sample.ground())
+            .role(POWDER)
             .mechanics(Mechanics::default())
     }
 }

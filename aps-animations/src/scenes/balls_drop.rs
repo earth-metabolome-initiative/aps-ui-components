@@ -7,11 +7,12 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, GRAVITY, Sample, Stage,
+    GLIDE, GRAVITY, SWAY, Stage,
     balance::{self, LOADED},
     cold::jolted,
     fitting,
-    vial::{self, Piece, SHARE, beside},
+    poses::{BALLS, Lies},
+    vial::{self, SHARE, beside},
 };
 
 /// Degrees the open cap is swung back by.
@@ -24,68 +25,21 @@ const SNAP: f64 = 2.0;
 /// drawing, and its scale there.
 const CHECK: ([f64; 2], f64) = ([94.0, -166.0], 0.75);
 
-/// A steel ball, by a place from the foot of the vial in the units of its
-/// drawing.
-struct Ball {
-    /// Its name in the scene.
-    id: &'static str,
-    /// Where it waits above the mouth.
-    waits: [f64; 2],
-}
+/// Where each of [`BALLS`] waits above the mouth, from the foot of the vial in
+/// the units of its drawing, in the order they drop.
+const WAITS: [[f64; 2]; 3] = [[-2.0, -156.0], [-2.0, -174.0], [-2.0, -192.0]];
+/// Units a piece is tossed by, above the higher of where it lay and where it
+/// comes to lie, as a ball lands.
+const TOSS: f64 = 3.0;
+/// Units and degrees under which a thing in the vial stays as it lies.
+const STILL: f64 = 0.05;
 
-/// The steel balls in the order they drop.
-const BALLS: [Ball; 3] = [
-    Ball { id: "ball-0", waits: [-2.0, -156.0] },
-    Ball { id: "ball-1", waits: [-2.0, -174.0] },
-    Ball { id: "ball-2", waits: [-2.0, -192.0] },
-];
-
-/// Returns where each of [`BALLS`] rests in the vial with `sample`, from
-/// its foot. They rest where the bodies of the grind do, which their outlines
-/// keep apart. The lowest ball of the filter lies off the axis of the vial,
-/// since one balanced on it can stay under the powder.
-const fn rests(sample: Sample) -> [[f64; 2]; 3] {
-    match sample {
-        Sample::Filter => [[0.001, -16.65], [-4.22, -29.88], [6.89, -38.24]],
-        Sample::Insect => [[-14.51, -61.73], [12.01, -54.13], [-1.76, -56.24]],
-    }
-}
-
-impl Ball {
-    /// Returns the ball where it rests at `rests` in the vial `vial`.
-    fn resting(&self, rests: [f64; 2]) -> InstanceSpec {
-        fitting(self.id, "balls", rests).inside("vial").strokes_follow_size()
-    }
-}
-
-/// Where a piece lies from the foot of the vial, and the degrees it is
-/// turned by about the corner its outline starts from.
-pub(super) type Lies = ([f64; 2], f64);
-
-/// How a piece hops as the balls land, the units it is tossed by and how it
-/// lies once each ball has landed.
-type Hop = (f64, [Lies; 3]);
-
-/// How the pieces of the filter hop over the balls, in the order of
-/// [`vial::PIECES`]. Each gives the units a piece is tossed above the higher of
-/// where it lay and where it comes to lie, and how it lies over one ball, over
-/// two and over three, where a body of its outline rests on the balls.
-const HOPS: [Hop; 3] = [
-    (4.0, [([-9.89, -36.14], -38.6), ([3.55, -49.49], 1.9), ([-4.91, -54.32], 42.4)]),
-    (3.0, [([-16.85, -54.42], 17.7), ([-19.19, -61.71], 17.7), ([-21.52, -68.65], 8.7)]),
-    (2.0, [([3.33, -60.03], -5.4), ([4.28, -64.47], 0.6), ([2.46, -59.21], -3.0)]),
-];
-
-/// How the insect hops under the balls, which land on it.
-const JOLTS: Hop =
-    (2.0, [(vial::INSECT.home, 0.0), ([0.72, -34.75], 7.22), ([0.72, -34.75], 7.22)]);
-
-/// Returns how each of [`vial::pieces`] of `sample` hops.
-const fn hops(sample: Sample) -> &'static [Hop] {
-    match sample {
-        Sample::Filter => &HOPS,
-        Sample::Insect => &[JOLTS],
-    }
+/// Returns the ball `id` as it lies in the vial `vial`.
+fn resting(id: &str, [across, down, turn]: Lies) -> InstanceSpec {
+    fitting(id, "balls", [across, down])
+        .inside("vial")
+        .strokes_follow_size()
+        .pose(PartState { rotate: turn, ..PartState::default() })
 }
 
 /// Seconds between which the camera closes in on the vial.
@@ -105,17 +59,13 @@ const CONFIRMING: (f64, f64) = (5.2, 5.52);
 /// Adds the rack on the pan, the vial that hangs in it, the balls where they
 /// start above the frame and the pieces inside the vial, the strap as it lies
 /// and as it bends, and the cap swung back.
-fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
     let mut scene = vial::bare(scene);
-    for (ball, rests) in BALLS.iter().zip(rests(sample)) {
-        scene = scene.instance_spec(ball.resting(rests).pose(PartState {
-            translate_x: ball.waits[0] - rests[0],
-            translate_y: ball.waits[1] - rests[1] - ENTERS,
-            ..PartState::default()
-        }));
+    for (id, [across, down]) in BALLS.into_iter().zip(WAITS) {
+        scene = scene.instance_spec(resting(id, [across, down - ENTERS, 0.0]));
     }
-    for piece in vial::pieces(sample) {
-        scene = scene.instance_spec(piece.lying());
+    for (piece, &lies) in stage.pieces().iter().zip(&stage.poses.dropped.pieces) {
+        scene = scene.instance_spec(piece.lying(lies));
     }
     scene
         .instance_spec(beside("strap-open", "strap", "foot").inside("rack").state("open"))
@@ -127,39 +77,62 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         )
 }
 
-/// Returns the balls by their names, each with where it rests in the vial with
-/// `sample`, from its foot.
-pub(super) fn rested(sample: Sample) -> impl Iterator<Item = (&'static str, [f64; 2])> {
-    BALLS.iter().map(|ball| ball.id).zip(rests(sample))
-}
-
-/// Returns the pieces of `sample`, each with how it lies among the three balls.
-pub(super) fn laid(sample: Sample) -> impl Iterator<Item = (&'static Piece, Lies)> {
-    vial::pieces(sample).iter().zip(hops(sample)).map(|(piece, &(_, [.., lies]))| (piece, lies))
-}
-
-/// Adds the balls where they rest in the vial `vial` and the pieces of `sample`
-/// where they lie among them, as the scene leaves them.
-pub(super) fn settled(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    for (ball, rests) in BALLS.iter().zip(rests(sample)) {
-        scene = scene.instance_spec(ball.resting(rests));
+/// Adds the balls and the pieces of the sample where they lie in the vial
+/// `vial`, as the scene leaves them.
+pub(super) fn settled<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+    let (pieces, balls) = stage.poses.dropped.settled();
+    for (id, &lies) in BALLS.into_iter().zip(balls) {
+        scene = scene.instance_spec(resting(id, lies));
     }
-    for (piece, (lies, turn)) in laid(sample) {
-        scene = scene.instance_spec(
-            piece.placed(lies).pose(PartState { rotate: turn, ..PartState::default() }),
-        );
+    for (piece, &lies) in stage.pieces().iter().zip(pieces) {
+        scene = scene.instance_spec(piece.lying(lies));
+    }
+    scene
+}
+
+/// Adds the steps by which what lies in the vial goes from how it lay in `from`
+/// to how it lies in `to` as a ball lands at the second `lands`. The pieces of
+/// `names` hop, and the balls after the first `pieces` of them roll.
+fn stirred<'a>(
+    mut scene: SceneBuilder<'a>,
+    (names, pieces): (&[&str], usize),
+    [from, to]: [&[Lies]; 2],
+    lands: f64,
+) -> SceneBuilder<'a> {
+    for (index, ((&name, from), to)) in names.iter().zip(from).zip(to).enumerate() {
+        let [across, down, turn] = [0, 1, 2].map(|axis| to[axis] - from[axis]);
+        if [across, down, turn].iter().all(|change| change.abs() < STILL) {
+            continue;
+        }
+        scene = if index < pieces {
+            let hops = Params::new()
+                .with("rise", TOSS - down.min(0.0))
+                .with("to", [across, down])
+                .with("turn", turn);
+            scene.step("hop", &[name], lands, lands + FALL, hops)
+        } else {
+            let rolls = Params::new()
+                .with("translate", [across, down])
+                .with("rotate", turn)
+                .with("easing", SWAY);
+            scene.step("tween", &[name], lands, lands + FALL, rolls)
+        };
     }
     scene
 }
 
 /// Adds the steps by which the balls come down to where they wait and drop in
 /// one after the other. Under each the pan and the rack give, the balls that
-/// still wait stay where they are and the pieces hop and turn to how they lie
-/// over one ball more.
-fn dropped(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let settling = BALLS.into_iter().zip(rests(sample)).zip(DROPS);
-    for (count, ((Ball { id, waits }, rests), drops)) in settling.enumerate() {
-        let lands = drops + FALL;
+/// still wait stay where they are, and what lies in the vial goes to how it
+/// lies over one ball more.
+fn dropped<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+    let left = &stage.poses.dropped;
+    let pieces = left.pieces.len();
+    let held: Vec<&str> = stage.pieces().iter().map(|piece| piece.id).chain(BALLS).collect();
+    let mut before = left.pieces.as_slice();
+    for (count, (after, drops)) in left.balls.iter().zip(DROPS).enumerate() {
+        let (id, waits, lands) = (BALLS[count], WAITS[count], drops + FALL);
+        let [across, down, turn] = after.last().copied().unwrap_or_default();
         scene = scene
             .step(
                 "tween",
@@ -174,33 +147,17 @@ fn dropped(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
                 drops,
                 lands,
                 Params::new()
-                    .with("translate", [rests[0] - waits[0], rests[1] - waits[1]])
+                    .with("translate", [across - waits[0], down - waits[1]])
+                    .with("rotate", turn)
                     .with("easing", GRAVITY),
             );
         scene = balance::given(scene, &["pan", "rack"], lands, 1.0);
-        let waiting: Vec<&str> = BALLS.iter().skip(count + 1).map(|ball| ball.id).collect();
+        let waiting = &BALLS[count + 1..];
         if !waiting.is_empty() {
-            scene = balance::given(scene, &waiting, lands, -1.0 / SHARE);
+            scene = balance::given(scene, waiting, lands, -1.0 / SHARE);
         }
-        for (piece, (hop, over)) in vial::pieces(sample).iter().zip(hops(sample)) {
-            let home: Lies = (piece.home, 0.0);
-            let Some(((lay, turned), (lies, turn))) =
-                core::iter::once(&home).chain(over).zip(over).nth(count)
-            else {
-                continue;
-            };
-            let to = [lies[0] - lay[0], lies[1] - lay[1]];
-            scene = scene.step(
-                "hop",
-                &[piece.id],
-                lands,
-                lands + FALL,
-                Params::new()
-                    .with("rise", hop - to[1].min(0.0))
-                    .with("to", to)
-                    .with("turn", turn - turned),
-            );
-        }
+        scene = stirred(scene, (&held, pieces), [before, after], lands);
+        before = after;
     }
     scene
 }
@@ -218,14 +175,14 @@ fn dropped(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn balls_drop(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn balls_drop(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [swings, bends, shut] = SHUTTING;
     let hangs = vial::hangs(stage, "balls-drop")?;
     let scene = stage
         .scene("balls-drop", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene = loaded(balance::level(scene, LOADED), sample)
+    let scene = loaded(balance::level(scene, LOADED), stage)
         .instance_spec(
             InstanceSpec::scene("check", "check", vial::stands(hangs, CHECK.0))
                 .scale(SHARE * CHECK.1),
@@ -237,7 +194,7 @@ pub fn balls_drop(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
             CLOSING.1,
             Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
         );
-    let scene = dropped(scene, sample)
+    let scene = dropped(scene, stage)
         .step(
             "tween",
             &["cap"],

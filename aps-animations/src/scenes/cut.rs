@@ -11,6 +11,7 @@ use svgoat::{
 use super::{
     ARRIVE, GLIDE, GRAVITY, SWAY, Stage, after, fitting,
     plant::{self, PLANT, SCALE},
+    sample::WRAP,
 };
 use crate::motions::{GOUGE_CUT, GOUGE_SET, SNIP_CUT};
 
@@ -544,7 +545,7 @@ fn cut(stage: Stage<'_>, taken: &Taken, tool: Tool) -> Result<Built<StandardScen
     let under = [FILTER.0[0], FILTER.0[1] + taken.lowered];
     let filter = fitting("filter", "wrap", under)
         .scale(FILTER.1)
-        .role("accent")
+        .role(WRAP)
         .pose(PartState { translate_x: ASIDE[0], translate_y: ASIDE[1], ..PartState::default() })
         .mechanics(Mechanics::default().hold(Hold::new(HELD.0, HELD.1)));
     let check = InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1);

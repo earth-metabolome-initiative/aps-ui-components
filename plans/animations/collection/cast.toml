@@ -1,5 +1,7 @@
 # The drawings of the assets of the procedure, by the key the scenes name each
-# asset by. A piece of an asset with a drawing of its own is a view of it.
+# asset by. A piece of an asset with a drawing of its own is a view of it. The
+# sample is a leaf in a coffee filter. A file in `samples` fills `sample` and
+# `wrap` in place of these two for another one.
 
 aliquot-vial = { drawing = "aliquot-vial", views = { above = "vial-top" } }
 balance = { drawing = "balance" }
@@ -22,7 +24,7 @@ pair-rack = { drawing = "pair-rack" }
 pipette = { drawing = "pipette" }
 rack = { drawing = "pan-rack" }
 reagent = { drawing = "reagent-bottle" }
-sample = { drawing = "plant/leaf" }
+sample = { drawing = "plant/leaf", views = { piece-0 = "sample-piece-0", piece-1 = "sample-piece-1", piece-2 = "sample-piece-2" } }
 scalpel = { drawing = "scalpel" }
 scissors = { drawing = "scissors" }
 solvent = { drawing = "ethanol-bottle" }

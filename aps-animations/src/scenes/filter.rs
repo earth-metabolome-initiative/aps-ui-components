@@ -3,7 +3,7 @@
 
 use svgoat::{Params, SceneBuilder};
 
-use super::vial::{PIECES, SHARE};
+use super::{Stage, vial::SHARE};
 
 /// The folds that wrap the filter, in the order they wrap it. Each names the
 /// panels of the open filter that fold flat and the panels that unfold over
@@ -69,8 +69,8 @@ pub(super) fn folded<'a>(
 /// Adds the pieces of the rest of the dried sample inside the filter
 /// `filter`, each drawn as a piece of the fraction, and `between`, the frame
 /// a camera centres on to show the open filter and the tube.
-pub(super) fn rested(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    for (piece, (id, lies)) in PIECES.iter().zip(RESTS) {
+pub(super) fn rested<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+    for (piece, (id, lies)) in stage.pieces().iter().zip(RESTS) {
         scene = scene.instance_spec(piece.renamed(id).held_by(
             "filter",
             hollowed(lies),

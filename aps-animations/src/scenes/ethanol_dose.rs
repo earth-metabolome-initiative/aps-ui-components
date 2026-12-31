@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Sample, Stage,
+    GLIDE, SWAY, Stage,
     balls_drop::SWUNG,
     fitting, ground,
     poses::{BALLS, Ground},
@@ -136,19 +136,14 @@ pub(super) fn bench(scene: SceneBuilder<'_>, holds: f64) -> SceneBuilder<'_> {
 /// rack of the mill, with its cap and both its straps, which ride it, the
 /// powder of `sample` in its foot and the balls as bodies on the powder, as
 /// `ground` says they lie.
-fn loaded<'a>(
-    scene: SceneBuilder<'a>,
-    sample: Sample,
-    ground: &Ground,
-    hangs: f64,
-) -> SceneBuilder<'a> {
+fn loaded<'a>(scene: SceneBuilder<'a>, ground: &Ground, hangs: f64) -> SceneBuilder<'a> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
         .instance_spec(vessel(vial_grind::stands(hangs, [0.0; 2]), walls, 0.0))
         .instance_spec(bent())
         .instance_spec(slack())
         .instance_spec(riding("cap", "cap", ("vial", "hinge")))
-        .instance_spec(ground.powder(sample));
+        .instance_spec(ground.powder());
     for (id, [across, down, turn]) in BALLS.into_iter().zip(ground.balls) {
         scene = scene
             .instance_spec(ground::ball(
@@ -289,7 +284,7 @@ pub(super) fn swung<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn ethanol_dose(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let hangs = vial::hangs(stage, "ethanol-dose")?;
     let scanner = scanner(stage)?;
     let scene = stage
@@ -298,7 +293,7 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = loaded(staged(scene), sample, &stage.poses.ground, hangs)
+    let scene = loaded(staged(scene), &stage.poses.ground, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",

@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    ARRIVE, GLIDE, SWAY, Sample, Stage, TUBE_SHARE,
+    ARRIVE, GLIDE, SWAY, Stage, TUBE_SHARE,
     cold::jolted,
     dry_ice::{Bed, DIP, FALL, FLOOR, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, TUBE, staged},
     scanner::Framing,
@@ -37,17 +37,11 @@ const LIFT: f64 = 4.5;
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn tube_retrieve(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn tube_retrieve(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [lifts, hovers, leaves, gone] = OPENING;
     let [rocks, rises, highest, stands] = RISING;
-    let scene = staged(
-        "tube-retrieve",
-        Duration::from_millis(5220),
-        Bed::Floor,
-        (0.0, LYING),
-        sample,
-        stage,
-    );
+    let scene =
+        staged("tube-retrieve", Duration::from_millis(5220), Bed::Floor, (0.0, LYING), stage);
     let scene = CLOSE
         .placed(scene)
         .step(

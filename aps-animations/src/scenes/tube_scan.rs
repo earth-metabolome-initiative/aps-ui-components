@@ -5,7 +5,8 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, Placeholder, StandardScene, state::PartState};
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, GLIDE, Stage, TUBE_MOUTH, fitting, scanner::Framing,
+    ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, GLIDE, Stage, TUBE_MOUTH, fitting, sample::WRAP,
+    scanner::Framing,
 };
 
 /// Units from where the packet waits above the tube down to where it rests in
@@ -34,7 +35,7 @@ pub fn tube_scan(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .instance_spec(
             fitting("packet", Placeholder::new("wrap").view("shut"), [0.0, -FALL])
                 .inside("tube")
-                .role("accent"),
+                .role(WRAP),
         )
         .instance_spec(
             fitting("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)

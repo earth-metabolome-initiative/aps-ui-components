@@ -2,13 +2,13 @@
 
 Animated scenes of APS procedures, composed on [`svgoat`](https://github.com/LucaCappelletti94/svgoat).
 
-The crate holds the scenes, each composed in Rust from the standard animations of `svgoat` and from the animations of the crate, which `register` adds to a registry. A scene takes its drawings from the registry it is given, since the drawings are rows of the database. It names each asset of the procedure by a key, such as `container`, and the cast it is given says which drawing fills the key. The scenes of the lab open where the one before leaves the balls and the powder, which `Poses::played` computes once for each sample. The example reads all of them from the folder of the collection project.
+The crate holds the scenes, each composed in Rust from the standard animations of `svgoat` and from the animations of the crate, which `register` adds to a registry. A scene takes its drawings from the registry it is given, since the drawings are rows of the database. It names each asset of the procedure by a key, such as `container`, and the cast it is given says which drawing fills the key. A sample is data too, its drawings say in which colours it is ground and extracted and of which material it is, and the registry holds the materials. The scenes of the lab open where the one before leaves the balls and the powder, which `Poses::played` computes once for each sample. The example reads all of them from the folder of the collection project.
 
 ```rust
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 use aps_animations::scenes::{self, Poses, Stage};
-use svgoat::{Cast, Registry, Scene, SvgAsset, Theme, ThemeSpec};
+use svgoat::{Cast, Material, Registry, Scene, SvgAsset, Theme, ThemeSpec};
 
 let collection = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plans/animations/collection");
 let mut registry = Registry::standard();
@@ -22,6 +22,11 @@ for entry in std::fs::read_dir(collection.join("assets"))? {
 let theme: ThemeSpec = toml::from_str(&std::fs::read_to_string(collection.join("theme.toml"))?)?;
 
 let theme = Theme::new(theme)?;
+let materials: BTreeMap<String, Material> =
+    toml::from_str(&std::fs::read_to_string(collection.join("materials.toml"))?)?;
+for (name, material) in materials {
+    registry.register_material(name, material);
+}
 let cast: Cast = toml::from_str(&std::fs::read_to_string(collection.join("cast.toml"))?)?;
 
 let poses: Poses = toml::from_str(&std::fs::read_to_string(collection.join("poses/plant.toml"))?)?;

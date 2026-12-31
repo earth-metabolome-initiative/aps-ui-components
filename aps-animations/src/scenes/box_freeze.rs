@@ -5,10 +5,10 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, GRAVITY, Sample, Stage, after,
+    ARRIVE, GRAVITY, Stage, after,
     cold::{chilled_after, flurried},
     extract_store::WIDE,
-    freezer::{AWAY, Freezer, OPEN, READING, STOWED, samples, shaken},
+    freezer::{AWAY, Freezer, OPEN, READING, SAMPLES, STOWED, shaken},
     housing::{JOLT, shut, slams, slid_in},
 };
 use crate::displays::Displays;
@@ -69,11 +69,9 @@ fn frozen<'a>(
 /// what fills a key lacks what the scene uses of it.
 pub fn box_freeze(
     stage: Stage<'_>,
-    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    frozen("box-freeze", &samples(sample), Duration::from_millis(5500), 0.0, displays, stage)?
-        .build()
+    frozen("box-freeze", &SAMPLES, Duration::from_millis(5500), 0.0, displays, stage)?.build()
 }
 
 /// Composes the scene of the box of vials put in the deep freezer, its

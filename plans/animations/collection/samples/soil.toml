@@ -1,0 +1,4 @@
+# Soil in a paper bag.
+
+sample = { drawing = "soil", views = { piece-0 = "soil-piece-0", piece-1 = "soil-piece-1", piece-2 = "soil-piece-2" } }
+wrap = { drawing = "bag", views = { folding = "folding-bag", shut = "bag-packet" } }

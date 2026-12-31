@@ -8,12 +8,13 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Sample, Stage,
+    GLIDE, SWAY, Stage,
     balls_drop::SWUNG,
     centrifuge_spin,
     ethanol_dose::slack,
     fitting,
     poses::Poses,
+    sample::POWDER,
     vial::{self, ETHANOL, SHARE, filled, riding},
 };
 
@@ -143,12 +144,12 @@ const CONFIRMING: [(f64, f64); 2] = [(32.9, 33.22), (33.3, 33.62)];
 /// Adds the waste beaker, the empty wash beaker, the jar of clean beads with
 /// its lid shut, the tray and the reagent bottles left of the frame, the
 /// marks of the washes, the warm air, the glint and the check, hidden.
-fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let hidden = PartState { opacity: 0.0, ..PartState::default() };
     scene = scene
         .instance_spec(
             fitting("waste", "waste", WASTE.0)
-                .slot("liquid", sample.ground())
+                .slot("liquid", POWDER)
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
         .instance_spec(
@@ -196,9 +197,8 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// Adds the grinding vial above the frame as `extract-take` leaves it, open,
 /// the pellet of `sample` packed on the wall of its foot under what is left of
 /// the extract and the beads where they lay, all as `poses` says.
-fn taken<'a>(scene: SceneBuilder<'a>, sample: Sample, poses: &Poses) -> SceneBuilder<'a> {
-    let mut vial =
-        filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample, &poses.mixed));
+fn taken<'a>(scene: SceneBuilder<'a>, poses: &Poses) -> SceneBuilder<'a> {
+    let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(&poses.mixed));
     vial.sediment = Some(poses.packed.sediment());
     let scene = scene.instance_spec(vial).instance_spec(slack()).instance_spec(
         riding("cap", "cap", ("vial", "hinge"))
@@ -416,14 +416,13 @@ fn stored(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn beads_wash(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn beads_wash(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let reach = |anchor| vial::reach(stage, "beads-wash", anchor);
     let ways = tipping(reach("foot")?, reach("mouth")?);
     let scene = stage
         .scene("beads-wash", Duration::from_secs(34))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene =
-        WASHES.iter().fold(emptied(taken(bench(scene, sample), sample, stage.poses), ways), washed);
+    let scene = WASHES.iter().fold(emptied(taken(bench(scene), stage.poses), ways), washed);
     stored(scene).build()
 }

@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    DRAW_BACK, GLIDE, SWAY, Sample, Stage, TUBE_SHARE,
+    DRAW_BACK, GLIDE, SWAY, Stage, TUBE_SHARE,
     dryer::{AWAY, OVER, housed, lifted, racked, seat, timed},
     scanner::Framing,
 };
@@ -35,7 +35,6 @@ const CARRYING: [f64; 4] = [1.3, 1.45, 1.95, 2.05];
 /// what fills a key lacks what the scene uses of it.
 pub fn tube_dried(
     stage: Stage<'_>,
-    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, carried, beside, level] = CARRYING;
@@ -45,7 +44,7 @@ pub fn tube_dried(
         "tube-dried",
         Duration::from_millis(5220),
         [0.0, 0.0],
-        [sample.held(sample.drawn())],
+        [stage.held(stage.dried())],
         stage,
     )?;
     let scene = timed(housed(scene, displays, stage), "time", displays.drying, stage);

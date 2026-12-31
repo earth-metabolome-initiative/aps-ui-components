@@ -6,14 +6,14 @@ use core::time::Duration;
 use svgoat::{AnchorPoint, BuildError, InstanceSpec, Placeholder, SceneBuilder, state::PartState};
 
 use super::{
-    Sample, Stage, capped_tube, cold::jolted, fitting, reading::read_out, scanner::Scanner, stage,
+    Stage, capped_tube, cold::jolted, fitting, reading::read_out, scanner::Scanner, stage,
 };
 use crate::displays::{Celsius, Displays};
 
 /// The box a freezer keeps.
 enum Kept {
     /// The box of tubes, shut over the tube of a sample.
-    Tubes(Sample),
+    Tubes,
     /// The box of vials, small and whole in the drawing `drawing`, its lines
     /// following the size it is shown at where `sized`.
     Vials {
@@ -38,17 +38,14 @@ pub(super) struct Freezer {
     temperature: fn(Displays) -> Celsius,
 }
 
-/// Returns the freezer that keeps the box of tubes, which shows the tube of
-/// `sample`.
-pub(super) const fn samples(sample: Sample) -> Freezer {
-    Freezer {
-        key: "freezer",
-        keeps: Kept::Tubes(sample),
-        rise: 27.5,
-        share: 0.4167,
-        temperature: |displays| displays.freezer,
-    }
-}
+/// The freezer that keeps the box of tubes, which shows the tube of the sample.
+pub(super) const SAMPLES: Freezer = Freezer {
+    key: "freezer",
+    keeps: Kept::Tubes,
+    rise: 27.5,
+    share: 0.4167,
+    temperature: |displays| displays.freezer,
+};
 /// The deep freezer that keeps the box of vials.
 pub(super) const EXTRACTS: Freezer = Freezer {
     key: "deep-freezer",
@@ -123,7 +120,7 @@ impl Freezer {
     ) -> SceneBuilder<'a> {
         let stands = AnchorPoint::new("freezer", "shelf").by([0.0, -self.rise]);
         let kept = match self.keeps {
-            Kept::Tubes(_) => {
+            Kept::Tubes => {
                 fitting("box", "transport-box", stands)
                     .scale(BOX_SHARE)
                     .strokes_follow_size()
@@ -154,7 +151,7 @@ impl Freezer {
             .instance_spec(fitting("freezer", Placeholder::new(self.key).part("body"), STANDS))
             .instance_spec(kept);
         match self.keeps {
-            Kept::Tubes(sample) => packed(scene, sample),
+            Kept::Tubes => packed(scene, stage),
             Kept::Vials { .. } => scene,
         }
         .instance_spec(
@@ -178,9 +175,9 @@ impl Freezer {
     }
 }
 
-/// Adds what the shut box `box` holds and shows, the tube of `sample` lying on
-/// its floor and the code plate on its face.
-fn packed(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
+/// Adds what the shut box `box` holds and shows, the tube of the sample lying
+/// on its floor and the code plate on its face.
+fn packed<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
     scene
         .instance_spec(
             capped_tube(LAID.0)
@@ -188,7 +185,7 @@ fn packed(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
                 .scale(LAID.1)
                 .pose(PartState { rotate: 90.0, ..PartState::default() }),
         )
-        .instance_spec(sample.held(sample.collected()))
+        .instance_spec(stage.held(stage.collected()))
         .instance_spec(
             stage::box_plate([0.0, 0.0]).attach("box", "code-start").strokes_follow_size(),
         )
