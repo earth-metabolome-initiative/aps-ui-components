@@ -27,9 +27,13 @@ pub fn tube_scan(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
         .instance_spec(
-            InstanceSpec::placeholder("tube", "container", TUBE_MOUTH)
-                .role("second")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "tube",
+                Placeholder::new("container").part("vessel"),
+                TUBE_MOUTH,
+            )
+            .role("second")
+            .strokes_follow_size(),
         )
         .instance_spec(
             InstanceSpec::placeholder(
@@ -41,7 +45,7 @@ pub fn tube_scan(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
             .role("accent"),
         )
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE_MOUTH)
+            InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {

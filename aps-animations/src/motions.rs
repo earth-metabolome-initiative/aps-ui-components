@@ -203,8 +203,8 @@ impl Animation for Drift {
 
     fn params(&self) -> Vec<ParamSpec> {
         vec![
-            ParamSpec::new("via", ParamKind::Point, None, "Offset a thing sways to first."),
-            ParamSpec::new("to", ParamKind::Point, None, "Offset a thing ends at."),
+            ParamSpec::new("via", ParamKind::Offset, None, "Offset a thing sways to first."),
+            ParamSpec::new("to", ParamKind::Offset, None, "Offset a thing ends at."),
             ParamSpec::new(
                 "swirl",
                 ParamKind::Number,
@@ -269,8 +269,8 @@ impl Animation for Seep {
 
     fn params(&self) -> Vec<ParamSpec> {
         vec![
-            ParamSpec::new("via", ParamKind::Point, None, "Offset a drop goes to first."),
-            ParamSpec::new("to", ParamKind::Point, None, "Offset a drop ends at."),
+            ParamSpec::new("via", ParamKind::Offset, None, "Offset a drop goes to first."),
+            ParamSpec::new("to", ParamKind::Offset, None, "Offset a drop ends at."),
         ]
     }
 
@@ -454,7 +454,7 @@ impl Animation for Hop {
     fn params(&self) -> Vec<ParamSpec> {
         vec![
             ParamSpec::new("rise", ParamKind::Number, None, "Units a thing rises by."),
-            ParamSpec::new("to", ParamKind::Point, None, "Offset a thing ends at."),
+            ParamSpec::new("to", ParamKind::Offset, None, "Offset a thing ends at."),
             ParamSpec::new(
                 "turn",
                 ParamKind::Number,
@@ -590,7 +590,7 @@ impl Animation for Snip {
         ];
         let points = offsets
             .into_iter()
-            .map(|(name, told)| ParamSpec::new(name, ParamKind::Point, None, told));
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Offset, None, told));
         let leans = turns
             .into_iter()
             .map(|(name, told)| ParamSpec::new(name, ParamKind::Number, Some(0.0.into()), told));
@@ -695,7 +695,7 @@ impl Animation for Gouge {
         ];
         let points = offsets
             .into_iter()
-            .map(|(name, told)| ParamSpec::new(name, ParamKind::Point, None, told));
+            .map(|(name, told)| ParamSpec::new(name, ParamKind::Offset, None, told));
         let leans = turns
             .into_iter()
             .map(|(name, told)| ParamSpec::new(name, ParamKind::Number, Some(0.0.into()), told));

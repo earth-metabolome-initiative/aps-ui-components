@@ -196,12 +196,16 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .pose(PartState { rotate: 90.0 + SLOPE, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder("tube", "container", TUBE_MOUTH)
-                .role("second")
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "tube",
+                Placeholder::new("container").part("vessel"),
+                TUBE_MOUTH,
+            )
+            .role("second")
+            .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE_MOUTH)
+            InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {

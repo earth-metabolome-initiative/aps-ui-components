@@ -6,6 +6,7 @@ use svgoat::{InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartStat
 use super::{
     Sample,
     balance::{LOADED, PAN},
+    balls_drop::SWUNG,
     stage,
 };
 
@@ -13,6 +14,9 @@ use super::{
 pub(super) const SHARE: f64 = 0.62;
 /// Where the foot of the vial stands in its drawing.
 pub(super) const FOOT: [f64; 2] = [120.0, 206.0];
+/// Where the middle of the body of the vial stands in its drawing, which it
+/// is placed and turned by.
+const MIDDLE: [f64; 2] = [120.0, 139.0];
 /// Where the mouth of the vial stands in its drawing.
 pub(super) const MOUTH: [f64; 2] = [120.0, 70.0];
 /// Where the room of the vessel opens under the shut cap in the drawing of
@@ -131,25 +135,41 @@ pub(super) fn hung(id: &str, drawn: impl Into<Placeholder>, place: [f64; 2]) -> 
 }
 
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
-/// it, drawn by `drawing`.
-pub(super) fn hanging(scene: SceneBuilder<'_>, drawn: impl Into<Placeholder>) -> SceneBuilder<'_> {
-    scene
-        .placeholder("rack", "rack", [PAN[0], PAN[1] + LOADED])
-        .instance_spec(hung("vial", drawn, FOOT))
+/// it, dry and drawn by `drawn`.
+fn hanging(scene: SceneBuilder<'_>, drawn: InstanceSpec) -> SceneBuilder<'_> {
+    scene.placeholder("rack", "rack", [PAN[0], PAN[1] + LOADED]).instance_spec(holding(drawn, 0.0))
+}
+
+/// Adds the rack `rack` on the loaded pan and the body of the vial `vial` that
+/// hangs in it.
+pub(super) fn bare(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    hanging(scene, hung("vial", Placeholder::new("vial").part("body"), MIDDLE))
+}
+
+/// Adds the rack `rack` on the loaded pan and the whole vial `vial` that hangs
+/// in it, its cap swung back.
+pub(super) fn open(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+    let swung = PartState { rotate: SWUNG, ..PartState::default() };
+    hanging(scene, hung("vial", "vial", MIDDLE).state("open").part("cap", swung))
 }
 
 /// The paint of the ethanol.
 pub(super) const ETHANOL: &str = "accent";
 
-/// Returns the drawing of the vial as a vessel, as `id` at `place`, with
-/// ethanol up to `level` of its depth, its lines as thin as it is shown
-/// small.
-pub(super) fn filled(id: &str, place: [f64; 2], level: f64) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("vial").view("section"), place)
-        .scale(SHARE)
-        .strokes_follow_size()
-        .slot("liquid", ETHANOL)
+/// Returns `vial` with ethanol up to `level` of its depth.
+fn holding(vial: InstanceSpec, level: f64) -> InstanceSpec {
+    vial.slot("liquid", ETHANOL)
         .part("liquid", PartState { scale_y: level, ..PartState::default() })
+}
+
+/// Returns the body of the vial as `id`, its foot at `place`, with ethanol up
+/// to `level` of its depth, its lines as thin as it is shown small.
+pub(super) fn filled(id: &str, place: [f64; 2], level: f64) -> InstanceSpec {
+    let middle = [place[0], place[1] - SHARE * (FOOT[1] - MIDDLE[1])];
+    let body = InstanceSpec::placeholder(id, Placeholder::new("vial").part("body"), middle)
+        .scale(SHARE)
+        .strokes_follow_size();
+    holding(body, level)
 }
 
 /// Returns the vial `vial` as a vessel that bodies and a liquid meet, with

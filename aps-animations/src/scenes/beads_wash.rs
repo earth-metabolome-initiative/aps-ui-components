@@ -11,7 +11,7 @@ use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     centrifuge_spin,
-    ethanol_dose::strap,
+    ethanol_dose::slack,
     extract_take::pellet,
     vial::{ETHANOL, FOOT, HINGE, LIP, SHARE, filled, held},
 };
@@ -159,9 +159,9 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
         .placeholder("tray", "bead-tray", TRAY[0])
-        .placeholder("jar", "bead-jar", JAR)
+        .placeholder("jar", Placeholder::new("bead-jar").part("body"), JAR)
         .instance_spec(
-            InstanceSpec::placeholder("lid", Placeholder::new("bead-jar").view("lid"), LID.0)
+            InstanceSpec::placeholder("lid", Placeholder::new("bead-jar").part("lid"), LID.0)
                 .attach("jar", "origin"),
         );
     for (index, lies) in CLEAN.into_iter().enumerate() {
@@ -202,9 +202,9 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 fn taken(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
-    let scene = scene.instance_spec(vial).instance_spec(strap("strap-open")).instance_spec(
-        InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
-            .attach("vial", "origin")
+    let scene = scene.instance_spec(vial).instance_spec(slack()).instance_spec(
+        InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
+            .attach("vial", "foot")
             .strokes_follow_size()
             .pose(PartState { rotate: SWUNG, ..PartState::default() }),
     );

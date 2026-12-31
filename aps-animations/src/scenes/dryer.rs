@@ -3,9 +3,9 @@
 
 use core::time::Duration;
 
-use svgoat::{Params, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
 
-use super::{ARRIVE, GRAVITY, Sample, Stage, loaded_tube, reading::read_out};
+use super::{ARRIVE, GRAVITY, Stage, capped_tube, reading::read_out};
 use crate::displays::{Displays, Hours};
 
 /// Where the mouth of the freeze dryer stands, on which the rack and the
@@ -27,24 +27,27 @@ pub(super) const GONE: f64 = 165.0;
 const LIFTING: (f64, f64) = (0.15, 0.6);
 
 /// Returns the scene `name` of `length` with the tube at the offset `away`
-/// from where it stands in its rack, `sample` in it in the state `holds`, and
-/// the rack.
+/// from where it stands in its rack, `held` in it, and the rack.
 pub(super) fn racked<'a>(
     name: &str,
     length: Duration,
     away: [f64; 2],
-    (sample, holds): (Sample, &str),
+    held: impl IntoIterator<Item = InstanceSpec>,
     stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
-    stage
+    let scene = stage
         .scene(name, length)
         .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance_spec(loaded_tube(sample, holds, TUBE).pose(PartState {
+        .instance_spec(capped_tube(TUBE).pose(PartState {
             translate_x: away[0],
             translate_y: away[1],
             ..PartState::default()
-        }))
-        .placeholder("rack", Placeholder::new("dryer").view("rack"), MOUTH)
+        }));
+    held.into_iter().fold(scene, SceneBuilder::instance_spec).placeholder(
+        "rack",
+        Placeholder::new("dryer").part("rack"),
+        MOUTH,
+    )
 }
 
 /// Adds the chamber and the base of the freeze dryer over what the scene
@@ -55,8 +58,8 @@ pub(super) fn housed<'a>(
     stage: Stage<'_>,
 ) -> SceneBuilder<'a> {
     let scene = scene
-        .placeholder("chamber", Placeholder::new("dryer").view("chamber"), MOUTH)
-        .placeholder("dryer", "dryer", BASE);
+        .placeholder("chamber", Placeholder::new("dryer").part("chamber"), MOUTH)
+        .placeholder("dryer", Placeholder::new("dryer").part("body"), BASE);
     read_out(scene, "cold", displays.dryer_cold, ("dryer", "cold"), stage)
 }
 

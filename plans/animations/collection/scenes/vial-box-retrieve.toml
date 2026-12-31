@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "freezer"
-placeholder = "deep-freezer"
+placeholder = { key = "deep-freezer", part = "body" }
 at = [26.0, 22.0]
 
 [[instances]]
@@ -46,7 +46,7 @@ pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0, scale_x = 1.0, scal
 
 [[instances]]
 id = "door"
-placeholder = { key = "deep-freezer", view = "door" }
+placeholder = { key = "deep-freezer", part = "door" }
 at = [26.0, 50.0]
 pose = { scale_x = 1.0, scale_y = 1.0 }
 

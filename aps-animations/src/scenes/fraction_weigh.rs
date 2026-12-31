@@ -151,7 +151,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             ..PartState::default()
         }),
     );
-    let scene = vial::hanging(scene, "vial");
+    let scene = vial::open(scene);
     SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))

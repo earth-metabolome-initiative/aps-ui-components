@@ -11,7 +11,7 @@ use super::{
 
 /// Units above its seat that `cap-off` leaves the cap at, one and a half
 /// times the height of its drawing.
-pub(super) const UNSCREWED: f64 = 57.0;
+pub(super) const UNSCREWED: f64 = 55.5;
 /// Units the packet rises by until its foot clears the mouth of the tube.
 pub(super) const CLEAR: f64 = 131.5;
 /// Returns the units above where it rests in the tube that `sample` stands at

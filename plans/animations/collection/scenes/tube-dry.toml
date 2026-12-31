@@ -5,17 +5,24 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "tube"
-redraw = { of = ["container", "wrap"], drawing = "loaded-tube", fits = ["filter", "tube"], reason = "The tube and what it holds are one drawing." }
+placeholder = "container"
 at = [106.0, 97.36]
 scale = 0.48
 strokes_follow_size = true
 role = "second"
-part_roles = { packet = "accent" }
 pose = { translate_x = 102.0, translate_y = -16.0, rotate = 0.0 }
 
 [[instances]]
+id = "packet"
+placeholder = { key = "wrap", view = "shut" }
+inside = "tube"
+at = [0.0, 0.0]
+strokes_follow_size = true
+role = "accent"
+
+[[instances]]
 id = "rack"
-placeholder = { key = "dryer", view = "rack" }
+placeholder = { key = "dryer", part = "rack" }
 at = [106.0, 152.0]
 
 [[instances]]
@@ -41,12 +48,12 @@ pose = { scale_x = 0.001, scale_y = 0.001 }
 
 [[instances]]
 id = "chamber"
-placeholder = { key = "dryer", view = "chamber" }
+placeholder = { key = "dryer", part = "chamber" }
 at = [106.0, 152.0]
 
 [[instances]]
 id = "dryer"
-placeholder = "dryer"
+placeholder = { key = "dryer", part = "body" }
 at = [26.0, 152.0]
 
 [[instances]]

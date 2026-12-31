@@ -5,20 +5,27 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "box"
-placeholder = "transport-box"
+placeholder = { key = "transport-box", part = "body" }
 at = [102.3, 121.6]
 scale = 1.2
 part_roles = { wall = "accent" }
 
 [[instances]]
 id = "tube"
-redraw = { of = ["container", "wrap"], drawing = "loaded-tube", fits = ["filter", "tube"], reason = "The tube and what it holds are one drawing." }
+placeholder = "container"
 at = [120.0, 195.9]
 scale = 0.48
 strokes_follow_size = true
 role = "second"
-part_roles = { packet = "accent" }
 pose = { translate_y = 0.0, rotate = 90.0 }
+
+[[instances]]
+id = "packet"
+placeholder = { key = "wrap", view = "shut" }
+inside = "tube"
+at = [0.0, 0.0]
+strokes_follow_size = true
+role = "accent"
 
 [[instances]]
 id = "plate"
@@ -29,7 +36,7 @@ role = "accent"
 
 [[instances]]
 id = "lid"
-placeholder = { key = "transport-box", view = "lid" }
+placeholder = { key = "transport-box", part = "lid" }
 at = [102.3, 121.6]
 scale = 1.2
 role = "accent"

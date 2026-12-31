@@ -7,7 +7,7 @@ use svgoat::{
     GrainState, Grains, Heap, InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState,
 };
 
-use super::{Sample, Stage, loaded_tube, stage};
+use super::{Sample, Stage, capped_tube, stage};
 
 /// Where the mouth of the box stands, and the scale of the box.
 const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
@@ -185,9 +185,10 @@ pub(super) fn staged<'a>(
     sample: Sample,
     stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
-    let holder = InstanceSpec::placeholder("box", "transport-box", BOX.0)
-        .scale(BOX.1)
-        .part_role("wall", "accent");
+    let holder =
+        InstanceSpec::placeholder("box", Placeholder::new("transport-box").part("body"), BOX.0)
+            .scale(BOX.1)
+            .part_role("wall", "accent");
     let pose = PartState { translate_y: -above, rotate: turned, ..PartState::default() };
     let scene = stage.scene(name, length).seam(Duration::ZERO, Duration::from_millis(200));
     let scene = match bed {
@@ -195,34 +196,19 @@ pub(super) fn staged<'a>(
             scene
                 .instance_spec(holder.mechanics(Mechanics::default()))
                 .instance_spec(dry_ice())
-                .instance_spec(
-                    loaded_tube(sample, sample.state(), TUBE)
-                        .pose(pose)
-                        .mechanics(Mechanics::default()),
-                )
+                .instance_spec(capped_tube(TUBE).pose(pose).mechanics(Mechanics::default()))
         }
         Bed::Floor => {
-            scene.instance_spec(holder).instance_spec(
-                loaded_tube(sample, sample.state(), [TUBE[0], TUBE[1] + FLOOR]).pose(pose),
-            )
+            scene
+                .instance_spec(holder)
+                .instance_spec(capped_tube([TUBE[0], TUBE[1] + FLOOR]).pose(pose))
         }
     };
     scene
+        .instance_spec(sample.held(sample.collected()))
+        .instance_spec(stage::box_plate(PLATE).scale(BOX.1))
         .instance_spec(
-            InstanceSpec::redraw(
-                "plate",
-                stage::schematic(
-                    &["transport-box"],
-                    "code-plate",
-                    "The code on the label of the box is not the recorded one.",
-                ),
-                PLATE,
-            )
-            .scale(BOX.1)
-            .role("accent"),
-        )
-        .instance_spec(
-            InstanceSpec::placeholder("lid", Placeholder::new("transport-box").view("lid"), BOX.0)
+            InstanceSpec::placeholder("lid", Placeholder::new("transport-box").part("lid"), BOX.0)
                 .scale(BOX.1)
                 .role("accent"),
         )

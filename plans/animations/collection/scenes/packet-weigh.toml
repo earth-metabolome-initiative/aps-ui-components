@@ -6,28 +6,28 @@ camera = { target = "tube", zoom = 1.0 }
 
 [[instances]]
 id = "pan"
-placeholder = { key = "balance", view = "pan" }
+placeholder = { key = "balance", part = "pan" }
 at = [120.0, 144.0]
 
 [[instances]]
 id = "balance"
-placeholder = "balance"
+placeholder = { key = "balance", part = "body" }
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-placeholder = { key = "balance", view = "level" }
+placeholder = { key = "balance", part = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-placeholder = { key = "balance", view = "wave" }
+placeholder = { key = "balance", part = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "tube"
-placeholder = "container"
+placeholder = { key = "container", part = "vessel" }
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true
@@ -41,7 +41,7 @@ role = "accent"
 
 [[instances]]
 id = "cap"
-placeholder = { key = "container", view = "cap" }
+placeholder = { key = "container", part = "cap" }
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true

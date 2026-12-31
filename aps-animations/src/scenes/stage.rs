@@ -4,7 +4,7 @@
 use core::time::Duration;
 use std::collections::BTreeSet;
 
-use svgoat::{Cast, Fits, Redraw, Registry, SceneBuilder, Theme};
+use svgoat::{Cast, Fits, InstanceSpec, Redraw, Registry, SceneBuilder, Theme};
 
 use super::FRAME;
 
@@ -48,4 +48,15 @@ fn redrawn(of: &[&str], drawing: &str, fits: Fits, reason: &str) -> Redraw {
         fits,
         reason: reason.to_owned(),
     }
+}
+
+/// Returns the code plate `plate` on the face of the box of tubes, its corner
+/// at `corner`.
+pub(super) fn box_plate(corner: [f64; 2]) -> InstanceSpec {
+    let code = schematic(
+        &["transport-box"],
+        "code-plate",
+        "The code on the label of the box is not the recorded one.",
+    );
+    InstanceSpec::redraw("plate", code, corner).role("accent")
 }

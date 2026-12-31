@@ -28,12 +28,10 @@ const BOX: [f64; 2] = [APART, -RAISED];
 const FIRST: [f64; 2] = [39.0, 40.0];
 /// Where the middle of the box stands, seen from above and from its front.
 const MIDDLE: [f64; 2] = [BOX[0] + 120.0, BOX[1] + 120.0];
-/// Units of its drawing from the foot of the vial up to the middle of its
-/// body, the line it thins to as it turns.
-const WAIST: f64 = 49.5;
 /// Where the vial turns from its side to its cap, from the corner of the
 /// frame of the box, the middle of its body as it waits above the rack.
-const TURNS: [f64; 2] = [WEIGHED[0] - BOX[0], WEIGHED[1] - OVER - SHARE * WAIST - BOX[1]];
+const TURNS: [f64; 2] =
+    [WEIGHED[0] - BOX[0], WEIGHED[1] - OVER - SHARE * extract_take::WAIST - BOX[1]];
 /// The size of the vial seen from above as near as it shows from its side,
 /// against its size in its place, the width of its cap from its side over
 /// the width of its cap from above.
@@ -43,6 +41,9 @@ const NEAR: f64 = SHARE * 64.0 / 14.0;
 const LIFTED: f64 = 1.5;
 /// The size of the mark at the height of its beat, against its drawing.
 const BEAT: f64 = 1.3;
+/// Units of its drawing from the middle of the box seen from its front up to
+/// the middle of its lid.
+const LID_RISE: f64 = 27.0;
 /// Offset from its seat at which the lid waits, and the degrees it is turned
 /// by until it comes down.
 const LID_AWAY: ([f64; 2], f64) = ([95.0, -160.0], -6.0);
@@ -105,14 +106,22 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .scale(NEAR),
         )
         .instance_spec(
-            InstanceSpec::placeholder("front", Placeholder::new("vial-box").view("body"), MIDDLE)
-                .scale(WIDE)
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "front",
+                Placeholder::new("vial-box").view("front").part("body"),
+                MIDDLE,
+            )
+            .scale(WIDE)
+            .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder("lid", Placeholder::new("vial-box").view("lid"), MIDDLE)
-                .scale(WIDE)
-                .strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "lid",
+                Placeholder::new("vial-box").view("front").part("lid"),
+                [MIDDLE[0], MIDDLE[1] - LID_RISE * WIDE],
+            )
+            .scale(WIDE)
+            .strokes_follow_size(),
         )
 }
 

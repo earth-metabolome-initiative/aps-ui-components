@@ -10,24 +10,23 @@ sys.path[:0] = [str(PROJECT)]
 
 import export_assets
 
-# The drawings that show the code of each thing, and the drawings that show the codes of several things.
+# The drawings that show the code of each thing.
 SHOWN = {
-    "tube": ("tube", "loaded-tube"),
+    "tube": ("tube",),
     "box": ("code-plate",),
     "freezer": ("freezer",),
     "deep-freezer": ("deep-freezer",),
     "freeze-dryer": ("freeze-dryer",),
     "balance": ("balance",),
-    "grinding-vial": ("grinding-vial", "vial-body", "vial-vessel"),
+    "grinding-vial": ("grinding-vial",),
     "extract-vial": ("extract-vial",),
     "mill": ("mill",),
-    "centrifuge": ("centrifuge-bowl",),
+    "centrifuge": ("centrifuge",),
     "ethanol-bottle": ("ethanol-bottle",),
     "aliquot-vial": ("aliquot-vial",),
-    "vial-box": ("vial-box-body", "packed-vial-box"),
+    "vial-box": ("vial-box-front", "packed-vial-box"),
     "liquid-chromatograph": ("liquid-chromatograph", "liquid-chromatograph-rows"),
 }
-GATHERED = {"packed-box": ("tube", "box")}
 RECT = "{http://www.w3.org/2000/svg}rect"
 PLATE = 30
 
@@ -62,7 +61,7 @@ def codes(name):
 
 class Codes(unittest.TestCase):
     def test_every_drawing_with_a_code_is_listed(self):
-        listed = {name for names in SHOWN.values() for name in names} | set(GATHERED)
+        listed = {name for names in SHOWN.values() for name in names}
         self.assertEqual({name for name in export_assets.ASSETS if codes(name)}, listed)
 
     def test_a_thing_shows_one_code_on_all_its_drawings(self):
@@ -83,11 +82,6 @@ class Codes(unittest.TestCase):
             with self.subTest(bearer=bearer):
                 self.assertEqual([other for other in shown if other != bearer and len(shown[other] ^ code) < 2], [])
 
-    def test_a_drawing_of_several_things_shows_the_code_of_each(self):
-        for name, bearers in GATHERED.items():
-            with self.subTest(name=name):
-                self.assertEqual(set(codes(name)), {codes(SHOWN[bearer][0])[0] for bearer in bearers})
-                self.assertEqual(len(codes(name)), len(bearers))
 
 
 if __name__ == "__main__":

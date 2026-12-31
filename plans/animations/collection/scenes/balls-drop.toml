@@ -9,22 +9,22 @@ from = [-3.0, -4.0]
 
 [[instances]]
 id = "pan"
-placeholder = { key = "balance", view = "pan" }
+placeholder = { key = "balance", part = "pan" }
 at = [120.0, 147.0]
 
 [[instances]]
 id = "balance"
-placeholder = "balance"
+placeholder = { key = "balance", part = "body" }
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-placeholder = { key = "balance", view = "level" }
+placeholder = { key = "balance", part = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-placeholder = { key = "balance", view = "wave" }
+placeholder = { key = "balance", part = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
@@ -35,9 +35,11 @@ at = [120.0, 147.0]
 
 [[instances]]
 id = "vial"
-placeholder = { key = "vial", view = "body" }
+placeholder = { key = "vial", part = "body" }
 inside = "rack"
-at = [0.0, -12.0]
+at = [0.0, -53.54]
+slots = { liquid = "accent" }
+parts = { liquid = { scale_y = 0.0 } }
 scale = 0.62
 strokes_follow_size = true
 
@@ -91,7 +93,8 @@ pose = { translate_x = 0.0, translate_y = 0.0 }
 
 [[instances]]
 id = "strap-open"
-placeholder = { key = "vial", view = "strap-open" }
+placeholder = { key = "vial", part = "strap" }
+state = "open"
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -99,7 +102,8 @@ strokes_follow_size = true
 
 [[instances]]
 id = "strap-shut"
-placeholder = { key = "vial", view = "strap-shut" }
+placeholder = { key = "vial", part = "strap" }
+state = "shut"
 inside = "rack"
 at = [0.0, -12.0]
 scale = 0.62
@@ -107,7 +111,7 @@ strokes_follow_size = true
 
 [[instances]]
 id = "cap"
-placeholder = { key = "vial", view = "cap" }
+placeholder = { key = "vial", part = "cap" }
 inside = "rack"
 at = [26.04, -96.32]
 scale = 0.62

@@ -2,7 +2,9 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
+use svgoat::{
+    BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
+};
 
 use super::{
     ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
@@ -51,6 +53,8 @@ const LANE: (f64, f64) = (6.0, 110.0);
 /// Second at which the first drop seeps, seconds from a drop to the next and
 /// seconds a drop is on its way for.
 const SEEPING: (f64, f64, f64) = (4.55, 0.32, 0.72);
+/// The sample once it is dried, where it no longer looks as it was collected.
+const DRIED: &str = "dried";
 /// Seconds between which the sample dries.
 const DRYING: (f64, f64) = (5.0, 5.4);
 /// Where the check stands, and its scale.
@@ -62,8 +66,14 @@ const CONFIRMING: (f64, f64) = (6.0, 6.32);
 /// rack, the drops at the vent, the chamber, the base, the readings of the
 /// time, the scanner and the check, in the order they are drawn.
 fn staged(stage: Stage<'_>, sample: Sample, displays: Displays) -> SceneBuilder<'_> {
-    let mut scene =
-        racked("tube-dry", Duration::from_millis(6820), AWAY, (sample, sample.state()), stage);
+    let mut held = vec![sample.held(sample.collected())];
+    if sample.shrinks() {
+        let unseen = PartState { opacity: 0.0, ..PartState::default() };
+        held.push(
+            InstanceSpec { id: DRIED.to_owned(), ..sample.held(sample.drawn()) }.pose(unseen),
+        );
+    }
+    let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, held, stage);
     for (bead, _) in DROPS {
         scene = scene.instance_spec(InstanceSpec::scene(bead, "drop", VENT.0).scale(VENT.1));
     }
@@ -172,14 +182,10 @@ pub fn tube_dry(
         );
         seeps += pace;
     }
-    if sample.dried() != sample.state() {
-        scene = scene.step(
-            "set-state",
-            &["tube"],
-            DRYING.0,
-            DRYING.1,
-            Params::new().with("to", sample.dried()),
-        );
+    if sample.shrinks() {
+        scene = scene
+            .step("fade", &[sample.thing()], DRYING.0, DRYING.1, Params::new().with("to", 0.0))
+            .step("fade", &[DRIED], DRYING.0, DRYING.1, Params::new().with("to", 1.0));
     }
     scene.step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new()).build()
 }

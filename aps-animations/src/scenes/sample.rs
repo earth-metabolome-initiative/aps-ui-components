@@ -20,25 +20,13 @@ impl Sample {
     /// Every sample.
     pub const ALL: [Self; 2] = [Self::Filter, Self::Insect];
 
-    /// Returns the state of `loaded-tube` and of `packed-box` that shows this
-    /// as it was collected.
-    pub(super) const fn state(self) -> &'static str {
-        match self {
-            Self::Filter => "filter",
-            Self::Insect => "insect",
-        }
+    /// Whether this looks otherwise once it is dried. The filter hides the
+    /// parts of the plant, so it shows as it did.
+    pub(super) const fn shrinks(self) -> bool {
+        matches!(self, Self::Insect)
     }
 
-    /// Returns the state of `loaded-tube` that shows this once it is dried.
-    /// The filter hides the parts of the plant, so it shows as it did.
-    pub(super) const fn dried(self) -> &'static str {
-        match self {
-            Self::Filter => "filter",
-            Self::Insect => "dried-insect",
-        }
-    }
-
-    /// Returns the name in a scene of this outside its tube.
+    /// Returns the name in a scene of this.
     pub(super) const fn thing(self) -> &'static str {
         match self {
             Self::Filter => "packet",
@@ -55,16 +43,28 @@ impl Sample {
         }
     }
 
-    /// Returns the drawing of that asset which `loaded-tube` and `packed-box`
-    /// are true of.
-    pub(super) const fn fits(self) -> &'static str {
+    /// Returns this as it was collected.
+    pub(super) fn collected(self) -> Placeholder {
+        let asset = Placeholder::new(self.key());
         match self {
-            Self::Filter => "filter",
-            Self::Insect => "insect",
+            Self::Filter => asset.view("shut"),
+            Self::Insect => asset,
         }
     }
 
-    /// Returns this dried, outside its tube.
+    /// Returns `shown`, this as it was collected or dried, at rest in the tube
+    /// `tube` and as wide in its lines as the tube shows it.
+    pub(super) fn held(self, shown: Placeholder) -> InstanceSpec {
+        let thing = InstanceSpec::placeholder(self.thing(), shown, [0.0, 0.0])
+            .inside("tube")
+            .strokes_follow_size();
+        match self {
+            Self::Filter => thing.role("accent"),
+            Self::Insect => thing,
+        }
+    }
+
+    /// Returns this dried.
     pub(super) fn drawn(self) -> Placeholder {
         Placeholder::new(self.key()).view(match self {
             Self::Filter => "shut",

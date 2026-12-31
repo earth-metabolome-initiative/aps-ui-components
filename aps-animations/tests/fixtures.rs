@@ -16,8 +16,8 @@ use aps_animations::{
 };
 use svgoat::{
     BuildError, Built, CameraMove, Cast, DiagnosticCode, Dissolve, Drawn, Easing, Fade, FadeOut,
-    Fill, InstanceSpec, Join, MoveFade, MoveFadeOut, Rect, Reframe, Registry, Scene, SceneBuilder,
-    SceneSpec, SceneState, Severity, StandardScene, SvgAsset, Theme, ThemeSpec,
+    Fill, InstanceSpec, Join, MoveFade, MoveFadeOut, Position, Rect, Reframe, Registry, Scene,
+    SceneBuilder, SceneSpec, SceneState, Severity, StandardScene, SvgAsset, Theme, ThemeSpec,
     animation::parse_easing,
     state::{CameraState, DifferenceKind},
     timeline::{Pose, Strokes, Track},
@@ -811,9 +811,9 @@ fn packet_weigh_unscrews_the_cap_of_the_tube() {
 /// the other way.
 #[test]
 fn caps_turn_slowly_enough_to_follow_their_ribs() {
-    /// Units from the axis of the grip of `vented-cap` to its edge.
+    /// Units from the axis of the grip of `tube` to its edge.
     const GRIP: f64 = 35.0;
-    /// Units across the grip at which each rib of `vented-cap` is drawn.
+    /// Units across the grip at which each rib of `tube` is drawn.
     const RIBS: [f64; 5] = [-33.29, -20.57, 0.0, 20.57, 33.29];
     /// Degrees round the grip from one rib to the next.
     const APART: f64 = 36.0;
@@ -844,49 +844,6 @@ fn caps_turn_slowly_enough_to_follow_their_ribs() {
                     pair[1]
                 );
             }
-        }
-    }
-}
-
-/// The capped tube and the cap that a scene screws show one cap. Each rib of
-/// `loaded-tube` stands where the rib of that name stands in `vented-cap`,
-/// measured from the middle of the grip, so no rib moves where a scene that
-/// shows the capped tube joins one that turns the cap.
-#[test]
-fn the_capped_tube_shows_the_ribs_of_the_cap_that_turns() {
-    /// Units a rib may stand apart in the two drawings.
-    const ALIKE: f64 = 0.01;
-    let Collection { registry, .. } = Collection::read();
-    let ribs = |drawing: &str| -> BTreeMap<String, [f64; 3]> {
-        let info = registry.asset(drawing).expect("The drawing is registered.").info();
-        let grip = info
-            .part("grip")
-            .unwrap_or_else(|| panic!("`{drawing}` draws the grip of its cap as a part."))
-            .bounds
-            .center();
-        info.parts
-            .iter()
-            .filter(|part| part.within.as_deref() == Some("grip"))
-            .map(|part| {
-                let middle = part.bounds.center();
-                (part.name.clone(), [middle.x - grip.x, middle.y - grip.y, part.bounds.height])
-            })
-            .collect()
-    };
-    let (capped, turning) = (ribs("loaded-tube"), ribs("vented-cap"));
-    assert!(!turning.is_empty(), "`vented-cap` draws ribs inside its grip.");
-    assert_eq!(
-        capped.keys().collect::<Vec<_>>(),
-        turning.keys().collect::<Vec<_>>(),
-        "The two drawings name other ribs."
-    );
-    for (name, stands) in &turning {
-        for (drawn, expected) in capped[name].iter().zip(stands) {
-            assert!(
-                (drawn - expected).abs() < ALIKE,
-                "`{name}` stands at {:?} in `loaded-tube` and at {stands:?} in `vented-cap`",
-                capped[name]
-            );
         }
     }
 }
@@ -2122,7 +2079,7 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
                 let (leans, stands) = pose.rotate.to_radians().sin_cos();
                 let foot = [
                     waits.x + pose.translate_x - HALF * leans - seat[0],
-                    waits.y + pose.translate_y - HALF * (1.0 - stands) - seat[1],
+                    waits.y + pose.translate_y + HALF * stands - seat[1],
                 ];
                 [
                     foot[0] * up[0] + foot[1] * up[1],
@@ -2245,7 +2202,7 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
 
 /// Returns where the foot and the lip of a vial of `centrifuge-spin` stand
 /// under `pose`, which turns the vial about the middle of its drawing. The
-/// foot of the vial opens at `waits`.
+/// middle of the vial opens at `waits`.
 fn vial_ends(waits: [f64; 2], pose: &Pose) -> [[f64; 2]; 2] {
     /// Units from the middle of the drawing of a vial down to its foot, at
     /// the size the scene shows the vial at.
@@ -2253,10 +2210,8 @@ fn vial_ends(waits: [f64; 2], pose: &Pose) -> [[f64; 2]; 2] {
     /// Units from the foot of a vial up to its lip, at that size.
     const LENGTH: f64 = 138.0 * 0.62;
     let (sine, cosine) = pose.rotate.to_radians().sin_cos();
-    let foot = [
-        waits[0] + pose.translate_x - HALF * sine,
-        waits[1] + pose.translate_y - HALF * (1.0 - cosine),
-    ];
+    let foot =
+        [waits[0] + pose.translate_x - HALF * sine, waits[1] + pose.translate_y + HALF * cosine];
     [foot, [foot[0] + LENGTH * sine, foot[1] - LENGTH * cosine]]
 }
 
@@ -2405,6 +2360,9 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     /// Where the foot of the vial of the sample waits over its bore, from
     /// the foot of the axis of the rotor.
     const WAITS: [f64; 2] = [105.0, -120.0];
+    /// Units from the middle of the drawing of a vial down to its foot, at
+    /// the size the scene shows the vial at.
+    const HALF: f64 = 67.0 * 0.62;
     let collection = Collection::read();
     for sample in Sample::ALL {
         let composed =
@@ -2429,8 +2387,9 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
         );
         let (was, level) = (waited.parts["liquid"].scale_y, vial.parts["liquid"].scale_y);
         assert!((was - level).abs() < NEAR, "The vial opens {was} full and ends {level} full");
-        let axis = &ends.instances["centrifuge"];
-        let moved = [vial.x - axis.x - WAITS[0], vial.y - axis.y - WAITS[1], vial.rotate];
+        let axis = &ends.instances["rotor"];
+        let foot = vial.y + HALF;
+        let moved = [vial.x - axis.x - WAITS[0], foot - axis.y - WAITS[1], vial.rotate];
         assert!(
             moved.iter().all(|measure| measure.abs() < TOLERANCE),
             "The vial ends {moved:?} off where it waited"
@@ -3075,7 +3034,7 @@ fn beads_sonicate_raises_bubbles_in_the_detergent() {
             .info()
             .view_box;
         let pose = tracks[thing].pose_at(instant);
-        let [across, down] = placed.at;
+        let [across, down] = numbers(&placed.at);
         let bounds = Rect::new(
             view.x + across + pose.translate_x,
             view.y + down + pose.translate_y,
@@ -3443,6 +3402,14 @@ fn extract_weigh_keeps_the_extract_in_the_foot_of_the_vial() {
     }
 }
 
+/// Returns the numbers of `position`.
+fn numbers(position: &Position) -> [f64; 2] {
+    match position {
+        Position::At(place) => *place,
+        Position::Anchor(point) => panic!("The place is stated at {point:?}"),
+    }
+}
+
 /// Returns what `composed` states of `thing`.
 fn stated<'a>(composed: &'a Built<StandardScene>, thing: &str) -> &'a InstanceSpec {
     let instances = &composed.output.spec().instances;
@@ -3454,12 +3421,14 @@ fn stated<'a>(composed: &'a Built<StandardScene>, thing: &str) -> &'a InstanceSp
 /// rides a thing that stands still at the size of its drawing.
 fn standing(composed: &Built<StandardScene>, thing: &str, instant: f64) -> [f64; 2] {
     let own = stated(composed, thing);
-    let rides = own.attach.as_ref().map_or([0.0, 0.0], |attach| stated(composed, &attach.to).at);
+    let rides =
+        own.attach.as_ref().map_or([0.0, 0.0], |attach| numbers(&stated(composed, &attach.to).at));
+    let stands = numbers(&own.at);
     let track = &composed.output.timeline().tracks[thing];
     let (rest, pose) = (track.pose_at(0.0), track.pose_at(instant));
     [
-        own.at[0] + rides[0] + pose.translate_x - rest.translate_x,
-        own.at[1] + rides[1] + pose.translate_y - rest.translate_y,
+        stands[0] + rides[0] + pose.translate_x - rest.translate_x,
+        stands[1] + rides[1] + pose.translate_y - rest.translate_y,
     ]
 }
 
@@ -3704,7 +3673,7 @@ fn extract_store_shuts_the_box_before_its_code_is_read() {
 
 /// Units of paper on either side of the lid of the vial box in its drawing,
 /// which its bounds count.
-const LID_PAPER: f64 = 3.0;
+const LID_PAPER: f64 = 2.5;
 
 /// `extract-store` shows one box from above and from its front. The lid that
 /// shuts it ends as wide as the box seen from above opens, over the same
@@ -3745,6 +3714,9 @@ fn share_of(frame: Rect, bounds: Rect) -> [f64; 4] {
 /// `extract-store`, and neither the freezer nor its door shows.
 #[test]
 fn vial_box_freeze_opens_as_extract_store_ends() {
+    /// Units of paper round the whole vial box in its drawing, which its
+    /// bounds count.
+    const BOX_PAPER: f64 = 3.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
         let before =
@@ -3755,7 +3727,15 @@ fn vial_box_freeze_opens_as_extract_store_ends() {
             shown(ends, before.output.spec().view_box),
             shown(opens, after.output.spec().view_box),
         );
-        let shut = ends.instances["front"].bounds.union(&ends.instances["lid"].bounds);
+        let lid = &ends.instances["lid"];
+        let parts = ends.instances["front"].bounds.union(&lid.bounds);
+        let more = (BOX_PAPER - LID_PAPER) * lid.scale_x;
+        let shut = Rect::new(
+            parts.x - more,
+            parts.y - more,
+            parts.width + 2.0 * more,
+            parts.height + 2.0 * more,
+        );
         let (spanned, spans) =
             (share_of(left, shut), share_of(shows, opens.instances["box"].bounds));
         for (was, is) in spanned.into_iter().zip(spans) {
@@ -4346,10 +4326,7 @@ fn vial_place_takes_a_vial_from_its_cell_to_its_place() {
         Carried { from: Cell::FIRST, to: Seat::FIRST, content: Content::Sample },
     )
     .expect("The scene builds.");
-    let stands = |scene: &Built<StandardScene>, vial: &str| {
-        let spec = scene.output.spec();
-        spec.instances.iter().find(|instance| instance.id == vial).expect("The vial stands.").at
-    };
+    let stands = |scene: &Built<StandardScene>, vial: &str| numbers(&stated(scene, vial).at);
     let left = stands(&carried, "cap");
     let landed = carried.output.timeline().tracks["cap"].pose_at(6.0);
     for (got, wanted) in [
@@ -4832,7 +4809,7 @@ fn shown_reading(spec: &SceneSpec, holder: &str) -> String {
                     "degree" => '°',
                     other => other.chars().next().expect("A sign is named."),
                 };
-            (instance.at[0], sign)
+            (numbers(&instance.at)[0], sign)
         })
         .collect();
     signs.sort_by(|left, right| left.0.total_cmp(&right.0));
@@ -4921,13 +4898,13 @@ fn wrapped_and_shown(
 }
 
 /// `insect-catch` ends with the insect in the capped tube, whole and lying
-/// where `loaded-tube` shows it, which the scenes after it place.
+/// where a sample rests in a tube, which the scenes after it place.
 #[test]
 fn insect_catch_ends_with_the_insect_where_the_capped_tube_shows_it() {
     /// Units and degrees the insect may lie off its place by.
     const OFF: f64 = 0.5;
-    /// Where the mouth stands in the drawings `tube` and `loaded-tube`.
-    const MOUTH: [f64; 2] = [120.0, 54.0];
+    /// Units from the mouth of a tube down to where a sample rests in it.
+    const RESTS: f64 = 100.0;
     let collection = Collection::read();
     let composed =
         scenes::insect_catch(collection.stage(Sample::Insect)).expect("The scene builds.");
@@ -4937,18 +4914,11 @@ fn insect_catch_ends_with_the_insect_where_the_capped_tube_shows_it() {
     assert!(insect.opacity > 1.0 - NOTHING, "The insect does not show");
     let turned = insect.rotate.rem_euclid(360.0);
     assert!(turned.min(360.0 - turned) < OFF, "The insect ends turned by {turned} degrees");
-    let drawn = collection
-        .registry
-        .asset("loaded-tube")
-        .expect("The drawing is registered.")
-        .info()
-        .part("insect")
-        .expect("The insect is a part.")
-        .bounds
-        .center();
+    let drawn = collection.registry.asset("insect").expect("The drawing is registered.").info();
+    let (middle, origin) = (drawn.view_box.center(), drawn.origin);
     let lies = insect.bounds.center();
     let (caught, shown) =
-        ([lies.x - tube.x, lies.y - tube.y], [drawn.x - MOUTH[0], drawn.y - MOUTH[1]]);
+        ([lies.x - tube.x, lies.y - tube.y], [middle.x - origin.x, middle.y - origin.y + RESTS]);
     assert!(
         (caught[0] - shown[0]).abs() < OFF && (caught[1] - shown[1]).abs() < OFF,
         "The insect lies {caught:?} from the mouth and is drawn {shown:?} from it"
@@ -4961,16 +4931,25 @@ fn insect_catch_ends_with_the_insect_where_the_capped_tube_shows_it() {
 fn tube_dry_dries_the_insect_for_the_scenes_after_it() {
     let collection = Collection::read();
     for (sample, collected, dried) in
-        [(Sample::Filter, "filter", "filter"), (Sample::Insect, "insect", "dried-insect")]
+        [(Sample::Filter, "packet", "packet"), (Sample::Insect, "insect", "dried")]
     {
         let dries = scenes::tube_dry(collection.stage(sample), sample, Displays::default())
             .expect("The scene builds.");
         let taken = scenes::tube_dried(collection.stage(sample), sample, Displays::default())
             .expect("The scene builds.");
-        let held = |state: &SceneState| state.instances["tube"].state.clone();
-        assert_eq!(held(dries.output.entry_state()).as_deref(), Some(collected));
-        assert_eq!(held(dries.output.exit_state()).as_deref(), Some(dried));
-        assert_eq!(held(taken.output.entry_state()).as_deref(), Some(dried));
+        let shows = |state: &SceneState| -> Vec<(String, String)> {
+            (state.instances.iter())
+                .filter(|(_, held)| {
+                    held.inside.as_deref() == Some("tube") && held.opacity > NOTHING
+                })
+                .map(|(thing, held)| (thing.clone(), held.asset.clone()))
+                .collect()
+        };
+        let (opens, ends) = (shows(dries.output.entry_state()), shows(dries.output.exit_state()));
+        let after = shows(taken.output.entry_state());
+        assert_eq!(opens.iter().map(|(thing, _)| thing).collect::<Vec<_>>(), [collected]);
+        assert_eq!(ends.iter().map(|(thing, _)| thing).collect::<Vec<_>>(), [dried]);
+        assert_eq!(ends[0].1, after[0].1, "The tube comes out holding another drawing");
     }
 }
 
