@@ -12,7 +12,8 @@ use aps_animations::{
     displays::{Celsius, Displays, Hours},
     playlists,
     scenes::{
-        self, Carried, Cell, Content, Holder, Polarity, Sample, Seat, Solvents, Stage, VialBox,
+        self, Carried, Cell, Content, Holder, Polarity, Poses, Sample, Seat, Solvents, Stage,
+        VialBox,
     },
 };
 use svgoat::{
@@ -56,6 +57,8 @@ struct Collection {
     leaf: Cast,
     /// That cast with an insect for its sample.
     insect: Cast,
+    /// Where the lab leaves the leaf, and where it leaves the insect.
+    poses: [Poses; 2],
 }
 
 impl Collection {
@@ -80,16 +83,19 @@ impl Collection {
         let theme = toml::from_str::<ThemeSpec>(&text("theme.toml")).expect("The theme parses.");
         let leaf: Cast = toml::from_str(&text("cast.toml")).expect("The cast parses.");
         let insect = leaf.clone().fill("sample", Fill::new("insect").view("dried", "dried-insect"));
-        Self { registry, theme: Theme::new(theme).expect("The theme holds."), leaf, insect }
+        let poses = ["poses/plant.toml", "poses/insect.toml"]
+            .map(|poses| toml::from_str(&text(poses)).expect("The poses parse."));
+        Self { registry, theme: Theme::new(theme).expect("The theme holds."), leaf, insect, poses }
     }
 
     /// Returns what the scenes of `sample` are composed from.
     fn stage(&self, sample: Sample) -> Stage<'_> {
-        let cast = match sample {
-            Sample::Filter => &self.leaf,
-            Sample::Insect => &self.insect,
+        let [leaf, insect] = &self.poses;
+        let (cast, poses) = match sample {
+            Sample::Filter => (&self.leaf, leaf),
+            Sample::Insect => (&self.insect, insect),
         };
-        Stage { registry: &self.registry, theme: &self.theme, cast }
+        Stage { registry: &self.registry, theme: &self.theme, cast, poses }
     }
 }
 
@@ -1393,8 +1399,8 @@ fn vial_grind_ends_with_the_powder_in_the_foot_of_the_vial() {
 /// check is gone, and what is new stands outside the frame.
 #[test]
 fn ethanol_dose_opens_as_vial_grind_ends() {
-    /// Units and degrees the scene, which reads the end of the grind from a
-    /// table, may open off it by.
+    /// Units and degrees the scene, which reads the end of the grind from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
@@ -1669,8 +1675,8 @@ fn ethanol_dose_opens_the_cap_before_the_ethanol_is_poured() {
 /// cap, which rode the vial, stands where it rode.
 #[test]
 fn wet_grind_opens_as_ethanol_dose_ends() {
-    /// Units and degrees the scene, which reads the end of the dose from a
-    /// table, may open off it by.
+    /// Units and degrees the scene, which reads the end of the dose from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
@@ -1958,7 +1964,7 @@ fn centrifuge_spin_keeps_the_ethanol_in_the_foot_of_the_vial_on_its_way() {
 #[test]
 fn centrifuge_spin_opens_on_the_frame_wet_grind_ends_on() {
     /// Units and ratio the scene, which reads the end of the wet grind from
-    /// a table, may open off it by.
+    /// the stored poses, may open off it by.
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
@@ -2356,8 +2362,8 @@ fn centrifuge_spin_takes_the_vial_out_while_the_lid_rises() {
 /// powder afloat in all of it and none packed.
 #[test]
 fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
-    /// Share the scene, which reads the end of the wet grind from a table,
-    /// may open off it by.
+    /// Share the scene, which reads the end of the wet grind from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.001;
     /// Units of the drawing of the vial the ethanol may open off where it
     /// ends by.
@@ -2507,8 +2513,8 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
 /// opens empty with its cap swung back.
 #[test]
 fn extract_take_opens_holding_what_centrifuge_spin_leaves() {
-    /// Share and radians the scene, which reads the end of the spin from a
-    /// table, may open off it by.
+    /// Share and radians the scene, which reads the end of the spin from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.001;
     /// Units of the vial a ball may open off where it lay.
     const LAIN: f64 = 0.01;
@@ -2592,8 +2598,8 @@ fn spanned(state: &SceneState, thing: &str) -> [f64; 5] {
 /// `centrifuge-spin` does not show, open outside the frame.
 #[test]
 fn extract_take_opens_on_the_frame_centrifuge_spin_ends_on() {
-    /// Units and ratio the scene, which reads the end of the spin from a
-    /// table, may open off it by.
+    /// Units and ratio the scene, which reads the end of the spin from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
@@ -3207,8 +3213,8 @@ fn stirs(track: &Track, before: f64, instant: f64) -> bool {
 /// shows the rack where the frame of `extract-take` holds it.
 #[test]
 fn extract_weigh_opens_as_extract_take_ends() {
-    /// Share the scene, which reads the end of `extract-take` from a table,
-    /// may open off it by.
+    /// Share the scene, which reads the end of `extract-take` from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.001;
     let collection = Collection::read();
     for sample in Sample::ALL {
@@ -3524,8 +3530,8 @@ fn stirring(composed: &Built<StandardScene>, track: &Track) -> Vec<f64> {
 /// balance where the frame of `extract-weigh` holds it.
 #[test]
 fn extract_store_opens_as_extract_weigh_ends() {
-    /// Share the scene, which reads the end of `extract-weigh` from a table,
-    /// may open off it by.
+    /// Share the scene, which reads the end of `extract-weigh` from the
+    /// stored poses, may open off it by.
     const READ: f64 = 0.001;
     let collection = Collection::read();
     for sample in Sample::ALL {

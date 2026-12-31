@@ -11,6 +11,7 @@ use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     fitting, ground,
+    poses::{BALLS, Ground},
     scanner::Scanner,
     vial::{self, ETHANOL, SHARE, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, LIFTED, PLATE, RAISED},
@@ -133,21 +134,26 @@ pub(super) fn bench(scene: SceneBuilder<'_>, holds: f64) -> SceneBuilder<'_> {
 
 /// Adds the shut vial as a vessel in the frame, its foot at `hangs` in the
 /// rack of the mill, with its cap and both its straps, which ride it, the
-/// powder in its foot and the balls as bodies on the powder.
-fn loaded(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
-    let ground = ground::ground(sample);
+/// powder of `sample` in its foot and the balls as bodies on the powder, as
+/// `ground` says they lie.
+fn loaded<'a>(
+    scene: SceneBuilder<'a>,
+    sample: Sample,
+    ground: &Ground,
+    hangs: f64,
+) -> SceneBuilder<'a> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
         .instance_spec(vessel(vial_grind::stands(hangs, [0.0; 2]), walls, 0.0))
         .instance_spec(bent())
         .instance_spec(slack())
         .instance_spec(riding("cap", "cap", ("vial", "hinge")))
-        .instance_spec(ground.powder());
-    for (id, lies, turn) in ground.balls {
+        .instance_spec(ground.powder(sample));
+    for (id, [across, down, turn]) in BALLS.into_iter().zip(ground.balls) {
         scene = scene
             .instance_spec(ground::ball(
                 id,
-                vial_grind::stands(hangs, lies),
+                vial_grind::stands(hangs, [across, down]),
                 turn,
                 Mechanics::default().density(STEEL).restitution(BOUNCE),
             ))
@@ -292,7 +298,7 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = loaded(staged(scene), sample, hangs)
+    let scene = loaded(staged(scene), sample, &stage.poses.ground, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",

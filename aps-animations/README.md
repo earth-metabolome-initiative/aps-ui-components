@@ -2,12 +2,12 @@
 
 Animated scenes of APS procedures, composed on [`svgoat`](https://github.com/LucaCappelletti94/svgoat).
 
-The crate holds the scenes, each composed in Rust from the standard animations of `svgoat` and from the animations of the crate, which `register` adds to a registry. A scene takes its drawings from the registry it is given, since the drawings are rows of the database. It names each asset of the procedure by a key, such as `container`, and the cast it is given says which drawing fills the key. The example reads both from the folder of the collection project.
+The crate holds the scenes, each composed in Rust from the standard animations of `svgoat` and from the animations of the crate, which `register` adds to a registry. A scene takes its drawings from the registry it is given, since the drawings are rows of the database. It names each asset of the procedure by a key, such as `container`, and the cast it is given says which drawing fills the key. The scenes of the lab open where the one before leaves the balls and the powder, which `Poses::played` computes once for each sample. The example reads all of them from the folder of the collection project.
 
 ```rust
 use std::path::Path;
 
-use aps_animations::scenes::{self, Stage};
+use aps_animations::scenes::{self, Poses, Stage};
 use svgoat::{Cast, Registry, Scene, SvgAsset, Theme, ThemeSpec};
 
 let collection = Path::new(env!("CARGO_MANIFEST_DIR")).join("../plans/animations/collection");
@@ -24,7 +24,9 @@ let theme: ThemeSpec = toml::from_str(&std::fs::read_to_string(collection.join("
 let theme = Theme::new(theme)?;
 let cast: Cast = toml::from_str(&std::fs::read_to_string(collection.join("cast.toml"))?)?;
 
-let stage = Stage { registry: &registry, theme: &theme, cast: &cast };
+let poses: Poses = toml::from_str(&std::fs::read_to_string(collection.join("poses/plant.toml"))?)?;
+
+let stage = Stage { registry: &registry, theme: &theme, cast: &cast, poses: &poses };
 let scene = scenes::ecosystem_photo(stage)?.output;
 let photograph = &scene.timeline().tracks[scene.exit_instance_track("photograph").as_ref()];
 assert_eq!(photograph.pose_at(2.4).scale_x, 0.0);

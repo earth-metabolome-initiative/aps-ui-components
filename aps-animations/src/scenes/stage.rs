@@ -9,7 +9,7 @@ use svgoat::{
     SceneBuilder, Theme,
 };
 
-use super::FRAME;
+use super::{FRAME, poses::Poses};
 
 /// What the scenes are composed from.
 #[derive(Clone, Copy)]
@@ -22,6 +22,9 @@ pub struct Stage<'a> {
     /// The drawings of the assets of the procedure, by the keys the scenes
     /// name them by.
     pub cast: &'a Cast,
+    /// Where the scenes of the lab leave the sample of the cast, which the
+    /// scenes after them open on.
+    pub poses: &'a Poses,
 }
 
 impl<'a> Stage<'a> {

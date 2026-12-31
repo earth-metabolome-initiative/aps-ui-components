@@ -11,6 +11,7 @@ publish = false
 workspace = true
 
 [dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
 svgoat = { git = "https://github.com/LucaCappelletti94/svgoat", branch = "main", default-features = false }
 
 [dev-dependencies]

@@ -12,8 +12,8 @@ use super::{
     balls_drop::SWUNG,
     centrifuge_spin,
     ethanol_dose::slack,
-    extract_take::pellet,
     fitting,
+    poses::Poses,
     vial::{self, ETHANOL, SHARE, filled, riding},
 };
 
@@ -195,15 +195,16 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 
 /// Adds the grinding vial above the frame as `extract-take` leaves it, open,
 /// the pellet of `sample` packed on the wall of its foot under what is left of
-/// the extract and the beads where they lay.
-fn taken(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let mut vial = filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample));
-    vial.sediment = Some(pellet(sample));
+/// the extract and the beads where they lay, all as `poses` says.
+fn taken<'a>(scene: SceneBuilder<'a>, sample: Sample, poses: &Poses) -> SceneBuilder<'a> {
+    let mut vial =
+        filled("vial", VIAL[0], LEFT).liquid(centrifuge_spin::extract(sample, &poses.mixed));
+    vial.sediment = Some(poses.packed.sediment());
     let scene = scene.instance_spec(vial).instance_spec(slack()).instance_spec(
         riding("cap", "cap", ("vial", "hinge"))
             .pose(PartState { rotate: SWUNG, ..PartState::default() }),
     );
-    centrifuge_spin::balls(scene, sample)
+    centrifuge_spin::balls(scene, &poses.mixed)
 }
 
 /// Returns the ways the centre the vial turns about travels from where it
@@ -422,6 +423,7 @@ pub fn beads_wash(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
         .scene("beads-wash", Duration::from_secs(34))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene = WASHES.iter().fold(emptied(taken(bench(scene, sample), sample), ways), washed);
+    let scene =
+        WASHES.iter().fold(emptied(taken(bench(scene, sample), sample, stage.poses), ways), washed);
     stored(scene).build()
 }

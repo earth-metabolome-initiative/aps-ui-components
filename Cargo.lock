@@ -192,6 +192,7 @@ dependencies = [
 name = "aps-animations"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "svgoat",
  "toml 1.2.3+spec-1.1.0",
 ]
