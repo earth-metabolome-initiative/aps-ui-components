@@ -13,6 +13,7 @@ use super::{
     balls_drop::SWUNG,
     centrifuge_spin::{self, STANDS, WIDE, taken_up},
     ethanol_dose::{bent, slack, swung},
+    fitting,
     scanner::Scanner,
     vial::{ETHANOL, SHARE, filled, racked, riding},
 };
@@ -147,38 +148,26 @@ pub(super) fn capped(
     let (strapped, swung) = if shut { (1.0, 0.0) } else { (0.0, EXTRACT_SWUNG) };
     scene
         .instance_spec(
-            InstanceSpec::placeholder(
-                "extract-vial",
-                Placeholder::new("extract-vial").part("body"),
-                rim,
-            )
-            .aligned_x("rim")
-            .aligned_y("rim")
-            .scale(SHARE)
-            .strokes_follow_size()
-            .slot("liquid", ETHANOL)
-            .part("liquid", PartState { scale_y: level, ..PartState::default() })
-            .liquid(tinted(sample)),
+            fitting("extract-vial", Placeholder::new("extract-vial").part("body"), rim)
+                .aligned_x("rim")
+                .aligned_y("rim")
+                .scale(SHARE)
+                .strokes_follow_size()
+                .slot("liquid", ETHANOL)
+                .part("liquid", PartState { scale_y: level, ..PartState::default() })
+                .liquid(tinted(sample)),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "extract-strap",
-                Placeholder::new("extract-vial").part("strap"),
-                [0.0, 0.0],
-            )
-            .attach("extract-vial", "foot")
-            .strokes_follow_size()
-            .pose(PartState { opacity: strapped, ..PartState::default() }),
+            fitting("extract-strap", Placeholder::new("extract-vial").part("strap"), [0.0, 0.0])
+                .attach("extract-vial", "foot")
+                .strokes_follow_size()
+                .pose(PartState { opacity: strapped, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "extract-cap",
-                Placeholder::new("extract-vial").part("cap"),
-                [0.0, 0.0],
-            )
-            .attach("extract-vial", "hinge")
-            .strokes_follow_size()
-            .pose(PartState { rotate: swung, ..PartState::default() }),
+            fitting("extract-cap", Placeholder::new("extract-vial").part("cap"), [0.0, 0.0])
+                .attach("extract-vial", "hinge")
+                .strokes_follow_size()
+                .pose(PartState { rotate: swung, ..PartState::default() }),
         )
 }
 
@@ -309,17 +298,14 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .light(super::daylight())
         .camera("centrifuge", WIDE);
     let scene = centrifuge_spin::emptied(scene, CENTRIFUGE).instance_spec(
-        InstanceSpec::placeholder("pipette", "pipette", [DRAWS[0], AWAY])
+        fitting("pipette", "pipette", [DRAWS[0], AWAY])
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
             .liquid(tinted(sample)),
     );
-    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample, foot).placeholder(
-        "rack",
-        "pair-rack",
-        RACK,
-    );
+    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample, foot)
+        .instance_spec(fitting("rack", "pair-rack", RACK));
     let scanner = scanner(stage)?;
     let scene = scanner
         .placed(scene)

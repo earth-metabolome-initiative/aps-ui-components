@@ -3,7 +3,7 @@
 
 use svgoat::{BuildError, InstanceSpec, Placeholder};
 
-use super::Stage;
+use super::{Stage, fitting};
 
 /// A sample as it goes into its tube.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -54,9 +54,7 @@ impl Sample {
     /// Returns `shown`, this as it was collected or dried, at rest in the tube
     /// `tube` and as wide in its lines as the tube shows it.
     pub(super) fn held(self, shown: Placeholder) -> InstanceSpec {
-        let thing = InstanceSpec::placeholder(self.thing(), shown, [0.0, 0.0])
-            .inside("tube")
-            .strokes_follow_size();
+        let thing = fitting(self.thing(), shown, [0.0, 0.0]).inside("tube").strokes_follow_size();
         match self {
             Self::Filter => thing.role("accent"),
             Self::Insect => thing,
@@ -111,7 +109,7 @@ impl Sample {
 
     /// Returns this dried at `at` from where it rests in what holds it.
     pub(super) fn placed(self, at: [f64; 2]) -> InstanceSpec {
-        let thing = InstanceSpec::placeholder(self.thing(), self.drawn(), at);
+        let thing = fitting(self.thing(), self.drawn(), at);
         match self {
             Self::Filter => thing.role("accent"),
             Self::Insect => thing.strokes_follow_size(),

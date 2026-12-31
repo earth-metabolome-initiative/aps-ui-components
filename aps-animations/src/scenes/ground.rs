@@ -3,7 +3,7 @@
 
 use svgoat::{GrainState, Grains, Heap, InstanceSpec, Mechanics, Redraw, state::PartState};
 
-use super::{Sample, stage, vial::SHARE};
+use super::{Sample, fitting, stage, vial::SHARE};
 
 /// The balls by their names, each with where it lies from the foot of the
 /// vial and the degrees it is turned by.
@@ -450,7 +450,7 @@ impl Ground {
 /// Returns the ball `id` as a body with its middle at `stands` in the frame,
 /// turned by `turn` degrees, with the mechanics `thrown`.
 pub(super) fn ball(id: &str, stands: [f64; 2], turn: f64, thrown: Mechanics) -> InstanceSpec {
-    InstanceSpec::placeholder(id, "balls", stands)
+    fitting(id, "balls", stands)
         .scale(SHARE)
         .strokes_follow_size()
         .pose(PartState { rotate: turn, ..PartState::default() })

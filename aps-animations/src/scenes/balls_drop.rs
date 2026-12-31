@@ -10,6 +10,7 @@ use super::{
     GLIDE, GRAVITY, Sample, Stage,
     balance::{self, LOADED},
     cold::jolted,
+    fitting,
     vial::{self, Piece, SHARE, beside},
 };
 
@@ -53,7 +54,7 @@ const fn rests(sample: Sample) -> [[f64; 2]; 3] {
 impl Ball {
     /// Returns the ball where it rests at `rests` in the vial `vial`.
     fn resting(&self, rests: [f64; 2]) -> InstanceSpec {
-        InstanceSpec::placeholder(self.id, "balls", rests).inside("vial").strokes_follow_size()
+        fitting(self.id, "balls", rests).inside("vial").strokes_follow_size()
     }
 }
 

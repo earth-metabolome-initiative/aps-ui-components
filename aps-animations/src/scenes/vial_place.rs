@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Stage,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, fitting,
     record::{Cell, Content, Holder, Seat, VialBox},
     scanner::{self, Scanner},
     sized,
@@ -100,10 +100,10 @@ pub fn vial_place(
         .scene("vial-place", Duration::from_millis(6250))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("box", 1.0)
-        .placeholder("box", "vial-box", BOX);
+        .instance_spec(fitting("box", "vial-box", BOX));
     let scene = boxed.vials().fold(scene, |scene, (place, content)| {
         scene.instance_spec(
-            InstanceSpec::placeholder(
+            fitting(
                 format!("boxed-{}", place.name()),
                 Placeholder::new("aliquot-vial").view("above"),
                 place.stands(CELL, PITCH),
@@ -112,10 +112,10 @@ pub fn vial_place(
         )
     });
     let scene = held.vials().fold(
-        scene.placeholder("holder", "vial-holder", HOLDER),
+        scene.instance_spec(fitting("holder", "vial-holder", HOLDER)),
         |scene, (place, content)| {
             scene.instance_spec(
-                InstanceSpec::placeholder(
+                fitting(
                     format!("held-{}", place.name()),
                     Placeholder::new("aliquot-vial").view("above"),
                     place.stands(GIVEN, PITCH),
@@ -127,15 +127,14 @@ pub fn vial_place(
     let scene = scene
         .instance_spec(InstanceSpec::scene("mark", "place-mark", given).role(role))
         .instance_spec(
-            InstanceSpec::placeholder("vial", "aliquot-vial", SHOWN)
+            fitting("vial", "aliquot-vial", SHOWN)
                 .role(role)
                 .part_role("extract", vial.content.held()),
         );
     let scene = SCANNER
         .placed(scene)
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("aliquot-vial").view("above"), cell)
-                .role(role),
+            fitting("cap", Placeholder::new("aliquot-vial").view("above"), cell).role(role),
         )
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = sized(scene, "cap", (0.4, 0.65), [1.0, LIFTED], ARRIVE).step(

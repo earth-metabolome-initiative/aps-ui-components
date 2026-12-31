@@ -8,6 +8,7 @@ use super::{
     GLIDE, SWAY, Sample, Stage,
     balance::{self, CHECK, LOADED, PAN},
     extract_take::{self, EXTRACT, RACK},
+    fitting,
 };
 
 /// Units across from the frame that shows the bench to the close shot of the
@@ -110,8 +111,8 @@ pub fn extract_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("bench-rack", 1.0);
     let scene = extract_take::capped(balance::weighing(scene, LOADED), sample, SEATED, GIVEN, true)
-        .placeholder("bench-rack", "pair-rack", BENCH)
-        .placeholder("rack", "rack", PANNED);
+        .instance_spec(fitting("bench-rack", "pair-rack", BENCH))
+        .instance_spec(fitting("rack", "rack", PANNED));
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));

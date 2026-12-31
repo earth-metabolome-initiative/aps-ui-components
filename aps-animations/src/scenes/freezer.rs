@@ -5,7 +5,9 @@ use core::time::Duration;
 
 use svgoat::{AnchorPoint, BuildError, InstanceSpec, Placeholder, SceneBuilder, state::PartState};
 
-use super::{Sample, Stage, capped_tube, cold::jolted, reading::read_out, scanner::Scanner, stage};
+use super::{
+    Sample, Stage, capped_tube, cold::jolted, fitting, reading::read_out, scanner::Scanner, stage,
+};
 use crate::displays::{Celsius, Displays};
 
 /// The box a freezer keeps.
@@ -122,7 +124,7 @@ impl Freezer {
         let stands = AnchorPoint::new("freezer", "shelf").by([0.0, -self.rise]);
         let kept = match self.keeps {
             Kept::Tubes(_) => {
-                InstanceSpec::placeholder("box", "transport-box", stands)
+                fitting("box", "transport-box", stands)
                     .scale(BOX_SHARE)
                     .strokes_follow_size()
                     .part_role("wall", "accent")
@@ -149,14 +151,14 @@ impl Freezer {
         let scene = stage
             .scene(name, length)
             .seam(Duration::ZERO, Duration::from_millis(200))
-            .placeholder("freezer", Placeholder::new(self.key).part("body"), STANDS)
+            .instance_spec(fitting("freezer", Placeholder::new(self.key).part("body"), STANDS))
             .instance_spec(kept);
         match self.keeps {
             Kept::Tubes(sample) => packed(scene, sample),
             Kept::Vials { .. } => scene,
         }
         .instance_spec(
-            InstanceSpec::placeholder(
+            fitting(
                 "door",
                 Placeholder::new(self.key).part("door"),
                 AnchorPoint::new("freezer", "hinge"),

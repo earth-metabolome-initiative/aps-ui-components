@@ -5,7 +5,7 @@ use core::time::Duration;
 
 use svgoat::{AnchorPoint, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
 
-use super::{ARRIVE, GRAVITY, Stage, capped_tube, reading::read_out};
+use super::{ARRIVE, GRAVITY, Stage, capped_tube, fitting, reading::read_out};
 use crate::displays::{Displays, Hours};
 
 /// Where the base of the freeze dryer stands.
@@ -40,11 +40,11 @@ pub(super) fn racked<'a>(
             translate_y: away[1],
             ..PartState::default()
         }));
-    held.into_iter().fold(scene, SceneBuilder::instance_spec).placeholder(
+    held.into_iter().fold(scene, SceneBuilder::instance_spec).instance_spec(fitting(
         "rack",
         Placeholder::new("dryer").part("rack"),
         AnchorPoint::new("dryer", "mouth"),
-    )
+    ))
 }
 
 /// Adds the chamber and the base of the freeze dryer over what the scene
@@ -55,12 +55,12 @@ pub(super) fn housed<'a>(
     stage: Stage<'_>,
 ) -> SceneBuilder<'a> {
     let scene = scene
-        .placeholder(
+        .instance_spec(fitting(
             "chamber",
             Placeholder::new("dryer").part("chamber"),
             AnchorPoint::new("dryer", "mouth"),
-        )
-        .placeholder("dryer", Placeholder::new("dryer").part("body"), BASE);
+        ))
+        .instance_spec(fitting("dryer", Placeholder::new("dryer").part("body"), BASE));
     read_out(scene, "cold", displays.dryer_cold, ("dryer", "cold"), stage)
 }
 

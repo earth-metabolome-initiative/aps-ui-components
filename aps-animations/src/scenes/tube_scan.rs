@@ -2,11 +2,11 @@
 
 use core::time::Duration;
 
-use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene, state::PartState,
-};
+use svgoat::{BuildError, Built, Params, Placeholder, StandardScene, state::PartState};
 
-use super::{ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, GLIDE, Stage, TUBE_MOUTH, scanner::Framing};
+use super::{
+    ARRIVE, CAP_AWAY, CAP_OVER, CAP_TWIST, GLIDE, Stage, TUBE_MOUTH, fitting, scanner::Framing,
+};
 
 /// Units from where the packet waits above the tube down to where it rests in
 /// it.
@@ -27,25 +27,17 @@ pub fn tube_scan(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("packet", 1.0)
         .instance_spec(
-            InstanceSpec::placeholder(
-                "tube",
-                Placeholder::new("container").part("vessel"),
-                TUBE_MOUTH,
-            )
-            .role("second")
-            .strokes_follow_size(),
+            fitting("tube", Placeholder::new("container").part("vessel"), TUBE_MOUTH)
+                .role("second")
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "packet",
-                Placeholder::new("wrap").view("shut"),
-                [0.0, -FALL],
-            )
-            .inside("tube")
-            .role("accent"),
+            fitting("packet", Placeholder::new("wrap").view("shut"), [0.0, -FALL])
+                .inside("tube")
+                .role("accent"),
         )
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
+            fitting("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {

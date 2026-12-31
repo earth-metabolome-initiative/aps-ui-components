@@ -11,6 +11,7 @@ use super::{
     CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, SWAY, Stage,
     balance::{self, BESIDE, CHECK, LEAN, LOADED, TUBE},
     filter::{self, FOLDS, PACKET, UNFOLDS},
+    fitting,
     packet_weigh::{CLEAR, UNSCREWED},
     vial::{self, PIECES},
 };
@@ -48,7 +49,7 @@ const CONFIRMING: (f64, f64) = (5.7, 6.02);
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let (away, turned) = CAP_AWAY;
     let scene = balance::level(scene, LOADED).instance_spec(balance::tube()).instance_spec(
-        InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), UNFOLDS)
+        fitting("filter", Placeholder::new("wrap").view("folding"), UNFOLDS)
             .scale(PACKET)
             .role("accent"),
     );

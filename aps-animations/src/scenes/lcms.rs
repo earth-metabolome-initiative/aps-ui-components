@@ -5,7 +5,7 @@
 use svgoat::{InstanceSpec, Params, SceneBuilder, state::PartState};
 
 use super::{
-    GLIDE,
+    GLIDE, fitting,
     record::{Holder, Seat, Solvents},
 };
 
@@ -26,18 +26,13 @@ const REACH: f64 = 9.0;
 /// `held` in its sampler, each in the colour of what it holds, and its arm at
 /// rest over the first place.
 fn stocked(place: [f64; 2], held: &Holder) -> InstanceSpec {
-    Seat::every().fold(
-        InstanceSpec::placeholder("chromatograph", "chromatograph", place),
-        |chromatograph, seat| {
-            let vial = format!("vial-{}", seat.name());
-            match held.at(seat) {
-                Some(content) => chromatograph.part_role(vial, content.role()),
-                None => {
-                    chromatograph.part(vial, PartState { opacity: 0.0, ..PartState::default() })
-                }
-            }
-        },
-    )
+    Seat::every().fold(fitting("chromatograph", "chromatograph", place), |chromatograph, seat| {
+        let vial = format!("vial-{}", seat.name());
+        match held.at(seat) {
+            Some(content) => chromatograph.part_role(vial, content.role()),
+            None => chromatograph.part(vial, PartState { opacity: 0.0, ..PartState::default() }),
+        }
+    })
 }
 
 /// Returns the chromatograph `chromatograph` where it stands beside the mass
@@ -64,7 +59,7 @@ pub(super) fn stood(
         |scene, (share, number): (f64, u8)| {
             let bottle = format!("bottle-{number}");
             scene.instance_spec(
-                InstanceSpec::placeholder(bottle.clone(), "eluent", [0.0; 2])
+                fitting(bottle.clone(), "eluent", [0.0; 2])
                     .attach("chromatograph", bottle)
                     .part("liquid", PartState { scale_y: share, ..PartState::default() }),
             )
@@ -79,7 +74,11 @@ pub(super) fn paired(
     chromatograph: InstanceSpec,
     solvents: Solvents,
 ) -> SceneBuilder<'_> {
-    stood(scene, chromatograph, solvents).placeholder("spectrometer", "spectrometer", SPECTROMETER)
+    stood(scene, chromatograph, solvents).instance_spec(fitting(
+        "spectrometer",
+        "spectrometer",
+        SPECTROMETER,
+    ))
 }
 
 /// Adds the steps by which every bottle on the chromatograph goes from as

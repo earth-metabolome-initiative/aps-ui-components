@@ -5,7 +5,7 @@ use svgoat::{
     AnchorPoint, BuildError, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState,
 };
 
-use super::{Stage, TUBE_MOUTH, scanner::Scanner};
+use super::{Stage, TUBE_MOUTH, fitting, scanner::Scanner};
 
 /// Where the top of the empty pan stands.
 pub(super) const PAN: [f64; 2] = [120.0, 144.0];
@@ -59,16 +59,20 @@ pub(super) fn scanner(stage: Stage<'_>, scene: &str) -> Result<Scanner, BuildErr
 /// Returns the line `id` of the display of the balance, where it starts.
 fn line(id: &str) -> InstanceSpec {
     let drawn = Placeholder::new("balance").part(id);
-    InstanceSpec::placeholder(id, drawn, AnchorPoint::new("balance", "display"))
+    fitting(id, drawn, AnchorPoint::new("balance", "display"))
 }
 
 /// Adds the pan `down` units under where it stands empty, the base, the level
 /// line of the display and `wave`, its line that swings.
 fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilder<'_> {
     scene
-        .placeholder("pan", Placeholder::new("balance").part("pan"), [PAN[0], PAN[1] + down])
+        .instance_spec(fitting(
+            "pan",
+            Placeholder::new("balance").part("pan"),
+            [PAN[0], PAN[1] + down],
+        ))
         .instance_spec(
-            InstanceSpec::placeholder("balance", Placeholder::new("balance").part("body"), PAN)
+            fitting("balance", Placeholder::new("balance").part("body"), PAN)
                 .aligned_x("pan")
                 .aligned_y("pan"),
         )
@@ -86,14 +90,14 @@ pub(super) fn weighing(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
 /// Returns the tube `tube` that stands beside the balance, at the size of its
 /// drawing.
 pub(super) fn tube() -> InstanceSpec {
-    InstanceSpec::placeholder("tube", Placeholder::new("container").part("vessel"), TUBE)
+    fitting("tube", Placeholder::new("container").part("vessel"), TUBE)
         .role("second")
         .strokes_follow_size()
 }
 
 /// Returns the vented cap `cap` of the tube beside the balance, on its seat.
 pub(super) fn cap() -> InstanceSpec {
-    InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE)
+    fitting("cap", Placeholder::new("container").part("cap"), TUBE)
         .role("second")
         .strokes_follow_size()
 }

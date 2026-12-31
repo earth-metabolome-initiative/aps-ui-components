@@ -10,7 +10,7 @@ use svgoat::{
 use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
-    ground,
+    fitting, ground,
     scanner::Scanner,
     vial::{ETHANOL, SHARE, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, LIFTED, PLATE, RAISED},
@@ -105,9 +105,9 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// dispenser.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let scene = scene
-        .placeholder("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]])
-        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
-        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
+        .instance_spec(fitting("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]]))
+        .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
+        .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
     bench(scene, 1.0)
 }
 
@@ -117,12 +117,12 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 pub(super) fn bench(scene: SceneBuilder<'_>, holds: f64) -> SceneBuilder<'_> {
     scene
         .instance_spec(
-            InstanceSpec::placeholder("bottle", "solvent", AnchorPoint::new("dispenser", "origin"))
+            fitting("bottle", "solvent", AnchorPoint::new("dispenser", "origin"))
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: holds, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder("dispenser", "dispenser", SEAT)
+            fitting("dispenser", "dispenser", SEAT)
                 .aligned_x("tip")
                 .stream_under("dispenser")
                 .slot("liquid", ETHANOL)
@@ -292,9 +292,13 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
     let scene = loaded(staged(scene), sample)
-        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
-        .placeholder("bar", Placeholder::new("mill").part("bar"), [PLATE[0], PLATE[1] - CLAMPS])
-        .placeholder("bench-rack", "rack", [SEAT[0] + ASIDE, SEAT[1]])
+        .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
+        .instance_spec(fitting(
+            "bar",
+            Placeholder::new("mill").part("bar"),
+            [PLATE[0], PLATE[1] - CLAMPS],
+        ))
+        .instance_spec(fitting("bench-rack", "rack", [SEAT[0] + ASIDE, SEAT[1]]))
         .instance_spec(
             InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
         );

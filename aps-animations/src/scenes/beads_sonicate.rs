@@ -6,7 +6,7 @@ use svgoat::{
     BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene, state::PartState,
 };
 
-use super::{ARRIVE, GRAVITY, Stage, vial::SHARE};
+use super::{ARRIVE, GRAVITY, Stage, fitting, vial::SHARE};
 
 /// Where the middle of the floor of the basin of the bath stands.
 const BATH: [f64; 2] = [120.0, 164.0];
@@ -92,13 +92,13 @@ fn bench(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let (deep, surface) = BASIN;
     let hidden = PartState { opacity: 0.0, ..PartState::default() };
     scene = scene.instance_spec(
-        InstanceSpec::placeholder("sonicator", "sonicator", BATH)
+        fitting("sonicator", "sonicator", BATH)
             .slot("liquid", DETERGENT)
             .part("liquid", PartState { scale_y: surface / deep, ..PartState::default() }),
     );
     for (index, lies) in LYING.into_iter().enumerate() {
         scene = scene.instance_spec(
-            InstanceSpec::placeholder(format!("ball-{index}"), "balls", lies)
+            fitting(format!("ball-{index}"), "balls", lies)
                 .inside("sonicator")
                 .scale(SHARE)
                 .strokes_follow_size(),

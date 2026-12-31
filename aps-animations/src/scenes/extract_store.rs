@@ -12,6 +12,7 @@ use super::{
     dry_ice::DIP,
     extract_take,
     extract_weigh::{GIVEN, OVER, PANNED, RAISED, WEIGHED},
+    fitting,
     scanner::Scanner,
     sized,
     vial::SHARE,
@@ -78,10 +79,10 @@ const CONFIRMING: (f64, f64) = (6.2, 6.52);
 /// as it shows from its side, and the box seen from its front with its lid.
 fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
-        .placeholder("box", "vial-box", BOX)
+        .instance_spec(fitting("box", "vial-box", BOX))
         .instance_spec(InstanceSpec::scene("mark", "place-mark", [0.0, 0.0]).attach("box", "first"))
         .instance_spec(
-            InstanceSpec::placeholder(
+            fitting(
                 "top",
                 Placeholder::new("extract-vial").view("above"),
                 AnchorPoint::new("extract-vial", "origin").by([0.0, -OVER]),
@@ -90,16 +91,12 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             .scale(NEAR),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "front",
-                Placeholder::new("vial-box").view("front").part("body"),
-                MIDDLE,
-            )
-            .scale(WIDE)
-            .strokes_follow_size(),
+            fitting("front", Placeholder::new("vial-box").view("front").part("body"), MIDDLE)
+                .scale(WIDE)
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
+            fitting(
                 "lid",
                 Placeholder::new("vial-box").view("front").part("lid"),
                 AnchorPoint::new("front", "lid"),
@@ -190,7 +187,7 @@ pub fn extract_store(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
         .camera("balance", 1.0);
     let scene =
         extract_take::capped(balance::weighing(scene, LOADED), sample, WEIGHED, GIVEN, true)
-            .placeholder("rack", "rack", PANNED)
+            .instance_spec(fitting("rack", "rack", PANNED))
             .scene("above", "frame", ABOVE);
     let scanner = scanner(stage)?;
     let scene = scanner

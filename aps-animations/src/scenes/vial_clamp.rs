@@ -12,6 +12,7 @@ use super::{
     balance::{self, BESIDE, LOADED, PAN},
     balls_drop,
     cold::jolted,
+    fitting,
     scanner::Scanner,
     vial::{self, SHARE, riding},
 };
@@ -66,7 +67,7 @@ const CLOSING: (f64, f64) = (7.0, 7.9);
 
 /// Returns the view `id` of the mill at `place`, `raised` units above it.
 pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("mill").part(id), place)
+    fitting(id, Placeholder::new("mill").part(id), place)
         .pose(PartState { translate_y: -raised, ..PartState::default() })
 }
 
@@ -76,9 +77,9 @@ pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
 fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let scene = balance::level(scene, LOADED)
         .instance_spec(raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
-        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE)
-        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE);
+        .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
+        .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE))
+        .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE));
     let scene = balls_drop::settled(vial::bare(scene), sample)
         .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
         .instance_spec(riding("cap", "cap", ("vial", "hinge")))

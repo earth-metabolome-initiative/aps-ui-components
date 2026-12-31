@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    FRAME, GLIDE, Stage, after,
+    FRAME, GLIDE, Stage, after, fitting,
     photograph::{self, BRACKETS, CHECK, REST},
     sized,
     stage::fitted,
@@ -220,7 +220,7 @@ fn habitat() -> Vec<InstanceSpec> {
     [
         edge("habitat-edge", at),
         InstanceSpec::scene("habitat-back", "habitat-back", at),
-        InstanceSpec::placeholder("habitat-plant", source, at).part_role("leaf", "sample"),
+        fitting("habitat-plant", source, at).part_role("leaf", "sample"),
         InstanceSpec::scene("habitat-front", "habitat-front", at),
     ]
     .map(|layer| layer.scale(size))
@@ -237,7 +237,7 @@ fn plant() -> Vec<InstanceSpec> {
     let (at, size) = PLANT;
     vec![
         edge("plant-edge", at).scale(size),
-        InstanceSpec::placeholder("plant", "source", at).scale(size).part_role("leaf", "sample"),
+        fitting("plant", "source", at).scale(size).part_role("leaf", "sample"),
         InstanceSpec::scene("bee", "bee", BEE.0).scale(BEE.1),
     ]
 }

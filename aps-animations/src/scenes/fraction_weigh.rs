@@ -11,6 +11,7 @@ use super::{
     ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Stage,
     balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
     filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
+    fitting,
     scanner::Scanner,
     vial::{self, PIECES, SHARE},
 };
@@ -134,7 +135,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let [waits, _] = WAITS;
     let [steep, ..] = TURNS;
     let mut scene = balance::weighing(scene, LOADED).instance_spec(balance::tube()).instance_spec(
-        InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), RESTS)
+        fitting("filter", Placeholder::new("wrap").view("folding"), RESTS)
             .scale(PACKET)
             .role("accent"),
     );
@@ -142,7 +143,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         scene = scene.instance_spec(piece.held_by("filter", hollowed(take.lies), SHARE / PACKET));
     }
     let scene = filter::rested(scene).instance_spec(
-        InstanceSpec::placeholder("tweezers", "tweezers", waits).pose(PartState {
+        fitting("tweezers", "tweezers", waits).pose(PartState {
             rotate: steep,
             scale_x: OPEN,
             ..PartState::default()
