@@ -3485,12 +3485,12 @@ fn stated<'a>(composed: &'a Built<StandardScene>, thing: &str) -> &'a InstanceSp
 
 /// Returns where the pivot of `thing` stands at the second `instant` of
 /// `composed`, on what it rides when it rides a thing that stands still at the
-/// size of its drawing.
+/// size of its drawing, whose origin is the zero of its units.
 fn standing(composed: &Built<StandardScene>, thing: &str, instant: f64) -> [f64; 2] {
-    let rides = stated(composed, thing)
-        .attach
-        .as_ref()
-        .map_or([0.0, 0.0], |attach| numbers(&stated(composed, &attach.to).at));
+    let rides = stated(composed, thing).attach.as_ref().map_or([0.0, 0.0], |attach| {
+        let holder = &composed.output.entry_state().instances[&attach.to];
+        [holder.x, holder.y]
+    });
     let track = &composed.output.timeline().tracks[thing];
     let (rest, pose) = (track.pose_at(0.0), track.pose_at(instant));
     [
@@ -4064,18 +4064,22 @@ fn bark_cut_gouge(collection: &Collection) -> Result<Built<StandardScene>, Build
     scenes::bark_cut_gouge(Stage { cast: &cast, ..collection.stage(Sample::Filter) })
 }
 
-/// Returns the drawing `text` with everything in it twice as large.
-fn doubled(text: &str) -> String {
+/// Returns the drawing `text` with everything in it `across` times as wide and
+/// `down` times as tall.
+fn stretched(text: &str, [across, down]: [f64; 2]) -> String {
     let (root, content) = text.split_once('>').expect("A drawing has a root.");
     let content = content.trim_end().strip_suffix("</svg>").expect("A drawing ends its root.");
     let (before, after) = root.split_once("viewBox=\"").expect("A drawing has a view box.");
     let (sides, after) = after.split_once('"').expect("A view box ends.");
     let sides: Vec<String> = sides
         .split_whitespace()
-        .map(|side| (2.0 * side.parse::<f64>().expect("A side is a number.")).to_string())
+        .zip([across, down, across, down])
+        .map(|(side, by)| (by * side.parse::<f64>().expect("A side is a number.")).to_string())
         .collect();
     let sides = sides.join(" ");
-    format!("{before}viewBox=\"{sides}\"{after}><g transform=\"scale(2)\">{content}</g></svg>")
+    format!(
+        "{before}viewBox=\"{sides}\"{after}><g transform=\"scale({across} {down})\">{content}</g></svg>"
+    )
 }
 
 /// Returns how `large` first departs from `drawn`, two builds of one scene.
@@ -4109,8 +4113,8 @@ fn departure(drawn: &Built<StandardScene>, large: &Built<StandardScene>) -> Opti
 }
 
 /// Returns the project with each asset of the cast and each of `others` drawn
-/// twice as large.
-fn enlarged(others: &[&str]) -> Collection {
+/// `by` times as wide and as tall.
+fn redrawn(others: &[&str], by: [f64; 2]) -> Collection {
     let mut collection = Collection::read();
     let cast = std::fs::read_to_string(folder().join("cast.toml")).expect("The cast is read.");
     let cast: BTreeMap<String, Fill> = toml::from_str(&cast).expect("The cast parses.");
@@ -4124,10 +4128,27 @@ fn enlarged(others: &[&str]) -> Collection {
         }
         let text = std::fs::read_to_string(folder().join(format!("assets/{drawing}.svg")))
             .expect("A drawing is read.");
-        let twice = SvgAsset::parse(&doubled(&text)).expect("A drawing parses.");
-        collection.registry.register_asset(drawing, twice);
+        let other = SvgAsset::parse(&stretched(&text, by)).expect("A drawing parses.");
+        collection.registry.register_asset(drawing, other);
     }
     collection
+}
+
+/// Returns what `check` finds against each scene, several checked at once.
+fn found_in_scenes(check: impl Fn(&str, Compose) -> Option<String> + Sync) -> Vec<String> {
+    /// Threads the scenes are built on.
+    const WORKERS: usize = 8;
+    let scenes: Vec<_> = SCENES.iter().chain(&MEASURED).collect();
+    let next = AtomicUsize::new(0);
+    let worker = || -> Vec<String> {
+        core::iter::from_fn(|| scenes.get(next.fetch_add(1, Ordering::Relaxed)).copied())
+            .filter_map(|&(name, compose)| check(name, compose))
+            .collect()
+    };
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..WORKERS).map(|_| scope.spawn(worker)).collect();
+        workers.into_iter().flat_map(|worker| worker.join().expect("A worker ends.")).collect()
+    })
 }
 
 /// Every scene plays alike when the assets are drawn twice as large, each
@@ -4136,14 +4157,12 @@ fn enlarged(others: &[&str]) -> Collection {
 /// ends, inside the filter.
 #[test]
 fn scenes_play_alike_whatever_size_the_assets_are_drawn_at() {
-    /// Threads the scenes are built on.
-    const WORKERS: usize = 8;
     let insects = ["insect", "dried-insect"];
-    let (collection, large) = (Collection::read(), enlarged(&insects));
+    let (collection, large) = (Collection::read(), redrawn(&insects, [2.0, 2.0]));
     // The tree also stands in a scene as scenery, which no room is given to.
-    let wooded = enlarged(&["tree"]);
-    let compared = |(name, compose): &(&str, Compose)| {
-        let large = if *name == "bark-cut-gouge" { &wooded } else { &large };
+    let wooded = redrawn(&["tree"], [2.0, 2.0]);
+    let departing = found_in_scenes(|name, compose| {
+        let large = if name == "bark-cut-gouge" { &wooded } else { &large };
         let large = match compose(large) {
             Ok(large) => large,
             Err(error) => return Some(format!("`{name}` fails, {error}")),
@@ -4155,19 +4174,66 @@ fn scenes_play_alike_whatever_size_the_assets_are_drawn_at() {
         }
         let drawn = compose(&collection).expect("The scene builds.");
         departure(&drawn, &large).map(|how| format!("`{name}` {how}"))
-    };
-    let scenes: Vec<_> = SCENES.iter().chain(&MEASURED).collect();
-    let next = AtomicUsize::new(0);
-    let worker = || -> Vec<String> {
-        core::iter::from_fn(|| scenes.get(next.fetch_add(1, Ordering::Relaxed)).copied())
-            .filter_map(compared)
-            .collect()
-    };
-    let departing: Vec<String> = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..WORKERS).map(|_| scope.spawn(worker)).collect();
-        workers.into_iter().flat_map(|worker| worker.join().expect("A worker ends.")).collect()
     });
     assert!(departing.is_empty(), "{}", departing.join("\n"));
+}
+
+/// Every scene plays with assets of other proportions. Each thing ends in what
+/// holds it with the assets of the project, and nothing goes wrong that goes
+/// right with them. Bodies recorded with one drawing may still settle at the
+/// end, leave the frame or break into more grains with another, and a cut leaf
+/// may miss a filter narrower than itself.
+#[test]
+fn scenes_play_with_assets_of_other_proportions() {
+    /// What any scene may warn of with other drawings alone.
+    const RECORDED: [&str; 3] = ["ElementLimit", "OutOfBounds", "Settling"];
+    /// What the scenes of a name may warn of with other drawings alone. A low
+    /// reagent bottle lets its last liquid swing out as it turns back, and a
+    /// box narrower than the tube cannot hold it.
+    const ALLOWED: [(&str, &str); 2] =
+        [("beads-wash", "Spilled"), ("box-preserve", "PassingThrough")];
+    let collection = Collection::read();
+    let insects = ["insect", "dried-insect"];
+    let shapes = [[1.15, 0.9], [0.9, 1.15]].map(|by| (by, redrawn(&insects, by)));
+    let holders = |built: &Built<StandardScene>| -> BTreeMap<String, Option<String>> {
+        let exit = built.output.exit_state();
+        exit.instances.iter().map(|(id, left)| (id.clone(), left.inside.clone())).collect()
+    };
+    let failing = found_in_scenes(|name, compose| {
+        let drawn = compose(&collection).expect("The scene builds.");
+        let (raised, held) = (warnings(&drawn), holders(&drawn));
+        let failures: Vec<String> = shapes
+            .iter()
+            .filter_map(|(by, project)| {
+                let other = match compose(project) {
+                    Ok(other) => other,
+                    Err(error) => return Some(format!("`{name}` by {by:?} fails, {error}")),
+                };
+                let warned: Vec<String> = warnings(&other)
+                    .into_keys()
+                    .filter(|code| {
+                        !raised.contains_key(code)
+                            && !STATED.contains(&code.as_str())
+                            && !RECORDED.contains(&code.as_str())
+                            && !ALLOWED
+                                .iter()
+                                .any(|(scene, allowed)| name.starts_with(scene) && code == allowed)
+                    })
+                    .collect();
+                let astray: Vec<String> = holders(&other)
+                    .into_iter()
+                    .filter(|(id, holder)| {
+                        !name.contains("-cut-") && held.get(id).is_some_and(|held| held != holder)
+                    })
+                    .map(|(id, holder)| format!("{id} in {holder:?}"))
+                    .collect();
+                (!warned.is_empty() || !astray.is_empty())
+                    .then(|| format!("`{name}` by {by:?} warns {warned:?} and ends {astray:?}"))
+            })
+            .collect();
+        (!failures.is_empty()).then(|| failures.join("\n"))
+    });
+    assert!(failing.is_empty(), "{}", failing.join("\n"));
 }
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene

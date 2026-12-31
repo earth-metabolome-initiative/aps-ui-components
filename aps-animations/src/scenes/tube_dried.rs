@@ -6,14 +6,11 @@ use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
     DRAW_BACK, GLIDE, SWAY, Sample, Stage, TUBE_SHARE,
-    dryer::{AWAY, OVER, TUBE, housed, lifted, racked, timed},
+    dryer::{AWAY, OVER, housed, lifted, racked, seat, timed},
     scanner::Framing,
 };
 use crate::displays::Displays;
 
-/// The frame the camera closes in on, around the tube that waits beside the
-/// freeze dryer.
-const CLOSE: Framing = Framing::on([TUBE[0] + AWAY[0], TUBE[1] + AWAY[1]], TUBE_SHARE);
 /// Second at which the chamber comes loose.
 const LIFTS: f64 = 0.5;
 /// Seconds between which the tube rises out of its rack.
@@ -42,15 +39,17 @@ pub fn tube_dried(
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, carried, beside, level] = CARRYING;
+    let [across, down] = seat(stage, "tube-dried")?;
+    let close = Framing::on([across + AWAY[0], down + AWAY[1]], TUBE_SHARE);
     let scene = racked(
         "tube-dried",
         Duration::from_millis(5220),
         [0.0, 0.0],
         [sample.held(sample.drawn())],
         stage,
-    );
+    )?;
     let scene = timed(housed(scene, displays, stage), "time", displays.drying, stage);
-    let scene = lifted(CLOSE.placed(scene), LIFTS)
+    let scene = lifted(close.placed(scene), LIFTS)
         .step(
             "tween",
             &["tube"],
@@ -85,5 +84,5 @@ pub fn tube_dried(
             level,
             Params::new().with("rotate", -DRAW_BACK.1).with("easing", SWAY),
         );
-    CLOSE.closes(scene).build()
+    close.closes(scene).build()
 }

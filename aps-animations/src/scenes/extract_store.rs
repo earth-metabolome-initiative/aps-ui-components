@@ -79,7 +79,7 @@ const CONFIRMING: (f64, f64) = (6.2, 6.52);
 /// as it shows from its side, and the box seen from its front with its lid.
 fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
-        .instance_spec(fitting("box", "vial-box", BOX))
+        .instance_spec(fitting("box", "vial-box", MIDDLE).aligned_x("focus").aligned_y("focus"))
         .instance_spec(InstanceSpec::scene("mark", "place-mark", [0.0, 0.0]).attach("box", "first"))
         .instance_spec(
             fitting(

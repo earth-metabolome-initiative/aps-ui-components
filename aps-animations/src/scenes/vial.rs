@@ -9,13 +9,25 @@ use super::{
     Sample, Stage,
     balance::{LOADED, PAN},
     balls_drop::SWUNG,
-    fitting, stage,
+    fitting,
+    scanner::Scanner,
+    stage,
 };
 
 /// Size of the vial against its drawing.
 pub(super) const SHARE: f64 = 0.62;
-/// Units above the pan that the foot of the vial hangs at in its rack.
-const HANGS: f64 = 12.0;
+/// Units of its drawing from the mouth of a vial as deep as its room allows
+/// down to its foot, and units above the foot of its rack that the foot of
+/// that vial hangs at.
+const DEPTH: (f64, f64) = (138.0, 12.0);
+/// Units above the foot of its rack that the mouth of any vial hangs at.
+const MOUTH: f64 = DEPTH.1 + SHARE * DEPTH.0;
+
+/// Units outside the code plate that the brackets of the scanner stand at, and
+/// units from them that its line reaches to.
+const AROUND: (f64, f64) = (9.0, 4.0);
+/// Units that the line of the scanner is wide in its drawing.
+const LINE: f64 = 34.0;
 
 /// A piece of the dried sample.
 pub(super) struct Piece {
@@ -91,17 +103,39 @@ impl Piece {
     }
 }
 
-/// Returns where a place, given from the foot of the vial in the units of its
-/// drawing, lies in the rack that hangs the vial.
-pub(super) const fn racked([across, down]: [f64; 2]) -> [f64; 2] {
-    [SHARE * across, SHARE * down - HANGS]
+/// Returns the depth of the vial for the scene `scene`, from its mouth down to
+/// its foot, against that of a vial as deep as its room allows.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the vial, or the drawing lacks its
+/// mouth or its foot.
+pub(super) fn depth(stage: Stage<'_>, scene: &str) -> Result<f64, BuildError> {
+    let [_, depth] = stage.reach(scene, "vial", ["mouth", "foot"])?;
+    Ok(depth / DEPTH.0)
+}
+
+/// Returns the units above the foot of its rack that the foot of the vial
+/// hangs at for the scene `scene`, the higher the shallower the vial, since
+/// the rack holds it by its rim.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the vial, or the drawing lacks its
+/// mouth or its foot.
+pub(super) fn hangs(stage: Stage<'_>, scene: &str) -> Result<f64, BuildError> {
+    Ok(DEPTH.1 + SHARE * DEPTH.0 * (1.0 - depth(stage, scene)?))
 }
 
 /// Returns where a place, given from the foot of the vial in the units of its
-/// drawing, stands in the frame while the vial hangs in its rack on the
-/// loaded pan.
-pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
-    let [across, down] = racked(place);
+/// drawing, lies in the rack that hangs the foot of the vial at `hangs`.
+pub(super) const fn racked(hangs: f64, [across, down]: [f64; 2]) -> [f64; 2] {
+    [SHARE * across, SHARE * down - hangs]
+}
+
+/// Returns where a place, given from the foot of the vial in the units of its
+/// drawing, stands in the frame while the foot of the vial hangs at `hangs` in
+/// its rack on the loaded pan.
+pub(super) const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked(hangs, place);
     [PAN[0] + across, PAN[1] + LOADED + down]
 }
 
@@ -122,9 +156,26 @@ pub(super) fn reach(stage: Stage<'_>, scene: &str, anchor: &str) -> Result<[f64;
 /// Returns where the mouth of the vial stands in the frame of the scene
 /// `scene` while the vial hangs in its rack on the loaded pan.
 pub(super) fn mouth(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildError> {
-    let ([across, down], foot) = (stands([0.0; 2]), reach(stage, scene, "foot")?);
-    let mouth = reach(stage, scene, "mouth")?;
-    Ok([across + mouth[0] - foot[0], down + mouth[1] - foot[1]])
+    let [across, _] = stage.reach(scene, "vial", ["foot", "mouth"])?;
+    Ok([PAN[0] + SHARE * across, PAN[1] + LOADED - MOUTH])
+}
+
+/// Returns the scanner on the code of the vial for the scene `scene`, while
+/// the foot of the vial hangs at `hangs` in its rack on the loaded pan.
+///
+/// # Errors
+/// [`BuildError`] when no drawing fills the vial, or the drawing lacks its
+/// foot or a corner of its code plate.
+pub(super) fn scanner(stage: Stage<'_>, scene: &str, hangs: f64) -> Result<Scanner, BuildError> {
+    let plate = stage.plate(scene, "vial", "foot", (stands(hangs, [0.0; 2]), SHARE))?;
+    let [[left, _], [right, _]] = plate;
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", (right - left + 2.0 * (AROUND.0 - AROUND.1)) / LINE),
+        margin: 7.0,
+    };
+    Ok(scanner.around(plate, AROUND.0))
 }
 
 /// Returns `part` of the vial as `id`, which rides the vial `vial` at
@@ -159,7 +210,7 @@ fn footed(id: &str, drawn: impl Into<Placeholder>, foot: [f64; 2]) -> InstanceSp
 
 /// Returns `drawn` of the vial as `vial`, hung in the rack.
 fn hung(drawn: impl Into<Placeholder>) -> InstanceSpec {
-    footed("vial", drawn, racked([0.0; 2])).inside("rack")
+    footed("vial", drawn, [0.0, -MOUTH]).aligned_y("mouth").inside("rack")
 }
 
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in

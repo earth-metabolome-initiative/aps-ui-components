@@ -151,10 +151,10 @@ pub(super) fn waits(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildErro
 }
 
 /// Returns where the vial of the sample hangs in the rack of the mill from the
-/// seat of its bore, as `wet-grind` leaves it. The seat lies at `bore` from
-/// the foot of the axis of the rotor.
-fn clamped(bore: [f64; 2]) -> [f64; 2] {
-    let [across, down] = racked([0.0; 2]);
+/// seat of its bore, as `wet-grind` leaves it, its foot at `hangs` in the
+/// rack. The seat lies at `bore` from the foot of the axis of the rotor.
+fn clamped(bore: [f64; 2], hangs: f64) -> [f64; 2] {
+    let [across, down] = racked(hangs, [0.0; 2]);
     [MILL[0] + across - AXIS[0] - bore[0], MILL[1] + down - AXIS[1] - bore[1]]
 }
 
@@ -437,7 +437,8 @@ pub fn centrifuge_spin(
     sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let foot = vial::reach(stage, "centrifuge-spin", "foot")?;
-    let hangs = clamped(reach(stage, "centrifuge-spin", "right")?);
+    let hangs =
+        clamped(reach(stage, "centrifuge-spin", "right")?, vial::hangs(stage, "centrifuge-spin")?);
     let scanner = scanner(stage)?;
     let scene = stage
         .scene("centrifuge-spin", Duration::from_millis(12_850))

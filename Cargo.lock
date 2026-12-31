@@ -4243,7 +4243,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "svgoat"
 version = "0.1.0"
-source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#4d6be5dde70cc44c6e079c40507ee34b6c4c8ec8"
+source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#28026981cff038d0e882683809f0054ff9d431a2"
 dependencies = [
  "base64 0.23.1",
  "libm",

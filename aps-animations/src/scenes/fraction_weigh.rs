@@ -18,14 +18,6 @@ use super::{
 
 /// Where the mouth of the filter stands while the packet rests on the pan.
 const RESTS: [f64; 2] = [PAN[0], 74.325];
-/// The scanner on the code of the vial. Its line reaches to 4 units from the
-/// brackets.
-pub(super) const SCANNER: Scanner = Scanner {
-    code: [103.56, 65.24, 136.44, 98.12],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 24.88 / 34.0),
-    margin: 7.0,
-};
 /// Where the tips of the tweezers wait above the frame before the first
 /// piece, over the open filter and left of the tube, and beside the frame
 /// between two pieces.
@@ -131,7 +123,7 @@ fn within(from: [f64; 2], to: [f64; 2]) -> [f64; 2] {
 /// on the pan with the pieces of the fraction and of the rest inside it,
 /// which the filter draws behind its front wall, the tweezers where they
 /// wait, the rack with the vial, the scanner and the check.
-fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn staged<'a>(scene: SceneBuilder<'a>, scanner: &Scanner) -> SceneBuilder<'a> {
     let [waits, _] = WAITS;
     let [steep, ..] = TURNS;
     let mut scene = balance::weighing(scene, LOADED).instance_spec(balance::tube()).instance_spec(
@@ -150,7 +142,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         }),
     );
     let scene = vial::open(scene);
-    SCANNER
+    scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
 }
@@ -360,8 +352,9 @@ fn picked(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
 /// the pan and the rack give under it while the display swings, and the
 /// tweezers leave by the right. They come back with the next piece, which
 /// leaves the filter as they take it beside the frame. The tips let go at
-/// `over_mouth` in the frame.
-fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
+/// `over_mouth` in the frame. The foot of the vial hangs at `hangs` in its
+/// rack.
+fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2], hangs: f64) -> SceneBuilder<'_> {
     let [_, away] = WAITS;
     let [_, level, leaning] = TURNS;
     for (count, (piece, take)) in PIECES.iter().zip(&TAKES).enumerate() {
@@ -381,7 +374,7 @@ fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_
         }
         let [open, leaves, gone] = PARTING.map(|after| take.drops + after);
         let (falls, lands) = (take.drops + FALL.0, take.drops + FALL.1);
-        let fall = within(over_mouth, take.tips(vial::stands(piece.home)));
+        let fall = within(over_mouth, take.tips(vial::stands(hangs, piece.home)));
         scene = gripped(scene, (take.drops, open), OPEN, ARRIVE).step(
             "contain",
             &[piece.id, "vial"],
@@ -416,17 +409,19 @@ fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_
 pub fn fraction_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [across, down] = vial::mouth(stage, "fraction-weigh")?;
     let over_mouth = [across + OVER[0], down + OVER[1]];
+    let hangs = vial::hangs(stage, "fraction-weigh")?;
+    let scanner = vial::scanner(stage, "fraction-weigh", hangs)?;
     let scene = stage
         .scene("fraction-weigh", Duration::from_millis(11_820))
         .seam(Duration::ZERO, Duration::from_millis(200));
-    let scene = picked(opened(unloaded(staged(scene))), over_mouth).step(
+    let scene = picked(opened(unloaded(staged(scene, &scanner))), over_mouth).step(
         "camera",
         &["balance"],
         RETURNING.0,
         RETURNING.1,
         Params::new().with("zoom", 1.0).with("easing", GLIDE),
     );
-    dropped(SCANNER.reads(scene, READING.0, READING.1), over_mouth)
+    dropped(scanner.reads(scene, READING.0, READING.1), over_mouth, hangs)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }
