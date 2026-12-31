@@ -3,12 +3,13 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene, state::PartState,
+    BuildError, Built, Fit, InstanceSpec, Params, Placeholder, StandardScene, state::PartState,
 };
 
 use super::{
     ARRIVE, GRAVITY, SWAY, Stage,
     filter::{self, FOLDS},
+    fitting,
 };
 
 /// Where the mouth of the filter stands, and the scale of the filter.
@@ -16,6 +17,9 @@ const FILTER: ([f64; 2], f64) = ([120.0, 91.0], 1.12);
 /// Where the leaf lies between the layers of the mouth, inside the drawing of
 /// the filter, and its scale there.
 const LEAF: ([f64; 2], f64) = ([-17.0, -43.0], 1.369_863);
+/// Greatest width of the leaf before it is scaled. The insect, which fills the
+/// same key, has a room of its own.
+const WIDE: f64 = 62.85;
 /// Degrees the leaf lies turned by in the mouth of the filter.
 const LAID: f64 = 27.886_267;
 /// Units the filter gives by under a tap.
@@ -48,12 +52,13 @@ pub fn leaf_wrap(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .scene("leaf-wrap", Duration::from_millis(4320))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .instance_spec(
-            InstanceSpec::placeholder("filter", Placeholder::new("wrap").view("folding"), FILTER.0)
+            fitting("filter", Placeholder::new("wrap").view("folding"), FILTER.0)
                 .scale(FILTER.1)
                 .role("accent"),
         )
         .instance_spec(
             InstanceSpec::placeholder("leaf", "sample", LEAF.0)
+                .fit(Fit::width(WIDE))
                 .inside("filter")
                 .scale(LEAF.1)
                 .role("sample")

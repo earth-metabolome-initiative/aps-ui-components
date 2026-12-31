@@ -4,12 +4,12 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, Hinge, Hold, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder,
-    StandardScene, state::PartState, stdlib::timed::SLICE_CUT,
+    BuildError, Built, Fit, Hinge, Hold, InstanceSpec, Mechanics, Params, Placeholder,
+    SceneBuilder, StandardScene, state::PartState, stdlib::timed::SLICE_CUT,
 };
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, after,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, after, fitting,
     plant::{self, PLANT, SCALE},
 };
 use crate::motions::{GOUGE_CUT, GOUGE_SET, SNIP_CUT};
@@ -71,6 +71,8 @@ const BARK_RING: f64 = 12.0;
 struct Taken {
     /// View of the plant the part grows on, none for the usual one.
     view: Option<&'static str>,
+    /// Room that plant has before it is scaled, when it is no herb.
+    room: Option<Fit>,
     /// How that plant answers the wind and what it bears.
     answers: fn() -> Mechanics,
     /// Name of the part in the drawing of the plant.
@@ -124,6 +126,7 @@ struct Lifted {
 /// The right leaf of the plant.
 const LEAF: Taken = Taken {
     view: None,
+    room: None,
     answers: plant::mechanics,
     part: "leaf",
     roles: &[],
@@ -139,6 +142,7 @@ const LEAF: Taken = Taken {
 /// The flower of the plant, with the stem above the cut.
 const FLOWER: Taken = Taken {
     view: None,
+    room: None,
     answers: plant::mechanics,
     part: "flower",
     roles: &[("halo", "bloom"), ("head", "bloom")],
@@ -154,6 +158,7 @@ const FLOWER: Taken = Taken {
 /// The root that hangs to the right of the lifted plant, beyond its cut.
 const ROOT: Taken = Taken {
     view: Some("lifted"),
+    room: None,
     answers: plant::mechanics,
     part: "root",
     roles: &[],
@@ -170,6 +175,7 @@ const ROOT: Taken = Taken {
 /// bears them, with the stalk beyond the cut.
 const FRUIT: Taken = Taken {
     view: Some("fruiting"),
+    room: None,
     answers: plant::mechanics,
     part: "fruit",
     roles: &[("berries", "berry")],
@@ -186,6 +192,7 @@ const FRUIT: Taken = Taken {
 /// its cut.
 const BARK: Taken = Taken {
     view: None,
+    room: Some(Fit { width: Some(85.0), height: Some(164.0), measured: None }),
     answers: tree,
     part: "bark",
     roles: &[("bark", "bark")],
@@ -227,16 +234,15 @@ impl Taken {
             mechanics = mechanics.damping(SPRUNG.0).part_yield_strain("top", SPRUNG.1);
         }
         let source = Placeholder { view: self.view.map(str::to_owned), .."source".into() };
-        let ground = matches!(self.depth, Depth::BeforeGround).then(|| {
-            InstanceSpec::placeholder("ground", source.clone().part("ground"), self.stands)
-                .scale(SCALE)
-        });
+        let fitted = |id: &str, drawn: Placeholder| {
+            let grown = fitting(id, drawn, self.stands).scale(SCALE);
+            InstanceSpec { fit: self.room.clone().or(grown.fit), ..grown }
+        };
+        let ground = matches!(self.depth, Depth::BeforeGround)
+            .then(|| fitted("ground", source.clone().part("ground")));
         let plant = InstanceSpec {
             released: ground.iter().map(|_| "ground".to_owned()).collect(),
-            ..InstanceSpec::placeholder("plant", source, self.stands)
-                .scale(SCALE)
-                .part_role(self.part, "sample")
-                .mechanics(mechanics)
+            ..fitted("plant", source).part_role(self.part, "sample").mechanics(mechanics)
         };
         let plant =
             self.roles.iter().fold(plant, |plant, &(part, role)| plant.part_role(part, role));
@@ -453,7 +459,7 @@ impl Tool {
     /// Returns the scalpel that goes through a stalk by `stroke`.
     fn scalpel(stroke: &Stroke) -> Self {
         Self {
-            held: InstanceSpec::placeholder("scalpel", "scalpel", stroke.waits.0)
+            held: fitting("scalpel", "scalpel", stroke.waits.0)
                 .pose(PartState { rotate: stroke.waits.1, ..PartState::default() }),
             animation: "slice",
             params: Params::new()
@@ -475,7 +481,7 @@ impl Tool {
         let (place, turned, open) = SCISSORS;
         let [gape, wide, shut, spring] = BLADES;
         Self {
-            held: InstanceSpec::placeholder("scissors", "scissors", place)
+            held: fitting("scissors", "scissors", place)
                 .pose(PartState { rotate: turned, ..PartState::default() })
                 .part("upper", PartState { rotate: open, ..PartState::default() })
                 .part("lower", PartState { rotate: -open, ..PartState::default() }),
@@ -503,7 +509,7 @@ impl Tool {
     /// along over `carries`.
     fn gouge(prying: &Prying, carries: &'static [Carry]) -> Self {
         Self {
-            held: InstanceSpec::placeholder("gouge", "gouge", prying.waits.0)
+            held: fitting("gouge", "gouge", prying.waits.0)
                 .pose(PartState { rotate: prying.waits.1, ..PartState::default() }),
             animation: "gouge",
             params: Params::new()
@@ -536,7 +542,7 @@ fn cut(stage: Stage<'_>, taken: &Taken, tool: Tool) -> Result<Built<StandardScen
     let tool_id = tool.held.id.clone();
     let name = format!("{}-cut-{tool_id}", taken.part);
     let under = [FILTER.0[0], FILTER.0[1] + taken.lowered];
-    let filter = InstanceSpec::placeholder("filter", "wrap", under)
+    let filter = fitting("filter", "wrap", under)
         .scale(FILTER.1)
         .role("accent")
         .pose(PartState { translate_x: ASIDE[0], translate_y: ASIDE[1], ..PartState::default() })

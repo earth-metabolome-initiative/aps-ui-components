@@ -9,6 +9,7 @@ use svgoat::{
 use super::{
     ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH,
     balance::{self, CHECK, LOADED},
+    fitting,
     fraction_weigh::{OPEN, SCANNER, TURNS, gripped, moved},
     packet_weigh::landed,
     vial::{self, INSECT, SHARE},
@@ -63,13 +64,11 @@ fn staged(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
     let [steep, ..] = TURNS;
     let scene = balance::weighing(scene, LOADED)
         .instance_spec(balance::tube())
-        .instance_spec(
-            InstanceSpec::placeholder("tweezers", "tweezers", WAITS[0]).pose(PartState {
-                rotate: steep,
-                scale_x: OPEN,
-                ..PartState::default()
-            }),
-        )
+        .instance_spec(fitting("tweezers", "tweezers", WAITS[0]).pose(PartState {
+            rotate: steep,
+            scale_x: OPEN,
+            ..PartState::default()
+        }))
         .instance_spec(Sample::Insect.placed(stands));
     let scene = vial::open(scene);
     SCANNER

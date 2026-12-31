@@ -4,6 +4,7 @@
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };
 
@@ -4026,10 +4027,147 @@ const SCENES: [(&str, Compose); 62] = [
     }),
 ];
 
+/// The scenes of what is measured, each under its name, with a vial of the
+/// sample in the first place of the holder.
+const MEASURED: [(&str, Compose); 6] = [
+    ("vial-place", |collection| {
+        let cell = Cell::new(3, 3).expect("The box has the cell.");
+        let boxed = VialBox::default().with(cell, Content::Sample);
+        let carried = Carried { from: Cell::FIRST, to: Seat::FIRST, content: Content::Blank };
+        scenes::vial_place(collection.stage(Sample::Filter), &boxed, &first_vial(), carried)
+    }),
+    ("vial-box-retrieve", |collection| {
+        scenes::vial_box_retrieve(collection.stage(Sample::Filter), Displays::default())
+    }),
+    ("holder-dock", |collection| {
+        scenes::holder_dock(collection.stage(Sample::Filter), &first_vial(), Solvents::STOCKED)
+    }),
+    ("system-scan", |collection| {
+        scenes::system_scan(collection.stage(Sample::Filter), Solvents::STOCKED)
+    }),
+    ("sequence-start-positive", |collection| started(collection, Polarity::Positive)),
+    ("sequence-start-negative", |collection| started(collection, Polarity::Negative)),
+];
+
+/// Returns the scene of the first vial measured in `polarity`.
+fn started(
+    collection: &Collection,
+    polarity: Polarity,
+) -> Result<Built<StandardScene>, BuildError> {
+    let stage = collection.stage(Sample::Filter);
+    scenes::sequence_start(stage, polarity, &first_vial(), Solvents::STOCKED, Seat::FIRST)
+}
+
 /// Returns the scene of the bark cut off the tree, the plant sampled there.
 fn bark_cut_gouge(collection: &Collection) -> Result<Built<StandardScene>, BuildError> {
     let cast = collection.leaf.clone().fill("source", "tree");
     scenes::bark_cut_gouge(Stage { cast: &cast, ..collection.stage(Sample::Filter) })
+}
+
+/// Returns the drawing `text` with everything in it twice as large.
+fn doubled(text: &str) -> String {
+    let (root, content) = text.split_once('>').expect("A drawing has a root.");
+    let content = content.trim_end().strip_suffix("</svg>").expect("A drawing ends its root.");
+    let (before, after) = root.split_once("viewBox=\"").expect("A drawing has a view box.");
+    let (sides, after) = after.split_once('"').expect("A view box ends.");
+    let sides: Vec<String> = sides
+        .split_whitespace()
+        .map(|side| (2.0 * side.parse::<f64>().expect("A side is a number.")).to_string())
+        .collect();
+    let sides = sides.join(" ");
+    format!("{before}viewBox=\"{sides}\"{after}><g transform=\"scale(2)\">{content}</g></svg>")
+}
+
+/// Returns how `large` first departs from `drawn`, two builds of one scene.
+fn departure(drawn: &Built<StandardScene>, large: &Built<StandardScene>) -> Option<String> {
+    let (raised, warned) = (warnings(drawn), warnings(large));
+    if raised != warned {
+        return Some(format!("warns {warned:?} for {raised:?}"));
+    }
+    let [ours, theirs] = [drawn, large].map(|built| &built.output.timeline().tracks);
+    if !ours.keys().eq(theirs.keys()) {
+        return Some("has other tracks".to_owned());
+    }
+    ours.iter().zip(theirs.values()).find_map(|((name, track), other)| {
+        let apart = |wanted: f64, got: f64| (wanted - got).abs() >= TOLERANCE;
+        if placement(track).into_iter().zip(placement(other)).any(|(one, two)| apart(one, two)) {
+            return Some(format!(
+                "places `{name}` at {:?} for {:?}",
+                placement(other),
+                placement(track)
+            ));
+        }
+        instants(drawn).into_iter().find_map(|instant| {
+            let poses = [track, other].map(|track| measures(&track.pose_at(instant)));
+            poses[0].into_iter().zip(poses[1]).find_map(|((measure, wanted), (_, got))| {
+                apart(wanted, got).then(|| {
+                    format!("has {measure} {got} of `{name}` at {instant:.3} s for {wanted}")
+                })
+            })
+        })
+    })
+}
+
+/// Returns the project with each asset of the cast and each of `others` drawn
+/// twice as large.
+fn enlarged(others: &[&str]) -> Collection {
+    let mut collection = Collection::read();
+    let cast = std::fs::read_to_string(folder().join("cast.toml")).expect("The cast is read.");
+    let cast: BTreeMap<String, Fill> = toml::from_str(&cast).expect("The cast parses.");
+    let drawings = cast
+        .into_values()
+        .flat_map(|fill| core::iter::once(fill.drawing).chain(fill.views.into_values()));
+    for drawing in drawings.chain(others.iter().map(|&other| other.to_owned())) {
+        // The leaf is a part of the plant and has no file of its own.
+        if drawing == "plant/leaf" {
+            continue;
+        }
+        let text = std::fs::read_to_string(folder().join(format!("assets/{drawing}.svg")))
+            .expect("A drawing is read.");
+        let twice = SvgAsset::parse(&doubled(&text)).expect("A drawing parses.");
+        collection.registry.register_asset(drawing, twice);
+    }
+    collection
+}
+
+/// Every scene plays alike when the assets are drawn twice as large, each
+/// being brought to the room the scene has for it. How a cut part falls hangs
+/// on the least change of an outline, so a cut is held to where the part
+/// ends, inside the filter.
+#[test]
+fn scenes_play_alike_whatever_size_the_assets_are_drawn_at() {
+    /// Threads the scenes are built on.
+    const WORKERS: usize = 8;
+    let insects = ["insect", "dried-insect"];
+    let (collection, large) = (Collection::read(), enlarged(&insects));
+    // The tree also stands in a scene as scenery, which no room is given to.
+    let wooded = enlarged(&["tree"]);
+    let compared = |(name, compose): &(&str, Compose)| {
+        let large = if *name == "bark-cut-gouge" { &wooded } else { &large };
+        let large = match compose(large) {
+            Ok(large) => large,
+            Err(error) => return Some(format!("`{name}` fails, {error}")),
+        };
+        if let Some((part, _)) = name.split_once("-cut-") {
+            let exit = large.output.exit_state();
+            let holder = exit.instances.get(part).and_then(|freed| freed.inside.as_deref());
+            return (holder != Some("filter")).then(|| format!("`{name}` drops the {part}"));
+        }
+        let drawn = compose(&collection).expect("The scene builds.");
+        departure(&drawn, &large).map(|how| format!("`{name}` {how}"))
+    };
+    let scenes: Vec<_> = SCENES.iter().chain(&MEASURED).collect();
+    let next = AtomicUsize::new(0);
+    let worker = || -> Vec<String> {
+        core::iter::from_fn(|| scenes.get(next.fetch_add(1, Ordering::Relaxed)).copied())
+            .filter_map(compared)
+            .collect()
+    };
+    let departing: Vec<String> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..WORKERS).map(|_| scope.spawn(worker)).collect();
+        workers.into_iter().flat_map(|worker| worker.join().expect("A worker ends.")).collect()
+    });
+    assert!(departing.is_empty(), "{}", departing.join("\n"));
 }
 
 /// Every scene keeps its beat. From its opening to its seam, nothing a scene

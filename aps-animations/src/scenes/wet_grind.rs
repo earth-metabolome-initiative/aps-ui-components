@@ -13,7 +13,7 @@ use super::{
     balls_drop::SWUNG,
     dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
-    ground,
+    fitting, ground,
     vial::{SHARE, beside, shutting, vessel},
     vial_clamp::{self, BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
@@ -105,8 +105,8 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
         .instance_spec(vial_clamp::raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
-        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
+        .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
+        .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
     let mut scene = ethanol_dose::bench(scene, DRAWN)
         .instance_spec(
             vessel(ethanol_dose::stands([0.0; 2]), walls.clone(), LEVEL).liquid(ethanol(sample)),
@@ -130,9 +130,9 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
             .step("release", &[id], 0.0, 0.0, Params::new());
     }
     scene
-        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
+        .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(vial_clamp::raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED))
-        .placeholder("bench-rack", "rack", SEAT)
+        .instance_spec(fitting("bench-rack", "rack", SEAT))
         .instance_spec(
             InstanceSpec::scene("check", "check", vial_grind::stands(CHECK.0))
                 .scale(SHARE * CHECK.1),

@@ -4,7 +4,7 @@ use core::time::Duration;
 
 use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
 
-use super::{Stage, after, sized, stage};
+use super::{Stage, after, fitting, sized, stage};
 
 /// Seconds the scene lasts.
 const LENGTH: f64 = 8.0;
@@ -154,7 +154,7 @@ pub fn splat_recording(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildEr
             "The paper edge that parts the plant from what passes behind it.",
         ))
         .instance_spec(
-            InstanceSpec::placeholder("plant", "source", foot)
+            fitting("plant", "source", foot)
                 .scale(size)
                 .strokes_follow_size()
                 .part_role("leaf", "sample"),

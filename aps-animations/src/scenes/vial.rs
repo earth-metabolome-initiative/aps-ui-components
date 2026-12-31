@@ -9,7 +9,7 @@ use super::{
     Sample, Stage,
     balance::{LOADED, PAN},
     balls_drop::SWUNG,
-    stage,
+    fitting, stage,
 };
 
 /// Size of the vial against its drawing.
@@ -69,10 +69,7 @@ impl Piece {
                 );
                 InstanceSpec::redraw(self.id, piece, place).role(Sample::Filter.ground())
             }
-            None => {
-                InstanceSpec::placeholder(self.id, Sample::Insect.drawn(), place)
-                    .strokes_follow_size()
-            }
+            None => fitting(self.id, Sample::Insect.drawn(), place).strokes_follow_size(),
         };
         piece.scale(size * self.size)
     }
@@ -133,7 +130,7 @@ pub(super) fn mouth(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildErro
 /// Returns `part` of the vial as `id`, which rides the vial `vial` at
 /// `anchor`.
 pub(super) fn riding(id: &str, part: &str, (vial, anchor): (&str, &str)) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("vial").part(part), [0.0; 2])
+    fitting(id, Placeholder::new("vial").part(part), [0.0; 2])
         .attach(vial, anchor)
         .strokes_follow_size()
 }
@@ -151,19 +148,13 @@ pub(super) fn shutting(id: &str, vial: &str) -> InstanceSpec {
 /// `vial` and does not ride it.
 pub(super) fn beside(id: &str, part: &str, anchor: &str) -> InstanceSpec {
     let drawn = Placeholder::new("vial").part(part);
-    InstanceSpec::placeholder(id, drawn, AnchorPoint::new("vial", anchor))
-        .scale(SHARE)
-        .strokes_follow_size()
+    fitting(id, drawn, AnchorPoint::new("vial", anchor)).scale(SHARE).strokes_follow_size()
 }
 
 /// Returns `drawn` of the vial as `id`, its foot at `foot`, its lines as thin
 /// as it is shown small.
 fn footed(id: &str, drawn: impl Into<Placeholder>, foot: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::placeholder(id, drawn, foot)
-        .aligned_x("foot")
-        .aligned_y("foot")
-        .scale(SHARE)
-        .strokes_follow_size()
+    fitting(id, drawn, foot).aligned_x("foot").aligned_y("foot").scale(SHARE).strokes_follow_size()
 }
 
 /// Returns `drawn` of the vial as `vial`, hung in the rack.
@@ -174,7 +165,9 @@ fn hung(drawn: impl Into<Placeholder>) -> InstanceSpec {
 /// Adds the rack `rack` on the loaded pan and the vial `vial` that hangs in
 /// it, dry and drawn by `drawn`.
 fn hanging(scene: SceneBuilder<'_>, drawn: InstanceSpec) -> SceneBuilder<'_> {
-    scene.placeholder("rack", "rack", [PAN[0], PAN[1] + LOADED]).instance_spec(holding(drawn, 0.0))
+    scene
+        .instance_spec(fitting("rack", "rack", [PAN[0], PAN[1] + LOADED]))
+        .instance_spec(holding(drawn, 0.0))
 }
 
 /// Adds the rack `rack` on the loaded pan and the body of the vial `vial` that

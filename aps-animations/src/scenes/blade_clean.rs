@@ -4,7 +4,7 @@ use core::time::Duration;
 
 use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene};
 
-use super::{GLIDE, Stage};
+use super::{GLIDE, Stage, fitting};
 
 /// Where the tip of the blade lies, and the scale of the scalpel.
 const SCALPEL: ([f64; 2], f64) = ([20.0, 172.0], 1.7);
@@ -55,11 +55,11 @@ pub fn blade_clean(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError>
     let mut scene = stage
         .scene("blade-clean", Duration::from_millis(5450))
         .seam(Duration::ZERO, Duration::from_millis(200))
-        .instance_spec(InstanceSpec::placeholder("scalpel", "scalpel", SCALPEL.0).scale(SCALPEL.1))
-        .placeholder("sheet", "wipe", SHEET)
+        .instance_spec(fitting("scalpel", "scalpel", SCALPEL.0).scale(SCALPEL.1))
+        .instance_spec(fitting("sheet", "wipe", SHEET))
         .scene("drop-0", "drop", DROP)
         .scene("drop-1", "drop", DROP)
-        .placeholder("bottle", "wash-bottle", BOTTLE);
+        .instance_spec(fitting("bottle", "wash-bottle", BOTTLE));
     for (sparkle, (place, radius)) in sparkles.into_iter().zip(SPARKLES) {
         scene =
             scene.instance_spec(InstanceSpec::scene(sparkle, "glint", place).scale(radius / GLINT));

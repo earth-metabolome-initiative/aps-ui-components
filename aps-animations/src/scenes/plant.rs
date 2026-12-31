@@ -2,7 +2,7 @@
 
 use svgoat::{Hinge, InstanceSpec, Mechanics, Params, Redraw, SceneBuilder};
 
-use super::stage;
+use super::{fitting, stage};
 
 /// Where the foot of the plant stands.
 pub(super) const PLANT: [f64; 2] = [64.0, 151.4];
@@ -25,7 +25,7 @@ const LEAF_RING: f64 = 3.0;
 /// Returns a plant named `id` whose foot stands at `at`, its leaf in the role
 /// of the sample.
 pub(super) fn standing(id: &str, at: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::placeholder(id, "source", at).scale(SCALE).part_role("leaf", "sample")
+    fitting(id, "source", at).scale(SCALE).part_role("leaf", "sample")
 }
 
 /// Returns the plate with the name of the plant.

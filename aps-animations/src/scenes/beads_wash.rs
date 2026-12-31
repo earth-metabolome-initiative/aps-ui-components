@@ -13,6 +13,7 @@ use super::{
     centrifuge_spin,
     ethanol_dose::slack,
     extract_take::pellet,
+    fitting,
     vial::{self, ETHANOL, SHARE, filled, riding},
 };
 
@@ -146,24 +147,23 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let hidden = PartState { opacity: 0.0, ..PartState::default() };
     scene = scene
         .instance_spec(
-            InstanceSpec::placeholder("waste", "waste", WASTE.0)
+            fitting("waste", "waste", WASTE.0)
                 .slot("liquid", sample.ground())
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder("beaker", "wash-beaker", BEAKER)
+            fitting("beaker", "wash-beaker", BEAKER)
                 .slot("liquid", "bloom")
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() }),
         )
-        .placeholder("tray", "bead-tray", TRAY[0])
-        .placeholder("jar", Placeholder::new("bead-jar").part("body"), JAR)
+        .instance_spec(fitting("tray", "bead-tray", TRAY[0]))
+        .instance_spec(fitting("jar", Placeholder::new("bead-jar").part("body"), JAR))
         .instance_spec(
-            InstanceSpec::placeholder("lid", Placeholder::new("bead-jar").part("lid"), LID.0)
-                .attach("jar", "origin"),
+            fitting("lid", Placeholder::new("bead-jar").part("lid"), LID.0).attach("jar", "origin"),
         );
     for (index, lies) in CLEAN.into_iter().enumerate() {
         scene = scene.instance_spec(
-            InstanceSpec::placeholder(format!("clean-{index}"), "balls", lies)
+            fitting(format!("clean-{index}"), "balls", lies)
                 .inside("jar")
                 .scale(SHARE)
                 .strokes_follow_size(),
@@ -171,7 +171,7 @@ fn bench(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     }
     for wash in &WASHES {
         scene = scene.instance_spec(
-            InstanceSpec::placeholder(wash.bottle, "reagent", BOTTLE[0])
+            fitting(wash.bottle, "reagent", BOTTLE[0])
                 .slot("liquid", wash.paint)
                 .part("liquid", PartState { scale_y: REAGENT, ..PartState::default() }),
         );

@@ -58,6 +58,7 @@ mod wet_grind;
 
 use svgoat::{InstanceSpec, Light, Params, Rect, SceneBuilder};
 
+use self::stage::fitting;
 pub use self::{
     balls_drop::balls_drop,
     beads_sonicate::beads_sonicate,
@@ -180,8 +181,5 @@ fn sized<'a>(
 /// Returns the capped tube `tube` at [`TUBE_SHARE`] of its drawing and its
 /// middle at `place`, its lines as thin as it is shown small.
 fn capped_tube(place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::placeholder("tube", "container", place)
-        .scale(TUBE_SHARE)
-        .strokes_follow_size()
-        .role("second")
+    fitting("tube", "container", place).scale(TUBE_SHARE).strokes_follow_size().role("second")
 }

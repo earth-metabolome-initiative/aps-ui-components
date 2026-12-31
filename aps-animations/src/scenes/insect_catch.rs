@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_TWIST, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH, cold::jolted,
+    ARRIVE, CAP_TWIST, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH, cold::jolted, fitting,
     scanner::Framing,
 };
 
@@ -190,22 +190,18 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .pose(PartState { rotate: BENDS[0], ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder(Sample::Insect.thing(), "sample", walked(HATCHES))
+            fitting(Sample::Insect.thing(), "sample", walked(HATCHES))
                 .strokes_follow_size()
                 .attach("perch", "origin")
                 .pose(PartState { rotate: 90.0 + SLOPE, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "tube",
-                Placeholder::new("container").part("vessel"),
-                TUBE_MOUTH,
-            )
-            .role("second")
-            .strokes_follow_size(),
+            fitting("tube", Placeholder::new("container").part("vessel"), TUBE_MOUTH)
+                .role("second")
+                .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
+            fitting("cap", Placeholder::new("container").part("cap"), TUBE_MOUTH)
                 .role("second")
                 .strokes_follow_size()
                 .pose(PartState {

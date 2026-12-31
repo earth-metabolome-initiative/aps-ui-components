@@ -3,7 +3,7 @@
 use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, StandardScene};
 
 use super::{
-    Stage,
+    Stage, fitting,
     photograph::{self, Shot},
 };
 use crate::habitat;
@@ -22,8 +22,7 @@ const SHOT: Shot = Shot::whole((0.78, -40.0));
 /// role of the sample.
 fn layer(id: &str, drawing: &str, at: [f64; 2]) -> InstanceSpec {
     if drawing == "habitat-plant" {
-        InstanceSpec::placeholder(id, Placeholder::new("source").view("habitat"), at)
-            .part_role("leaf", "sample")
+        fitting(id, Placeholder::new("source").view("habitat"), at).part_role("leaf", "sample")
     } else {
         InstanceSpec::scene(id, drawing, at)
     }

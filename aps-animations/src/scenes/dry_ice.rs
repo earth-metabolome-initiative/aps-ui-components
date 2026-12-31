@@ -8,7 +8,7 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{Sample, Stage, capped_tube, stage};
+use super::{Sample, Stage, capped_tube, fitting, stage};
 
 /// Where the mouth of the box stands, and the scale of the box.
 pub(super) const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
@@ -161,7 +161,7 @@ fn dry_ice() -> InstanceSpec {
             GrainState { at: [across, down], size, resting: true, ..GrainState::default() }
         })
         .collect();
-    InstanceSpec::placeholder("ice", "coolant", [0.0, 0.0])
+    fitting("ice", "coolant", [0.0, 0.0])
         .grains(Grains::new(GRAINS))
         .heap(Heap { grains })
         .inside("box")
@@ -184,10 +184,9 @@ pub(super) fn staged<'a>(
     sample: Sample,
     stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
-    let holder =
-        InstanceSpec::placeholder("box", Placeholder::new("transport-box").part("body"), BOX.0)
-            .scale(BOX.1)
-            .part_role("wall", "accent");
+    let holder = fitting("box", Placeholder::new("transport-box").part("body"), BOX.0)
+        .scale(BOX.1)
+        .part_role("wall", "accent");
     let pose = PartState { translate_y: -above, rotate: turned, ..PartState::default() };
     let scene = stage.scene(name, length).seam(Duration::ZERO, Duration::from_millis(200));
     let scene = match bed {
@@ -207,7 +206,7 @@ pub(super) fn staged<'a>(
         .instance_spec(sample.held(sample.collected()))
         .instance_spec(stage::box_plate(AnchorPoint::new("box", "code-start")).scale(BOX.1))
         .instance_spec(
-            InstanceSpec::placeholder("lid", Placeholder::new("transport-box").part("lid"), BOX.0)
+            fitting("lid", Placeholder::new("transport-box").part("lid"), BOX.0)
                 .scale(BOX.1)
                 .role("accent"),
         )

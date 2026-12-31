@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    SWAY, Sample, Stage, balls_drop, ground,
+    SWAY, Sample, Stage, balls_drop, fitting, ground,
     vial::{SHARE, beside, racked, riding, vessel},
     vial_clamp::{BASE, CLAMPS, PLATE},
 };
@@ -74,7 +74,7 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     for (id, rests) in balls_drop::rested(sample) {
         scene = scene
             .instance_spec(
-                InstanceSpec::placeholder(id, "balls", stands(rests))
+                fitting(id, "balls", stands(rests))
                     .scale(SHARE)
                     .strokes_follow_size()
                     .mechanics(thrown(STEEL)),
@@ -150,12 +150,16 @@ pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE)
-        .placeholder("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]])
-        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
-        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
+        .instance_spec(fitting("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]]))
+        .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
+        .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
     let scene = loaded(scene, sample)
-        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
-        .placeholder("bar", Placeholder::new("mill").part("bar"), [PLATE[0], PLATE[1] - CLAMPS])
+        .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
+        .instance_spec(fitting(
+            "bar",
+            Placeholder::new("mill").part("bar"),
+            [PLATE[0], PLATE[1] - CLAMPS],
+        ))
         .instance_spec(
             InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
         );
