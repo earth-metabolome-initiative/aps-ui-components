@@ -17,6 +17,9 @@
 //!
 //! `cargo xtask stills <collection> <output> <scene> <seconds>...` writes
 //! still frames of a scene of `aps-animations`, as [`stills`] describes.
+//!
+//! `cargo xtask poses <collection>` writes where the scenes of the lab leave
+//! each sample, as [`stills`] describes.
 
 #[expect(dead_code, reason = "the demo snapshot builds on part of the test bench")]
 #[path = "../../tests/bench/mod.rs"]
@@ -47,7 +50,7 @@ struct Tailwind {
 enum TaskError {
     /// The command line names no task this binary runs.
     #[error(
-        "usage: cargo xtask tailwind <output> | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output> | cargo xtask stills <collection> <output> <scene> <seconds>..."
+        "usage: cargo xtask tailwind <output> | cargo xtask mobile <android|ios> <url> [--ready <selector>] [--simulator <device>] | cargo xtask demo-snapshot <output> | cargo xtask stills <collection> <output> <scene> <seconds>... | cargo xtask poses <collection>"
     )]
     Usage,
     /// `cargo metadata` failed.
@@ -202,6 +205,24 @@ enum TaskError {
         #[source]
         source: toml::de::Error,
     },
+    /// A file of poses of the project folder is none.
+    #[error("parsing the poses {path}")]
+    PosesFile {
+        /// The file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::de::Error,
+    },
+    /// Poses could not be put in a file.
+    #[error("formatting the poses {path}")]
+    Poses {
+        /// Where they go.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::ser::Error,
+    },
     /// The theme of the project folder is no theme file.
     #[error("parsing the theme {path}")]
     ThemeFile {
@@ -273,6 +294,7 @@ fn run() -> Result<(), TaskError> {
         ["stills", collection, output, scene, instants @ ..] if !instants.is_empty() => {
             stills::write(Utf8Path::new(collection), Utf8Path::new(output), scene, instants)
         }
+        ["poses", collection] => stills::record(Utf8Path::new(collection)),
         _ => Err(TaskError::Usage),
     }
 }

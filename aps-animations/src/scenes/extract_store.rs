@@ -185,10 +185,15 @@ pub fn extract_store(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
         .scene("extract-store", Duration::from_millis(7020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("balance", 1.0);
-    let scene =
-        extract_take::capped(balance::weighing(scene, LOADED), sample, WEIGHED, GIVEN, true)
-            .instance_spec(fitting("rack", "rack", PANNED))
-            .scene("above", "frame", ABOVE);
+    let scene = extract_take::capped(
+        balance::weighing(scene, LOADED),
+        (sample, stage.poses),
+        WEIGHED,
+        GIVEN,
+        true,
+    )
+    .instance_spec(fitting("rack", "rack", PANNED))
+    .scene("above", "frame", ABOVE);
     let scanner = scanner(stage)?;
     let scene = scanner
         .placed(boxed(scene))

@@ -8,14 +8,18 @@
 //! page, and whose paints read the `--svgoat-` custom property of their role,
 //! so the page that nests it sets its scheme. `-insect` after the name of a
 //! scene draws it with an insect for its sample.
+//!
+//! `cargo xtask poses <collection>` plays the scenes of the lab with each
+//! sample and writes where they leave it into `collection`, for the scenes that
+//! open there. It is run again when a drawing or a scene of the lab changes.
 
 use std::fs;
 
 use aps_animations::{
     displays::Displays,
-    scenes::{self, Sample, Stage},
+    scenes::{self, Poses, Sample, Stage},
 };
-use cargo_metadata::camino::Utf8Path;
+use cargo_metadata::camino::{Utf8Path, Utf8PathBuf};
 use svgoat::{
     BuildError, Built, Cast, Fill, Registry, RenderCtx, Scene, StandardScene, SvgAsset, Theme,
     ThemeSpec, compile::frame,
@@ -97,6 +101,40 @@ fn project(collection: &Utf8Path) -> Result<(Registry, Theme, Cast), TaskError> 
     Ok((registry, theme, cast))
 }
 
+/// Returns the file of the project folder `collection` that keeps where the lab
+/// leaves `sample`.
+fn kept(collection: &Utf8Path, sample: Sample) -> Utf8PathBuf {
+    collection.join(match sample {
+        Sample::Filter => "poses/plant.toml",
+        Sample::Insect => "poses/insect.toml",
+    })
+}
+
+/// Returns `cast` with an insect for its sample.
+fn caught(cast: Cast) -> Cast {
+    cast.fill("sample", Fill::new("insect").view("dried", "dried-insect"))
+}
+
+/// Plays the scenes of the lab with every sample and writes where they leave
+/// it into the folder `poses` of the project folder `collection`.
+pub(crate) fn record(collection: &Utf8Path) -> Result<(), TaskError> {
+    let (registry, theme, cast) = project(collection)?;
+    for sample in Sample::ALL {
+        let cast = match sample {
+            Sample::Filter => cast.clone(),
+            Sample::Insect => caught(cast.clone()),
+        };
+        let poses = Poses::played(&registry, &theme, &cast, sample).map_err(|source| {
+            TaskError::Scene { scene: format!("{sample:?}"), source: Box::new(source) }
+        })?;
+        let path = kept(collection, sample);
+        let text = toml::to_string(&poses)
+            .map_err(|source| TaskError::Poses { path: path.clone(), source })?;
+        fs::write(&path, text).map_err(|source| TaskError::Write { path, source })?;
+    }
+    Ok(())
+}
+
 /// Writes into `output` the frames of the scene named `scene` at `instants`,
 /// seconds into it, composed from the project folder `collection`.
 pub(crate) fn write(
@@ -114,9 +152,13 @@ pub(crate) fn write(
         .ok_or_else(|| TaskError::UnknownScene { scene: scene.to_owned() })?;
     let (registry, theme, mut cast) = project(collection)?;
     if sample == Sample::Insect || INSECT.contains(&named) {
-        cast = cast.fill("sample", Fill::new("insect").view("dried", "dried-insect"));
+        cast = caught(cast);
     }
-    let stage = Stage { registry: &registry, theme: &theme, cast: &cast };
+    let path = kept(collection, sample);
+    let poses = fs::read_to_string(&path)
+        .map_err(|source| TaskError::Read { path: path.clone(), source })?;
+    let poses = toml::from_str(&poses).map_err(|source| TaskError::PosesFile { path, source })?;
+    let stage = Stage { registry: &registry, theme: &theme, cast: &cast, poses: &poses };
     let composed = compose(stage, sample)
         .map_err(|source| TaskError::Scene { scene: scene.to_owned(), source: Box::new(source) })?
         .output;

@@ -110,9 +110,15 @@ pub fn extract_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
         .scene("extract-weigh", Duration::from_millis(5620))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("bench-rack", 1.0);
-    let scene = extract_take::capped(balance::weighing(scene, LOADED), sample, SEATED, GIVEN, true)
-        .instance_spec(fitting("bench-rack", "pair-rack", BENCH))
-        .instance_spec(fitting("rack", "rack", PANNED));
+    let scene = extract_take::capped(
+        balance::weighing(scene, LOADED),
+        (sample, stage.poses),
+        SEATED,
+        GIVEN,
+        true,
+    )
+    .instance_spec(fitting("bench-rack", "pair-rack", BENCH))
+    .instance_spec(fitting("rack", "rack", PANNED));
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));

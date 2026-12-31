@@ -11,9 +11,9 @@ use svgoat::{
 use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
-    dosed,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
     fitting, ground,
+    poses::{BALLS, Ground},
     vial::{self, SHARE, beside, shutting, vessel},
     vial_clamp::{self, BASE, CLAMPS, LIFTED, PLATE, RAISED},
     vial_grind::{self, BOUNCE, CHECK, ELEMENTS, STEEL},
@@ -100,9 +100,14 @@ fn ethanol(sample: Sample) -> Liquid {
 /// powder, with both its straps, the shut one hung from its mouth, which
 /// shuts the vial for the ethanol, its cap swung back as a body the balls
 /// meet and the balls as bodies on the powder. The foot of the vial hangs at
-/// `hangs` in its rack.
-fn staged(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'_> {
-    let dosed = dosed::dosed(sample);
+/// `hangs` in its rack, and the powder of `sample` and the balls lie as `dosed`
+/// says.
+fn staged<'a>(
+    scene: SceneBuilder<'a>,
+    sample: Sample,
+    dosed: &Ground,
+    hangs: f64,
+) -> SceneBuilder<'a> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
         .instance_spec(vial_clamp::raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
@@ -120,12 +125,12 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample, hangs: f64) -> SceneBuilder<'
                 .pose(PartState { rotate: SWUNG, ..PartState::default() })
                 .mechanics(walls),
         )
-        .instance_spec(dosed.powder());
-    for (id, lies, turn) in dosed.balls {
+        .instance_spec(dosed.powder(sample));
+    for (id, [across, down, turn]) in BALLS.into_iter().zip(dosed.balls) {
         scene = scene
             .instance_spec(ground::ball(
                 id,
-                ethanol_dose::stands(hangs, lies),
+                ethanol_dose::stands(hangs, [across, down]),
                 turn,
                 Mechanics::default().density(STEEL).restitution(BOUNCE),
             ))
@@ -203,14 +208,19 @@ pub fn wet_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = vial_clamp::shut(carried(staged(scene, sample, hangs)), &VIAL, BARRING, SHUTTING)
-        .step(
-            "camera",
-            &["vial"],
-            CLOSING.0,
-            CLOSING.1,
-            Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
-        );
+    let scene = vial_clamp::shut(
+        carried(staged(scene, sample, &stage.poses.dosed, hangs)),
+        &VIAL,
+        BARRING,
+        SHUTTING,
+    )
+    .step(
+        "camera",
+        &["vial"],
+        CLOSING.0,
+        CLOSING.1,
+        Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
+    );
     vial_grind::shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
