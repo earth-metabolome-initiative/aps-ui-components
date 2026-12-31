@@ -681,10 +681,11 @@ def grinding_vial_top():
 
 
 def centrifuge():
-    """Returns the centrifuge cut open from the front with its lid shut, placed by the foot of the axis of its rotor. The body is a part about the middle of the shut centrifuge, the point a camera centres on, with the foot of the axis at `axis` and the middle of the rim of the bowl, where the lid shuts, at `lid`. The carrier is a part about the foot of the axis, and the whole of it is the part `rotor`, which a scene whirls about the axis, with the seats of the feet of the two vials it carries at `right` and `left`. The lid is a part about the middle of the rim."""
+    """Returns the centrifuge cut open from the front with its lid shut, placed by the foot of the axis of its rotor. The body is a part about the middle of the shut centrifuge, the point a camera centres on, with the foot of the axis at `axis`, the middle of the rim of the bowl, where the lid shuts, at `lid` and the corners of its code plate at `code-start` and `code-end`. The carrier is a part about the foot of the axis, and the whole of it is the part `rotor`, which a scene whirls about the axis, with the seats of the feet of the two vials it carries at `right` and `left`. The lid is a part about the middle of the rim."""
     foot, rim = (0, 0), (0, -style.CENTRIFUGE_RIM)
     middle = (0, (rim[1] - 18 + style.CENTRIFUGE_FLOOR[1]) / 2)
-    body = part("body", style.centrifuge_bowl() + mark("axis", foot) + mark("lid", rim) + mark("focus", middle))
+    corners = "".join(mark(name, place) for name, place in code_marks(style.CENTRIFUGE_CUT_CODE).items())
+    body = part("body", style.centrifuge_bowl() + mark("axis", foot) + mark("lid", rim) + mark("focus", middle) + corners)
     seats = "".join(mark(name, style.centrifuge_along(0, side)) for name, side in (("right", 1), ("left", -1)))
     carrier = part("carrier", part("rotor", style.centrifuge_rotor() + seats) + mark("pivot-rotor", (0, -40)))
     return asset(body + carrier + part("lid", style.centrifuge_lid()), {"origin": foot, "pivot-body": middle, "pivot-carrier": foot, "pivot-lid": rim}, CENTRIFUGE_FRAME)

@@ -11,7 +11,7 @@ use svgoat::{
 use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
-    centrifuge_spin::{self, STANDS, WAITS, WIDE, taken_up},
+    centrifuge_spin::{self, STANDS, WIDE, taken_up},
     ethanol_dose::{bent, slack, swung},
     scanner::Scanner,
     vial::{ETHANOL, SHARE, filled, racked, riding},
@@ -37,9 +37,6 @@ const AROUND: f64 = 8.0;
 /// Where the foot of the axis of the centrifuge stands, the bowl on the bench
 /// left of the frame that holds the rack.
 const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
-/// Where the foot of the grinding vial stands as the scene opens, upright
-/// over its bore as `centrifuge-spin` leaves it.
-const TAKEN: [f64; 2] = [CENTRIFUGE[0] + WAITS[0], CENTRIFUGE[1] + WAITS[1]];
 /// Size of the pipette against its drawing.
 const TOOL: f64 = 0.8;
 /// Where the end of the tip stands from the foot of the grinding vial, in the
@@ -188,11 +185,12 @@ pub(super) fn capped(
         )
 }
 
-/// Adds the shut grinding vial upright over its bore as `centrifuge-spin`
-/// leaves it, the powder of `sample` packed under the clear extract and the
-/// balls where they lay, with its cap and both its straps, which ride it.
-fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract(sample));
+/// Adds the shut grinding vial with its foot at `foot`, upright over its bore
+/// as `centrifuge-spin` leaves it, the powder of `sample` packed under the
+/// clear extract and the balls where they lay, with its cap and both its
+/// straps, which ride it.
+fn spun(scene: SceneBuilder<'_>, sample: Sample, foot: [f64; 2]) -> SceneBuilder<'_> {
+    let mut vial = filled("vial", foot, STANDS).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
     let scene = scene
         .instance_spec(vial)
@@ -202,13 +200,14 @@ fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     centrifuge_spin::balls(scene, sample)
 }
 
-/// Adds the steps by which the grinding vial travels from over its bore to
-/// over its seat in the rack, the camera with it as far back, and comes down
-/// into the seat while the camera closes in on the rack.
-fn seated(mut scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+/// Adds the steps by which the grinding vial travels from over its bore, where
+/// its foot stands at `foot`, to over its seat in the rack, the camera with it
+/// as far back, and comes down into the seat while the camera closes in on the
+/// rack.
+fn seated(mut scene: SceneBuilder<'_>, foot: [f64; 2]) -> SceneBuilder<'_> {
     let moves = [
-        ([VIAL[0] - TAKEN[0], 0.0], CARRYING, GLIDE, WIDE),
-        ([0.0, VIAL[1] - TAKEN[1]], SEATING, SWAY, 1.0),
+        ([VIAL[0] - foot[0], 0.0], CARRYING, GLIDE, WIDE),
+        ([0.0, VIAL[1] - foot[1]], SEATING, SWAY, 1.0),
     ];
     for (way, span, easing, zoom) in moves {
         scene = scene
@@ -305,6 +304,8 @@ fn stroke(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let [across, down] = centrifuge_spin::waits(stage, "extract-take")?;
+    let foot = [CENTRIFUGE[0] + across, CENTRIFUGE[1] + down];
     let scene = stage
         .scene("extract-take", Duration::from_millis(11_520))
         .seam(Duration::ZERO, Duration::from_millis(200))
@@ -317,7 +318,7 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
             .liquid(tinted(sample)),
     );
-    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample).placeholder(
+    let scene = spun(capped(scene, sample, EXTRACT, 0.0, false), sample, foot).placeholder(
         "rack",
         "pair-rack",
         RACK,
@@ -326,7 +327,7 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = scanner.reads(seated(scene), READING.0, READING.1);
+    let scene = scanner.reads(seated(scene, foot), READING.0, READING.1);
     let scene = swung(scene, SWUNG, UNCAPPING, ["strap-shut", "strap-open"], SWAY);
     let [swings, shows, shut] = CAPPING;
     stroke(scene)
