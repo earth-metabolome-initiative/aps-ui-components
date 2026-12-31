@@ -3,11 +3,11 @@
 
 use serde::{Deserialize, Serialize};
 use svgoat::{
-    BuildError, Cast, Registry, Scene, StandardScene, Theme,
+    BuildError, Cast, Registry, Scene, SceneState, StandardScene, Theme,
     liquid::{Deposit, Sediment},
 };
 
-use super::{Sample, Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_grind};
+use super::{Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_grind};
 
 /// The names of the balls in a scene, in the order the poses give them.
 pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
@@ -18,6 +18,8 @@ pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Poses {
+    /// How the pieces of the sample and the balls fall into the vial.
+    pub dropped: Dropped,
     /// The end of `vial-grind`.
     pub ground: Ground,
     /// The end of `ethanol-dose`, under the ethanol.
@@ -31,6 +33,18 @@ pub struct Poses {
 /// How a ball lies, across and down from the foot of the vial in the units of
 /// the vial, and the degrees it is turned by.
 pub type Lies = [f64; 3];
+
+/// The pieces of the sample and the balls as they come to lie in the vial, one
+/// falling in after the other.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dropped {
+    /// The pieces before the first ball.
+    pub pieces: Vec<Lies>,
+    /// The pieces, and after them the balls in the vial, once each ball has
+    /// landed.
+    pub balls: [Vec<Lies>; 3],
+}
 
 /// A grain of the powder, by where it lies from the foot of the vial, across
 /// and down in the units of the vial, and its size against its drawing.
@@ -70,18 +84,14 @@ pub struct Packed {
 
 impl Poses {
     /// Plays the scenes of the lab one after the other, each opened on the end
-    /// of the one before, and returns where they leave `sample`, the sample of
-    /// `cast`. This takes a minute or more.
+    /// of the one before, and returns where they leave the sample of `cast`.
+    /// This takes a minute or more.
     ///
     /// # Errors
     /// [`BuildError`] when a scene fails, as each of them says.
-    pub fn played(
-        registry: &Registry,
-        theme: &Theme,
-        cast: &Cast,
-        sample: Sample,
-    ) -> Result<Self, BuildError> {
+    pub fn played(registry: &Registry, theme: &Theme, cast: &Cast) -> Result<Self, BuildError> {
         let mut poses = Self {
+            dropped: Dropped { pieces: Vec::new(), balls: [const { Vec::new() }; 3] },
             ground: Ground { balls: [[0.0; 3]; 3], heap: Vec::new() },
             dosed: Ground { balls: [[0.0; 3]; 3], heap: Vec::new() },
             mixed: Mixed { balls: [[0.0; 3]; 3], taken_up: 0.0 },
@@ -92,13 +102,14 @@ impl Poses {
             "vial",
             ["origin", "foot"],
         )?;
-        let grind = vial_grind(Stage { registry, theme, cast, poses: &poses }, sample)?;
+        poses.dropped = Dropped::played(Stage { registry, theme, cast, poses: &poses })?;
+        let grind = vial_grind(Stage { registry, theme, cast, poses: &poses })?;
         poses.ground = Ground::left_by(&grind.output, foot);
-        let dose = ethanol_dose(Stage { registry, theme, cast, poses: &poses }, sample)?;
+        let dose = ethanol_dose(Stage { registry, theme, cast, poses: &poses })?;
         poses.dosed = Ground::left_by(&dose.output, foot);
-        let mix = wet_grind(Stage { registry, theme, cast, poses: &poses }, sample)?;
+        let mix = wet_grind(Stage { registry, theme, cast, poses: &poses })?;
         poses.mixed = Mixed::left_by(&mix.output, foot);
-        let spin = centrifuge_spin(Stage { registry, theme, cast, poses: &poses }, sample)?;
+        let spin = centrifuge_spin(Stage { registry, theme, cast, poses: &poses })?;
         poses.packed = Packed::left_by(&spin.output);
         Ok(poses)
     }
@@ -113,16 +124,21 @@ fn rounded(value: f64, places: i32) -> f64 {
 /// Returns how each of [`BALLS`] lies in the vial as `scene` ends, the foot of
 /// the vial at `foot` from the origin of its drawing.
 fn lying(scene: &StandardScene, foot: [f64; 2]) -> [Lies; 3] {
-    let left = &scene.exit_state().instances;
-    let vial = &left["vial"];
     BALLS.map(|ball| {
-        let ball = &left[ball];
-        [
-            rounded((ball.x - vial.x) / SHARE - foot[0], 3),
-            rounded((ball.y - vial.y) / SHARE - foot[1], 3),
-            rounded(ball.rotate.rem_euclid(360.0), 2),
-        ]
+        let [across, down, turn] = left_in(scene.exit_state(), ball, foot);
+        [across, down, rounded(turn.rem_euclid(360.0), 2)]
     })
+}
+
+/// Returns how `thing` lies in the vial in `left`, the end of a scene, the foot
+/// of the vial at `foot` from the origin of its drawing.
+pub(super) fn left_in(left: &SceneState, thing: &str, foot: [f64; 2]) -> Lies {
+    let (vial, thing) = (&left.instances["vial"], &left.instances[thing]);
+    [
+        rounded((thing.x - vial.x) / SHARE - foot[0], 3),
+        rounded((thing.y - vial.y) / SHARE - foot[1], 3),
+        rounded(thing.rotate, 2),
+    ]
 }
 
 impl Ground {

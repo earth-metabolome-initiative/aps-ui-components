@@ -5,8 +5,8 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene};
 
 use super::{
-    GLIDE, SWAY, Sample, Stage,
-    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, samples, shaken},
+    GLIDE, SWAY, Stage,
+    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SAMPLES, shaken},
     housing::{DRAW, JOLT, TILT},
 };
 use crate::displays::Displays;
@@ -100,10 +100,9 @@ fn retrieved(
 /// what fills a key lacks what the scene uses of it.
 pub fn box_retrieve(
     stage: Stage<'_>,
-    sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    retrieved("box-retrieve", &samples(sample), Duration::from_millis(4820), displays, stage)
+    retrieved("box-retrieve", &SAMPLES, Duration::from_millis(4820), displays, stage)
 }
 
 /// Composes the scene of the box of vials taken out of the deep freezer, its

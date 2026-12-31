@@ -9,12 +9,13 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Sample, Stage,
+    GLIDE, SWAY, Stage,
     balls_drop::SWUNG,
     centrifuge_spin::{self, STANDS, WIDE},
     ethanol_dose::{bent, slack, swung},
     fitting,
     poses::Poses,
+    sample,
     scanner::Scanner,
     vial::{self, ETHANOL, SHARE, filled, racked, riding},
 };
@@ -103,9 +104,9 @@ const CONFIRMING: (f64, f64) = (10.7, 11.02);
 /// Returns a clear liquid tinted as the extract of `sample` is once the powder
 /// has settled out of it as `poses` says, pulled down as the ethanol of
 /// `centrifuge-spin` is.
-fn tinted(sample: Sample, poses: &Poses) -> Liquid {
+fn tinted(poses: &Poses) -> Liquid {
     Liquid {
-        extracts: vec![Extract { paint: sample.tint(), share: poses.mixed.taken_up }],
+        extracts: vec![Extract { paint: sample::EXTRACT.to_owned(), share: poses.mixed.taken_up }],
         ..centrifuge_spin::ethanol()
     }
 }
@@ -136,7 +137,7 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// the strap where `shut`, and swung back with no strap otherwise.
 pub(super) fn capped<'a>(
     scene: SceneBuilder<'a>,
-    (sample, poses): (Sample, &Poses),
+    poses: &Poses,
     rim: [f64; 2],
     level: f64,
     shut: bool,
@@ -151,7 +152,7 @@ pub(super) fn capped<'a>(
                 .strokes_follow_size()
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: level, ..PartState::default() })
-                .liquid(tinted(sample, poses)),
+                .liquid(tinted(poses)),
         )
         .instance_spec(
             fitting("extract-strap", Placeholder::new("extract-vial").part("strap"), [0.0, 0.0])
@@ -171,13 +172,8 @@ pub(super) fn capped<'a>(
 /// as `centrifuge-spin` leaves it, the powder of `sample` packed under the
 /// clear extract and the balls where they lay, all as `poses` says, with its
 /// cap and both its straps, which ride it.
-fn spun<'a>(
-    scene: SceneBuilder<'a>,
-    (sample, poses): (Sample, &Poses),
-    foot: [f64; 2],
-) -> SceneBuilder<'a> {
-    let mut vial =
-        filled("vial", foot, STANDS).liquid(centrifuge_spin::extract(sample, &poses.mixed));
+fn spun<'a>(scene: SceneBuilder<'a>, poses: &Poses, foot: [f64; 2]) -> SceneBuilder<'a> {
+    let mut vial = filled("vial", foot, STANDS).liquid(centrifuge_spin::extract(&poses.mixed));
     vial.sediment = Some(poses.packed.sediment());
     let scene = scene
         .instance_spec(vial)
@@ -291,13 +287,13 @@ fn stroke(scene: SceneBuilder<'_>, draws: [f64; 2]) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn extract_take(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [across, down] = centrifuge_spin::waits(stage, "extract-take")?;
     let foot = [CENTRIFUGE[0] + across, CENTRIFUGE[1] + down];
     let hangs = vial::hangs(stage, "extract-take")?;
     let [across, down] = NOTCH;
     let notch = [across, down * vial::depth(stage, "extract-take")?];
-    let left = (sample, stage.poses);
+    let left = stage.poses;
     let (seat, draws) = (stands(hangs, [0.0; 2]), stands(hangs, notch));
     let scene = stage
         .scene("extract-take", Duration::from_millis(11_520))
@@ -309,7 +305,7 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
-            .liquid(tinted(sample, stage.poses)),
+            .liquid(tinted(stage.poses)),
     );
     let scene = spun(capped(scene, left, EXTRACT, 0.0, false), left, foot).instance_spec(fitting(
         "rack",

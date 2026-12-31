@@ -9,10 +9,11 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, GLIDE, Sample, Stage,
+    ARRIVE, GLIDE, Stage,
     ethanol_dose::{LIFT, LIFTING, opened},
     fitting,
     poses::{BALLS, Mixed},
+    sample::{EXTRACT, POWDER},
     scanner::Scanner,
     vial::{self, SHARE, filled, racked, riding, shutting},
     vial_clamp::{BASE, CLAMPS, PLATE},
@@ -189,15 +190,15 @@ pub(super) fn ethanol() -> Liquid {
 /// Returns the ethanol as `wet-grind` leaves it in `mixed`, which carries the
 /// powder of `sample` and is tinted by what it took out of it, and in which the
 /// powder settles.
-pub(super) fn extract(sample: Sample, mixed: &Mixed) -> Liquid {
+pub(super) fn extract(mixed: &Mixed) -> Liquid {
     Liquid {
         carries: vec![Carried {
             share: mixed.taken_up,
             sedimentation: SETTLING,
-            paint: sample.powder(),
+            paint: POWDER.to_owned(),
             takes_up: None,
         }],
-        extracts: vec![Extract { paint: sample.tint(), share: mixed.taken_up }],
+        extracts: vec![Extract { paint: EXTRACT.to_owned(), share: mixed.taken_up }],
         ..ethanol()
     }
 }
@@ -269,12 +270,7 @@ fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// above the frame. The rotor, the vials and the lid ride the centrifuge. The
 /// rack of the mill and its bar, down on the cap of the vial, are drawn over
 /// the vial.
-fn section<'a>(
-    scene: SceneBuilder<'a>,
-    sample: Sample,
-    mixed: &Mixed,
-    hangs: [f64; 2],
-) -> SceneBuilder<'a> {
+fn section<'a>(scene: SceneBuilder<'a>, mixed: &Mixed, hangs: [f64; 2]) -> SceneBuilder<'a> {
     let seated = ("right", hangs, 0.0);
     let scene = bored(
         bowl(mill(scene), AXIS),
@@ -282,7 +278,7 @@ fn section<'a>(
         seated,
         ["strap-shut", "cap"],
         STANDS,
-        extract(sample, mixed),
+        extract(mixed),
     );
     balanced(balls(scene, mixed), AWAY, 0.0)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), MILL))
@@ -408,10 +404,7 @@ fn framed<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn centrifuge_spin(
-    stage: Stage<'_>,
-    sample: Sample,
-) -> Result<Built<StandardScene>, BuildError> {
+pub fn centrifuge_spin(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let foot = vial::reach(stage, "centrifuge-spin", "foot")?;
     let hangs =
         clamped(reach(stage, "centrifuge-spin", "right")?, vial::hangs(stage, "centrifuge-spin")?);
@@ -422,7 +415,7 @@ pub fn centrifuge_spin(
         .light(super::daylight())
         .camera("vial", 1.0 / SHARE);
     let scene = scanner
-        .placed(overhead(section(scene, sample, &stage.poses.mixed, hangs)))
+        .placed(overhead(section(scene, &stage.poses.mixed, hangs)))
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let way = [OVER[0] - hangs[0], OVER[1] - hangs[1] + LIFT];
     let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(

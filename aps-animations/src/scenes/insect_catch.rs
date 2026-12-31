@@ -8,8 +8,8 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, CAP_TWIST, GLIDE, GRAVITY, SWAY, Sample, Stage, TUBE_MOUTH, cold::jolted, fitting,
-    scanner::Framing,
+    ARRIVE, CAP_TWIST, GLIDE, GRAVITY, SWAY, Stage, TUBE_MOUTH, cold::jolted, fitting,
+    sample::WHOLE, scanner::Framing,
 };
 
 /// Units the camera opens above the frame that shows the tube whole.
@@ -190,7 +190,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
                 .pose(PartState { rotate: BENDS[0], ..PartState::default() }),
         )
         .instance_spec(
-            fitting(Sample::Insect.thing(), "sample", walked(HATCHES))
+            fitting(WHOLE, "sample", walked(HATCHES))
                 .strokes_follow_size()
                 .attach("perch", "origin")
                 .pose(PartState { rotate: 90.0 + SLOPE, ..PartState::default() }),
@@ -217,7 +217,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// it, stops and looks about, and the cap comes up behind it and taps it on
 /// until it is over the tip.
 fn chased(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
-    let insect = Sample::Insect.thing();
+    let insect = WHOLE;
     let [stands, ..] = WALKS;
     let mut scene = rolled(scene, "perch", (0.0, stands.0), BENDS[1] - BENDS[0], SWAY);
     scene = along(scene, insect, (0.0, HATCHES), &WALKS, walked);
@@ -235,7 +235,7 @@ fn chased(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// gives under it, while the leaf springs back and the camera goes down to the
 /// tube. The middle of the insect comes to rest at `rests`.
 fn dropped(scene: SceneBuilder<'_>, rests: [f64; 2]) -> SceneBuilder<'_> {
-    let insect = Sample::Insect.thing();
+    let insect = WHOLE;
     let (hop, highest, lies) = HOPS;
     let [across, down] = way(on_leaf(WALKS[WALKS.len() - 1].1), rests);
     let mut scene = scene.step("release", &[insect], FALLS, FALLS, Params::new()).step(
@@ -292,7 +292,7 @@ fn capped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// what fills a key lacks what the scene uses of it.
 pub fn insect_catch(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let framing = Framing::WHOLE;
-    let rests = Sample::rests(stage, "insect-catch", TUBE_MOUTH)?;
+    let rests = stage.rests("insect-catch", TUBE_MOUTH)?;
     let scene = stage
         .scene("insect-catch", Duration::from_millis(7320))
         .seam(Duration::ZERO, Duration::from_millis(200))
@@ -301,7 +301,7 @@ pub fn insect_catch(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
     for ((from, until), cycles, swing) in STRIDES {
         scene = scene.step(
             "walk",
-            &[Sample::Insect.thing()],
+            &[WHOLE],
             from,
             until,
             Params::new().with("strides", f64::from(cycles)).with("swing", swing),

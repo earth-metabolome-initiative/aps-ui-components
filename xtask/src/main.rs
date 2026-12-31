@@ -205,6 +205,15 @@ enum TaskError {
         #[source]
         source: toml::de::Error,
     },
+    /// The materials of the project folder are no materials file.
+    #[error("parsing the materials {path}")]
+    MaterialsFile {
+        /// The materials file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::de::Error,
+    },
     /// A file of poses of the project folder is none.
     #[error("parsing the poses {path}")]
     PosesFile {

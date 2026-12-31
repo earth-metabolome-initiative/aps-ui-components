@@ -12,8 +12,10 @@ use super::{
     balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
     filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
     fitting,
+    poses::Lies,
+    sample::{Piece, WRAP},
     scanner::Scanner,
-    vial::{self, PIECES, SHARE},
+    vial::{self, SHARE},
 };
 
 /// Where the mouth of the filter stands while the packet rests on the pan.
@@ -39,22 +41,45 @@ struct Take {
     /// Where the piece lies in the open filter, under its mouth and behind
     /// its front wall, in the units of the drawing of the filter.
     lies: [f64; 2],
-    /// Where the tips hold the piece, from its place, in the units of the
-    /// vial.
-    grip: [f64; 2],
     /// Second at which the tweezers open over the vial.
     drops: f64,
 }
 
-/// How the tweezers take the pieces, in the order of [`PIECES`]. Each piece
+/// How the tweezers take the pieces, in the order the vial
+/// takes them. Each piece
 /// lies with its top edge 3 units over the rim of the front wall.
 const TAKES: [Take; 3] = [
-    Take { lies: [3.0, 10.9], grip: [2.975, 8.075], drops: 7.15 },
-    Take { lies: [-26.0, 15.2], grip: [10.625, 2.975], drops: 8.6 },
-    Take { lies: [17.0, 9.2], grip: [6.375, 6.375], drops: 10.05 },
+    Take { lies: [3.0, 10.9], drops: 7.15 },
+    Take { lies: [-26.0, 15.2], drops: 8.6 },
+    Take { lies: [17.0, 9.2], drops: 10.05 },
 ];
 
-impl Take {
+/// A piece of the dried sample on its way from the filter into the vial.
+struct Taken {
+    /// The piece.
+    piece: Piece,
+    /// How the tweezers take it.
+    take: &'static Take,
+    /// Where the tips hold it, from its place, in the units of the vial.
+    grip: [f64; 2],
+    /// How it comes to lie in the vial.
+    home: Lies,
+}
+
+/// Returns the pieces of the fraction in the order the vial takes them.
+///
+/// # Errors
+/// [`BuildError`] when the drawing of a piece lacks where tweezers hold it.
+fn fraction(stage: Stage<'_>) -> Result<Vec<Taken>, BuildError> {
+    let pieces = stage.pieces().into_iter().zip(&TAKES).zip(&stage.poses.dropped.pieces);
+    pieces
+        .map(|((piece, take), &home)| {
+            Ok(Taken { grip: piece.grip(stage, "fraction-weigh")?, piece, take, home })
+        })
+        .collect()
+}
+
+impl Taken {
     /// Returns where the tips are in the frame while they hold the piece and
     /// it stands at `stands`.
     const fn tips(&self, [across, down]: [f64; 2]) -> [f64; 2] {
@@ -63,7 +88,7 @@ impl Take {
 
     /// Returns where the tips take the piece inside the open filter.
     const fn taken(&self) -> [f64; 2] {
-        self.tips(unfolded(self.lies))
+        self.tips(unfolded(self.take.lies))
     }
 }
 
@@ -123,18 +148,21 @@ fn within(from: [f64; 2], to: [f64; 2]) -> [f64; 2] {
 /// on the pan with the pieces of the fraction and of the rest inside it,
 /// which the filter draws behind its front wall, the tweezers where they
 /// wait, the rack with the vial, the scanner and the check.
-fn staged<'a>(scene: SceneBuilder<'a>, scanner: &Scanner) -> SceneBuilder<'a> {
+fn staged<'a>(
+    scene: SceneBuilder<'a>,
+    stage: Stage<'_>,
+    pieces: &[Taken],
+    scanner: &Scanner,
+) -> SceneBuilder<'a> {
     let [waits, _] = WAITS;
     let [steep, ..] = TURNS;
     let mut scene = balance::weighing(scene, LOADED).instance_spec(balance::tube()).instance_spec(
-        fitting("filter", Placeholder::new("wrap").view("folding"), RESTS)
-            .scale(PACKET)
-            .role("accent"),
+        fitting("filter", Placeholder::new("wrap").view("folding"), RESTS).scale(PACKET).role(WRAP),
     );
-    for (piece, take) in PIECES.iter().zip(&TAKES) {
+    for Taken { piece, take, .. } in pieces {
         scene = scene.instance_spec(piece.held_by("filter", hollowed(take.lies), SHARE / PACKET));
     }
-    let scene = filter::rested(scene).instance_spec(
+    let scene = filter::rested(scene, stage).instance_spec(
         fitting("tweezers", "tweezers", waits).pose(PartState {
             rotate: steep,
             scale_x: OPEN,
@@ -311,12 +339,12 @@ pub(super) fn gripped<'a>(
 /// levelling and leaning on the way. The filter holds the tweezers while
 /// their tips are inside it, and the piece after them, so the piece is drawn
 /// over the tips. The tips end at `over_mouth` in the frame.
-fn picked(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
+fn picked<'a>(scene: SceneBuilder<'a>, taken: &Taken, over_mouth: [f64; 2]) -> SceneBuilder<'a> {
     let [comes, dips, reaches, grips, lifts, leaves] = PICKING;
     let [rises, levels, tops, holds] = BRINGING;
     let [steep, level, leaning] = TURNS;
-    let ([waits, _], [take, ..]) = (WAITS, &TAKES);
-    let (pick, first) = (take.taken(), PIECES[0].id);
+    let [waits, _] = WAITS;
+    let (pick, first) = (taken.taken(), taken.piece.id);
     let over = [pick[0] - waits[0], pick[1] - LIFT - waits[1]];
     let scene = moved(scene, None, (comes, dips), over, GLIDE)
         .step("release", &[first], dips, dips, Params::new())
@@ -354,13 +382,19 @@ fn picked(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
 /// leaves the filter as they take it beside the frame. The tips let go at
 /// `over_mouth` in the frame. The foot of the vial hangs at `hangs` in its
 /// rack.
-fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2], hangs: f64) -> SceneBuilder<'_> {
+fn dropped<'a>(
+    mut scene: SceneBuilder<'a>,
+    pieces: &[Taken],
+    over_mouth: [f64; 2],
+    hangs: f64,
+) -> SceneBuilder<'a> {
     let [_, away] = WAITS;
     let [_, level, leaning] = TURNS;
-    for (count, (piece, take)) in PIECES.iter().zip(&TAKES).enumerate() {
+    for (count, taken) in pieces.iter().enumerate() {
+        let Taken { piece, take, home: [lies, deep, turn], .. } = taken;
         if count > 0 {
             let [takes, shut, back, there] = FETCHING.map(|before| take.drops - before);
-            let [across, down] = take.taken();
+            let [across, down] = taken.taken();
             scene = gripped(scene, (takes, shut), 1.0 / OPEN, SWAY).step(
                 "release",
                 &[piece.id],
@@ -374,7 +408,7 @@ fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2], hangs: f64) -> Sce
         }
         let [open, leaves, gone] = PARTING.map(|after| take.drops + after);
         let (falls, lands) = (take.drops + FALL.0, take.drops + FALL.1);
-        let fall = within(over_mouth, take.tips(vial::stands(hangs, piece.home)));
+        let fall = within(over_mouth, taken.tips(vial::stands(hangs, [*lies, *deep])));
         scene = gripped(scene, (take.drops, open), OPEN, ARRIVE).step(
             "contain",
             &[piece.id, "vial"],
@@ -382,7 +416,13 @@ fn dropped(mut scene: SceneBuilder<'_>, over_mouth: [f64; 2], hangs: f64) -> Sce
             take.drops,
             Params::new(),
         );
-        scene = shifted(scene, piece.id, (falls, lands), fall, GRAVITY);
+        scene = scene.step(
+            "tween",
+            &[piece.id],
+            falls,
+            lands,
+            Params::new().with("translate", fall).with("rotate", *turn).with("easing", GRAVITY),
+        );
         scene = balance::weighed(scene, &["rack"], LOADED, lands);
         scene = swept(scene, None, (leaves, gone), over_mouth, away, level - leaning);
     }
@@ -411,17 +451,23 @@ pub fn fraction_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildErr
     let over_mouth = [across + OVER[0], down + OVER[1]];
     let hangs = vial::hangs(stage, "fraction-weigh")?;
     let scanner = vial::scanner(stage, "fraction-weigh", hangs)?;
+    let pieces = fraction(stage)?;
     let scene = stage
         .scene("fraction-weigh", Duration::from_millis(11_820))
         .seam(Duration::ZERO, Duration::from_millis(200));
-    let scene = picked(opened(unloaded(staged(scene, &scanner))), over_mouth).step(
+    let scene = opened(unloaded(staged(scene, stage, &pieces, &scanner)));
+    let scene = match pieces.first() {
+        Some(first) => picked(scene, first, over_mouth),
+        None => scene,
+    }
+    .step(
         "camera",
         &["balance"],
         RETURNING.0,
         RETURNING.1,
         Params::new().with("zoom", 1.0).with("easing", GLIDE),
     );
-    dropped(scanner.reads(scene, READING.0, READING.1), over_mouth, hangs)
+    dropped(scanner.reads(scene, READING.0, READING.1), &pieces, over_mouth, hangs)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

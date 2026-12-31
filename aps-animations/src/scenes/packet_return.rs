@@ -13,7 +13,8 @@ use super::{
     filter::{self, FOLDS, PACKET, UNFOLDS},
     fitting,
     packet_weigh::{CLEAR, UNSCREWED},
-    vial::{self, PIECES},
+    sample::WRAP,
+    vial,
 };
 
 /// How far down the mouth of the filter stands once the packet rests in the
@@ -46,16 +47,16 @@ const CONFIRMING: (f64, f64) = (5.7, 6.02);
 /// the rest of the dried sample, the vial in its rack with the pieces of the
 /// fraction, the cap outside the frame where `packet-weigh` sends it and the
 /// check, in the order `fraction-weigh` ends with them.
-fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
+fn staged<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
     let (away, turned) = CAP_AWAY;
     let scene = balance::level(scene, LOADED).instance_spec(balance::tube()).instance_spec(
         fitting("filter", Placeholder::new("wrap").view("folding"), UNFOLDS)
             .scale(PACKET)
-            .role("accent"),
+            .role(WRAP),
     );
-    let mut scene = vial::open(filter::rested(scene));
-    for piece in &PIECES {
-        scene = scene.instance_spec(piece.lying());
+    let mut scene = vial::open(filter::rested(scene, stage));
+    for (piece, &lies) in stage.pieces().iter().zip(&stage.poses.dropped.pieces) {
+        scene = scene.instance_spec(piece.lying(lies));
     }
     scene
         .instance_spec(balance::cap().pose(PartState {
@@ -177,7 +178,7 @@ pub fn packet_return(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildErro
         .scene("packet-return", Duration::from_millis(6520))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("balance", 1.0);
-    capped(returned(folded(staged(scene))))
+    capped(returned(folded(staged(scene, stage))))
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

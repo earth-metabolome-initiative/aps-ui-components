@@ -19,7 +19,7 @@ const STEPS: u32 = 40;
 const NEAR: f64 = 1e-6;
 /// Drawings of what lives, of the land and the sky, of what broke, of what
 /// flows and of what shines, which keep their corners.
-const FREE: [&str; 40] = [
+const FREE: [&str; 44] = [
     "bee",
     "broad-tree",
     "conifer",
@@ -59,6 +59,10 @@ const FREE: [&str; 40] = [
     "site-ground",
     "sky-cloud",
     "snail",
+    "soil",
+    "soil-piece-0",
+    "soil-piece-1",
+    "soil-piece-2",
     "tree",
 ];
 /// Drawings of the tools that keep their points.

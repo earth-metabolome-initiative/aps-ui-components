@@ -19,6 +19,22 @@ MIN_DELTA_E = 8.0
 PAINTS = {role: f"role:{role}" for role in style.PALETTES["light"]}
 RULES = dict(re.findall(r"(?:^|(?<=\}))\.([\w-]+)\{([^}]*)\}", style.stylesheet(PAINTS)))
 COMMANDS = {"M": 2, "L": 2, "H": 1, "V": 1, "Q": 4, "C": 6, "Z": 0}
+WRAP_PAINTS = {"face": "accent"}
+BAG_PAINTS = {"face": "bark"}
+PIECE_GRIPS = ((2.975, 8.075), (10.625, 2.975), (6.375, 6.375))
+SOIL_MOUND = "M-20 16Q-19 2 -9 -4Q-4 -19 6 -14Q17 -8 20 16Q0 21 -20 16Z"
+SOIL_LAID = (-5.7, 6)
+SOIL_LUMPS = (("M0 0L6 0.75L8.25 7.5L3 12.75L-3.75 9L-3 3Z", (2.25, 6)), ("M0 0L5.25 -3.75L12.75 -2.25L15 3.75L9 9L2.25 6.75Z", (7.5, 2.6)), ("M0 0L6.75 -0.3L11.25 3.75L9 10.5L3 9.75L-0.3 5.25Z", (5.25, 4.9)))
+BAG_FRONT = style.rounded("M66 90L174 90L174 192Q174 198 168 198L72 198Q66 198 66 192Z")
+BAG_BACK = style.rounded("M66 74L78 80L90 74L102 80L114 74L126 80L138 74L150 80L162 74L174 80L174 192Q174 198 168 198L72 198Q66 198 66 192Z")
+BAG_OUTLINES = {
+    style.POCKET_FRONT: BAG_FRONT,
+    style.POCKET_BACK: BAG_BACK,
+    style.POCKET_LID: style.rounded("M66 100L174 100L174 110L66 110Z"),
+    style.seal_outline(): style.rounded("M66 118L174 118L174 136L66 136Z"),
+    style.side_flap("left"): style.rounded("M94 118L122 118L122 192Q122 198 116 198L94 198Z"),
+    style.side_flap("right"): style.rounded("M146 118L118 118L118 192Q118 198 124 198L146 198Z"),
+}
 SCALE_CLASS = re.compile(r"k(\d+)")
 ROUND_STEPS = 24
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -176,13 +192,14 @@ def reached_box(root):
     return (*(math.floor(min(place[axis] - place[2] for place in reached)) for axis in (0, 1)), *(math.ceil(max(place[axis] + place[2] for place in reached)) for axis in (0, 1)))
 
 
-def asset(drawing, anchors, box=None, tags=None):
-    """Returns the asset of a drawing with its named points, framed by what it reaches unless the box that frames it is given."""
+def asset(drawing, anchors, box=None, tags=None, paints=None, material=None):
+    """Returns the asset of a drawing with its named points, framed by what it reaches unless the box that frames it is given. The roles of what comes out of what is drawn are `paints`, by name, and what it is made of is `material`."""
     root = plain(drawing)
     left, top, right, bottom = box or reached_box(root)
     shapes = "".join(ElementTree.tostring(child, encoding="unicode") for child in root)
     marks = "".join(mark(name, place) for name, place in anchors.items())
-    tagged = f' data-tags="{tags}"' if tags else ""
+    told = {"tags": tags, "paints": " ".join(f"{name}:{role}" for name, role in (paints or {}).items()), "material": material}
+    tagged = "".join(f' data-{name}="{value}"' for name, value in told.items() if value)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {right - left} {bottom - top}"{tagged}>{shapes}{marks}</svg>\n'
 
 
@@ -216,7 +233,7 @@ def plant_top(borne="leaf"):
 def plant():
     """Returns the plant in the ground, placed by its foot, under the top that leans about the foot."""
     top, pivots = plant_top()
-    return asset(style.mound() + top, {"origin": style.PLANT_FOOT} | pivots)
+    return asset(style.mound() + top, {"origin": style.PLANT_FOOT} | pivots, paints={"powder": "sample", "extract": "bloom"}, material="leaf")
 
 
 def fruiting_plant():
@@ -253,19 +270,35 @@ def tree():
     return asset(style.tree_mound() + top, {"origin": style.TREE_FOOT, "pivot-top": style.TREE_FOOT, "pivot-crown": TRUNK_TOP, "pivot-bark": taken.end})
 
 
-def coffee_filter():
-    """Returns the open coffee filter, its back outlined the way a thing that stands before another is, its front layer drawn over what it holds, placed by the middle of its mouth. What falls into its room is held between the two layers."""
-    back, front = style.pocket(before=True)
-    return asset(back + filter_room() + f'<g id="front">{front}</g>', {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH, "inside": FILTER_INSIDE})
+def bagged(drawing):
+    """Returns a drawing of the coffee filter as a paper bag, which has no seam and folds along the same lines."""
+    for outline, bag in BAG_OUTLINES.items():
+        drawing = drawing.replace(f'd="{outline}"', f'd="{bag}"')
+    return drawing.replace(style.pocket_seam(0.16), "")
 
 
-def folding_filter():
-    """Returns the coffee filter that folds, placed by the middle of its mouth. Every panel is a part that folds onto its fold line about its hinge, a side onto a line that runs downwards, and what the filter holds lies under the front layer of its mouth and folds with it. The point a camera centres on is the middle of the open filter."""
-    hinges = style.fold_hinges()
-    pivots = {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()}
-    lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
-    panels = style.folding_pocket("ink", part, lambda front: f'<g id="front">{front}</g>' + mark("inside", FILTER_INSIDE))
-    return asset(panels, {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH} | pivots | lines | {"focus": style.FILTER_MIDDLE})
+def open_wrap(paints, turned=lambda drawing: drawing):
+    """Returns what draws an open wrap, the coffee filter or what `turned` makes of its drawing, its back outlined the way a thing that stands before another is, its front layer drawn over what it holds, placed by the middle of its mouth. What falls into its room is held between the two layers. A bag is framed as the filter is, so a scene fits both to one size."""
+
+    def drawn():
+        back, front = style.pocket(before=True)
+        layers = back + filter_room() + f'<g id="front">{front}</g>'
+        return asset(turned(layers), {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH, "inside": FILTER_INSIDE}, box=reached_box(plain(layers)), paints=paints)
+
+    return drawn
+
+
+def folding_wrap(paints, turned=lambda drawing: drawing):
+    """Returns what draws a wrap that folds, the coffee filter or what `turned` makes of its drawing, placed by the middle of its mouth. Every panel is a part that folds onto its fold line about its hinge, a side onto a line that runs downwards, and what the filter holds lies under the front layer of its mouth and folds with it. The point a camera centres on is the middle of the open filter."""
+
+    def drawn():
+        hinges = style.fold_hinges()
+        pivots = {f"pivot-{name}": hinge.pivot for name, hinge in hinges.items()}
+        lines = {f"axis-{name}": style.heading_place(hinge.pivot, hinge.axis, AXIS_REACH) for name, hinge in hinges.items() if hinge.axis}
+        panels = style.folding_pocket("ink", part, lambda front: f'<g id="front">{front}</g>' + mark("inside", FILTER_INSIDE))
+        return asset(turned(panels), {"origin": FILTER_MOUTH, "mouth": FILTER_MOUTH} | pivots | lines | {"focus": style.FILTER_MIDDLE}, box=reached_box(plain(panels)), paints=paints)
+
+    return drawn
 
 
 def scissors():
@@ -317,21 +350,38 @@ def tube():
     return asset(vessel + part("cap", turning_cap(style.TUBE_MOUTH)), {"origin": style.TUBE_MIDDLE} | pivots)
 
 
-def packet():
-    """Returns the folded filter about its centre. The point a camera centres on lies below it, where the middle of the frame is while the packet waits above the mouth of the tube."""
-    waits = style.TUBE_REST[1] - style.TUBE_FALL + style.TUBE_PLACE
-    return asset(style.packet(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits)})
+def bag_packet():
+    """Returns the drawing of the folded paper bag around its own centre, as tall as the folded filter, its right side over its left one."""
+    factor = style.packet_size()
+    middle = (120 * factor, (style.SEAL_FOLD + style.POCKET_FLOOR) / 2 * factor)
+    folded = f'<path class="mass" d="{style.rounded("M94 118L146 118L146 198L94 198Z")}"/><path class="cut" d="M118 122L118 194"/>'
+    return style.group(style.enlarged(folded, factor), f"translate({style.point((-middle[0], -middle[1]))})")
+
+
+def packet(paints, folded):
+    """Returns what draws the folded wrap `folded` about its centre. The point a camera centres on lies below it, where the middle of the frame is while the packet waits above the mouth of the tube. It stands on the point `foot`."""
+
+    def drawn():
+        waits = style.TUBE_REST[1] - style.TUBE_FALL + style.TUBE_PLACE
+        return asset(folded(), {"origin": (0, 0), "pivot": (0, 0), "focus": (0, style.TILE / 2 - style.TUBE_TRAVEL - waits), "foot": (0, 25.5)}, paints=paints)
+
+    return drawn
+
+
+def soil():
+    """Returns a mound of soil, placed and turned by a point up to the left of its middle, the way the leaf lies in the mouth of its wrap. It stands on the point `foot`."""
+    return asset(f'<path class="mass" d="{SOIL_MOUND}"/>', {"origin": SOIL_LAID, "pivot": SOIL_LAID, "foot": (0, 18.5)}, paints={"powder": "ink", "extract": "bark"}, material="soil")
 
 
 def insect():
     """Returns the insect about the middle of its body, each leg a part that turns about its hip."""
     hips = {f"pivot-leg-{index}": hip for index, (hip, _) in enumerate(style.insect_legs())}
-    return asset(style.insect(part), {"origin": (0, 0), "pivot": (0, 0)} | hips)
+    return asset(style.insect(part), {"origin": (0, 0), "pivot": (0, 0)} | hips, paints={"powder": "bark", "extract": "bark"}, material="insect")
 
 
 def dried_insect():
-    """Returns the dried insect about the point the insect is about. Tweezers hold it at the point `grip`."""
-    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0), "grip": (7.8, -5)})
+    """Returns the dried insect about the point the insect is about. Tweezers hold it at the point `grip`, and it stands on the point `foot`."""
+    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0), "grip": (7.8, -5), "foot": (0, 26.6)})
 
 
 def perch():
@@ -745,11 +795,11 @@ def powder_grain():
     return asset(style.powder_grain(), {"origin": (0, 0)})
 
 
-def sample_piece(index):
-    """Returns what draws one piece of the dried sample, placed and flattened by the corner its outline starts from."""
+def sample_piece(outline, grip):
+    """Returns what draws one piece of a dried sample, placed and flattened by the corner its outline starts from. Tweezers hold it at the point `grip`."""
 
     def drawn():
-        return asset(f'<path class="mass" d="{style.FRACTION_PIECES[index][0]}"/>', {"origin": (0, 0), "pivot": (0, 0)})
+        return asset(f'<path class="mass" d="{outline}"/>', {"origin": (0, 0), "pivot": (0, 0), "grip": grip})
 
     return drawn
 
@@ -916,8 +966,10 @@ ASSETS = {
     "tree": tree,
     "frame": frame,
     "reading": reading_holder,
-    "filter": coffee_filter,
-    "folding-filter": folding_filter,
+    "filter": open_wrap(WRAP_PAINTS),
+    "bag": open_wrap(BAG_PAINTS, bagged),
+    "folding-filter": folding_wrap(WRAP_PAINTS),
+    "folding-bag": folding_wrap(BAG_PAINTS, bagged),
     "scissors": scissors,
     "scalpel": scalpel,
     "gouge": gouge,
@@ -956,7 +1008,9 @@ ASSETS = {
     "monarch": monarch,
     "eggs": eggs,
     "tube": tube,
-    "packet": packet,
+    "packet": packet(WRAP_PAINTS, style.packet),
+    "bag-packet": packet(BAG_PAINTS, bag_packet),
+    "soil": soil,
     "insect": insect,
     "dried-insect": dried_insect,
     "perch": perch,
@@ -1023,7 +1077,7 @@ ASSETS = {
     "shimmer-falling": ripples(False),
     "droplet": droplet,
     "rising-bubble": surface_mark(style.rising_bubble),
-} | {f"sample-piece-{index}": sample_piece(index) for index in range(len(style.FRACTION_PIECES))} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
+} | {f"sample-piece-{index}": sample_piece(piece[0], grip) for index, (piece, grip) in enumerate(zip(style.FRACTION_PIECES, PIECE_GRIPS))} | {f"soil-piece-{index}": sample_piece(*lump) for index, lump in enumerate(SOIL_LUMPS)} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
 
 
 def theme():

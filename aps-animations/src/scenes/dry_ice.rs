@@ -8,7 +8,7 @@ use svgoat::{
     state::PartState,
 };
 
-use super::{Sample, Stage, capped_tube, fitting, stage};
+use super::{Stage, capped_tube, fitting, stage};
 
 /// Where the mouth of the box stands, and the scale of the box. The tube keeps
 /// its size, so a box drawn narrower than the tube does not hold it.
@@ -182,7 +182,6 @@ pub(super) fn staged<'a>(
     length: Duration,
     bed: Bed,
     (above, turned): (f64, f64),
-    sample: Sample,
     stage: Stage<'a>,
 ) -> SceneBuilder<'a> {
     let holder = fitting("box", Placeholder::new("transport-box").part("body"), BOX.0)
@@ -204,7 +203,7 @@ pub(super) fn staged<'a>(
         }
     };
     scene
-        .instance_spec(sample.held(sample.collected()))
+        .instance_spec(stage.held(stage.collected()))
         .instance_spec(stage::box_plate(AnchorPoint::new("box", "code-start")).scale(BOX.1))
         .instance_spec(
             fitting("lid", Placeholder::new("transport-box").part("lid"), BOX.0)

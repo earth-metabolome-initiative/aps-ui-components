@@ -12,7 +12,7 @@ use svgoat::{
 use crate::{
     curves::{GLIDE, SWAY},
     displays::Displays,
-    scenes::{self, Sample, Stage},
+    scenes::{self, Stage},
 };
 
 /// What composes a scene.
@@ -91,73 +91,73 @@ fn held(builder: SequenceBuilder, leaves: &dyn Scene, scene: Arc<dyn Scene>) -> 
     builder.reframe(scene, entered_on(opens))
 }
 
-/// Returns `builder` with what of `sample` goes into the grinding vial and the
-/// balls that follow it, each scene from `composed`, and the scene of the
-/// balls. An insect goes in whole. Of the parts of a plant a fraction does,
-/// and the rest returns to its tube.
-fn portioned(
+/// A part of a playlist, which `portion` adds to the scenes before it from
+/// what composes each scene.
+type Portion = fn(SequenceBuilder, &mut Composed<'_>) -> Result<SequenceBuilder, BuildError>;
+/// What composes the scenes of a playlist and keeps what they report.
+type Composed<'a> = dyn FnMut(Compose<'_>) -> Result<Arc<dyn Scene>, BuildError> + 'a;
+
+/// Returns `builder` with the dried sample put into the grinding vial whole.
+fn whole(
     builder: SequenceBuilder,
-    mut composed: impl FnMut(Compose<'_>) -> Result<Arc<dyn Scene>, BuildError>,
-    sample: Sample,
-) -> Result<(SequenceBuilder, Arc<dyn Scene>), BuildError> {
-    let builder = match sample {
-        Sample::Insect => {
-            builder
-                .reframe(composed(&scenes::insect_place)?, entered_on(framing(120.0, 120.0, 1.0)))
-        }
-        Sample::Filter => {
-            builder
-                .reframe(
-                    composed(&scenes::fraction_weigh)?,
-                    Reframe {
-                        to: Some(framing(120.0, 120.0, 1.0)),
-                        from: None,
-                        camera: CameraMove::new(SHARED),
-                        fade_out: Some(cleared(&["check"])),
-                        dissolve: dissolved(
-                            (0, 100),
-                            &["balance", "level", "packet", "pan", "wave"],
-                            (100, 200),
-                            &Easing::Linear,
-                        ),
-                    },
-                )
-                .reframe(composed(&scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0)))
-        }
-    };
-    let leaves = composed(&|stage| scenes::balls_drop(stage, sample))?;
-    let joins = match sample {
-        Sample::Insect => entered_on(framing(120.0, 120.0, 1.0)),
-        Sample::Filter => {
-            Reframe {
-                to: Some(framing(120.0, 120.0, 1.0)),
-                from: None,
-                camera: CameraMove { duration: TRAVEL, easing: GLIDE },
-                fade_out: Some(cleared(&["check"])),
-                dissolve: dissolved(
-                    (500, 600),
-                    &["balance", "between", "level", "pan", "rack", "wave"],
-                    (600, 700),
-                    &Easing::Linear,
-                ),
-            }
-        }
-    };
-    Ok((builder.reframe(Arc::clone(&leaves), joins), leaves))
+    composed: &mut Composed<'_>,
+) -> Result<SequenceBuilder, BuildError> {
+    Ok(builder.reframe(composed(&scenes::insect_place)?, entered_on(framing(120.0, 120.0, 1.0))))
 }
 
-/// Composes the playlist of the lab procedure of `sample`, from the box taken
-/// out of the freezer to the box of the extract put in the deep freezer and the
-/// beads of the grind washed into the jar of clean beads, the displays of the
-/// instruments reading `displays`.
+/// Returns `builder` with a fraction of the dried sample weighed into the
+/// grinding vial and the rest returned to its tube.
+fn fraction(
+    builder: SequenceBuilder,
+    composed: &mut Composed<'_>,
+) -> Result<SequenceBuilder, BuildError> {
+    let builder = builder.reframe(
+        composed(&scenes::fraction_weigh)?,
+        Reframe {
+            to: Some(framing(120.0, 120.0, 1.0)),
+            from: None,
+            camera: CameraMove::new(SHARED),
+            fade_out: Some(cleared(&["check"])),
+            dissolve: dissolved(
+                (0, 100),
+                &["balance", "level", "packet", "pan", "wave"],
+                (100, 200),
+                &Easing::Linear,
+            ),
+        },
+    );
+    Ok(builder.reframe(composed(&scenes::packet_return)?, entered_on(framing(120.0, 120.0, 1.0))))
+}
+
+/// Returns the join from the tube, which took the rest of the sample back, to
+/// the vial on the balance.
+fn from_tube() -> Reframe {
+    Reframe {
+        to: Some(framing(120.0, 120.0, 1.0)),
+        from: None,
+        camera: CameraMove { duration: TRAVEL, easing: GLIDE },
+        fade_out: Some(cleared(&["check"])),
+        dissolve: dissolved(
+            (500, 600),
+            &["balance", "between", "level", "pan", "rack", "wave"],
+            (600, 700),
+            &Easing::Linear,
+        ),
+    }
+}
+
+/// Composes the playlist of the lab procedure that weighs a fraction of the
+/// dried sample into the grinding vial and returns the rest to its tube, from
+/// the box taken out of the freezer to the box of the extract put in the deep
+/// freezer and the beads of the grind washed into the jar of clean beads, the
+/// displays of the instruments reading `displays`.
 ///
 /// The camera travels from the box beside the freezer to the box close, from
 /// the tube close to the tube beside the freeze dryer and from the capped
 /// tube back to the vial on the balance, while the scene it leaves dissolves
 /// into the next. The packet unfolds in the frame the scene before ends on,
 /// which dissolves into it. Every other scene is entered on the frame it
-/// opens on. The check of a scene fades before the next scene is entered. An
-/// insect goes into the vial whole, so nothing of it returns to its tube.
+/// opens on. The check of a scene fades before the next scene is entered.
 ///
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, what
@@ -165,8 +165,36 @@ fn portioned(
 /// before it does not end with.
 pub fn freezer_to_balance(
     stage: Stage<'_>,
-    sample: Sample,
     displays: Displays,
+) -> Result<Built<Sequence>, BuildError> {
+    procedure("freezer-to-balance", stage, displays, fraction, from_tube())
+}
+
+/// Composes the playlist of the lab procedure that puts the dried sample into
+/// the grinding vial whole, so nothing of it returns to its tube, and is
+/// [`freezer_to_balance`] in every other step.
+///
+/// # Errors
+/// [`BuildError`] when the stage lacks a drawing, an animation or a role, what
+/// fills a key lacks what a scene uses of it, or a join names what the scene
+/// before it does not end with.
+pub fn whole_freezer_to_balance(
+    stage: Stage<'_>,
+    displays: Displays,
+) -> Result<Built<Sequence>, BuildError> {
+    let joins = entered_on(framing(120.0, 120.0, 1.0));
+    procedure("whole-freezer-to-balance", stage, displays, whole, joins)
+}
+
+/// Composes the playlist `name` of the lab procedure whose steps between the
+/// weighing of the sample and the balls are `portion`, the scene of the balls
+/// entered by `joins`.
+fn procedure(
+    name: &str,
+    stage: Stage<'_>,
+    displays: Displays,
+    portion: Portion,
+    joins: Reframe,
 ) -> Result<Built<Sequence>, BuildError> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let mut composed = |compose: Compose<'_>| -> Result<Arc<dyn Scene>, BuildError> {
@@ -174,11 +202,11 @@ pub fn freezer_to_balance(
         diagnostics.extend(built.diagnostics);
         Ok(Arc::new(built.output))
     };
-    let mut builder = SequenceBuilder::new("freezer-to-balance")
+    let builder = SequenceBuilder::new(name)
         .tolerance(STATE_TOLERANCE)
-        .scene(composed(&|stage| scenes::box_retrieve(stage, sample, displays))?)
+        .scene(composed(&|stage| scenes::box_retrieve(stage, displays))?)
         .reframe(
-            composed(&|stage| scenes::tube_retrieve(stage, sample))?,
+            composed(&scenes::tube_retrieve)?,
             Reframe {
                 to: Some(framing(203.376, 59.332, 2.399_808)),
                 from: None,
@@ -188,7 +216,7 @@ pub fn freezer_to_balance(
             },
         )
         .reframe(
-            composed(&|stage| scenes::tube_dry(stage, sample, displays))?,
+            composed(&|stage| scenes::tube_dry(stage, displays))?,
             Reframe {
                 to: Some(framing(32.0, 95.28, 1.0)),
                 from: None,
@@ -198,27 +226,24 @@ pub fn freezer_to_balance(
             },
         )
         .reframe(
-            composed(&|stage| scenes::tube_dried(stage, sample, displays))?,
+            composed(&|stage| scenes::tube_dried(stage, displays))?,
             entered_on(framing(120.0, 120.0, 1.0)),
         )
-        .reframe(
-            composed(&|stage| scenes::packet_weigh(stage, sample))?,
-            entered_on(framing(320.0, 120.0, 1.0)),
-        );
-    let (portions, mut leaves) = portioned(builder, &mut composed, sample)?;
-    builder = portions;
+        .reframe(composed(&scenes::packet_weigh)?, entered_on(framing(320.0, 120.0, 1.0)));
+    let mut leaves = composed(&scenes::balls_drop)?;
+    let mut builder = portion(builder, &mut composed)?.reframe(Arc::clone(&leaves), joins);
     let frozen = |stage: Stage<'_>| scenes::vial_box_freeze(stage, displays);
     let later: [Compose<'_>; 10] = [
-        &|stage| scenes::vial_clamp(stage, sample),
-        &|stage| scenes::vial_grind(stage, sample),
-        &|stage| scenes::ethanol_dose(stage, sample),
-        &|stage| scenes::wet_grind(stage, sample),
-        &|stage| scenes::centrifuge_spin(stage, sample),
-        &|stage| scenes::extract_take(stage, sample),
-        &|stage| scenes::extract_weigh(stage, sample),
-        &|stage| scenes::extract_store(stage, sample),
+        &scenes::vial_clamp,
+        &scenes::vial_grind,
+        &scenes::ethanol_dose,
+        &scenes::wet_grind,
+        &scenes::centrifuge_spin,
+        &scenes::extract_take,
+        &scenes::extract_weigh,
+        &scenes::extract_store,
         &frozen,
-        &|stage| scenes::beads_wash(stage, sample),
+        &scenes::beads_wash,
     ];
     for compose in later {
         let scene = composed(compose)?;

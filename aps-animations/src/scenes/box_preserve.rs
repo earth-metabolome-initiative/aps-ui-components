@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, Params, StandardScene};
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage,
+    ARRIVE, GLIDE, GRAVITY, SWAY, Stage,
     cold::{chilled, flurried, jolted},
     dry_ice::{BOX, Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
@@ -47,17 +47,11 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn box_preserve(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn box_preserve(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [leans, falls, lands, rocked, lies] = TIPPING;
     let [shows, seated, settled] = SEATING;
-    let scene = staged(
-        "box-preserve",
-        Duration::from_millis(5500),
-        Bed::DryIce,
-        (FALL, 0.0),
-        sample,
-        stage,
-    );
+    let scene =
+        staged("box-preserve", Duration::from_millis(5500), Bed::DryIce, (FALL, 0.0), stage);
     let scanner = scanner(stage)?;
     let scene = scanner
         .reads(flurried(scanner.placed(scene), FLAKES), READING.0, READING.1)

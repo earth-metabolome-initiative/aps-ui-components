@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
 
 use super::{
-    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
+    ARRIVE, CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, GRAVITY, SWAY, Stage,
     balance::{self, BESIDE, CHECK, HOVER, LEAN},
 };
 
@@ -14,13 +14,18 @@ use super::{
 pub(super) const UNSCREWED: f64 = 55.5;
 /// Units the packet rises by until its foot clears the mouth of the tube.
 pub(super) const CLEAR: f64 = 131.5;
-/// Returns the units above where it rests in the tube that `sample` stands at
-/// on the empty pan.
-pub(super) const fn landed(sample: Sample) -> f64 {
-    match sample {
-        Sample::Filter => 39.5,
-        Sample::Insect => 38.4,
-    }
+/// Units from where the middle of a sample rests in the tube down to the empty
+/// pan, once the tube and the pan stand side by side.
+const PAN_UNDER: f64 = 65.0;
+
+/// Returns the units above where it rests in the tube that the sample of
+/// `stage` stands at on the empty pan, for the scene `scene`.
+///
+/// # Errors
+/// [`BuildError`] when the drawing of the dried sample lacks its foot.
+pub(super) fn landed(stage: Stage<'_>, scene: &str) -> Result<f64, BuildError> {
+    let [_, foot] = stage.reach(scene, stage.dried(), ["origin", "foot"])?;
+    Ok(PAN_UNDER - foot)
 }
 
 /// Seconds at which the cap starts to turn on its thread, starts aside, ends
@@ -69,8 +74,7 @@ fn uncapped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// Adds the steps by which `sample` rises out of the tube, draws back and
 /// tilts, travels to the balance with the camera, leaning forward as it comes
 /// down, and hovers upright over the pan.
-fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let thing = sample.thing();
+fn carried<'a>(scene: SceneBuilder<'a>, thing: &str, landed: f64) -> SceneBuilder<'a> {
     let [draws, leaves, lowers, leans, hovers] = CARRYING;
     let (back, tilt) = DRAW_BACK;
     let mut scene = scene
@@ -101,9 +105,7 @@ fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
             &[thing],
             lowers,
             hovers,
-            Params::new()
-                .with("translate", [0.0, CLEAR - landed(sample) - HOVER])
-                .with("easing", SWAY),
+            Params::new().with("translate", [0.0, CLEAR - landed - HOVER]).with("easing", SWAY),
         );
     for (start, end, by) in
         [(leaves, lowers, -2.0 * tilt), (lowers, leans, tilt - LEAN), (leans, hovers, LEAN)]
@@ -130,22 +132,23 @@ fn carried(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn packet_weigh(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+pub fn packet_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let scanner = balance::scanner(stage, "packet-weigh")?;
     let (drops, lands) = WEIGHING;
-    let thing = sample.thing();
+    let thing = stage.thing();
+    let landed = landed(stage, "packet-weigh")?;
     let scene = stage
         .scene("packet-weigh", Duration::from_millis(5770))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("tube", 1.0);
     let scene = balance::weighing(scene, 0.0)
         .instance_spec(balance::tube())
-        .instance_spec(sample.placed([0.0, 0.0]).inside("tube"))
+        .instance_spec(stage.placed([0.0, 0.0]).inside("tube"))
         .instance_spec(balance::cap());
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = scanner.reads(carried(uncapped(scene), sample), READING.0, READING.1).step(
+    let scene = scanner.reads(carried(uncapped(scene), thing, landed), READING.0, READING.1).step(
         "tween",
         &[thing],
         drops,
