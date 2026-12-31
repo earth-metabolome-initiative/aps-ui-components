@@ -159,17 +159,14 @@ fn clamped(bore: [f64; 2]) -> [f64; 2] {
 
 /// Returns the scanner on the code of the centrifuge cut open.
 fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
-    let corner = |anchor| {
-        let [across, down] = reach(stage, "centrifuge-spin", anchor)?;
-        Ok::<_, BuildError>([AXIS[0] + across, AXIS[1] + down])
-    };
+    let plate = stage.plate("centrifuge-spin", "centrifuge", "axis", (AXIS, 1.0))?;
     let scanner = Scanner {
         code: [0.0; 4],
         bracket: ("fine-bracket", 1.0),
         line: ("scan-bar", 1.05),
         margin: 6.5,
     };
-    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+    Ok(scanner.around(plate, AROUND))
 }
 
 /// Returns the way up the axis of a bore that turns its vial by `turn`

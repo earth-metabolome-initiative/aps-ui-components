@@ -361,12 +361,12 @@ def scan_line():
 
 
 def transport_box():
-    """Returns the insulated box shut with its lid, placed and turned by its middle. The box and its lid are parts about the middle of the mouth, where the edge of the lid sits. The wall is a part of the box, so a scene gives it a colour of its own. What a scene puts inside the box lies in its room, on the floor at the point `inside`, in front of the wall. Behind the shut box lies the part `back`, paper that hides what the box passes in front of."""
+    """Returns the insulated box shut with its lid, placed and turned by its middle. The box and its lid are parts about the middle of the mouth, where the edge of the lid sits. The wall is a part of the box, so a scene gives it a colour of its own. What a scene puts inside the box lies in its room, on the floor at the point `inside`, in front of the wall. The corners of the code plate on its face are at `code-start` and `code-end`. Behind the shut box lies the part `back`, paper that hides what the box passes in front of."""
     room = f'<defs><path id="inside" d="{style.BOX_ROOM}"/></defs>'
     left, top, wide, tall = style.BOX_CAVITY
     back = part("back", f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="4"/>')
     wall = part("wall", f'<path class="ink" d="{style.BOX_OUTLINE}"/>')
-    body = part("body", wall + '<g id="front"></g>' + mark("mouth", style.BOX_MOUTH) + mark("inside", style.BOX_FLOOR))
+    body = part("body", wall + '<g id="front"></g>' + mark("mouth", style.BOX_MOUTH) + mark("inside", style.BOX_FLOOR) + code_corners(style.BOX_PLATE))
     lid = piece("lid", f'<path class="mass" d="{style.LID_OUTLINE}"/>', style.BOX_MOUTH)
     pivots = {"pivot": style.BOX_MIDDLE, "pivot-body": style.BOX_MOUTH, "pivot-lid": style.BOX_MOUTH}
     return asset(room + back + body + lid, {"origin": style.BOX_MIDDLE} | pivots)
@@ -388,9 +388,9 @@ def snowflake():
 
 
 def shut_freezer(drawing):
-    """Returns an upright freezer shut and its display blank, placed by its top left corner. The freezer and its door are parts, the door folded by the top of its hinge. A reading starts at `reading`."""
+    """Returns an upright freezer shut and its display blank, placed by its top left corner. The freezer and its door are parts, the door folded by the top of its hinge, which the freezer has at `hinge`. A reading starts at `reading`, and the corners of the code plate are at `code-start` and `code-end`."""
     corner, hinge = style.FREEZER[:2], (style.FREEZER[0], style.FREEZER[1] + DOOR_DROP)
-    body = part("body", drawing + mark("reading", style.FREEZER_READING[1]))
+    body = part("body", drawing + mark("reading", style.FREEZER_READING[1]) + mark("hinge", hinge) + code_corners(style.FREEZER_PLATE))
     return asset(body + piece("door", style.freezer_door(), hinge), {"origin": corner, "pivot-body": corner, "pivot-door": hinge})
 
 
@@ -410,10 +410,11 @@ def shut_vial_box():
 
 
 def vial_box_front():
-    """Returns the vial box seen from the front with its code plate, shut and placed by its middle. The body, about the middle of the shut box, and the lid, about its own middle, are parts."""
+    """Returns the vial box seen from the front with its code plate, shut and placed by its middle. The body, about the middle of the shut box, and the lid, about its own middle, are parts. The body has the middle of the shut lid at `lid` and the corners of the code plate at `code-start` and `code-end`."""
     left, top, wide, tall, _ = forms.VIAL_BOX_LID
-    pivots = {"pivot-body": forms.VIAL_BOX_MIDDLE, "pivot-lid": (left + wide / 2, top + tall / 2)}
-    return asset(part("body", forms.vial_box_body()) + part("lid", forms.vial_box_lid()), {"origin": forms.VIAL_BOX_MIDDLE} | pivots)
+    middle = (left + wide / 2, top + tall / 2)
+    pivots = {"pivot-body": forms.VIAL_BOX_MIDDLE, "pivot-lid": middle}
+    return asset(part("body", forms.vial_box_body() + mark("lid", middle) + code_corners(forms.VIAL_BOX_PLATE)) + part("lid", forms.vial_box_lid()), {"origin": forms.VIAL_BOX_MIDDLE} | pivots)
 
 
 def packed_vial_box():
@@ -456,8 +457,8 @@ def open_vial_box():
 
 
 def vial_box_empty():
-    """Returns the open vial box seen from above with every cell empty, placed by the corner of its frame. The point a camera centres on is the middle of that frame."""
-    return asset(forms.vial_box(()), {"origin": (0, 0), "focus": (style.TILE / 2, style.TILE / 2)})
+    """Returns the open vial box seen from above with every cell empty, placed by the corner of its frame. The middle of its first cell is at `first`. The point a camera centres on is the middle of that frame."""
+    return asset(forms.vial_box(()), {"origin": (0, 0), "first": forms.VIAL_BOX_FIRST, "focus": (style.TILE / 2, style.TILE / 2)})
 
 
 def vial_top():
@@ -539,9 +540,9 @@ def drop():
 
 
 def freeze_dryer():
-    """Returns the freeze dryer with its chamber over its rack and its display blank, placed by its top left corner. The base, the see-through chamber and the rack that holds a tube upright are parts, the last two about the middle of the mouth of the chamber. The reading of the cold starts at `cold` and the reading of the time under it at `time`."""
+    """Returns the freeze dryer with its chamber over its rack and its display blank, placed by its top left corner. The base, the see-through chamber and the rack that holds a tube upright are parts, the last two about the middle of the mouth of the chamber, which the base has at `mouth`. The reading of the cold starts at `cold` and the reading of the time under it at `time`. The corners of the code plate are at `code-start` and `code-end`."""
     corner = style.DRYER[:2]
-    body = part("body", style.freeze_dryer(cold="") + mark("cold", style.DRYER_COLD[1]) + mark("time", style.DRYER_TIME[0]))
+    body = part("body", style.freeze_dryer(cold="") + mark("cold", style.DRYER_COLD[1]) + mark("time", style.DRYER_TIME[0]) + mark("mouth", DRYER_MOUTH) + code_corners(style.DRYER_PLATE))
     drawing = piece("rack", style.tube_rack(), DRYER_MOUTH) + piece("chamber", style.dryer_chamber(), DRYER_MOUTH) + body
     return asset(drawing, {"origin": corner, "pivot-body": corner, "pivot-rack": DRYER_MOUTH, "pivot-chamber": DRYER_MOUTH})
 
@@ -684,8 +685,7 @@ def centrifuge():
     """Returns the centrifuge cut open from the front with its lid shut, placed by the foot of the axis of its rotor. The body is a part about the middle of the shut centrifuge, the point a camera centres on, with the foot of the axis at `axis`, the middle of the rim of the bowl, where the lid shuts, at `lid` and the corners of its code plate at `code-start` and `code-end`. The carrier is a part about the foot of the axis, and the whole of it is the part `rotor`, which a scene whirls about the axis, with the seats of the feet of the two vials it carries at `right` and `left`. The lid is a part about the middle of the rim."""
     foot, rim = (0, 0), (0, -style.CENTRIFUGE_RIM)
     middle = (0, (rim[1] - 18 + style.CENTRIFUGE_FLOOR[1]) / 2)
-    corners = "".join(mark(name, place) for name, place in code_marks(style.CENTRIFUGE_CUT_CODE).items())
-    body = part("body", style.centrifuge_bowl() + mark("axis", foot) + mark("lid", rim) + mark("focus", middle) + corners)
+    body = part("body", style.centrifuge_bowl() + mark("axis", foot) + mark("lid", rim) + mark("focus", middle) + code_corners(style.CENTRIFUGE_CUT_CODE))
     seats = "".join(mark(name, style.centrifuge_along(0, side)) for name, side in (("right", 1), ("left", -1)))
     carrier = part("carrier", part("rotor", style.centrifuge_rotor() + seats) + mark("pivot-rotor", (0, -40)))
     return asset(body + carrier + part("lid", style.centrifuge_lid()), {"origin": foot, "pivot-body": middle, "pivot-carrier": foot, "pivot-lid": rim}, CENTRIFUGE_FRAME)
@@ -695,6 +695,11 @@ def code_marks(plate):
     """Returns the top left and bottom right corners of a square code plate as marks."""
     left, top, side = plate
     return {"code-start": (left, top), "code-end": (left + side, top + side)}
+
+
+def code_corners(plate):
+    """Returns the drawn marks of the corners of a square code plate, for the part that carries it."""
+    return "".join(mark(name, place) for name, place in code_marks(plate).items())
 
 
 def grinding_vial():

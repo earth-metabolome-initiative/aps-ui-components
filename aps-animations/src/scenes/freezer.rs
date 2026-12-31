@@ -3,7 +3,7 @@
 
 use core::time::Duration;
 
-use svgoat::{InstanceSpec, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{AnchorPoint, BuildError, InstanceSpec, Placeholder, SceneBuilder, state::PartState};
 
 use super::{Sample, Stage, capped_tube, cold::jolted, reading::read_out, scanner::Scanner, stage};
 use crate::displays::{Celsius, Displays};
@@ -72,20 +72,12 @@ const BOX_SHARE: f64 = 1.2;
 /// Where the middle of the tube lies from the floor of the box, and the size
 /// of the tube against that of the box.
 const LAID: ([f64; 2], f64) = ([14.75, -16.0833], 0.4);
-/// Where the corner of the code plate stands from the middle of the box.
-const PLATE: [f64; 2] = [-50.0, -21.0];
 /// Where a freezer stands.
 const STANDS: [f64; 2] = [26.0, 22.0];
-/// Where the hinge of the door stands.
-const DOOR: [f64; 2] = [26.0, 50.0];
-/// The scanner on the display of a freezer.
-pub(super) const SCANNER: Scanner = Scanner {
-    code: [29.0, 177.0, 71.0, 219.0],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 1.0),
-    margin: 7.0,
-};
-/// Seconds between which the scanner reads the display.
+/// Units outside the code plate of a freezer that the brackets of the scanner
+/// stand at.
+const AROUND: f64 = 9.0;
+/// Seconds between which the scanner reads the code.
 pub(super) const READING: (f64, f64) = (0.5, 1.95);
 /// Offset from its place in the freezer at which the box stands outside it.
 pub(super) const AWAY: [f64; 2] = [108.0, -4.0];
@@ -100,9 +92,25 @@ impl Freezer {
         1.0 / self.share
     }
 
+    /// Returns the scanner on the code of the freezer, for the scene `name`.
+    ///
+    /// # Errors
+    /// [`BuildError`] when what fills the key of the freezer lacks the corners
+    /// of its code plate.
+    pub(super) fn scanner(&self, name: &str, stage: Stage<'_>) -> Result<Scanner, BuildError> {
+        let plate = stage.plate(name, self.key, "origin", (STANDS, 1.0))?;
+        let scanner = Scanner {
+            code: [0.0; 4],
+            bracket: ("fine-bracket", 1.0),
+            line: ("scan-bar", 1.0),
+            margin: 7.0,
+        };
+        Ok(scanner.around(plate, AROUND))
+    }
+
     /// Returns the scene `name` of `length` with the freezer, its box at the
-    /// offset `waiting` from its place on the shelf, the door at `width` of
-    /// its drawing and the scanner.
+    /// offset `waiting` from its place on the shelf and the door at `width` of
+    /// its drawing.
     pub(super) fn staged<'a>(
         &self,
         name: &str,
@@ -142,15 +150,18 @@ impl Freezer {
             .seam(Duration::ZERO, Duration::from_millis(200))
             .placeholder("freezer", Placeholder::new(self.key).part("body"), STANDS)
             .instance_spec(kept);
-        let scene = match self.keeps {
+        match self.keeps {
             Kept::Tubes(sample) => packed(scene, sample),
             Kept::Vials { .. } => scene,
         }
         .instance_spec(
-            InstanceSpec::placeholder("door", Placeholder::new(self.key).part("door"), DOOR)
-                .pose(PartState { scale_x: width, ..PartState::default() }),
-        );
-        SCANNER.placed(scene)
+            InstanceSpec::placeholder(
+                "door",
+                Placeholder::new(self.key).part("door"),
+                AnchorPoint::new("freezer", "hinge"),
+            )
+            .pose(PartState { scale_x: width, ..PartState::default() }),
+        )
     }
 
     /// Adds the reading of the temperature from `displays` on the display.
@@ -175,7 +186,9 @@ fn packed(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
                 .pose(PartState { rotate: 90.0, ..PartState::default() }),
         )
         .instance_spec(sample.held(sample.collected()))
-        .instance_spec(stage::box_plate(PLATE).attach("box", "origin").strokes_follow_size())
+        .instance_spec(
+            stage::box_plate([0.0, 0.0]).attach("box", "code-start").strokes_follow_size(),
+        )
 }
 
 /// Adds the steps by which the freezer, the box and the door give by `by`

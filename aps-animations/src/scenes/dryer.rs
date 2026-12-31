@@ -3,16 +3,13 @@
 
 use core::time::Duration;
 
-use svgoat::{InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{AnchorPoint, InstanceSpec, Params, Placeholder, SceneBuilder, state::PartState};
 
 use super::{ARRIVE, GRAVITY, Stage, capped_tube, reading::read_out};
 use crate::displays::{Displays, Hours};
 
-/// Where the mouth of the freeze dryer stands, on which the rack and the
-/// chamber sit.
-const MOUTH: [f64; 2] = [106.0, 152.0];
 /// Where the base of the freeze dryer stands.
-const BASE: [f64; 2] = [26.0, 152.0];
+pub(super) const BASE: [f64; 2] = [26.0, 152.0];
 /// Where the middle of the tube stands in its rack.
 pub(super) const TUBE: [f64; 2] = [106.0, 97.36];
 /// Offset from its rack at which the tube waits beside the freeze dryer.
@@ -46,7 +43,7 @@ pub(super) fn racked<'a>(
     held.into_iter().fold(scene, SceneBuilder::instance_spec).placeholder(
         "rack",
         Placeholder::new("dryer").part("rack"),
-        MOUTH,
+        AnchorPoint::new("dryer", "mouth"),
     )
 }
 
@@ -58,7 +55,11 @@ pub(super) fn housed<'a>(
     stage: Stage<'_>,
 ) -> SceneBuilder<'a> {
     let scene = scene
-        .placeholder("chamber", Placeholder::new("dryer").part("chamber"), MOUTH)
+        .placeholder(
+            "chamber",
+            Placeholder::new("dryer").part("chamber"),
+            AnchorPoint::new("dryer", "mouth"),
+        )
         .placeholder("dryer", Placeholder::new("dryer").part("body"), BASE);
     read_out(scene, "cold", displays.dryer_cold, ("dryer", "cold"), stage)
 }

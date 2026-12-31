@@ -4,15 +4,14 @@
 use core::time::Duration;
 
 use svgoat::{
-    GrainState, Grains, Heap, InstanceSpec, Mechanics, Placeholder, SceneBuilder, state::PartState,
+    AnchorPoint, GrainState, Grains, Heap, InstanceSpec, Mechanics, Placeholder, SceneBuilder,
+    state::PartState,
 };
 
 use super::{Sample, Stage, capped_tube, stage};
 
 /// Where the mouth of the box stands, and the scale of the box.
-const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
-/// Where the code plate stands on the face of the box.
-const PLATE: [f64; 2] = [42.3, 140.8];
+pub(super) const BOX: ([f64; 2], f64) = ([102.3, 121.6], 1.2);
 /// Where the middle of the tube lies on the dry ice.
 pub(super) const TUBE: [f64; 2] = [120.0, 162.4];
 /// Units under where it lies on the dry ice that the tube lies at on the
@@ -206,7 +205,7 @@ pub(super) fn staged<'a>(
     };
     scene
         .instance_spec(sample.held(sample.collected()))
-        .instance_spec(stage::box_plate(PLATE).scale(BOX.1))
+        .instance_spec(stage::box_plate(AnchorPoint::new("box", "code-start")).scale(BOX.1))
         .instance_spec(
             InstanceSpec::placeholder("lid", Placeholder::new("transport-box").part("lid"), BOX.0)
                 .scale(BOX.1)

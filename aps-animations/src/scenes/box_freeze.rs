@@ -8,7 +8,7 @@ use super::{
     ARRIVE, GRAVITY, Sample, Stage, after,
     cold::{chilled_after, flurried},
     extract_store::WIDE,
-    freezer::{AWAY, Freezer, OPEN, READING, SCANNER, STOWED, samples, shaken},
+    freezer::{AWAY, Freezer, OPEN, READING, STOWED, samples, shaken},
     housing::{JOLT, shut, slams, slid_in},
 };
 use crate::displays::Displays;
@@ -44,15 +44,16 @@ fn frozen<'a>(
     later: f64,
     displays: Displays,
     stage: Stage<'a>,
-) -> SceneBuilder<'a> {
+) -> Result<SceneBuilder<'a>, BuildError> {
     let [reads, read, stows, shuts] =
         [READING.0, READING.1, STOWING, SHUTTING].map(|beat| after(beat, later));
-    let scene = freezer.staged(name, length, AWAY, OPEN.0, stage);
+    let scanner = freezer.scanner(name, stage)?;
+    let scene = scanner.placed(freezer.staged(name, length, AWAY, OPEN.0, stage));
     let scene = freezer.shows(scene, displays, stage);
-    let scene = SCANNER.reads(flurried(scene, FLAKES), reads, read);
+    let scene = scanner.reads(flurried(scene, FLAKES), reads, read);
     let scene = slid_in(scene, ("box", ""), stows, AWAY);
     let scene = shut(scene, ("door", ""), shuts, OPEN);
-    chilled_after(shaken(scene, slams(shuts), JOLT), later)
+    Ok(chilled_after(shaken(scene, slams(shuts), JOLT), later))
 }
 
 /// Composes the scene of the box with the tube of `sample` put in the freezer,
@@ -71,7 +72,7 @@ pub fn box_freeze(
     sample: Sample,
     displays: Displays,
 ) -> Result<Built<StandardScene>, BuildError> {
-    frozen("box-freeze", &samples(sample), Duration::from_millis(5500), 0.0, displays, stage)
+    frozen("box-freeze", &samples(sample), Duration::from_millis(5500), 0.0, displays, stage)?
         .build()
 }
 
@@ -90,7 +91,7 @@ pub fn vial_box_freeze(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [draws, turns, holds] = DRAWING;
     let length = Duration::from_millis(6450);
-    frozen("vial-box-freeze", &STOWED, length, LATER, displays, stage)
+    frozen("vial-box-freeze", &STOWED, length, LATER, displays, stage)?
         .scene("frame", "frame", [0.0, 0.0])
         .camera("box", STOWED.close() * WIDE)
         .step(

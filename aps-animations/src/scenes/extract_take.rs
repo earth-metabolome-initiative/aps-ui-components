@@ -123,17 +123,14 @@ fn tinted(sample: Sample) -> Liquid {
 
 /// Returns the scanner on the code of the extract vial in its seat.
 fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
-    let corner = |anchor| {
-        let [across, down] = stage.reach("extract-take", "extract-vial", ["rim", anchor])?;
-        Ok::<_, BuildError>([EXTRACT[0] + SHARE * across, EXTRACT[1] + SHARE * down])
-    };
+    let plate = stage.plate("extract-take", "extract-vial", "rim", (EXTRACT, SHARE))?;
     let scanner = Scanner {
         code: [0.0; 4],
         bracket: ("fine-bracket", 1.0),
         line: ("scan-bar", 0.6),
         margin: 6.0,
     };
-    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+    Ok(scanner.around(plate, AROUND))
 }
 
 /// Adds the extract vial with the lower edge of its rim at `rim`, full of the

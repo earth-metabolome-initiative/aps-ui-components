@@ -7,17 +7,12 @@ use svgoat::{BuildError, Built, Params, StandardScene};
 use super::{
     ARRIVE, GLIDE, GRAVITY, SWAY, Sample, Stage,
     cold::{chilled, flurried, jolted},
-    dry_ice::{Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
+    dry_ice::{BOX, Bed, DIP, FALL, LEAN, LID_AWAY, LID_OVER, LYING, ROCK, staged},
     scanner::Scanner,
 };
 
-/// The scanner on the code plate.
-const SCANNER: Scanner = Scanner {
-    code: [33.3, 131.8, 80.1, 178.6],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-line", 0.404_167),
-    margin: 7.0,
-};
+/// Units outside the code plate that the brackets of the scanner stand at.
+const AROUND: f64 = 9.0;
 /// Seconds between which the scanner reads the code.
 const READING: (f64, f64) = (0.5, 1.95);
 /// Seconds at which the tube leans back, falls, lands, has rocked and lies
@@ -28,6 +23,18 @@ const TIPPING: [f64; 5] = [2.1, 2.3, 2.8, 2.9, 3.1];
 const SEATING: [f64; 3] = [3.1, 3.9, 4.3];
 /// Where the snowflakes stand, in the order they appear.
 const FLAKES: [[f64; 2]; 3] = [[52.0, 62.0], [124.0, 54.0], [210.0, 162.0]];
+
+/// Returns the scanner on the code plate of the box.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let plate = stage.plate("box-preserve", "transport-box", "mouth", BOX)?;
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-line", 0.404_167),
+        margin: 7.0,
+    };
+    Ok(scanner.around(plate, AROUND))
+}
 
 /// Composes the scene of the tube of `sample` laid in the box of dry ice. The
 /// scanner reads the code of the box while the tube waits upright above it. The
@@ -51,8 +58,9 @@ pub fn box_preserve(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         sample,
         stage,
     );
-    let scene = SCANNER
-        .reads(flurried(SCANNER.placed(scene), FLAKES), READING.0, READING.1)
+    let scanner = scanner(stage)?;
+    let scene = scanner
+        .reads(flurried(scanner.placed(scene), FLAKES), READING.0, READING.1)
         .step(
             "tween",
             &["tube"],
