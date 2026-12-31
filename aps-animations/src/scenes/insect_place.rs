@@ -17,9 +17,6 @@ use super::{
 /// Where the tips of the tweezers wait outside the frame, and where they are
 /// once they are back outside it with the insect.
 const WAITS: [[f64; 2]; 2] = [[262.0, -8.0], [290.0, 24.0]];
-/// Offset from the middle of the insect at which the tips hold it, in the
-/// units of its drawing.
-const GRIP: [f64; 2] = [7.8, -5.0];
 /// Units the tweezers lift the insect off the pan by.
 const LIFT: f64 = 40.0;
 /// Units over the mouth of the vial at which the middle of the insect hangs.
@@ -53,9 +50,10 @@ fn small() -> f64 {
 }
 
 /// Returns where the tips are while they hold the insect with its middle at
-/// `stands`, at `size` of its drawing.
-const fn tips(stands: [f64; 2], size: f64) -> [f64; 2] {
-    [stands[0] + size * GRIP[0], stands[1] + size * GRIP[1]]
+/// `stands`, at `size` of its drawing, in which they hold it at `grip` from its
+/// middle.
+const fn tips(grip: [f64; 2], stands: [f64; 2], size: f64) -> [f64; 2] {
+    [stands[0] + size * grip[0], stands[1] + size * grip[1]]
 }
 
 /// Adds the loaded balance with the insect on its pan, the tube beside it, the
@@ -93,11 +91,12 @@ fn turned(scene: SceneBuilder<'_>, (start, end): (f64, f64), by: f64) -> SceneBu
 
 /// Adds the steps by which the tweezers take the insect off the pan, which
 /// springs up, and out of the frame. The rack with the vial then shows on the
-/// pan, which takes its load.
-fn taken(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
+/// pan, which takes its load. The insect stands at `stands` and the tweezers
+/// hold it at `grip` from its middle, in the units of its drawing.
+fn taken(scene: SceneBuilder<'_>, stands: [f64; 2], grip: [f64; 2]) -> SceneBuilder<'_> {
     let [comes, meets, grips, lifted, gone] = TAKING;
     let [steep, _, leaning] = TURNS;
-    let ([waits, away], pick, held) = (WAITS, tips(stands, 1.0), Some(INSECT.id));
+    let ([waits, away], pick, held) = (WAITS, tips(grip, stands, 1.0), Some(INSECT.id));
     let reach = [pick[0] - waits[0], pick[1] - waits[1]];
     let scene = moved(scene, None, (comes, meets), reach, GLIDE);
     let scene = turned(scene, (comes, meets), leaning - steep);
@@ -105,7 +104,7 @@ fn taken(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
     let scene = moved(scene, held, (grips, lifted), [0.0, -LIFT], SWAY);
     let leaves = [away[0] - pick[0], away[1] - pick[1] + LIFT];
     let scene = moved(scene, held, (lifted, gone), leaves, GLIDE);
-    let (rests, size) = (tips([0.0, 0.0], 1.0), small());
+    let size = small();
     balance::freed(scene, FREED)
         .step(
             "tween",
@@ -114,7 +113,7 @@ fn taken(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
             RESIZING.1,
             Params::new()
                 .with("scale", [size, size])
-                .with("translate", [(1.0 - size) * rests[0], (1.0 - size) * rests[1]])
+                .with("translate", [(1.0 - size) * grip[0], (1.0 - size) * grip[1]])
                 .with("easing", "linear"),
         )
         .step(
@@ -136,10 +135,11 @@ fn taken(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
 /// Adds the steps by which the tweezers bring the insect to over the mouth of
 /// the vial and open. The vial takes the insect, which falls to where it lies,
 /// the pan and the rack give under it, and the tweezers leave. The middle of
-/// the insect hangs at `over_mouth` in the frame.
-fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
+/// the insect hangs at `over_mouth` in the frame, and the tweezers hold it at
+/// `grip` from there, in the units of its drawing.
+fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2], grip: [f64; 2]) -> SceneBuilder<'_> {
     let [opens, open, leaves, gone] = PARTING;
-    let (away, over) = (WAITS[1], tips(over_mouth, small()));
+    let (away, over) = (WAITS[1], tips(grip, over_mouth, small()));
     let scene =
         moved(scene, Some(INSECT.id), BRINGING, [over[0] - away[0], over[1] - away[1]], GLIDE);
     let scene = gripped(scene, (opens, open), OPEN, ARRIVE).step(
@@ -175,14 +175,15 @@ fn placed(scene: SceneBuilder<'_>, over_mouth: [f64; 2]) -> SceneBuilder<'_> {
 /// what fills a key lacks what the scene uses of it.
 pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let sample = Sample::Insect;
-    let [across, down] = Sample::rests(TUBE_MOUTH);
+    let [across, down] = Sample::rests(stage, "insect-place", TUBE_MOUTH)?;
+    let grip = stage.reach("insect-place", sample.drawn(), ["origin", "grip"])?;
     let stands = [across, down - landed(sample) + LOADED];
     let mouth = vial::mouth(stage, "insect-place")?;
     let scene = stage
         .scene("insect-place", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200));
-    let scene = SCANNER.reads(taken(staged(scene, stands), stands), READING.0, READING.1);
-    placed(scene, [mouth[0], mouth[1] - HANGS])
+    let scene = SCANNER.reads(taken(staged(scene, stands), stands, grip), READING.0, READING.1);
+    placed(scene, [mouth[0], mouth[1] - HANGS], grip)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }
