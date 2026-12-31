@@ -662,7 +662,7 @@ The scene opens on the pose `vial-grind` ends on and carries L9 from the open mi
 | open | 4.05 to 4.65 | the cap swings 150 degrees back on `SWAY`, clear of the spout, and the bent strap takes the place of the shut one from 4.35 s |
 | under | 4.75 to 5.2 | the rack and the open vial slide 30 units left on `GLIDE`, under the spout |
 | read | 5.3 to 6.75 | the scanner reads the code of the bottle |
-| draw | 6.85 to 7.45 | the piston rises 18.95 units, the dose shows in the cylinder in `accent` and the level line of the bottle falls 6.45 units |
+| draw | 6.85 to 7.45 | the piston rises 18.95 units, the dose shows in the cylinder in `accent` and the ethanol in the bottle falls 7.95 units |
 | close | 7.55 to 8.45 | the camera closes in 1.613 times on `GLIDE`, onto the vial, which takes the cylinder out of the frame |
 | dose | 8.55 to 10.15 | the piston comes down and the dose falls from the spout as a stream. The level rises from 8.7 s and stands at 0.45 of the depth of the vial by 10.2 s |
 | check | 10.45 to 10.77 | the check pops beside the foot of the vial, between the posts of the rack, where the check of `vial-grind` stands from its vial |
@@ -675,14 +675,14 @@ Choices the storyboard does not make, which Luca approved on 2026-12-10 with the
 3. The vial leaves by the top of the frame on its way, as in `vial-clamp`, and stays upright and shut until it hangs in the rack.
 4. The rack takes the vial 30 units to the right of the spout and slides it under, since a vial cannot come down through the spout.
 5. The cap stays on the vial and swings back on its strap, as it swung shut in `balls-drop`.
-6. The bottle is ink with a level line, which falls as the dose is drawn.
-7. The engine draws the stream over everything, so it shows across the upper plate of the rack and the code of the vial on its way down.
+6. The bottle is glass, its ethanol in `accent`, which falls as the dose is drawn.
+7. The stream comes out from under the spout and falls behind the upper plate of the rack and the code of the vial.
 8. The powder stays a heap under the ethanol and the balls lie on it, ringed in the colour of the paper where the ethanol covers them. Nothing is taken up before the wet grind of L10.
 9. The scene is named `ethanol-dose`.
 
 The order of the cap. On 2026-12-11 Luca asked, on the clip of the playlist, for the cap to be open before the ethanol is poured and for its swing to show. The cap swings over 0.6 s while the rack waits clear of the spout, since a cap that swings under the spout goes through it, and the scene ends open. `wet-grind` shuts the cap once the rack has slid the vial out.
 
-Three tests of `aps-animations/tests/fixtures.rs` hold the scene. `ethanol_dose_opens_as_vial_grind_ends` compares the state `vial-grind` ends in with the state this scene opens in, under the same camera, the balls and the grains within the rounding of the table. `ethanol_dose_opens_the_cap_before_the_ethanol_is_poured` holds that the cap swings back over half a second or more, before the rack slides, and that the rack slides before the piston comes down. `ethanol_dose_ends_with_the_ethanol_over_the_powder` holds that a stream leaves the spout, that nothing is reported `Spilled`, that the vial ends 0.45 full and open in the rack on the bench with the balls at rest to the eye, and that the check shows whole in the frame. The style sheet shows the scene in the row "Ethanol onto the ground sample, four key poses", held at 6.0 s, 7.3 s, 9.6 s and 11.0 s.
+Six tests of `aps-animations/tests/fixtures.rs` hold the scene. `ethanol_dose_keeps_the_dose_in_the_cylinder_until_it_is_poured`, `ethanol_dose_pours_from_under_the_spout` and `the_ethanol_shows_in_its_bottle` hold what their names state. `ethanol_dose_opens_as_vial_grind_ends` compares the state `vial-grind` ends in with the state this scene opens in, under the same camera, the balls and the grains within the rounding of the table. `ethanol_dose_opens_the_cap_before_the_ethanol_is_poured` holds that the cap swings back over half a second or more, before the rack slides, and that the rack slides before the piston comes down. `ethanol_dose_ends_with_the_ethanol_over_the_powder` holds that a stream leaves the spout, that nothing is reported `Spilled`, that the vial ends 0.45 full and open in the rack on the bench with the balls at rest to the eye, and that the check shows whole in the frame. The style sheet shows the scene in the row "Ethanol onto the ground sample, four key poses", held at 6.0 s, 7.3 s, 9.6 s and 11.0 s.
 
 Measures at `5117edd`. The scene writes 271 KB in 23 steps. The build raises no `Settling`.
 

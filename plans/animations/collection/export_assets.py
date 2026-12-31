@@ -710,13 +710,13 @@ def grinding_vial():
 
 
 def ethanol_bottle():
-    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it, which the dose drawn from it keeps. The bottle is drawn over it and hides it. The cut that shows its level is the part `level`, which a scene lowers with the ethanol, and its code plate, with its corners at the points `code-start` and `code-end`, is drawn over both."""
-    left, top, wide, tall = (style.number(side) for side in style.dispenser_ethanol())
-    held = f'<rect x="{left}" y="{top}" width="{wide}" height="{tall}" fill="slot:liquid"/>'
-    room = f'<defs><clipPath id="inner"><path d="{style.dispenser_outline(style.DISPENSER_BOTTLE)}"/></clipPath></defs>'
-    drawing = room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g>' + style.dispenser_bottle() + f'<g id="front">{part("level", style.dispenser_level())}{style.dispenser_code()}</g>'
+    """Returns the ethanol bottle, placed by the middle of its foot. Its ethanol is the part `liquid`, in the paint a scene gives it, which the dose drawn from it keeps. The glass walls of the bottle and its code plate, with its corners at the points `code-start` and `code-end`, are drawn over it."""
+    left, top, wide, tall = style.dispenser_ethanol()
+    held = f'<rect x="{style.number(left)}" y="{style.number(top)}" width="{style.number(wide)}" height="{style.number(tall)}" fill="slot:liquid"/>'
+    room = f'<defs><clipPath id="inner"><path d="{style.dispenser_outline(style.DISPENSER_ROOM)}"/></clipPath></defs>'
+    drawing = room + f'<g clip-path="url(#inner)">{part("liquid", held)}</g>' + f'<g id="front">{style.dispenser_bottle()}{style.dispenser_code()}</g>'
     corners = {name: style.dispenser_place(place) for name, place in code_marks(style.DISPENSER_CODE).items()}
-    return asset(drawing, {"origin": (0, 0), "pivot-liquid": (0, 0)} | corners, tags="container")
+    return asset(drawing, {"origin": (0, 0), "pivot-liquid": (left + wide / 2, top + tall)} | corners, tags="container")
 
 
 def ethanol_dispenser():
