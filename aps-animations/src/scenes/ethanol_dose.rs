@@ -3,8 +3,8 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder, StandardScene,
-    state::PartState,
+    AnchorPoint, BuildError, Built, InstanceSpec, Mechanics, Params, Placeholder, SceneBuilder,
+    StandardScene, state::PartState,
 };
 
 use super::{
@@ -21,12 +21,6 @@ use super::{
 /// is under the spout, far enough to the left of the mill that neither shows
 /// in the frame of the other.
 pub(super) const SEAT: [f64; 2] = [PLATE[0] - 215.0, 222.0];
-/// Units from the middle of the foot of the bottle to the tip of the spout of
-/// the dispenser, across and up.
-const REACH: [f64; 2] = [99.36, 99.36];
-/// Where the middle of the foot of the bottle stands, the tip of the spout
-/// over the seat.
-const DISPENSER: [f64; 2] = [SEAT[0] - REACH[0], SEAT[1]];
 /// Units the piston of the dispenser lies under where its drawing has it
 /// while the cylinder is empty, the height of the dose.
 const STROKE: f64 = 18.95;
@@ -42,14 +36,9 @@ pub(super) const ASIDE: f64 = 30.0;
 /// Units the vial rises by out of the mill, which takes all but its foot
 /// above the frame.
 pub(super) const LIFT: f64 = 105.0;
-/// The scanner on the code plate of the bottle, as large as the one on the
-/// code of the mill. Its brackets stand 9 units outside the plate.
-const SCANNER: Scanner = Scanner {
-    code: [DISPENSER[0] - 22.0, DISPENSER[1] - 49.6, DISPENSER[0] + 22.0, DISPENSER[1] - 5.6],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 18.0 / 17.0),
-    margin: 7.0,
-};
+/// Units outside the code plate of the bottle that the brackets of the scanner
+/// stand at.
+const AROUND: f64 = 9.12;
 
 /// Seconds between which the camera draws back to the mill.
 const DRAWING_BACK: (f64, f64) = (0.4, 1.3);
@@ -101,6 +90,24 @@ pub(super) fn bent() -> InstanceSpec {
     strap("strap-shut", "shut")
 }
 
+/// Returns the scanner on the code plate of the bottle, as large as the one on
+/// the code of the mill.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let reach = |key, marks| stage.reach("ethanol-dose", key, marks);
+    let [tip, _] = reach("dispenser", ["origin", "tip"])?;
+    let corner = |anchor| {
+        let [across, down] = reach("solvent", ["origin", anchor])?;
+        Ok::<_, BuildError>([SEAT[0] - tip + across, SEAT[1] + down])
+    };
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 18.0 / 17.0),
+        margin: 7.0,
+    };
+    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+}
+
 /// Adds the shut mill and the bottle of ethanol on the bench, full, under its
 /// dispenser.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
@@ -111,20 +118,21 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     bench(scene, (1.0, 0.0))
 }
 
-/// Adds the bottle of ethanol on the bench under its dispenser, the cylinder
-/// empty and the piston down. The bottle holds the first of `drawn` of its
-/// depth, and its level line lies the second of `drawn` units under where its
-/// drawing has it.
+/// Adds the bottle of ethanol on the bench under its dispenser, the tip of the
+/// spout over the seat, the cylinder empty and the piston down. The bottle
+/// holds the first of `drawn` of its depth, and its level line lies the second
+/// of `drawn` units under where its drawing has it.
 pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> SceneBuilder<'_> {
     scene
         .instance_spec(
-            InstanceSpec::placeholder("bottle", "solvent", DISPENSER)
+            InstanceSpec::placeholder("bottle", "solvent", AnchorPoint::new("dispenser", "origin"))
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: holds, ..PartState::default() })
                 .part("level", PartState { translate_y: sunk, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder("dispenser", "dispenser", DISPENSER)
+            InstanceSpec::placeholder("dispenser", "dispenser", SEAT)
+                .aligned_x("tip")
                 .slot("liquid", ETHANOL)
                 .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
                 .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
@@ -284,6 +292,7 @@ pub(super) fn swung<'a>(
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
 pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScene>, BuildError> {
+    let scanner = scanner(stage)?;
     let scene = stage
         .scene("ethanol-dose", Duration::from_millis(11_250))
         .seam(Duration::ZERO, Duration::from_millis(200))
@@ -298,14 +307,14 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
             InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
         );
     let scene = swung(
-        carried(opened(SCANNER.placed(scene))),
+        carried(opened(scanner.placed(scene))),
         SWUNG,
         UNCAPPING,
         ["strap-shut", "strap-open"],
         SWAY,
     );
     let scene = slid(scene, &["vial"], -ASIDE, SLIDING);
-    SCANNER
+    scanner
         .reads(scene, READING.0, READING.1)
         .step("draw", &["dispenser"], DRAWING.0, DRAWING.1, Params::new())
         .step(

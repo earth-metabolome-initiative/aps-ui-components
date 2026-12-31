@@ -45,6 +45,16 @@ pub(super) struct Scanner {
 }
 
 impl Scanner {
+    /// Returns the scanner on a code plate whose top left and bottom right
+    /// corners stand at `corners`, its brackets `out` units outside the plate.
+    pub(super) const fn around(
+        self,
+        [[left, top], [right, bottom]]: [[f64; 2]; 2],
+        out: f64,
+    ) -> Self {
+        Self { code: [left - out, top - out, right + out, bottom + out], ..self }
+    }
+
     /// Returns the scanner the offset `by` from where it is.
     pub(super) const fn shifted(self, [across, down]: [f64; 2]) -> Self {
         let [left, top, right, bottom] = self.code;

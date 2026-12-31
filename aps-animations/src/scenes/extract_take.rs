@@ -24,36 +24,16 @@ pub(super) const RACK: [f64; 2] = [114.0, 222.0];
 const SEAT: f64 = 42.0;
 /// Where the foot of the grinding vial hangs in its seat.
 const VIAL: [f64; 2] = [RACK[0] + SEAT + racked([0.0; 2])[0], RACK[1] + racked([0.0; 2])[1]];
-/// Units of its drawing the extract vial is shorter by than the grinding
-/// vial, from the lower edge of the rim it hangs by down to its foot.
-const SHORTER: f64 = 33.0;
-/// Where the foot of the extract vial hangs in its seat.
-pub(super) const EXTRACT: [f64; 2] = [RACK[0] - SEAT, VIAL[1] - SHARE * SHORTER];
-/// Where the hinge of the cap of the extract vial stands from its foot, in
-/// the units of its drawing.
-const EXTRACT_HINGE: [f64; 2] = [34.0, -99.0];
-/// Units of its drawing from the foot of the extract vial up to the middle
-/// of its body, which it is placed by and thins to as it turns.
-pub(super) const WAIST: f64 = 49.5;
+/// Units above the middle of the foot of the rack at which the rim of the
+/// extract vial rests on it.
+const RESTS: f64 = 85.78;
+/// Where the lower edge of the rim of the extract vial rests over its seat.
+pub(super) const EXTRACT: [f64; 2] = [RACK[0] - SEAT, RACK[1] - RESTS];
 /// Degrees the open cap of the extract vial is swung back by.
 const EXTRACT_SWUNG: f64 = 105.0;
-/// Where the middle of the code of the extract vial stands from its foot,
-/// and half the side of its plate, in the units of its drawing.
-const CODE: ([f64; 2], f64) = ([0.0, -55.0], 10.0);
 /// Units outside the plate of the code that the brackets of the scanner
 /// stand at.
 const AROUND: f64 = 8.0;
-/// The scanner on the code of the extract vial.
-const SCANNER: Scanner = {
-    let middle = [EXTRACT[0] + SHARE * CODE.0[0], EXTRACT[1] + SHARE * CODE.0[1]];
-    let reach = SHARE * CODE.1 + AROUND;
-    Scanner {
-        code: [middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach],
-        bracket: ("fine-bracket", 1.0),
-        line: ("scan-bar", 0.6),
-        margin: 6.0,
-    }
-};
 /// Where the foot of the axis of the centrifuge stands, the bowl on the bench
 /// left of the frame that holds the rack.
 const CENTRIFUGE: [f64; 2] = [-220.0, 164.0];
@@ -144,14 +124,29 @@ fn tinted(sample: Sample) -> Liquid {
     }
 }
 
-/// Adds the extract vial with its foot at `foot`, full of the extract of
-/// `sample` to `level` of its depth, with its cap and the strap of the shut
-/// cap, which ride it. Its cap is shut under the strap where `shut`, and swung
-/// back with no strap otherwise.
+/// Returns the scanner on the code of the extract vial in its seat.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let corner = |anchor| {
+        let [across, down] = stage.reach("extract-take", "extract-vial", ["rim", anchor])?;
+        Ok::<_, BuildError>([EXTRACT[0] + SHARE * across, EXTRACT[1] + SHARE * down])
+    };
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 0.6),
+        margin: 6.0,
+    };
+    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+}
+
+/// Adds the extract vial with the lower edge of its rim at `rim`, full of the
+/// extract of `sample` to `level` of its depth, with its cap and the strap of
+/// the shut cap, which ride it. Its cap is shut under the strap where `shut`,
+/// and swung back with no strap otherwise.
 pub(super) fn capped(
     scene: SceneBuilder<'_>,
     sample: Sample,
-    foot: [f64; 2],
+    rim: [f64; 2],
     level: f64,
     shut: bool,
 ) -> SceneBuilder<'_> {
@@ -161,8 +156,10 @@ pub(super) fn capped(
             InstanceSpec::placeholder(
                 "extract-vial",
                 Placeholder::new("extract-vial").part("body"),
-                [foot[0], foot[1] - SHARE * WAIST],
+                rim,
             )
+            .aligned_x("rim")
+            .aligned_y("rim")
             .scale(SHARE)
             .strokes_follow_size()
             .slot("liquid", ETHANOL)
@@ -183,9 +180,9 @@ pub(super) fn capped(
             InstanceSpec::placeholder(
                 "extract-cap",
                 Placeholder::new("extract-vial").part("cap"),
-                EXTRACT_HINGE,
+                [0.0, 0.0],
             )
-            .attach("extract-vial", "foot")
+            .attach("extract-vial", "hinge")
             .strokes_follow_size()
             .pose(PartState { rotate: swung, ..PartState::default() }),
         )
@@ -325,10 +322,11 @@ pub fn extract_take(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         "pair-rack",
         RACK,
     );
-    let scene = SCANNER
+    let scanner = scanner(stage)?;
+    let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = SCANNER.reads(seated(scene), READING.0, READING.1);
+    let scene = scanner.reads(seated(scene), READING.0, READING.1);
     let scene = swung(scene, SWUNG, UNCAPPING, ["strap-shut", "strap-open"], SWAY);
     let [swings, shows, shut] = CAPPING;
     stroke(scene)

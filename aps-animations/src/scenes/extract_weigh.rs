@@ -16,12 +16,13 @@ const APART: f64 = 220.0;
 /// Where the middle of the foot of the rack stands on the bench, beside the
 /// balance.
 const BENCH: [f64; 2] = [RACK[0] - APART, RACK[1]];
-/// Where the foot of the vial hangs in its seat on the bench.
+/// Where the lower edge of the rim of the vial rests over its seat on the
+/// bench.
 const SEATED: [f64; 2] = [EXTRACT[0] - APART, EXTRACT[1]];
 /// Where the middle of the foot of the rack stands on the loaded pan.
 pub(super) const PANNED: [f64; 2] = [PAN[0], PAN[1] + LOADED];
-/// Where the foot of the vial hangs in the rack on the pan, as high over the
-/// foot of that rack as it hangs over the foot of the rack on the bench.
+/// Where the lower edge of the rim of the vial rests on the rack on the pan,
+/// as high over the foot of that rack as on the bench.
 pub(super) const WEIGHED: [f64; 2] = [PANNED[0], PANNED[1] + EXTRACT[1] - RACK[1]];
 /// Share of its depth the vial is full to as `extract-take` ends.
 pub(super) const GIVEN: f64 = 0.3667;
