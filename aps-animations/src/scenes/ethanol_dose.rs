@@ -84,21 +84,32 @@ pub(super) const fn stands(place: [f64; 2]) -> [f64; 2] {
     [SEAT[0] + across, SEAT[1] + down]
 }
 
-/// Returns the strap of the cap that the view `id` of the vial shows, which
-/// rides the vial.
-pub(super) fn strap(id: &str) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("vial").view(id), held(FOOT))
-        .attach("vial", "origin")
+/// Returns the strap of the cap of the vial as `id`, in its state `state`,
+/// which rides the vial.
+fn strap(id: &str, state: &str) -> InstanceSpec {
+    InstanceSpec::placeholder(id, Placeholder::new("vial").part("strap"), held(FOOT))
+        .attach("vial", "foot")
         .strokes_follow_size()
+        .state(state)
+}
+
+/// Returns the strap `strap-open` as it lies while the cap is swung back.
+pub(super) fn slack() -> InstanceSpec {
+    strap("strap-open", "open")
+}
+
+/// Returns the strap `strap-shut` as it bends while the cap is shut.
+pub(super) fn bent() -> InstanceSpec {
+    strap("strap-shut", "shut")
 }
 
 /// Adds the shut mill and the bottle of ethanol on the bench, full, under its
 /// dispenser.
 fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let scene = scene
-        .placeholder("hood", Placeholder::new("mill").view("hood"), [PLATE[0], BASE[1]])
-        .placeholder("mill", "mill", BASE)
-        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
+        .placeholder("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]])
+        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
+        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
     bench(scene, (1.0, 0.0))
 }
 
@@ -115,14 +126,10 @@ pub(super) fn bench(scene: SceneBuilder<'_>, (holds, sunk): (f64, f64)) -> Scene
                 .part("level", PartState { translate_y: sunk, ..PartState::default() }),
         )
         .instance_spec(
-            InstanceSpec::placeholder(
-                "dispenser",
-                Placeholder::new("solvent").view("dispenser"),
-                DISPENSER,
-            )
-            .slot("liquid", ETHANOL)
-            .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
-            .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
+            InstanceSpec::placeholder("dispenser", "dispenser", DISPENSER)
+                .slot("liquid", ETHANOL)
+                .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
+                .part("plunger", PartState { translate_y: STROKE, ..PartState::default() }),
         )
 }
 
@@ -134,11 +141,11 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let mut scene = scene
         .instance_spec(vessel(vial_grind::stands(FOOT), walls, 0.0))
-        .instance_spec(strap("strap-shut"))
-        .instance_spec(strap("strap-open"))
+        .instance_spec(bent())
+        .instance_spec(slack())
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
-                .attach("vial", "origin")
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
+                .attach("vial", "foot")
                 .strokes_follow_size(),
         )
         .instance_spec(ground.powder());
@@ -290,8 +297,8 @@ pub fn ethanol_dose(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardSc
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
     let scene = loaded(staged(scene), sample)
-        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
-        .placeholder("bar", Placeholder::new("mill").view("bar"), [PLATE[0], PLATE[1] - CLAMPS])
+        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
+        .placeholder("bar", Placeholder::new("mill").part("bar"), [PLATE[0], PLATE[1] - CLAMPS])
         .placeholder("bench-rack", "rack", [SEAT[0] + ASIDE, SEAT[1]])
         .instance_spec(
             InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),

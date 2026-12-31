@@ -64,14 +64,14 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::placeholder(
                 "strap-shut",
-                Placeholder::new("vial").view("strap-shut"),
+                Placeholder::new("vial").part("strap"),
                 held(FOOT),
             )
-            .attach("vial", "origin")
+            .attach("vial", "foot")
             .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), stands(HINGE))
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), stands(HINGE))
                 .scale(SHARE)
                 .strokes_follow_size()
                 .mechanics(walls),
@@ -162,12 +162,12 @@ pub fn vial_grind(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardScen
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE)
-        .placeholder("hood", Placeholder::new("mill").view("hood"), [PLATE[0], BASE[1]])
-        .placeholder("mill", "mill", BASE)
-        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
+        .placeholder("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]])
+        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
+        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
     let scene = loaded(scene, sample)
-        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
-        .placeholder("bar", Placeholder::new("mill").view("bar"), [PLATE[0], PLATE[1] - CLAMPS])
+        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
+        .placeholder("bar", Placeholder::new("mill").part("bar"), [PLATE[0], PLATE[1] - CLAMPS])
         .instance_spec(
             InstanceSpec::scene("check", "check", stands(CHECK.0)).scale(SHARE * CHECK.1),
         );

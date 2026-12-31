@@ -46,7 +46,7 @@ pub fn tube_dried(
         "tube-dried",
         Duration::from_millis(5220),
         [0.0, 0.0],
-        (sample, sample.dried()),
+        [sample.held(sample.drawn())],
         stage,
     );
     let scene = timed(housed(scene, displays, stage), "time", displays.drying, stage);

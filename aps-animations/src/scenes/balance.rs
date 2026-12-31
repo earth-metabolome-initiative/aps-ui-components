@@ -50,9 +50,9 @@ pub(super) const SCANNER: Scanner = Scanner {
 /// line of the display and `wave`, its line that swings.
 fn staged(scene: SceneBuilder<'_>, down: f64, wave: InstanceSpec) -> SceneBuilder<'_> {
     scene
-        .placeholder("pan", Placeholder::new("balance").view("pan"), [PAN[0], PAN[1] + down])
-        .placeholder("balance", "balance", BASE)
-        .placeholder("level", Placeholder::new("balance").view("level"), DISPLAY)
+        .placeholder("pan", Placeholder::new("balance").part("pan"), [PAN[0], PAN[1] + down])
+        .placeholder("balance", Placeholder::new("balance").part("body"), BASE)
+        .placeholder("level", Placeholder::new("balance").part("level"), DISPLAY)
         .instance_spec(wave)
 }
 
@@ -63,19 +63,21 @@ pub(super) fn weighing(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     staged(
         scene,
         down,
-        InstanceSpec::placeholder("wave", Placeholder::new("balance").view("wave"), DISPLAY),
+        InstanceSpec::placeholder("wave", Placeholder::new("balance").part("wave"), DISPLAY),
     )
 }
 
 /// Returns the tube `tube` that stands beside the balance, at the size of its
 /// drawing.
 pub(super) fn tube() -> InstanceSpec {
-    InstanceSpec::placeholder("tube", "container", TUBE).role("second").strokes_follow_size()
+    InstanceSpec::placeholder("tube", Placeholder::new("container").part("vessel"), TUBE)
+        .role("second")
+        .strokes_follow_size()
 }
 
 /// Returns the vented cap `cap` of the tube beside the balance, on its seat.
 pub(super) fn cap() -> InstanceSpec {
-    InstanceSpec::placeholder("cap", Placeholder::new("container").view("cap"), TUBE)
+    InstanceSpec::placeholder("cap", Placeholder::new("container").part("cap"), TUBE)
         .role("second")
         .strokes_follow_size()
 }
@@ -87,7 +89,7 @@ pub(super) fn level(scene: SceneBuilder<'_>, down: f64) -> SceneBuilder<'_> {
     staged(
         scene,
         down,
-        InstanceSpec::placeholder("wave", Placeholder::new("balance").view("wave"), DISPLAY)
+        InstanceSpec::placeholder("wave", Placeholder::new("balance").part("wave"), DISPLAY)
             .pose(flat),
     )
 }

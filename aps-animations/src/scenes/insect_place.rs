@@ -76,7 +76,7 @@ fn staged(scene: SceneBuilder<'_>, stands: [f64; 2]) -> SceneBuilder<'_> {
             }),
         )
         .instance_spec(Sample::Insect.placed(stands));
-    let scene = vial::hanging(scene, "vial");
+    let scene = vial::open(scene);
     SCANNER
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))

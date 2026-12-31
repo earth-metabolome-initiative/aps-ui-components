@@ -5,28 +5,28 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "pan"
-placeholder = { key = "balance", view = "pan" }
+placeholder = { key = "balance", part = "pan" }
 at = [120.0, 147.0]
 
 [[instances]]
 id = "balance"
-placeholder = "balance"
+placeholder = { key = "balance", part = "body" }
 at = [44.0, 166.0]
 
 [[instances]]
 id = "level"
-placeholder = { key = "balance", view = "level" }
+placeholder = { key = "balance", part = "level" }
 at = [60.0, 193.0]
 
 [[instances]]
 id = "wave"
-placeholder = { key = "balance", view = "wave" }
+placeholder = { key = "balance", part = "wave" }
 at = [60.0, 193.0]
 pose = { scale_x = 1.0, scale_y = 0.001 }
 
 [[instances]]
 id = "tube"
-placeholder = "container"
+placeholder = { key = "container", part = "vessel" }
 at = [320.0, 58.0]
 role = "second"
 strokes_follow_size = true
@@ -106,8 +106,11 @@ at = [120.0, 147.0]
 [[instances]]
 id = "vial"
 placeholder = "vial"
+state = "open"
+slots = { liquid = "accent" }
+parts = { liquid = { scale_y = 0.0 }, cap = { rotate = 150.0 } }
 inside = "rack"
-at = [0.0, -12.0]
+at = [0.0, -53.54]
 scale = 0.62
 strokes_follow_size = true
 

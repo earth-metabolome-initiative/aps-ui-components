@@ -12,7 +12,7 @@ use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     dosed,
-    ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slid, strap, swung},
+    ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
     ground,
     vial::{FOOT, HINGE, LIP, SHARE, vessel},
     vial_clamp::{self, BASE, CLAMPS, LIFTED, PLATE, RAISED},
@@ -104,8 +104,8 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let scene = scene
         .instance_spec(vial_clamp::raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .placeholder("mill", "mill", BASE)
-        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE);
+        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
+        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE);
     let mut scene = ethanol_dose::bench(scene, DRAWN)
         .instance_spec(
             vessel(ethanol_dose::stands(FOOT), walls.clone(), LEVEL).liquid(ethanol(sample)),
@@ -113,17 +113,17 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::placeholder(
                 "strap-shut",
-                Placeholder::new("vial").view("strap-shut"),
+                Placeholder::new("vial").part("strap"),
                 [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
             )
             .attach("vial", "mouth")
             .strokes_follow_size(),
         )
-        .instance_spec(strap("strap-open"))
+        .instance_spec(slack())
         .instance_spec(
             InstanceSpec::placeholder(
                 "cap",
-                Placeholder::new("vial").view("cap"),
+                Placeholder::new("vial").part("cap"),
                 ethanol_dose::stands(HINGE),
             )
             .scale(SHARE)
@@ -143,7 +143,7 @@ fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
             .step("release", &[id], 0.0, 0.0, Params::new());
     }
     scene
-        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE)
+        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE)
         .instance_spec(vial_clamp::raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED))
         .placeholder("bench-rack", "rack", SEAT)
         .instance_spec(

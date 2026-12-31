@@ -52,7 +52,7 @@ fn staged(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             .scale(PACKET)
             .role("accent"),
     );
-    let mut scene = vial::hanging(filter::rested(scene), "vial");
+    let mut scene = vial::open(filter::rested(scene));
     for piece in &PIECES {
         scene = scene.instance_spec(piece.lying());
     }

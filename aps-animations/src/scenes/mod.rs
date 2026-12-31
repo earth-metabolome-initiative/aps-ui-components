@@ -177,25 +177,11 @@ fn sized<'a>(
     )
 }
 
-/// Returns the capped tube `tube` with `sample` in it as the state `holds` of
-/// its drawing shows it, at [`TUBE_SHARE`] of its
-/// drawing and its middle at `place`, its lines as thin as it is shown small.
-fn loaded_tube(sample: Sample, holds: &str, place: [f64; 2]) -> InstanceSpec {
-    InstanceSpec::redraw(
-        "tube",
-        stage::fitted(
-            &["container", sample.key()],
-            "loaded-tube",
-            &["tube", sample.fits()],
-            "The tube and what it holds are one drawing.",
-        ),
-        place,
-    )
-    .scale(TUBE_SHARE)
-    .strokes_follow_size()
-    .role("second")
-    .state(holds)
-    .part_role("packet", "accent")
-    .part_role("insect", "ink")
-    .part_role("dried-insect", "ink")
+/// Returns the capped tube `tube` at [`TUBE_SHARE`] of its drawing and its
+/// middle at `place`, its lines as thin as it is shown small.
+fn capped_tube(place: [f64; 2]) -> InstanceSpec {
+    InstanceSpec::placeholder("tube", "container", place)
+        .scale(TUBE_SHARE)
+        .strokes_follow_size()
+        .role("second")
 }

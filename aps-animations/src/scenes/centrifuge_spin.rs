@@ -65,7 +65,7 @@ const LEANT: f64 = 0.84;
 /// by.
 pub(super) const fn taken_up(sample: Sample) -> f64 {
     match sample {
-        Sample::Filter => 0.339,
+        Sample::Filter => 0.3432,
         Sample::Insect => 0.4595,
     }
 }
@@ -85,16 +85,16 @@ const fn left(sample: Sample) -> [(&'static str, [f64; 2], f64); 3] {
     match sample {
         Sample::Filter => {
             [
-                ("ball-0", [0.025, -16.721], 174.55),
-                ("ball-1", [6.813, -37.829], 259.36),
-                ("ball-2", [-7.077, -38.650], 315.82),
+                ("ball-0", [2.497, -49.305], 290.45),
+                ("ball-1", [-7.333, -39.445], 90.94),
+                ("ball-2", [6.132, -35.876], 283.85),
             ]
         }
         Sample::Insect => {
             [
-                ("ball-0", [-3.666, -30.167], 174.99),
-                ("ball-1", [-0.026, -16.742], 8.62),
-                ("ball-2", [-8.503, -43.215], 284.69),
+                ("ball-0", [-3.191, -48.593], 261.15),
+                ("ball-1", [-5.889, -34.971], 43.36),
+                ("ball-2", [7.269, -39.444], 20.22),
             ]
         }
     }
@@ -200,15 +200,15 @@ fn bored<'a>(
         .instance_spec(
             InstanceSpec::placeholder(
                 strap,
-                Placeholder::new("vial").view("strap-shut"),
+                Placeholder::new("vial").part("strap"),
                 [FOOT[0] - LIP[0], FOOT[1] - LIP[1]],
             )
             .attach(id, "mouth")
             .strokes_follow_size(),
         )
         .instance_spec(
-            InstanceSpec::placeholder(cap, Placeholder::new("vial").view("cap"), held(HINGE))
-                .attach(id, "origin")
+            InstanceSpec::placeholder(cap, Placeholder::new("vial").part("cap"), held(HINGE))
+                .attach(id, "foot")
                 .strokes_follow_size(),
         )
 }
@@ -240,15 +240,20 @@ pub(super) fn extract(sample: Sample) -> Liquid {
 fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
     scene
         .instance_spec(
-            InstanceSpec::placeholder("centrifuge", "centrifuge", axis).strokes_follow_size(),
+            InstanceSpec::placeholder(
+                "centrifuge",
+                Placeholder::new("centrifuge").part("body"),
+                [axis[0], axis[1] - FOCUS],
+            )
+            .strokes_follow_size(),
         )
         .instance_spec(
             InstanceSpec::placeholder(
                 "rotor",
-                Placeholder::new("centrifuge").view("rotor"),
+                Placeholder::new("centrifuge").part("carrier"),
                 [0.0, 0.0],
             )
-            .attach("centrifuge", "origin")
+            .attach("centrifuge", "axis")
             .strokes_follow_size(),
         )
 }
@@ -259,7 +264,7 @@ fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
 fn balanced(scene: SceneBuilder<'_>, stands: [f64; 2], lean: f64) -> SceneBuilder<'_> {
     let blank = ("left", stands, lean);
     bored(scene, "blank", blank, ["blank-strap", "blank-cap"], BALANCE, ethanol()).instance_spec(
-        InstanceSpec::placeholder("lid", Placeholder::new("centrifuge").view("lid"), [0.0, 0.0])
+        InstanceSpec::placeholder("lid", Placeholder::new("centrifuge").part("lid"), [0.0, 0.0])
             .attach("centrifuge", "lid")
             .strokes_follow_size()
             .pose(PartState { translate_y: -RAISED, ..PartState::default() }),
@@ -291,9 +296,9 @@ pub(super) fn balls(mut scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder
 fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     let base = [MILL[0] + BASE[0] - PLATE[0], BASE[1]];
     scene
-        .placeholder("hood", Placeholder::new("mill").view("hood"), [MILL[0], base[1]])
-        .placeholder("mill", "mill", base)
-        .placeholder("plate", Placeholder::new("mill").view("plate"), MILL)
+        .placeholder("hood", Placeholder::new("mill").part("hood"), [MILL[0], base[1]])
+        .placeholder("mill", Placeholder::new("mill").part("body"), base)
+        .placeholder("plate", Placeholder::new("mill").part("plate"), MILL)
 }
 
 /// Adds the shut mill, the centrifuge cut open from the front and its rotor,
@@ -313,8 +318,8 @@ fn section(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         extract(sample),
     );
     balanced(balls(scene, sample), AWAY, 0.0)
-        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), MILL)
-        .placeholder("bar", Placeholder::new("mill").view("bar"), [MILL[0], MILL[1] - CLAMPS])
+        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), MILL)
+        .placeholder("bar", Placeholder::new("mill").part("bar"), [MILL[0], MILL[1] - CLAMPS])
 }
 
 /// Adds the centrifuge from above, which shows nothing, where the middle of
@@ -332,7 +337,7 @@ fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::placeholder(
                 "above",
-                Placeholder::new("centrifuge").view("above"),
+                Placeholder::new("centrifuge").view("above").part("body"),
                 [AXIS[0], AXIS[1] - FOCUS],
             )
             .strokes_follow_size()
@@ -341,7 +346,7 @@ fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::placeholder(
                 "turntable",
-                Placeholder::new("centrifuge").view("rotor-above"),
+                Placeholder::new("centrifuge").view("above").part("carrier"),
                 [0.0, 0.0],
             )
             .attach("above", "origin")
@@ -352,7 +357,7 @@ fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
         .instance_spec(
             InstanceSpec::placeholder(
                 "cover",
-                Placeholder::new("centrifuge").view("cover-above"),
+                Placeholder::new("centrifuge").view("above").part("cover"),
                 [0.0, 0.0],
             )
             .attach("above", "origin")

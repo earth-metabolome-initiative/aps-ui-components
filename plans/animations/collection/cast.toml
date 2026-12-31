@@ -2,21 +2,22 @@
 # asset by. A piece of an asset with a drawing of its own is a view of it.
 
 aliquot-vial = { drawing = "aliquot-vial", views = { above = "vial-top" } }
-balance = { drawing = "balance", views = { level = "balance-level", pan = "balance-pan", wave = "balance-wave" } }
+balance = { drawing = "balance" }
 balls = { drawing = "steel-ball" }
-bead-jar = { drawing = "bead-jar", views = { lid = "jar-lid" } }
+bead-jar = { drawing = "bead-jar" }
 bead-tray = { drawing = "bead-tray" }
-centrifuge = { drawing = "centrifuge-bowl", views = { above = "centrifuge-top", cover-above = "centrifuge-cover", lid = "centrifuge-lid", rotor = "centrifuge-rotor", rotor-above = "centrifuge-top-rotor" } }
+centrifuge = { drawing = "centrifuge", views = { above = "centrifuge-top" } }
 chromatograph = { drawing = "liquid-chromatograph-rows", views = { without-places = "liquid-chromatograph" } }
-container = { drawing = "tube", views = { cap = "vented-cap" } }
+container = { drawing = "tube" }
 coolant = { drawing = "dry-ice-grain" }
-deep-freezer = { drawing = "deep-freezer", views = { door = "freezer-door" } }
-dryer = { drawing = "freeze-dryer", views = { chamber = "dryer-chamber", rack = "tube-rack" } }
+deep-freezer = { drawing = "deep-freezer" }
+dispenser = { drawing = "ethanol-dispenser" }
+dryer = { drawing = "freeze-dryer" }
 eluent = { drawing = "solvent-bottle" }
-extract-vial = { drawing = "extract-vial", views = { above = "extract-top", cap = "extract-cap", strap = "extract-strap" } }
-freezer = { drawing = "freezer", views = { door = "freezer-door" } }
+extract-vial = { drawing = "extract-vial", views = { above = "extract-top" } }
+freezer = { drawing = "freezer" }
 gouge = { drawing = "gouge" }
-mill = { drawing = "mill", views = { bar = "mill-bar", hood = "mill-hood", plate = "mill-plate", rack = "mill-rack" } }
+mill = { drawing = "mill" }
 pair-rack = { drawing = "pair-rack" }
 pipette = { drawing = "pipette" }
 rack = { drawing = "pan-rack" }
@@ -24,14 +25,14 @@ reagent = { drawing = "reagent-bottle" }
 sample = { drawing = "plant/leaf" }
 scalpel = { drawing = "scalpel" }
 scissors = { drawing = "scissors" }
-solvent = { drawing = "ethanol-bottle", views = { dispenser = "ethanol-dispenser" } }
+solvent = { drawing = "ethanol-bottle" }
 sonicator = { drawing = "sonicator" }
 source = { drawing = "plant", views = { fruiting = "fruiting-plant", habitat = "habitat-plant", lifted = "lifted-plant" } }
 spectrometer = { drawing = "mass-spectrometer" }
-transport-box = { drawing = "box", views = { lid = "box-lid" } }
+transport-box = { drawing = "box" }
 tweezers = { drawing = "tweezers" }
-vial = { drawing = "grinding-vial", views = { above = "grinding-vial-top", body = "vial-body", cap = "vial-cap", section = "vial-vessel", strap-open = "vial-strap-open", strap-shut = "vial-strap-shut" } }
-vial-box = { drawing = "vial-box-empty", views = { body = "vial-box-body", lid = "vial-box-lid" } }
+vial = { drawing = "grinding-vial", views = { above = "grinding-vial-top" } }
+vial-box = { drawing = "vial-box-empty", views = { front = "vial-box-front" } }
 vial-holder = { drawing = "vial-holder" }
 wash-beaker = { drawing = "wash-beaker" }
 wash-bottle = { drawing = "wash-bottle" }

@@ -2,7 +2,9 @@
 //! past what it films, so that what lies far passes slowly and what lies near
 //! passes fast.
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
+use svgoat::{
+    BuildError, Built, InstanceSpec, Params, Placeholder, Position, SceneBuilder, StandardScene,
+};
 
 use super::{
     FRAME, GLIDE, Stage, after,
@@ -262,10 +264,12 @@ impl Filming {
     fn taped(&self, instance: &InstanceSpec) -> (InstanceSpec, f64) {
         let (size, corner) = PICTURE;
         let passed = self.reach / instance.depth.unwrap_or(HERE);
+        let Position::At([across, down]) = instance.at else {
+            unreachable!("what the camera passes stands at stated places");
+        };
         let mut picture = instance.clone();
         picture.id = format!("taped-{}", instance.id);
-        picture.at =
-            [(instance.at[0] - passed) * size + corner[0], instance.at[1] * size + corner[1]];
+        picture.at = [(across - passed) * size + corner[0], down * size + corner[1]].into();
         picture.scale *= size;
         picture.depth = None;
         (picture.inside(CARD), passed * size)

@@ -106,7 +106,7 @@ const CONFIRMING: (f64, f64) = (5.2, 5.52);
 /// start above the frame and the pieces inside the vial, the strap as it lies
 /// and as it bends, and the cap swung back.
 fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let mut scene = vial::hanging(scene, Placeholder::new("vial").view("body"));
+    let mut scene = vial::bare(scene);
     for (ball, rests) in BALLS.iter().zip(rests(sample)) {
         scene = scene.instance_spec(ball.resting(rests).pose(PartState {
             translate_x: ball.waits[0] - rests[0],
@@ -118,10 +118,12 @@ fn loaded(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
         scene = scene.instance_spec(piece.lying());
     }
     scene
-        .instance_spec(hung("strap-open", Placeholder::new("vial").view("strap-open"), FOOT))
-        .instance_spec(hung("strap-shut", Placeholder::new("vial").view("strap-shut"), FOOT))
         .instance_spec(
-            hung("cap", Placeholder::new("vial").view("cap"), HINGE)
+            hung("strap-open", Placeholder::new("vial").part("strap"), FOOT).state("open"),
+        )
+        .instance_spec(hung("strap-shut", Placeholder::new("vial").part("strap"), FOOT))
+        .instance_spec(
+            hung("cap", Placeholder::new("vial").part("cap"), HINGE)
                 .pose(PartState { rotate: SWUNG, ..PartState::default() }),
         )
 }

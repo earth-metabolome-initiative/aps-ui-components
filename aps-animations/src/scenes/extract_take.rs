@@ -12,7 +12,7 @@ use super::{
     GLIDE, SWAY, Sample, Stage,
     balls_drop::SWUNG,
     centrifuge_spin::{self, STANDS, WAITS, WIDE, taken_up},
-    ethanol_dose::{strap, swung},
+    ethanol_dose::{bent, slack, swung},
     scanner::Scanner,
     vial::{ETHANOL, FOOT, HINGE, SHARE, filled, held, racked},
 };
@@ -32,6 +32,9 @@ pub(super) const EXTRACT: [f64; 2] = [RACK[0] - SEAT, VIAL[1] - SHARE * SHORTER]
 /// Where the hinge of the cap of the extract vial stands from its foot, in
 /// the units of its drawing.
 const EXTRACT_HINGE: [f64; 2] = [34.0, -99.0];
+/// Units of its drawing from the foot of the extract vial up to the middle
+/// of its body, which it is placed by and thins to as it turns.
+pub(super) const WAIST: f64 = 49.5;
 /// Degrees the open cap of the extract vial is swung back by.
 const EXTRACT_SWUNG: f64 = 105.0;
 /// Where the middle of the code of the extract vial stands from its foot,
@@ -126,7 +129,7 @@ const CONFIRMING: (f64, f64) = (10.7, 11.02);
 /// vial holds when full and the way into it from the extract in radians.
 pub(super) fn pellet(sample: Sample) -> Sediment {
     let (packed, towards) = match sample {
-        Sample::Filter => (0.1301, 0.8346),
+        Sample::Filter => (0.1317, 0.8349),
         Sample::Insect => (0.1763, 0.8456),
     };
     Sediment { layers: vec![Deposit { pellet: packed, afloat: 0.0 }], towards }
@@ -155,30 +158,34 @@ pub(super) fn capped(
     let (strapped, swung) = if shut { (1.0, 0.0) } else { (0.0, EXTRACT_SWUNG) };
     scene
         .instance_spec(
-            InstanceSpec::placeholder("extract-vial", "extract-vial", foot)
-                .scale(SHARE)
-                .strokes_follow_size()
-                .slot("liquid", ETHANOL)
-                .part("liquid", PartState { scale_y: level, ..PartState::default() })
-                .liquid(tinted(sample)),
+            InstanceSpec::placeholder(
+                "extract-vial",
+                Placeholder::new("extract-vial").part("body"),
+                [foot[0], foot[1] - SHARE * WAIST],
+            )
+            .scale(SHARE)
+            .strokes_follow_size()
+            .slot("liquid", ETHANOL)
+            .part("liquid", PartState { scale_y: level, ..PartState::default() })
+            .liquid(tinted(sample)),
         )
         .instance_spec(
             InstanceSpec::placeholder(
                 "extract-strap",
-                Placeholder::new("extract-vial").view("strap"),
+                Placeholder::new("extract-vial").part("strap"),
                 [0.0, 0.0],
             )
-            .attach("extract-vial", "origin")
+            .attach("extract-vial", "foot")
             .strokes_follow_size()
             .pose(PartState { opacity: strapped, ..PartState::default() }),
         )
         .instance_spec(
             InstanceSpec::placeholder(
                 "extract-cap",
-                Placeholder::new("extract-vial").view("cap"),
+                Placeholder::new("extract-vial").part("cap"),
                 EXTRACT_HINGE,
             )
-            .attach("extract-vial", "origin")
+            .attach("extract-vial", "foot")
             .strokes_follow_size()
             .pose(PartState { rotate: swung, ..PartState::default() }),
         )
@@ -190,13 +197,10 @@ pub(super) fn capped(
 fn spun(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let mut vial = filled("vial", TAKEN, STANDS).liquid(centrifuge_spin::extract(sample));
     vial.sediment = Some(pellet(sample));
-    let scene = scene
-        .instance_spec(vial)
-        .instance_spec(strap("strap-shut"))
-        .instance_spec(strap("strap-open"))
-        .instance_spec(
-            InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
-                .attach("vial", "origin")
+    let scene =
+        scene.instance_spec(vial).instance_spec(bent()).instance_spec(slack()).instance_spec(
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
+                .attach("vial", "foot")
                 .strokes_follow_size(),
         );
     centrifuge_spin::balls(scene, sample)

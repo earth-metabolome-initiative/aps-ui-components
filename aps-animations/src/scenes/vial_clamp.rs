@@ -66,7 +66,7 @@ const CLOSING: (f64, f64) = (7.0, 7.9);
 
 /// Returns the view `id` of the mill at `place`, `raised` units above it.
 pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
-    InstanceSpec::placeholder(id, Placeholder::new("mill").view(id), place)
+    InstanceSpec::placeholder(id, Placeholder::new("mill").part(id), place)
         .pose(PartState { translate_y: -raised, ..PartState::default() })
 }
 
@@ -76,26 +76,25 @@ pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
 fn staged(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
     let scene = balance::level(scene, LOADED)
         .instance_spec(raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
-        .placeholder("mill", "mill", BASE)
-        .placeholder("plate", Placeholder::new("mill").view("plate"), PLATE)
-        .placeholder("mill-rack", Placeholder::new("mill").view("rack"), PLATE);
-    let scene =
-        balls_drop::settled(vial::hanging(scene, Placeholder::new("vial").view("body")), sample)
-            .instance_spec(
-                InstanceSpec::placeholder(
-                    "strap-shut",
-                    Placeholder::new("vial").view("strap-shut"),
-                    held(FOOT),
-                )
-                .attach("vial", "origin")
+        .placeholder("mill", Placeholder::new("mill").part("body"), BASE)
+        .placeholder("plate", Placeholder::new("mill").part("plate"), PLATE)
+        .placeholder("mill-rack", Placeholder::new("mill").part("rack"), PLATE);
+    let scene = balls_drop::settled(vial::bare(scene), sample)
+        .instance_spec(
+            InstanceSpec::placeholder(
+                "strap-shut",
+                Placeholder::new("vial").part("strap"),
+                held(FOOT),
+            )
+            .attach("vial", "foot")
+            .strokes_follow_size(),
+        )
+        .instance_spec(
+            InstanceSpec::placeholder("cap", Placeholder::new("vial").part("cap"), held(HINGE))
+                .attach("vial", "foot")
                 .strokes_follow_size(),
-            )
-            .instance_spec(
-                InstanceSpec::placeholder("cap", Placeholder::new("vial").view("cap"), held(HINGE))
-                    .attach("vial", "origin")
-                    .strokes_follow_size(),
-            )
-            .instance_spec(raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
+        )
+        .instance_spec(raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
     SCANNER.placed(scene)
 }
 

@@ -57,7 +57,7 @@ pub(super) fn growing(id: &str, at: [f64; 2]) -> InstanceSpec {
 /// plant.
 pub(super) fn borne(thing: InstanceSpec, bearer: &str, point: [f64; 2]) -> InstanceSpec {
     let from_bearer = core::array::from_fn(|axis| FOOT[axis] - point[axis]);
-    InstanceSpec { at: from_bearer, ..thing }.scale(1.0 / SCALE).attach("plant", bearer)
+    InstanceSpec { at: from_bearer.into(), ..thing }.scale(1.0 / SCALE).attach("plant", bearer)
 }
 
 /// Adds the breath of wind the instance `plant` sways in as the scene opens.

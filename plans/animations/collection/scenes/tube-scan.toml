@@ -6,7 +6,7 @@ camera = { target = "packet", zoom = 1.0 }
 
 [[instances]]
 id = "tube"
-placeholder = "container"
+placeholder = { key = "container", part = "vessel" }
 at = [120.0, 58.0]
 role = "second"
 strokes_follow_size = true
@@ -20,7 +20,7 @@ role = "accent"
 
 [[instances]]
 id = "cap"
-placeholder = { key = "container", view = "cap" }
+placeholder = { key = "container", part = "cap" }
 at = [120.0, 58.0]
 role = "second"
 strokes_follow_size = true

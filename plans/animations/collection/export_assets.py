@@ -26,6 +26,17 @@ FILTER_MOUTH = (120, 84)
 FILTER_INSIDE = (120, 141)
 FILTER_ROOM = 164
 AXIS_REACH = 10
+DOOR_DROP = 28
+EXTRACT_MIDDLE = (120, 141.5)
+VIAL_MIDDLE = (120, 139)
+CENTRIFUGE_FRAME = (-200, -152, 200, 58)
+JAR_HINGE = (-19, -56)
+DRYER_MOUTH = (106, 152)
+BALANCE_PAN = (120, 144)
+BALANCE_LINE = (60, 193)
+MILL_TOP = (120, 144)
+MILL_MOUTH = (120, 172)
+MILL_CLAMP = (120, 38.76)
 HABITAT_LAYERS = {"habitat-back": ("grasses", "tree", "woodpecker", "boletes"), "habitat-plant": ("plant",), "habitat-front": ("bee", "butterfly", "dragonfly", "ground")}
 PART_NAME = re.compile(r'id="part-([\w-]+)"')
 
@@ -152,6 +163,11 @@ def mark(name, place):
 def part(name, drawing):
     """Returns a drawing as a part that a scene moves on its own."""
     return f'<g id="part-{name}">{drawing}</g>'
+
+
+def piece(name, drawing, place):
+    """Returns a drawing about its own origin as a part that sits at a place of the asset it belongs to."""
+    return part(name, style.group(drawing, f"translate({style.point(place)})"))
 
 
 def reached_box(root):
@@ -294,9 +310,11 @@ def card():
 
 
 def tube():
-    """Returns the tube with its code plate, placed by the middle of its mouth. The tube is a part that dips, drawn over what it holds, and the point a camera centres on to show it whole where its scene stands it is outside that part, so a dip leaves the camera where it is."""
+    """Returns the tube with its code plate under its vented cap, placed and turned by its middle. The tube is the part `vessel` and its cap the part `cap`, both about the middle of the mouth. What dips is the part `body` of the vessel, drawn over what it holds, and the point a camera centres on to show the tube whole where its scene stands it is outside that part, so a dip leaves the camera where it is."""
     held = part("body", f'<g id="front">{style.tube()}</g>' + mark("inside", style.TUBE_REST))
-    return asset(held, {"origin": style.TUBE_MOUTH, "focus": (style.TILE / 2, style.TILE / 2 - style.TUBE_PLACE)})
+    vessel = part("vessel", held + mark("focus", (style.TILE / 2, style.TILE / 2 - style.TUBE_PLACE)))
+    pivots = {"pivot": style.TUBE_MIDDLE, "pivot-vessel": style.TUBE_MOUTH, "pivot-cap": style.TUBE_MOUTH}
+    return asset(vessel + part("cap", turning_cap(style.TUBE_MOUTH)), {"origin": style.TUBE_MIDDLE} | pivots)
 
 
 def packet():
@@ -332,11 +350,6 @@ def turning_cap(place=None):
     return put(style.cap_vent()) + part("grip", put(style.cap_band()) + ridges)
 
 
-def vented_cap():
-    """Returns the vented cap of the tube, placed and turned by the middle of its lower edge."""
-    return asset(turning_cap(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
 def scan_bracket():
     """Returns the top left bracket of a scanner, placed, turned and grown by its corner."""
     return asset(style.bracket(style.SCAN_ARM), {"origin": (0, 0), "pivot": (0, 0)})
@@ -348,10 +361,15 @@ def scan_line():
 
 
 def transport_box():
-    """Returns the insulated box with no lid, placed by the middle of its mouth. The wall is a part, so a scene gives it a colour of its own. What a scene puts inside it lies in its room, on the floor at the point `inside`, in front of the wall."""
+    """Returns the insulated box shut with its lid, placed and turned by its middle. The box and its lid are parts about the middle of the mouth, where the edge of the lid sits. The wall is a part of the box, so a scene gives it a colour of its own. What a scene puts inside the box lies in its room, on the floor at the point `inside`, in front of the wall. Behind the shut box lies the part `back`, paper that hides what the box passes in front of."""
     room = f'<defs><path id="inside" d="{style.BOX_ROOM}"/></defs>'
+    left, top, wide, tall = style.BOX_CAVITY
+    back = part("back", f'<rect class="hole" x="{left}" y="{top}" width="{wide}" height="{tall}" rx="4"/>')
     wall = part("wall", f'<path class="ink" d="{style.BOX_OUTLINE}"/>')
-    return asset(wall + room + '<g id="front"></g>', {"origin": style.BOX_MOUTH, "mouth": style.BOX_MOUTH, "inside": style.BOX_FLOOR})
+    body = part("body", wall + '<g id="front"></g>' + mark("mouth", style.BOX_MOUTH) + mark("inside", style.BOX_FLOOR))
+    lid = piece("lid", f'<path class="mass" d="{style.LID_OUTLINE}"/>', style.BOX_MOUTH)
+    pivots = {"pivot": style.BOX_MIDDLE, "pivot-body": style.BOX_MOUTH, "pivot-lid": style.BOX_MOUTH}
+    return asset(room + back + body + lid, {"origin": style.BOX_MIDDLE} | pivots)
 
 
 def ice_grain():
@@ -359,25 +377,9 @@ def ice_grain():
     return asset(style.ice_grain(), {"origin": (0, 0)})
 
 
-def box_lid():
-    """Returns the plug lid of the box, placed and turned by the middle of the edge that sits on the mouth."""
-    return asset(f'<path class="mass" d="{style.LID_OUTLINE}"/>', {"origin": (0, 0), "pivot": (0, 0)})
-
-
 def code_plate():
     """Returns the code plate of the box, placed by its top left corner."""
     return asset(style.code_plate(0, 0, style.BOX_PLATE[2], bearer="box"), {"origin": (0, 0)})
-
-
-def tube_states(contents):
-    """Returns what a tube holds as one state of the drawing per content, by the names of the contents."""
-    return "".join(f'<g id="state-{name}">{drawing}</g>' for name, drawing in contents.items())
-
-
-def loaded_tube():
-    """Returns the capped tube with its code plate and what it holds, placed and turned by its middle. A state of the drawing names each content, the filter unless a scene states another, and each content is a part, so a scene gives it a colour of its own. Its cap is the cap of `vented_cap` on its mouth, with the same parts. The point a camera centres on is the one that shows the tube as the frame of its scan does."""
-    load = tube_states({"filter": part("packet", style.tube_content()), "insect": part("insect", style.tube_content("insect")), "dried-insect": part("dried-insect", style.tube_content("dried-insect"))})
-    return asset(style.tube(load) + turning_cap(style.TUBE_MOUTH), {"origin": style.TUBE_MIDDLE, "pivot": style.TUBE_MIDDLE, "focus": style.TUBE_FOCUS})
 
 
 def snowflake():
@@ -385,25 +387,21 @@ def snowflake():
     return asset(style.snowflake((0, 0), style.FLAKE_SIZE), {"origin": (0, 0), "pivot": (0, 0)})
 
 
+def shut_freezer(drawing):
+    """Returns an upright freezer shut and its display blank, placed by its top left corner. The freezer and its door are parts, the door folded by the top of its hinge. A reading starts at `reading`."""
+    corner, hinge = style.FREEZER[:2], (style.FREEZER[0], style.FREEZER[1] + DOOR_DROP)
+    body = part("body", drawing + mark("reading", style.FREEZER_READING[1]))
+    return asset(body + piece("door", style.freezer_door(), hinge), {"origin": corner, "pivot-body": corner, "pivot-door": hinge})
+
+
 def freezer():
-    """Returns the upright freezer with its door away and its display blank, placed by its top left corner. A reading starts at `reading`."""
-    return asset(style.freezer(temperature=""), {"origin": style.FREEZER[:2], "reading": style.FREEZER_READING[1]})
-
-
-def freezer_door():
-    """Returns the door of the upright freezer, placed and folded by the top of its hinge."""
-    return asset(style.freezer_door(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def packed_box():
-    """Returns the box as the scene that lays the tube in it leaves it, placed, turned and shrunk by its middle. Its strokes have the widths of that scene, those of the tube shrunk with the tube, so a scene that shows it smaller shrinks them with it."""
-    load = tube_states({"filter": style.tube_content("filter", "accent"), "insect": style.tube_content("insect")})
-    return asset(style.packed_box(load), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the upright freezer that keeps the box of tubes."""
+    return shut_freezer(style.freezer(temperature=""))
 
 
 def deep_freezer():
-    """Returns the upright freezer of the vial boxes with its door away and its display blank, with a code of its own, placed by its top left corner. A reading starts at `reading`."""
-    return asset(style.freezer(temperature="", bearer="deep-freezer"), {"origin": style.FREEZER[:2], "reading": style.FREEZER_READING[1]})
+    """Returns the upright freezer of the vial boxes, which has a code of its own."""
+    return shut_freezer(style.freezer(temperature="", bearer="deep-freezer"))
 
 
 def shut_vial_box():
@@ -411,15 +409,11 @@ def shut_vial_box():
     return asset(forms.cold_box()[0], {"origin": (0, 0), "pivot": (0, 0)})
 
 
-def vial_box_body():
-    """Returns the body of the vial box seen from the front with its code plate, placed and flattened by the middle of the shut box."""
-    return asset(forms.vial_box_body(), {"origin": forms.VIAL_BOX_MIDDLE, "pivot": forms.VIAL_BOX_MIDDLE})
-
-
-def vial_box_lid():
-    """Returns the lid of the vial box seen from the front as it sits on the body, placed by the middle of the shut box and turned by its own middle."""
+def vial_box_front():
+    """Returns the vial box seen from the front with its code plate, shut and placed by its middle. The body, about the middle of the shut box, and the lid, about its own middle, are parts."""
     left, top, wide, tall, _ = forms.VIAL_BOX_LID
-    return asset(forms.vial_box_lid(), {"origin": forms.VIAL_BOX_MIDDLE, "pivot": (left + wide / 2, top + tall / 2)})
+    pivots = {"pivot-body": forms.VIAL_BOX_MIDDLE, "pivot-lid": (left + wide / 2, top + tall / 2)}
+    return asset(part("body", forms.vial_box_body()) + part("lid", forms.vial_box_lid()), {"origin": forms.VIAL_BOX_MIDDLE} | pivots)
 
 
 def packed_vial_box():
@@ -545,38 +539,20 @@ def drop():
 
 
 def freeze_dryer():
-    """Returns the base of the freeze dryer with its chamber away and its display blank, placed by its top left corner. The reading of the cold starts at `cold` and the reading of the time under it at `time`."""
-    return asset(style.freeze_dryer(cold=""), {"origin": style.DRYER[:2], "cold": style.DRYER_COLD[1], "time": style.DRYER_TIME[0]})
-
-
-def dryer_chamber():
-    """Returns the see-through chamber of the freeze dryer, placed by the middle of its mouth."""
-    return asset(style.dryer_chamber(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def tube_rack():
-    """Returns the rack that holds a tube upright, placed by the middle of its foot."""
-    return asset(style.tube_rack(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the freeze dryer with its chamber over its rack and its display blank, placed by its top left corner. The base, the see-through chamber and the rack that holds a tube upright are parts, the last two about the middle of the mouth of the chamber. The reading of the cold starts at `cold` and the reading of the time under it at `time`."""
+    corner = style.DRYER[:2]
+    body = part("body", style.freeze_dryer(cold="") + mark("cold", style.DRYER_COLD[1]) + mark("time", style.DRYER_TIME[0]))
+    drawing = piece("rack", style.tube_rack(), DRYER_MOUTH) + piece("chamber", style.dryer_chamber(), DRYER_MOUTH) + body
+    return asset(drawing, {"origin": corner, "pivot-body": corner, "pivot-rack": DRYER_MOUTH, "pivot-chamber": DRYER_MOUTH})
 
 
 def balance():
-    """Returns the base of the balance with its pan away, placed by its top left corner. The point a camera centres on is the middle of the frame that shows the balance close."""
-    return asset(style.balance(), {"origin": style.BALANCE[:2], "focus": (style.TILE / 2, style.TILE / 2)})
-
-
-def balance_pan():
-    """Returns the open pan of the balance on its post, placed by the middle of its top."""
-    return asset(style.balance_pan(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def balance_level():
-    """Returns the line the display of the balance shows while its pan is still, placed by its left end."""
-    return asset(style.balance_level(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def balance_wave():
-    """Returns the line of the display of the balance as high as it swings, placed by its left end and flattened about the level it comes back to."""
-    return asset(style.balance_wave(), {"origin": (0, 0), "pivot": (0, 0)})
+    """Returns the balance with its pan, placed by its top left corner. The base, the pan about the middle of its top and the two lines of the display about their left end are parts. The state `still` shows the level line and the state `weighing` the line as high as it swings, which a scene flattens about the level it comes back to. The point a camera centres on is the middle of the frame that shows the balance close."""
+    corner = style.BALANCE[:2]
+    body = part("body", style.balance() + mark("focus", (style.TILE / 2, style.TILE / 2)))
+    lines = piece("level", f'<g id="state-still">{style.balance_level()}</g>', BALANCE_LINE) + piece("wave", f'<g id="state-weighing">{style.balance_wave()}</g>', BALANCE_LINE)
+    pivots = {"pivot-body": corner, "pivot-pan": BALANCE_PAN, "pivot-level": BALANCE_LINE, "pivot-wave": BALANCE_LINE}
+    return asset(piece("pan", style.balance_pan(), BALANCE_PAN) + body + lines, {"origin": corner} | pivots)
 
 
 def pan_rack():
@@ -592,22 +568,14 @@ def pair_rack():
 
 
 def extract_vial():
-    """Returns the extract vial without its cap as the vessel a scene lets a liquid into, placed by its foot and drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to its foot. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it."""
+    """Returns the extract vial shut under its cap, placed by its foot. Its body, about its middle, is the vessel a scene lets a liquid into and is drawn over what it holds. The room of the body is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to the point `foot`. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it. The strap as it bends while the cap is shut and the cap, turned by its hinge, are parts too."""
     mouth, foot = style.EXTRACT_DEPTH
     room = f'<defs><path id="inside" d="{style.extract_room(style.EXTRACT_ROOM_MOUTH[1])}"/><clipPath id="inner"><path d="{style.extract_room(style.EXTRACT_WET_TOP)}"/></clipPath></defs>'
     liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="100" y="{mouth}" width="40" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
-    places = {"origin": style.EXTRACT_FOOT, "inside": style.EXTRACT_FOOT, "mouth": style.EXTRACT_ROOM_MOUTH, "pivot-liquid": (style.EXTRACT_FOOT[0], foot)}
-    return asset(room + liquid + f'<g id="front">{style.extract_body()}</g>', places, tags="container")
-
-
-def extract_cap():
-    """Returns the snap cap of the extract vial shut on its mouth, placed and turned by its hinge."""
-    return asset(style.extract_cap(), {"origin": style.EXTRACT_HINGE, "pivot": style.EXTRACT_HINGE})
-
-
-def extract_strap():
-    """Returns the strap of the cap of the extract vial as it bends while the cap is shut, placed by the foot of the vial."""
-    return asset(style.extract_strap(), {"origin": style.EXTRACT_FOOT})
+    places = {"inside": style.EXTRACT_FOOT, "foot": style.EXTRACT_FOOT, "mouth": style.EXTRACT_ROOM_MOUTH, "pivot-liquid": (style.EXTRACT_FOOT[0], foot)}
+    body = part("body", liquid + f'<g id="front">{style.extract_body()}</g>' + "".join(mark(name, place) for name, place in places.items()))
+    pivots = {"pivot-body": EXTRACT_MIDDLE, "pivot-strap": style.EXTRACT_FOOT, "pivot-cap": style.EXTRACT_HINGE}
+    return asset(room + body + part("strap", style.extract_strap()) + part("cap", style.extract_cap()), {"origin": style.EXTRACT_FOOT} | pivots, tags="container")
 
 
 def held_liquid(room, mouth, wide):
@@ -641,14 +609,10 @@ def bead_tray():
 
 
 def bead_jar():
-    """Returns the glass jar of clean beads, placed by the middle of its foot and drawn over what it holds. Its mouth spans its neck."""
+    """Returns the glass jar of clean beads shut with its lid, placed by the middle of its foot. The jar and its lid are parts, the jar drawn over what it holds and the lid turned by its hinge at the left end of its lower edge. The mouth of the jar spans its neck."""
     room = f'<defs><path id="inside" d="{style.jar_room()}"/></defs>'
-    return asset(room + f'<g id="front">{style.jar()}</g>', {"origin": (0, 0), "inside": (0, 0), "mouth": (0, -style.JAR[1])}, tags="container")
-
-
-def jar_lid():
-    """Returns the lid of the jar of clean beads shut on its mouth, placed and turned by its hinge at the left end of its lower edge."""
-    return asset(style.jar_lid(), {"origin": (0, 0), "pivot": (0, 0)})
+    body = part("body", f'<g id="front">{style.jar()}</g>' + mark("inside", (0, 0)) + mark("mouth", (0, -style.JAR[1])))
+    return asset(room + body + piece("lid", style.jar_lid(), JAR_HINGE), {"origin": (0, 0), "pivot-body": (0, 0), "pivot-lid": JAR_HINGE}, tags="container")
 
 
 def surface_mark(drawing):
@@ -691,42 +655,23 @@ def pipette():
 
 
 def mill():
-    """Returns the base of the mill with its plate and its hood away, placed by its top left corner. The point a camera centres on is the middle of the frame that shows the whole mill."""
-    return asset(style.mill(), {"origin": style.MILL[:2], "focus": (style.TILE / 2, style.TILE / 2)})
-
-
-def mill_plate():
-    """Returns the plate the mill shakes on its post, placed by the middle of its top."""
-    return asset(style.mill_plate(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def mill_hood():
-    """Returns the see-through hood of the mill, placed by the middle of its mouth."""
-    return asset(style.mill_hood(), {"origin": (0, 0), "pivot": (0, 0)})
-
-
-def mill_rack():
-    """Returns the rack that hangs a vial over the plate of the mill, placed by the middle of its foot. Its upper plate is drawn over the vial it holds."""
+    """Returns the mill shut over its empty rack, placed by its top left corner. The base, the see-through hood about the middle of its mouth, the plate it shakes about the middle of its top, the rack that hangs a vial over the plate about the middle of its foot and the bar that clamps the cap of the vial about the middle of its lower edge are parts. The upper plate of the rack is drawn over the vial it holds. The point a camera centres on is the middle of the frame that shows the whole mill."""
+    corner = style.MILL[:2]
     behind, front = style.mill_rack()
-    return asset(behind + f'<g id="front">{front}</g>', {"origin": (0, 0), "inside": (0, 0)})
-
-
-def mill_bar():
-    """Returns the bar that clamps the cap of the vial in the mill, placed by the middle of its lower edge."""
-    return asset(style.mill_bar(), {"origin": (0, 0), "pivot": (0, 0)})
+    body = part("body", style.mill() + mark("focus", (style.TILE / 2, style.TILE / 2)))
+    rack = part("rack", style.group(behind + f'<g id="front">{front}</g>', f"translate({style.point(MILL_TOP)})") + mark("inside", MILL_TOP))
+    drawing = piece("hood", style.mill_hood(), MILL_MOUTH) + body + piece("plate", style.mill_plate(), MILL_TOP) + rack + piece("bar", style.mill_bar(), MILL_CLAMP)
+    pivots = {"pivot-body": corner, "pivot-hood": MILL_MOUTH, "pivot-plate": MILL_TOP, "pivot-rack": MILL_TOP, "pivot-bar": MILL_CLAMP}
+    return asset(drawing, {"origin": corner} | pivots)
 
 
 def centrifuge_top():
-    """Returns the body of the centrifuge from above with its bowl open, placed by the axis of its rotor, which is also the point a camera centres on."""
-    half = style.CENTRIFUGE_BOWL[1] + 8
-    return asset(style.centrifuge_top(), {"origin": (0, 0), "focus": (0, 0)}, (-half, -half, half, half))
-
-
-def centrifuge_top_rotor():
-    """Returns the rotor of the centrifuge from above, placed by its axis. The whole of it is the part `rotor`, which a scene turns about the axis, and the points `sample` and `blank` are the two facing places where the cap of a vial shows that sits in its bore, right and left of the axis."""
-    reach, half = style.centrifuge_place(94), style.CENTRIFUGE_ROTOR + 2
-    places = mark("sample", (reach, 0)) + mark("blank", (-reach, 0))
-    return asset(part("rotor", style.centrifuge_top_rotor() + places), {"origin": (0, 0), "pivot-rotor": (0, 0)}, (-half, -half, half, half))
+    """Returns the centrifuge from above under its lid, which is seen through, placed by the axis of its rotor. The body with its bowl open, the carrier and the cover are parts about that axis, which is also the point a camera centres on. The whole of the carrier is the part `rotor`, which a scene turns about the axis, and the points `sample` and `blank` are the two facing places where the cap of a vial shows that sits in its bore, right and left of the axis."""
+    axis, reach, half = (0, 0), style.centrifuge_place(94), style.CENTRIFUGE_BOWL[1] + 8
+    body = part("body", style.centrifuge_top() + mark("focus", axis))
+    rotor = part("rotor", style.centrifuge_top_rotor() + mark("sample", (reach, 0)) + mark("blank", (-reach, 0)))
+    carrier = part("carrier", rotor + mark("pivot-rotor", axis))
+    return asset(body + carrier + part("cover", style.centrifuge_cover()), {name: axis for name in ("origin", "pivot-body", "pivot-carrier", "pivot-cover")}, (-half, -half, half, half))
 
 
 def grinding_vial_top():
@@ -734,46 +679,26 @@ def grinding_vial_top():
     return asset(style.vial_top(), {"origin": (0, 0), "pivot": (0, 0)})
 
 
-def centrifuge_bowl():
-    """Returns the body of the centrifuge cut open from the front, placed by the foot of the axis of its rotor. The point `lid` is the middle of the rim of the bowl, where the lid shuts. The point a camera centres on is the middle of the centrifuge with its lid shut, about which the body is also sized."""
-    rim, base = -style.CENTRIFUGE_RIM, style.CENTRIFUGE_FLOOR[1]
-    middle = (0, (rim - 18 + base) / 2)
-    return asset(style.centrifuge_bowl(), {"origin": (0, 0), "lid": (0, rim), "focus": middle, "pivot": middle})
-
-
-def centrifuge_rotor():
-    """Returns the rotor of the centrifuge cut open from the front, placed by the foot of its axis. The whole of it is the part `rotor`, which a scene whirls about the axis, and the points `right` and `left` in it are the seats of the feet of the two vials it carries."""
+def centrifuge():
+    """Returns the centrifuge cut open from the front with its lid shut, placed by the foot of the axis of its rotor. The body is a part about the middle of the shut centrifuge, the point a camera centres on, with the foot of the axis at `axis` and the middle of the rim of the bowl, where the lid shuts, at `lid`. The carrier is a part about the foot of the axis, and the whole of it is the part `rotor`, which a scene whirls about the axis, with the seats of the feet of the two vials it carries at `right` and `left`. The lid is a part about the middle of the rim."""
+    foot, rim = (0, 0), (0, -style.CENTRIFUGE_RIM)
+    middle = (0, (rim[1] - 18 + style.CENTRIFUGE_FLOOR[1]) / 2)
+    body = part("body", style.centrifuge_bowl() + mark("axis", foot) + mark("lid", rim) + mark("focus", middle))
     seats = "".join(mark(name, style.centrifuge_along(0, side)) for name, side in (("right", 1), ("left", -1)))
-    return asset(part("rotor", style.centrifuge_rotor() + seats), {"origin": (0, 0), "pivot-rotor": (0, -40)}, (-172, -118, 172, 16))
-
-
-def centrifuge_lid():
-    """Returns the lid of the centrifuge cut open from the front, placed by the middle of the rim of the bowl it shuts on."""
-    return asset(style.centrifuge_lid(), {"origin": (0, -style.CENTRIFUGE_RIM)})
-
-
-def centrifuge_cover():
-    """Returns the lid of the centrifuge from above, shut and seen through, placed by the axis of the rotor."""
-    return asset(style.centrifuge_cover(), {"origin": (0, 0)})
+    carrier = part("carrier", part("rotor", style.centrifuge_rotor() + seats) + mark("pivot-rotor", (0, -40)))
+    return asset(body + carrier + part("lid", style.centrifuge_lid()), {"origin": foot, "pivot-body": middle, "pivot-carrier": foot, "pivot-lid": rim}, CENTRIFUGE_FRAME)
 
 
 def grinding_vial():
-    """Returns the open grinding vial with its code and its swung cap, placed by its foot and drawn over what it holds."""
-    return asset(f'<g id="front">{style.grinding_vial()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT})
-
-
-def vial_body():
-    """Returns the grinding vial with its code and without its cap and its strap, placed by its foot and drawn over what it holds. The point a camera centres on is the middle of its drawing, which the frame shows at its size once the camera has closed in."""
-    return asset(f'<g id="front">{style.vial_body()}</g>', {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT, "focus": style.VIAL_FOCUS})
-
-
-def vial_vessel():
-    """Returns the grinding vial of `vial_body` as the vessel a scene throws bodies in and doses a liquid into, placed by its foot and drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to its foot. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it."""
+    """Returns the grinding vial with its code, shut under its cap, placed and turned by the middle of its body. The body is the vessel a scene throws bodies in and doses a liquid into, drawn over what it holds. Its room is the inside of its wall, from the lower edge of its shut cap, where its mouth lies, down to the point `foot`. Its liquid is the part `liquid`, which fills from the foot in the paint a scene gives it. The point a camera centres on is the middle of the whole vial with its cap, which the frame shows at its size once the camera has closed in. The strap is a part about the foot, its state `shut` as it bends while the cap is shut and its state `open` as it lies while the cap is swung back. Shut it is a closure, so a scene that hangs it from the mouth of the body shuts the vial for its liquid. The cap is a part turned by its hinge."""
     mouth, foot = style.VIAL_DEPTH
     room = f'<defs><path id="inside" d="{style.VIAL_ROOM}"/><clipPath id="inner"><path d="{style.vial_room(style.VIAL_WET_TOP)}"/></clipPath></defs>'
     liquid = f'<g clip-path="url(#inner)">{part("liquid", f"""<rect x="96" y="{mouth}" width="48" height="{foot - mouth}" fill="slot:liquid"/>""")}</g>'
-    places = {"origin": style.VIAL_FOOT, "inside": style.VIAL_FOOT, "mouth": style.VIAL_ROOM_MOUTH, "pivot-liquid": (style.VIAL_FOOT[0], foot), "focus": style.VIAL_FOCUS}
-    return asset(room + liquid + f'<g id="front">{style.vial_body()}</g>', places, tags="container")
+    places = {"inside": style.VIAL_FOOT, "foot": style.VIAL_FOOT, "mouth": style.VIAL_ROOM_MOUTH, "pivot-liquid": (style.VIAL_FOOT[0], foot), "focus": style.VIAL_FOCUS}
+    body = part("body", liquid + f'<g id="front">{style.vial_body()}</g>' + "".join(mark(name, place) for name, place in places.items()))
+    strap = part("strap", f'<g id="state-shut" data-closure="cap">{style.vial_strap(True)}</g><g id="state-open">{style.vial_strap(False)}</g>')
+    pivots = {"pivot": VIAL_MIDDLE, "pivot-body": VIAL_MIDDLE, "pivot-strap": style.VIAL_FOOT, "pivot-cap": style.VIAL_HINGE}
+    return asset(room + body + strap + part("cap", style.vial_cap()), {"origin": VIAL_MIDDLE} | pivots, tags="container")
 
 
 def ethanol_bottle():
@@ -793,20 +718,6 @@ def ethanol_dispenser():
     drawing = style.dispenser_spout() + dose + style.dispenser_glass() + part("plunger", style.dispenser_plunger()) + style.dispenser_head()
     places = {"origin": (0, 0), "tip": style.dispenser_place(style.DISPENSER_TIP), "intake": style.dispenser_place(style.DISPENSER_INTAKE), "pivot-liquid": (left + wide / 2, top + tall), "focus": style.dispenser_focus()}
     return asset(drawing, places, tags="tool")
-
-
-def vial_cap():
-    """Returns the snap cap of the grinding vial shut on its mouth, placed and turned by its hinge."""
-    return asset(style.vial_cap(), {"origin": style.VIAL_HINGE, "pivot": style.VIAL_HINGE})
-
-
-def vial_strap(shut):
-    """Returns what draws the strap of the cap of the grinding vial, as it bends while the cap is shut or as it lies while the cap is swung back, placed by the foot of the vial. The shut strap is a closure, so a scene that hangs it from the mouth of the vessel shuts the vial for its liquid."""
-
-    def drawn():
-        return asset(style.vial_strap(shut), {"origin": style.VIAL_FOOT}, tags="closure" if shut else None)
-
-    return drawn
 
 
 def steel_ball():
@@ -1034,22 +945,16 @@ ASSETS = {
     "insect": insect,
     "dried-insect": dried_insect,
     "perch": perch,
-    "vented-cap": vented_cap,
     "scan-bracket": scan_bracket,
     "scan-line": scan_line,
     "box": transport_box,
     "dry-ice-grain": ice_grain,
-    "box-lid": box_lid,
     "code-plate": code_plate,
-    "loaded-tube": loaded_tube,
     "snowflake": snowflake,
     "freezer": freezer,
-    "freezer-door": freezer_door,
-    "packed-box": packed_box,
     "deep-freezer": deep_freezer,
     "shut-vial-box": shut_vial_box,
-    "vial-box-body": vial_box_body,
-    "vial-box-lid": vial_box_lid,
+    "vial-box-front": vial_box_front,
     "packed-vial-box": packed_vial_box,
     "liquid-chromatograph": liquid_chromatograph,
     "liquid-chromatograph-rows": liquid_chromatograph_rows,
@@ -1075,47 +980,26 @@ ASSETS = {
     "wash-bottle": wash_bottle,
     "drop": drop,
     "freeze-dryer": freeze_dryer,
-    "dryer-chamber": dryer_chamber,
-    "tube-rack": tube_rack,
     "balance": balance,
-    "balance-pan": balance_pan,
-    "balance-level": balance_level,
-    "balance-wave": balance_wave,
     "pan-rack": pan_rack,
     "grinding-vial": grinding_vial,
     "tweezers": tweezers,
-    "vial-body": vial_body,
-    "vial-vessel": vial_vessel,
-    "vial-cap": vial_cap,
-    "vial-strap-open": vial_strap(False),
-    "vial-strap-shut": vial_strap(True),
     "steel-ball": steel_ball,
     "powder-grain": powder_grain,
     "mill": mill,
-    "mill-plate": mill_plate,
-    "mill-hood": mill_hood,
-    "mill-rack": mill_rack,
-    "mill-bar": mill_bar,
     "centrifuge-top": centrifuge_top,
-    "centrifuge-top-rotor": centrifuge_top_rotor,
-    "centrifuge-cover": centrifuge_cover,
     "grinding-vial-top": grinding_vial_top,
-    "centrifuge-bowl": centrifuge_bowl,
-    "centrifuge-rotor": centrifuge_rotor,
-    "centrifuge-lid": centrifuge_lid,
+    "centrifuge": centrifuge,
     "ethanol-bottle": ethanol_bottle,
     "ethanol-dispenser": ethanol_dispenser,
     "pair-rack": pair_rack,
     "extract-vial": extract_vial,
-    "extract-cap": extract_cap,
-    "extract-strap": extract_strap,
     "pipette": pipette,
     "wash-beaker": beaker(style.BEAKER),
     "waste-beaker": beaker(style.WASTE_BEAKER),
     "reagent-bottle": reagent_bottle,
     "bead-tray": bead_tray,
     "bead-jar": bead_jar,
-    "jar-lid": jar_lid,
     "soap-bubbles": surface_mark(style.soap_bubbles),
     "water-waves": surface_mark(style.water_waves),
     "warm-air": surface_mark(style.warm_air),

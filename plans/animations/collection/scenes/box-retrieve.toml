@@ -5,7 +5,7 @@ seam = { hold = 0.0, fade = 0.2 }
 
 [[instances]]
 id = "freezer"
-placeholder = "freezer"
+placeholder = { key = "freezer", part = "body" }
 at = [26.0, 22.0]
 
 [[instances]]
@@ -40,14 +40,42 @@ attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "box"
-redraw = { of = ["transport-box", "container", "wrap"], drawing = "packed-box", fits = ["box", "filter", "tube"], reason = "The box is drawn small and whole on the shelf." }
+placeholder = "transport-box"
 at = [88.0, 82.5]
+scale = 1.2
+part_roles = { wall = "accent", lid = "accent" }
 strokes_follow_size = true
 pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0, scale_x = 0.4167, scale_y = 0.4167 }
 
 [[instances]]
+id = "tube"
+placeholder = "container"
+inside = "box"
+at = [14.75, -16.0833]
+scale = 0.4
+strokes_follow_size = true
+role = "second"
+pose = { rotate = 90.0 }
+
+[[instances]]
+id = "packet"
+placeholder = { key = "wrap", view = "shut" }
+inside = "tube"
+at = [0.0, 0.0]
+strokes_follow_size = true
+role = "accent"
+
+[[instances]]
+id = "plate"
+redraw = { of = ["transport-box"], drawing = "code-plate", fits = "any", reason = "The code on the label of the box is not the recorded one." }
+at = [-50.0, -21.0]
+attach = { to = "box", anchor = "origin" }
+strokes_follow_size = true
+role = "accent"
+
+[[instances]]
 id = "door"
-placeholder = { key = "freezer", view = "door" }
+placeholder = { key = "freezer", part = "door" }
 at = [26.0, 50.0]
 pose = { scale_x = 1.0, scale_y = 1.0 }
 
