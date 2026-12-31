@@ -3,7 +3,7 @@
 use core::time::Duration;
 
 use svgoat::{
-    BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
+    AnchorPoint, BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene,
     liquid::{Carried, Extract, Liquid},
     state::PartState,
 };
@@ -19,10 +19,6 @@ use super::{
 
 /// Where the foot of the axis of the rotor stands in the frame.
 const AXIS: [f64; 2] = [120.0, 160.0];
-/// Units from the foot of the axis up to the middle of the centrifuge cut
-/// open, which it thins to as the view tips, and where the axis of the
-/// centrifuge from above stands.
-const FOCUS: f64 = 47.0;
 /// Share of its size the camera shows the centrifuge at, which is drawn at
 /// the size of the vials it spins.
 pub(super) const WIDE: f64 = 0.6;
@@ -35,21 +31,9 @@ const LEAN: f64 = 45.0;
 /// Where the vial of the sample waits upright from the seat of its bore, over
 /// the bore and inside the frame.
 const OVER: [f64; 2] = [-30.0, -96.0];
-/// Where the seat of the bore right of the axis lies from the foot of the
-/// axis of the rotor.
-const BORE: [f64; 2] = [135.0, -24.0];
-/// Where the foot of the vial of the sample stands from the foot of the axis
-/// of the rotor while it waits.
-pub(super) const WAITS: [f64; 2] = [BORE[0] + OVER[0], BORE[1] + OVER[1]];
 /// Where the plate of the mill stands, the mill on the bench far enough to
 /// the left of the centrifuge that neither shows in the frame of the other.
 const MILL: [f64; 2] = [AXIS[0] - 340.0, PLATE[1]];
-/// Where the vial of the sample hangs in the rack of the mill from the seat
-/// of its bore, as `wet-grind` leaves it.
-const CLAMPED: [f64; 2] = {
-    let [across, down] = racked([0.0; 2]);
-    [MILL[0] + across - AXIS[0] - BORE[0], MILL[1] + down - AXIS[1] - BORE[1]]
-};
 /// Where the blank waits upright from the seat of its bore, above the frame
 /// and under the lid.
 const AWAY: [f64; 2] = [30.0, -231.0];
@@ -106,13 +90,9 @@ const TURNS: f64 = 120.0;
 /// Turns the rotor is seen to make from above, few enough to follow the caps
 /// of the vials round.
 const ROUNDS: f64 = 4.0;
-/// The scanner on the code of the centrifuge cut open.
-const SCANNER: Scanner = Scanner {
-    code: [AXIS[0] - 186.0, AXIS[1] + 15.0, AXIS[0] - 144.0, AXIS[1] + 57.0],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 1.05),
-    margin: 6.5,
-};
+/// Units outside the code plate of the centrifuge that the brackets of the
+/// scanner stand at.
+const AROUND: f64 = 8.0;
 /// Where the check stands in the frame, and its scale.
 const CHECK: ([f64; 2], f64) = ([AXIS[0] - 133.0, AXIS[1] - 180.0], 1.2);
 
@@ -155,6 +135,42 @@ const TAKING: (f64, f64) = (11.38, 11.78);
 const RIGHTING: (f64, f64) = (TAKING.1, 12.28);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (12.03, 12.35);
+
+/// Returns where `anchor` of the centrifuge cut open lies from the foot of the
+/// axis of its rotor, for the scene `scene`.
+fn reach(stage: Stage<'_>, scene: &str, anchor: &str) -> Result<[f64; 2], BuildError> {
+    stage.reach(scene, "centrifuge", ["axis", anchor])
+}
+
+/// Returns where the foot of the vial of the sample stands from the foot of
+/// the axis of the rotor while it waits over its bore, for the scene `scene`.
+pub(super) fn waits(stage: Stage<'_>, scene: &str) -> Result<[f64; 2], BuildError> {
+    let [across, down] = reach(stage, scene, "right")?;
+    Ok([across + OVER[0], down + OVER[1]])
+}
+
+/// Returns where the vial of the sample hangs in the rack of the mill from the
+/// seat of its bore, as `wet-grind` leaves it. The seat lies at `bore` from
+/// the foot of the axis of the rotor.
+fn clamped(bore: [f64; 2]) -> [f64; 2] {
+    let [across, down] = racked([0.0; 2]);
+    [MILL[0] + across - AXIS[0] - bore[0], MILL[1] + down - AXIS[1] - bore[1]]
+}
+
+/// Returns the scanner on the code of the centrifuge cut open.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let corner = |anchor| {
+        let [across, down] = reach(stage, "centrifuge-spin", anchor)?;
+        Ok::<_, BuildError>([AXIS[0] + across, AXIS[1] + down])
+    };
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 1.05),
+        margin: 6.5,
+    };
+    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+}
 
 /// Returns the way up the axis of a bore that turns its vial by `turn`
 /// degrees, from the seat to where a vial stands clear of the mouth.
@@ -225,8 +241,10 @@ fn bowl(scene: SceneBuilder<'_>, axis: [f64; 2]) -> SceneBuilder<'_> {
             InstanceSpec::placeholder(
                 "centrifuge",
                 Placeholder::new("centrifuge").part("body"),
-                [axis[0], axis[1] - FOCUS],
+                axis,
             )
+            .aligned_x("axis")
+            .aligned_y("axis")
             .strokes_follow_size(),
         )
         .instance_spec(
@@ -284,13 +302,14 @@ fn mill(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 }
 
 /// Adds the shut mill, the centrifuge cut open from the front and its rotor,
-/// the shut vial of the sample in the rack of the mill, with the ethanol, the
-/// powder it carries and the balls as `wet-grind` leaves them, the shut blank
-/// upright above the frame and the lid above the frame. The rotor, the vials
-/// and the lid ride the centrifuge. The rack of the mill and its bar, down on
-/// the cap of the vial, are drawn over the vial.
-fn section(scene: SceneBuilder<'_>, sample: Sample) -> SceneBuilder<'_> {
-    let seated = ("right", CLAMPED, 0.0);
+/// the shut vial of the sample in the rack of the mill, at `hangs` from the
+/// seat of its bore, with the ethanol, the powder it carries and the balls as
+/// `wet-grind` leaves them, the shut blank upright above the frame and the lid
+/// above the frame. The rotor, the vials and the lid ride the centrifuge. The
+/// rack of the mill and its bar, down on the cap of the vial, are drawn over
+/// the vial.
+fn section(scene: SceneBuilder<'_>, sample: Sample, hangs: [f64; 2]) -> SceneBuilder<'_> {
+    let seated = ("right", hangs, 0.0);
     let scene = bored(
         bowl(mill(scene), AXIS),
         "vial",
@@ -320,7 +339,7 @@ fn overhead(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             InstanceSpec::placeholder(
                 "above",
                 Placeholder::new("centrifuge").view("above").part("body"),
-                [AXIS[0], AXIS[1] - FOCUS],
+                AnchorPoint::new("centrifuge", "origin"),
             )
             .strokes_follow_size()
             .pose(PartState { opacity: 0.0, ..PartState::default() }),
@@ -424,15 +443,17 @@ pub fn centrifuge_spin(
     sample: Sample,
 ) -> Result<Built<StandardScene>, BuildError> {
     let foot = vial::reach(stage, "centrifuge-spin", "foot")?;
+    let hangs = clamped(reach(stage, "centrifuge-spin", "right")?);
+    let scanner = scanner(stage)?;
     let scene = stage
         .scene("centrifuge-spin", Duration::from_millis(12_850))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight())
         .camera("vial", 1.0 / SHARE);
-    let scene = SCANNER
-        .placed(overhead(section(scene, sample)))
+    let scene = scanner
+        .placed(overhead(section(scene, sample, hangs)))
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let way = [OVER[0] - CLAMPED[0], OVER[1] - CLAMPED[1] + LIFT];
+    let way = [OVER[0] - hangs[0], OVER[1] - hangs[1] + LIFT];
     let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(
         "camera",
         &["vial"],
@@ -441,7 +462,7 @@ pub fn centrifuge_spin(
         Params::new().with("follow", true),
     );
     let scene = framed(scene, "centrifuge", WIDE, REVEALING, GLIDE);
-    let scene = SCANNER.reads(scene, READING.0, READING.1);
+    let scene = scanner.reads(scene, READING.0, READING.1);
     let (aimed, lowered) = (aims(OVER, -LEAN, foot), aims(AWAY, LEAN, foot));
     let (rises, climbs) = (out(-LEAN), out(LEAN));
     let scene = carried(scene, "vial", aimed, -LEAN, AIMING);
