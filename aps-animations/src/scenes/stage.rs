@@ -4,7 +4,10 @@
 use core::time::Duration;
 use std::collections::BTreeSet;
 
-use svgoat::{BuildError, Cast, Fits, InstanceSpec, Redraw, Registry, SceneBuilder, Theme};
+use svgoat::{
+    BuildError, Cast, Fits, InstanceSpec, Placeholder, Position, Redraw, Registry, SceneBuilder,
+    Theme,
+};
 
 use super::FRAME;
 
@@ -27,23 +30,25 @@ impl<'a> Stage<'a> {
         SceneBuilder::new(name, FRAME, length, self.registry, self.theme).cast(self.cast)
     }
 
-    /// Returns where the anchor `to` of the drawing that fills `key` lies from
-    /// its anchor `from`, for the scene `scene`.
+    /// Returns where the anchor `to` of the drawing that fills `drawn` lies
+    /// from its anchor `from`, for the scene `scene`.
     ///
     /// # Errors
-    /// [`BuildError`] when no drawing fills `key`, or the drawing lacks an
+    /// [`BuildError`] when no drawing fills `drawn`, or the drawing lacks an
     /// anchor.
     pub(super) fn reach(
         self,
         scene: &str,
-        key: &str,
+        drawn: impl Into<Placeholder>,
         [from, to]: [&str; 2],
     ) -> Result<[f64; 2], BuildError> {
-        let drawing = self.cast.get(key).and_then(|fill| fill.seen(None)).ok_or_else(|| {
+        let Placeholder { key, view, .. } = drawn.into();
+        let fill = self.cast.get(&key).and_then(|fill| fill.seen(view.as_deref()));
+        let drawing = fill.ok_or_else(|| {
             BuildError::Unfilled {
                 scene: scene.to_owned(),
-                instance: key.to_owned(),
-                key: key.to_owned(),
+                instance: key.clone(),
+                key: key.clone(),
             }
         })?;
         let asset = self.registry.asset(drawing).ok_or_else(|| {
@@ -54,7 +59,7 @@ impl<'a> Stage<'a> {
                 BuildError::MissingPart {
                     scene: scene.to_owned(),
                     animation: "at".to_owned(),
-                    instance: key.to_owned(),
+                    instance: key.clone(),
                     kind: "anchor",
                     name: anchor.to_owned(),
                 }
@@ -62,6 +67,29 @@ impl<'a> Stage<'a> {
         };
         let (from, to) = (place(from)?, place(to)?);
         Ok([to.x - from.x, to.y - from.y])
+    }
+
+    /// Returns the top left and bottom right corners in the frame of the code
+    /// plate of the drawing that fills `drawn`, whose anchor `from` stands at
+    /// `stands` and which is shown at `size` of its drawing, for the scene
+    /// `scene`.
+    ///
+    /// # Errors
+    /// [`BuildError`] when no drawing fills `drawn`, or the drawing lacks
+    /// `from` or a corner of its plate.
+    pub(super) fn plate(
+        self,
+        scene: &str,
+        drawn: impl Into<Placeholder>,
+        from: &str,
+        (stands, size): ([f64; 2], f64),
+    ) -> Result<[[f64; 2]; 2], BuildError> {
+        let drawn = drawn.into();
+        let corner = |anchor| {
+            let [across, down] = self.reach(scene, drawn.clone(), [from, anchor])?;
+            Ok([stands[0] + size * across, stands[1] + size * down])
+        };
+        Ok([corner("code-start")?, corner("code-end")?])
     }
 }
 
@@ -89,7 +117,7 @@ fn redrawn(of: &[&str], drawing: &str, fits: Fits, reason: &str) -> Redraw {
 
 /// Returns the code plate `plate` on the face of the box of tubes, its corner
 /// at `corner`.
-pub(super) fn box_plate(corner: [f64; 2]) -> InstanceSpec {
+pub(super) fn box_plate(corner: impl Into<Position>) -> InstanceSpec {
     let code = schematic(
         &["transport-box"],
         "code-plate",

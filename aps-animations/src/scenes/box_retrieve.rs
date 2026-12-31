@@ -6,7 +6,7 @@ use svgoat::{BuildError, Built, InstanceSpec, Params, StandardScene};
 
 use super::{
     GLIDE, SWAY, Sample, Stage,
-    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, SCANNER, samples, shaken},
+    freezer::{AWAY, EXTRACTS, Freezer, OPEN, READING, samples, shaken},
     housing::{DRAW, JOLT, TILT},
 };
 use crate::displays::Displays;
@@ -35,11 +35,12 @@ fn retrieved(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [pulled, swung, rests] = OPENING;
     let [draws, slides, out, level] = SLIDING;
-    let scene = freezer.staged(name, length, [0.0, 0.0], 1.0, stage);
+    let scanner = freezer.scanner(name, stage)?;
+    let scene = scanner.placed(freezer.staged(name, length, [0.0, 0.0], 1.0, stage));
     let scene = freezer
         .shows(scene, displays, stage)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
-    let scene = SCANNER
+    let scene = scanner
         .reads(scene, READING.0, READING.1)
         .step(
             "tween",

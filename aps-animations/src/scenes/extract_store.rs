@@ -26,8 +26,6 @@ const ABOVE: [f64; 2] = [0.0, -RAISED];
 /// Where the corner of the frame of the box stands, level with the frame
 /// that shows the vial above the rack.
 const BOX: [f64; 2] = [APART, -RAISED];
-/// Where the first place of the box stands from the corner of its frame.
-const FIRST: [f64; 2] = [39.0, 40.0];
 /// Where the middle of the box stands, seen from above and from its front.
 const MIDDLE: [f64; 2] = [BOX[0] + 120.0, BOX[1] + 120.0];
 /// The size of the vial seen from above as near as it shows from its side,
@@ -39,9 +37,6 @@ const NEAR: f64 = SHARE * 64.0 / 14.0;
 const LIFTED: f64 = 1.5;
 /// The size of the mark at the height of its beat, against its drawing.
 const BEAT: f64 = 1.3;
-/// Units of its drawing from the middle of the box seen from its front up to
-/// the middle of its lid.
-const LID_RISE: f64 = 27.0;
 /// Offset from its seat at which the lid waits, and the degrees it is turned
 /// by until it comes down.
 const LID_AWAY: ([f64; 2], f64) = ([95.0, -160.0], -6.0);
@@ -51,21 +46,8 @@ const LID_OVER: [f64; 2] = [8.0, -44.0];
 /// the box seen from above over the width of its lid, so the box keeps its
 /// width as it turns.
 pub(super) const WIDE: f64 = 228.0 / 188.0;
-/// Where the middle of the code plate stands from the middle of the box seen
-/// from its front, and units from there out to the brackets of the scanner,
-/// which stand 9 units clear of the plate.
-const PLATE: ([f64; 2], f64) = ([0.0, 18.0 * WIDE], 12.0 * WIDE + 9.0);
-/// The scanner on the code plate of the box.
-const SCANNER: Scanner = {
-    let ([across, down], reach) = PLATE;
-    let middle = [MIDDLE[0] + across, MIDDLE[1] + down];
-    Scanner {
-        code: [middle[0] - reach, middle[1] - reach, middle[0] + reach, middle[1] + reach],
-        bracket: ("fine-bracket", 1.0),
-        line: ("scan-bar", 1.0),
-        margin: 7.0,
-    }
-};
+/// Units outside the code plate that the brackets of the scanner stand at.
+const AROUND: f64 = 9.0;
 /// Where the check stands, and its scale.
 const CHECK: ([f64; 2], f64) = ([BOX[0] + 214.0, BOX[1] + 40.0], 0.75);
 
@@ -97,7 +79,7 @@ const CONFIRMING: (f64, f64) = (6.2, 6.52);
 fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
         .placeholder("box", "vial-box", BOX)
-        .instance_spec(InstanceSpec::scene("mark", "place-mark", FIRST).attach("box", "origin"))
+        .instance_spec(InstanceSpec::scene("mark", "place-mark", [0.0, 0.0]).attach("box", "first"))
         .instance_spec(
             InstanceSpec::placeholder(
                 "top",
@@ -120,7 +102,7 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             InstanceSpec::placeholder(
                 "lid",
                 Placeholder::new("vial-box").view("front").part("lid"),
-                [MIDDLE[0], MIDDLE[1] - LID_RISE * WIDE],
+                AnchorPoint::new("front", "lid"),
             )
             .scale(WIDE)
             .strokes_follow_size(),
@@ -168,6 +150,23 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     sized(scene, "top", LANDING, [LIFTED, 1.0], GRAVITY)
 }
 
+/// Returns the scanner on the code plate of the box seen from its front.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let plate = stage.plate(
+        "extract-store",
+        Placeholder::new("vial-box").view("front"),
+        "origin",
+        (MIDDLE, WIDE),
+    )?;
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 1.0),
+        margin: 7.0,
+    };
+    Ok(scanner.around(plate, AROUND))
+}
+
 /// Composes the scene of the extract vial set in its box. The camera opens
 /// on the balance as `extract-weigh` leaves it, the shut vial hung in the
 /// rack on the pan. The vial rises out of the rack, the camera with it, and
@@ -193,7 +192,8 @@ pub fn extract_store(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
         extract_take::capped(balance::weighing(scene, LOADED), sample, WEIGHED, GIVEN, true)
             .placeholder("rack", "rack", PANNED)
             .scene("above", "frame", ABOVE);
-    let scene = SCANNER
+    let scanner = scanner(stage)?;
+    let scene = scanner
         .placed(boxed(scene))
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let scene = placed(turned(scene))
@@ -209,7 +209,7 @@ pub fn extract_store(stage: Stage<'_>, sample: Sample) -> Result<Built<StandardS
                 .with("turn", LID_AWAY.1)
                 .with("give", DIP),
         );
-    SCANNER
+    scanner
         .reads(scene, READING.0, READING.1)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()

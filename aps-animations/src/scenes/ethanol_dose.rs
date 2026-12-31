@@ -89,19 +89,16 @@ pub(super) fn bent() -> InstanceSpec {
 /// Returns the scanner on the code plate of the bottle, as large as the one on
 /// the code of the mill.
 fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
-    let reach = |key, marks| stage.reach("ethanol-dose", key, marks);
-    let [tip, _] = reach("dispenser", ["origin", "tip"])?;
-    let corner = |anchor| {
-        let [across, down] = reach("solvent", ["origin", anchor])?;
-        Ok::<_, BuildError>([SEAT[0] - tip + across, SEAT[1] + down])
-    };
+    let [tip, _] = stage.reach("ethanol-dose", "dispenser", ["origin", "tip"])?;
+    let foot = [SEAT[0] - tip, SEAT[1]];
+    let plate = stage.plate("ethanol-dose", "solvent", "origin", (foot, 1.0))?;
     let scanner = Scanner {
         code: [0.0; 4],
         bracket: ("fine-bracket", 1.0),
         line: ("scan-bar", 18.0 / 17.0),
         margin: 7.0,
     };
-    Ok(scanner.around([corner("code-start")?, corner("code-end")?], AROUND))
+    Ok(scanner.around(plate, AROUND))
 }
 
 /// Adds the shut mill and the bottle of ethanol on the bench, full, under its

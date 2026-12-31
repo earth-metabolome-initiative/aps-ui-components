@@ -9,18 +9,13 @@ use svgoat::{
 use super::{
     ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Sample, Stage,
     cold::jolted,
-    dryer::{AWAY, GONE, OVER, housed, lifted, racked, timed},
+    dryer::{AWAY, BASE, GONE, OVER, housed, lifted, racked, timed},
     scanner::Scanner,
 };
 use crate::displays::Displays;
 
-/// The scanner on the code plate of the freeze dryer.
-const SCANNER: Scanner = Scanner {
-    code: [31.0, 163.0, 73.0, 205.0],
-    bracket: ("fine-bracket", 1.0),
-    line: ("scan-bar", 1.0),
-    margin: 7.0,
-};
+/// Units outside the code plate that the brackets of the scanner stand at.
+const AROUND: f64 = 9.0;
 /// Seconds between which the scanner reads the code.
 const READING: (f64, f64) = (0.5, 1.95);
 /// Second at which the chamber comes loose.
@@ -62,9 +57,21 @@ const CHECK: ([f64; 2], f64) = ([214.0, 40.0], 0.75);
 /// Seconds between which the check pops.
 const CONFIRMING: (f64, f64) = (6.0, 6.32);
 
+/// Returns the scanner on the code plate of the freeze dryer.
+fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
+    let plate = stage.plate("tube-dry", "dryer", "origin", (BASE, 1.0))?;
+    let scanner = Scanner {
+        code: [0.0; 4],
+        bracket: ("fine-bracket", 1.0),
+        line: ("scan-bar", 1.0),
+        margin: 7.0,
+    };
+    Ok(scanner.around(plate, AROUND))
+}
+
 /// Returns the scene with the tube of `sample` beside the freeze dryer, its
-/// rack, the drops at the vent, the chamber, the base, the readings of the
-/// time, the scanner and the check, in the order they are drawn.
+/// rack, the drops at the vent, the chamber, the base and the readings of the
+/// time, in the order they are drawn.
 fn staged(stage: Stage<'_>, sample: Sample, displays: Displays) -> SceneBuilder<'_> {
     let mut held = vec![sample.held(sample.collected())];
     if sample.shrinks() {
@@ -81,9 +88,7 @@ fn staged(stage: Stage<'_>, sample: Sample, displays: Displays) -> SceneBuilder<
     for (quarters, reading) in (0..).zip(READINGS) {
         scene = timed(scene, reading, displays.drying.quarters(quarters), stage);
     }
-    SCANNER
-        .placed(scene)
-        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1))
+    scene
 }
 
 /// Composes the scene of the tube of `sample` put into the freeze dryer. The
@@ -108,7 +113,11 @@ pub fn tube_dry(
 ) -> Result<Built<StandardScene>, BuildError> {
     let [returns, hovers, lowers, seated] = SHUTTING;
     let [draws, carried, above, level] = CARRYING;
-    let scene = lifted(SCANNER.reads(staged(stage, sample, displays), READING.0, READING.1), LIFTS)
+    let scanner = scanner(stage)?;
+    let scene = scanner
+        .placed(staged(stage, sample, displays))
+        .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
+    let scene = lifted(scanner.reads(scene, READING.0, READING.1), LIFTS)
         .step(
             "tween",
             &["chamber"],
