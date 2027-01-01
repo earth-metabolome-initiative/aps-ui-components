@@ -312,7 +312,7 @@ impl<D: Device> Desk<D> {
 }
 
 /// Computes the poses of the JSON of [`Rows`] and returns their JSON, as
-/// `drawing_poses` holds it. This takes a minute or more.
+/// `drawing_poses` holds it. This takes the better part of a minute.
 ///
 /// # Errors
 /// Why there are none.

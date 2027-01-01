@@ -17,9 +17,10 @@ use crate::drawings::Rows;
 /// The name of the worker, by which the application tells it from its others.
 const WORKER: &str = "aps-lab-poses";
 
-/// How long a worker may take for one digest. It takes up to two minutes on a
-/// desktop, and a phone is several times slower.
-const WITHIN: Duration = Duration::from_hours(1);
+/// How long a worker may take for one digest. A recent phone needs under a
+/// minute over `https`. Safari runs a page served over `http` about thirty
+/// times slower.
+const WITHIN: Duration = Duration::from_mins(10);
 
 /// What the page sends to the worker.
 #[derive(Serialize, Deserialize)]

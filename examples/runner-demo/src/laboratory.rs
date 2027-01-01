@@ -106,7 +106,7 @@ pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, poses: LabPoses<Browser>) ->
     view! {
         <h1 class="text-lg font-semibold">"Drop the balls into the vial"</h1>
         <p class="text-sm text-muted">
-            "The first time, the page computes where the balls come to rest, which takes minutes. It keeps the result, also after a reload."
+            "The first time, the page computes where the balls come to rest, which takes about a minute. It keeps the result, also after a reload."
         </p>
         <nav aria-label="Samples" class="flex flex-wrap gap-2">{buttons}</nav>
         <div class="w-full max-w-md">

@@ -1,10 +1,10 @@
 //! The scenes of the lab, which open on where the balls, the powder and the
 //! pellet came to rest in the scene before.
 //!
-//! Finding that takes a minute or more, so the organization stores it in
-//! `drawing_poses` by a digest of the drawings. A device that lacks the record
-//! requests it and computes it itself in a worker, one digest at a time, and
-//! [`LabPoses`] shows the scene as soon as either is done.
+//! Finding that takes the better part of a minute, so the organization stores
+//! it in `drawing_poses` by a digest of the drawings. A device that lacks the
+//! record requests it and computes it itself in a worker, one digest at a time,
+//! and [`LabPoses`] shows the scene as soon as either is done.
 
 use std::sync::Arc;
 
