@@ -12,9 +12,11 @@
 //!
 //! `cargo xtask poses <collection>` plays the scenes of the lab with each
 //! sample and writes where they leave it into `collection`, for the scenes that
-//! open there. It is run again when a drawing or a scene of the lab changes.
+//! open there, with the digest of what each was computed from. It is run again
+//! when a drawing, a material or a scene of the lab changes. It fails when a
+//! sample is left otherwise under the same digest.
 
-use std::{collections::BTreeMap, fs};
+use std::{collections::BTreeMap, fs, io::ErrorKind};
 
 use aps_animations::{
     displays::Displays,
@@ -148,20 +150,45 @@ fn kept(collection: &Utf8Path, sample: &str) -> Utf8PathBuf {
     collection.join(format!("poses/{sample}.toml"))
 }
 
+/// Returns the text of the file `path`, or none where there is no such file.
+fn found(path: &Utf8Path) -> Result<Option<String>, TaskError> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(Some(text)),
+        Err(source) if source.kind() == ErrorKind::NotFound => Ok(None),
+        Err(source) => Err(TaskError::Read { path: path.to_owned(), source }),
+    }
+}
+
 /// Plays the scenes of the lab with every sample and writes where they leave
-/// it into the folder `poses` of the project folder `collection`.
+/// it into the folder `poses` of the project folder `collection`, and the
+/// digests of [`Poses::inputs`] into the file `digests.toml` of
+/// that project folder, by the names of the samples.
 pub(crate) fn record(collection: &Utf8Path) -> Result<(), TaskError> {
     let (registry, theme) = project(collection)?;
+    let listed = collection.join("digests.toml");
+    let before: BTreeMap<String, [u8; 32]> = found(&listed)?
+        .map(|text| toml::from_str(&text))
+        .transpose()
+        .map_err(|source| TaskError::DigestsFile { path: listed.clone(), source })?
+        .unwrap_or_default();
+    let mut digests = BTreeMap::new();
     for sample in samples(collection)? {
         let cast = cast(collection, &sample)?;
         let path = kept(collection, &sample);
-        let poses = Poses::played(&registry, &theme, &cast)
-            .map_err(|source| TaskError::Scene { scene: sample, source: Box::new(source) })?;
+        let failed = |source| TaskError::Scene { scene: sample.clone(), source: Box::new(source) };
+        let inputs = Poses::inputs(&registry, &cast).map_err(failed)?;
+        let poses = Poses::played(&registry, &theme, &cast).map_err(failed)?;
         let text = toml::to_string(&poses)
             .map_err(|source| TaskError::Poses { path: path.clone(), source })?;
+        if before.get(&sample) == Some(&inputs) && found(&path)?.is_some_and(|kept| kept != text) {
+            return Err(TaskError::SameDigest { sample });
+        }
         fs::write(&path, text).map_err(|source| TaskError::Write { path, source })?;
+        digests.insert(sample, inputs);
     }
-    Ok(())
+    let text = toml::to_string(&digests)
+        .map_err(|source| TaskError::Poses { path: listed.clone(), source })?;
+    fs::write(&listed, text).map_err(|source| TaskError::Write { path: listed, source })
 }
 
 /// Writes into `output` the frames of the scene named `scene` at `instants`,

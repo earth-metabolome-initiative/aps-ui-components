@@ -3,11 +3,17 @@
 
 use svgoat::{GrainState, Grains, Heap, InstanceSpec, Mechanics, Redraw, state::PartState};
 
-use super::{fitting, poses::Ground, sample::POWDER, stage, vial::SHARE};
+use super::{
+    fitting,
+    poses::{GRAIN, Ground},
+    sample::POWDER,
+    stage,
+    vial::SHARE,
+};
 
 /// Returns a grain of the powder of the sample.
 pub(super) fn grain() -> Redraw {
-    stage::schematic(&["sample"], "powder-grain", "A grain of powder shows nothing of the sample.")
+    stage::schematic(&["sample"], GRAIN, "A grain of powder shows nothing of the sample.")
 }
 
 impl Ground {

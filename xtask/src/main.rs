@@ -223,6 +223,24 @@ enum TaskError {
         #[source]
         source: toml::de::Error,
     },
+    /// The digests of the poses of the project folder are no such file.
+    #[error("parsing the digests {path}")]
+    DigestsFile {
+        /// The file.
+        path: Utf8PathBuf,
+        /// The failure.
+        #[source]
+        source: toml::de::Error,
+    },
+    /// The lab leaves a sample otherwise than its poses state, and their
+    /// digest is the same.
+    #[error(
+        "the poses of {sample} changed and their digest did not, raise `REVISION` in aps-animations/src/scenes/poses.rs"
+    )]
+    SameDigest {
+        /// The sample.
+        sample: String,
+    },
     /// Poses could not be put in a file.
     #[error("formatting the poses {path}")]
     Poses {
