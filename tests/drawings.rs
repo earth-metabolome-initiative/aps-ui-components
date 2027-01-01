@@ -176,7 +176,8 @@ fn the_collection_in_a_replica_has_the_digests_of_its_files() {
 }
 
 /// A model without drawings shows those of its nearest ancestor, one with its
-/// own takes none from an ancestor, and one without any leaves its key open.
+/// own takes none from an ancestor, and one without any leaves its key open. A
+/// model fills each key it stands beside.
 #[test]
 fn a_model_shows_the_drawings_of_its_nearest_drawn_ancestor() {
     let mut store = Store::new();
@@ -187,7 +188,8 @@ fn a_model_shows_the_drawings_of_its_nearest_drawn_ancestor() {
     let own = store.model("insect", Some(plain), None, &[("front", insect)]);
     let bare = store.model("bare", None, None, &[]);
 
-    let models = [("vial", plain), ("root", root), ("sample", own), ("open", bare)];
+    let models =
+        [("vial", plain), ("root", root), ("sample", own), ("second", own), ("open", bare)];
     let (_, cast) = load(store.replica.connection(), &models).expect("Every drawing is there.");
     let fill = cast.get("vial").expect("The vial is filled.");
     assert!(fill.views.contains_key("above"));
@@ -195,6 +197,7 @@ fn a_model_shows_the_drawings_of_its_nearest_drawn_ancestor() {
     let sample = cast.get("sample").expect("The sample is filled.");
     assert_ne!(sample.drawing, fill.drawing);
     assert!(sample.views.is_empty(), "a view comes from the ancestor");
+    assert_eq!(cast.get("second"), Some(sample));
     assert_eq!(cast.get("open"), None);
 }
 
