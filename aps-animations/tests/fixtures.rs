@@ -2,7 +2,7 @@
 //! `plans/animations/collection` that play as approved.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
@@ -46,6 +46,11 @@ fn folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../plans/animations/collection")
 }
 
+/// Returns the text of the file `name` of the project.
+fn text(name: &str) -> String {
+    std::fs::read_to_string(folder().join(name)).expect("A file of the project is read.")
+}
+
 /// A sample of the project, by the file of its fills and the file of its poses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Sample {
@@ -87,12 +92,8 @@ struct Collection {
 impl Collection {
     /// Reads the project.
     fn read() -> Self {
-        let folder = folder();
-        let text = |name: &str| {
-            std::fs::read_to_string(folder.join(name)).expect("A file of the project is read.")
-        };
         let mut registry = Registry::standard();
-        for entry in std::fs::read_dir(folder.join("assets")).expect("The drawings are listed.") {
+        for entry in std::fs::read_dir(folder().join("assets")).expect("The drawings are listed.") {
             let path = entry.expect("A drawing is listed.").path();
             let name = path
                 .file_stem()
@@ -4327,6 +4328,101 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
                 "The lid shows {shows} units into the frame at {instant:.3} s, the blank sits at {sits:.3} s"
             );
         }
+    }
+}
+
+/// The digest of the poses changes with every drawing that fills a key of the
+/// scenes they are computed from, and with the drawing of every body there
+/// that fills none.
+#[test]
+fn the_digest_of_the_poses_covers_every_drawing_of_the_lab() {
+    let mut collection = Collection::read();
+    for sample in Sample::ALL {
+        let stage = collection.stage(sample);
+        let specs = [
+            scenes::vial_grind(stage),
+            scenes::ethanol_dose(stage),
+            scenes::wet_grind(stage),
+            scenes::centrifuge_spin(stage),
+        ]
+        .map(|built| built.expect("The scene builds.").output.spec().clone());
+        let cast = stage.cast.clone();
+        let inputs = Poses::inputs(stage.registry, &cast).expect("The cast fills the lab.");
+        let mut bodies = BTreeSet::new();
+        for spec in &specs {
+            let needs = spec.needs(stage.registry).expect("The scene states what it needs.");
+            for placeholder in needs.placeholders.into_keys() {
+                let other = cast.clone().fill(placeholder.key.as_str(), "check");
+                assert_ne!(
+                    Poses::inputs(stage.registry, &other).ok(),
+                    Some(inputs),
+                    "`{}` of `{}` takes no part",
+                    placeholder.key,
+                    spec.id
+                );
+            }
+            let moved = spec.instances.iter().filter(|instance| instance.mechanics.is_some());
+            bodies.extend(moved.filter_map(|instance| {
+                match &instance.drawn {
+                    Drawn::Placeholder(_) => None,
+                    Drawn::Redraw(redraw) => Some(redraw.drawing.clone()),
+                    Drawn::Scene(drawing) => Some(drawing.clone()),
+                }
+            }));
+        }
+        for body in bodies {
+            let mut registry = Collection::read().registry;
+            registry.register_asset(
+                body.as_str(),
+                SvgAsset::parse(&text("assets/check.svg")).expect("The drawing parses."),
+            );
+            assert_ne!(
+                Poses::inputs(&registry, &cast).ok(),
+                Some(inputs),
+                "`{body}` takes no part"
+            );
+        }
+        let material = Material { toughness: Some(1.0), ..Material::default() };
+        for name in ["insect", "leaf", "soil"] {
+            collection.registry.register_material(name, material);
+        }
+        let weaker = Poses::inputs(&collection.registry, &cast).expect("The cast fills the lab.");
+        assert_ne!(weaker, inputs, "The material of {} takes no part", sample.name());
+        collection = Collection::read();
+    }
+}
+
+/// The digest of the poses stays the same when the drawing of the sample goes
+/// by another name.
+#[test]
+fn the_digest_of_the_poses_ignores_the_names_of_the_drawings() {
+    let mut collection = Collection::read();
+    let insect = SvgAsset::parse(&text("assets/insect.svg")).expect("The drawing parses.");
+    collection.registry.register_asset("beetle", insect);
+    let cast = &collection.casts[Sample::Insect as usize];
+    let [insect, beetle] = ["insect", "beetle"].map(|name| {
+        Poses::inputs(&collection.registry, &cast.clone().fill("sample", name))
+            .expect("The cast fills the lab.")
+    });
+    assert_eq!(insect, beetle);
+}
+
+/// The stored poses were computed from the drawings and the materials of the
+/// project as they are.
+#[test]
+fn the_stored_poses_belong_to_the_drawings() {
+    let collection = Collection::read();
+    let digests: BTreeMap<String, [u8; 32]> =
+        toml::from_str(&text("digests.toml")).expect("The digests parse.");
+    for sample in Sample::ALL {
+        let cast = &collection.casts[sample as usize];
+        let inputs = Poses::inputs(&collection.registry, cast).expect("The cast fills the lab.");
+        assert_eq!(
+            digests.get(sample.name()),
+            Some(&inputs),
+            "Run `cargo xtask poses` for {}",
+            sample.name()
+        );
     }
 }
 

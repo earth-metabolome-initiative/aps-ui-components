@@ -2,6 +2,7 @@
 //! which the scenes after them open on.
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use svgoat::{
     BuildError, Cast, Registry, Scene, SceneState, StandardScene, Theme,
     liquid::{Deposit, Sediment},
@@ -11,6 +12,18 @@ use super::{Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_g
 
 /// The names of the balls in a scene, in the order the poses give them.
 pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
+
+/// Counts the ways the crate and `svgoat` have played the scenes of the lab.
+/// It goes up by one with every change after which [`Poses::played`] returns
+/// other poses for the same drawings and materials.
+const REVISION: u32 = 1;
+/// What an error calls the scenes of the lab together.
+const LAB: &str = "lab";
+/// The keys of the assets those scenes show.
+const KEYS: [&str; 8] =
+    ["balls", "centrifuge", "dispenser", "mill", "rack", "sample", "solvent", "vial"];
+/// The drawing of a grain of the powder, which fills no key.
+pub(super) const GRAIN: &str = "powder-grain";
 
 /// Where each scene of the lab that the balls or the powder move in leaves
 /// them, for one sample. Playing those scenes takes far longer than showing
@@ -83,6 +96,38 @@ pub struct Packed {
 }
 
 impl Poses {
+    /// Returns the SHA-256 digest of all that [`played`](Self::played) computes
+    /// the poses of `cast` from. Those are the drawings that fill the keys of
+    /// the scenes of the lab, the materials they name and the way the scenes
+    /// play. Equal digests mean equal poses. The names of the drawings take no
+    /// part, so two samples drawn alike share their poses.
+    ///
+    /// # Errors
+    /// [`BuildError`] when `cast` leaves one of those keys open or `registry`
+    /// lacks a drawing.
+    pub fn inputs(registry: &Registry, cast: &Cast) -> Result<[u8; 32], BuildError> {
+        let mut digest = Sha256::new();
+        digest.update(REVISION.to_le_bytes());
+        drawing(&mut digest, registry, GRAIN)?;
+        for key in KEYS {
+            let fill = cast.get(key).ok_or_else(|| {
+                BuildError::Unfilled {
+                    scene: LAB.to_owned(),
+                    instance: key.to_owned(),
+                    key: key.to_owned(),
+                }
+            })?;
+            field(&mut digest, key.as_bytes());
+            drawing(&mut digest, registry, &fill.drawing)?;
+            digest.update((fill.views.len() as u64).to_le_bytes());
+            for (view, drawn) in &fill.views {
+                field(&mut digest, view.as_bytes());
+                drawing(&mut digest, registry, drawn)?;
+            }
+        }
+        Ok(digest.finalize().into())
+    }
+
     /// Plays the scenes of the lab one after the other, each opened on the end
     /// of the one before, and returns where they leave the sample of `cast`.
     /// This takes a minute or more.
@@ -113,6 +158,37 @@ impl Poses {
         poses.packed = Packed::left_by(&spin.output);
         Ok(poses)
     }
+}
+
+/// Adds `bytes` to `digest` after their number, which keeps two fields apart.
+fn field(digest: &mut Sha256, bytes: &[u8]) {
+    digest.update((bytes.len() as u64).to_le_bytes());
+    digest.update(bytes);
+}
+
+/// Adds `value` to `digest` as JSON.
+fn stated(digest: &mut Sha256, value: &impl Serialize) {
+    let text = serde_json::to_vec(value).expect("A drawing and a material have names as keys.");
+    field(digest, &text);
+}
+
+/// Adds the drawing named `name` to `digest`, with what it states besides its
+/// shapes and the material it names. A part of a drawing is of the material the
+/// whole names.
+///
+/// # Errors
+/// [`BuildError::UnknownAsset`] when `registry` lacks the drawing.
+fn drawing(digest: &mut Sha256, registry: &Registry, name: &str) -> Result<(), BuildError> {
+    let asset = registry
+        .asset(name)
+        .ok_or_else(|| BuildError::UnknownAsset { scene: LAB.to_owned(), name: name.to_owned() })?;
+    let info = asset.info();
+    field(digest, asset.render().to_string().as_bytes());
+    stated(digest, info);
+    let whole = name.rsplit_once('/').and_then(|(whole, _)| registry.asset(whole));
+    let material = info.material.as_deref().or_else(|| whole?.info().material.as_deref());
+    stated(digest, &material.and_then(|material| registry.material(material)));
+    Ok(())
 }
 
 /// Returns `value` to `places` decimals.
