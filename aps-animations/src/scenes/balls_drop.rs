@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, GRAVITY, SWAY, Stage,
+    GLIDE, GRAVITY, Lab, SWAY,
     balance::{self, LOADED},
     cold::jolted,
     fitting,
@@ -59,12 +59,12 @@ const CONFIRMING: (f64, f64) = (5.2, 5.52);
 /// Adds the rack on the pan, the vial that hangs in it, the balls where they
 /// start above the frame and the pieces inside the vial, the strap as it lies
 /// and as it bends, and the cap swung back.
-fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+fn loaded<'a>(scene: SceneBuilder<'a>, Lab { stage, poses }: Lab<'_>) -> SceneBuilder<'a> {
     let mut scene = vial::bare(scene);
     for (id, [across, down]) in BALLS.into_iter().zip(WAITS) {
         scene = scene.instance_spec(resting(id, [across, down - ENTERS, 0.0]));
     }
-    for (piece, &lies) in stage.pieces().iter().zip(&stage.poses.dropped.pieces) {
+    for (piece, &lies) in stage.pieces().iter().zip(&poses.dropped.pieces) {
         scene = scene.instance_spec(piece.lying(lies));
     }
     scene
@@ -79,8 +79,11 @@ fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
 
 /// Adds the balls and the pieces of the sample where they lie in the vial
 /// `vial`, as the scene leaves them.
-pub(super) fn settled<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
-    let (pieces, balls) = stage.poses.dropped.settled();
+pub(super) fn settled<'a>(
+    mut scene: SceneBuilder<'a>,
+    Lab { stage, poses }: Lab<'_>,
+) -> SceneBuilder<'a> {
+    let (pieces, balls) = poses.dropped.settled();
     for (id, &lies) in BALLS.into_iter().zip(balls) {
         scene = scene.instance_spec(resting(id, lies));
     }
@@ -125,8 +128,8 @@ fn stirred<'a>(
 /// one after the other. Under each the pan and the rack give, the balls that
 /// still wait stay where they are, and what lies in the vial goes to how it
 /// lies over one ball more.
-fn dropped<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
-    let left = &stage.poses.dropped;
+fn dropped<'a>(mut scene: SceneBuilder<'a>, Lab { stage, poses }: Lab<'_>) -> SceneBuilder<'a> {
+    let left = &poses.dropped;
     let pieces = left.pieces.len();
     let held: Vec<&str> = stage.pieces().iter().map(|piece| piece.id).chain(BALLS).collect();
     let mut before = left.pieces.as_slice();
@@ -175,14 +178,15 @@ fn dropped<'a>(mut scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn balls_drop(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn balls_drop(lab: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let stage = lab.stage;
     let [swings, bends, shut] = SHUTTING;
     let hangs = vial::hangs(stage, "balls-drop")?;
     let scene = stage
         .scene("balls-drop", Duration::from_millis(6020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene = loaded(balance::level(scene, LOADED), stage)
+    let scene = loaded(balance::level(scene, LOADED), lab)
         .instance_spec(
             InstanceSpec::scene("check", "check", vial::stands(hangs, CHECK.0))
                 .scale(SHARE * CHECK.1),
@@ -194,7 +198,7 @@ pub fn balls_drop(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> 
             CLOSING.1,
             Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
         );
-    let scene = dropped(scene, stage)
+    let scene = dropped(scene, lab)
         .step(
             "tween",
             &["cap"],

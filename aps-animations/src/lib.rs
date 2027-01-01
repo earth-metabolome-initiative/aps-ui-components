@@ -4,6 +4,7 @@ mod curves;
 pub mod displays;
 mod drawings;
 pub mod habitat;
+pub mod models;
 pub mod motions;
 mod orbit;
 pub mod playlists;

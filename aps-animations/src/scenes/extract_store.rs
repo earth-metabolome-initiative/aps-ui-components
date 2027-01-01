@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, GRAVITY, SWAY, Stage,
+    GLIDE, GRAVITY, Lab, SWAY, Stage,
     balance::{self, LOADED},
     dry_ice::DIP,
     extract_take,
@@ -179,15 +179,14 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn extract_store(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn extract_store(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let scene = stage
         .scene("extract-store", Duration::from_millis(7020))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("balance", 1.0);
-    let scene =
-        extract_take::capped(balance::weighing(scene, LOADED), stage.poses, WEIGHED, GIVEN, true)
-            .instance_spec(fitting("rack", "rack", PANNED))
-            .scene("above", "frame", ABOVE);
+    let scene = extract_take::capped(balance::weighing(scene, LOADED), poses, WEIGHED, GIVEN, true)
+        .instance_spec(fitting("rack", "rack", PANNED))
+        .scene("above", "frame", ABOVE);
     let scanner = scanner(stage)?;
     let scene = scanner
         .placed(boxed(scene))

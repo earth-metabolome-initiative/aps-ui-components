@@ -7,7 +7,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Stage, TUBE_MOUTH,
+    ARRIVE, GLIDE, GRAVITY, Lab, SWAY, Stage, TUBE_MOUTH,
     balance::{self, CHECK, LOADED},
     fitting,
     fraction_weigh::{OPEN, TURNS, gripped, moved},
@@ -177,11 +177,10 @@ fn placed(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn insect_place(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let whole = stage.pieces().into_iter().next();
     let size = whole.map_or(SHARE, |piece| piece.shown());
-    let [across_vial, down_vial, turn] =
-        stage.poses.dropped.pieces.first().copied().unwrap_or_default();
+    let [across_vial, down_vial, turn] = poses.dropped.pieces.first().copied().unwrap_or_default();
     let [across, down] = stage.rests("insect-place", TUBE_MOUTH)?;
     let grip = stage.reach("insect-place", stage.content(), ["origin", "grip"])?;
     let stands = [across, down - landed(stage, "insect-place")? + LOADED];

@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Stage,
+    GLIDE, Lab, SWAY,
     balls_drop::SWUNG,
     centrifuge_spin,
     ethanol_dose::slack,
@@ -416,13 +416,13 @@ fn stored(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn beads_wash(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn beads_wash(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let reach = |anchor| vial::reach(stage, "beads-wash", anchor);
     let ways = tipping(reach("foot")?, reach("mouth")?);
     let scene = stage
         .scene("beads-wash", Duration::from_secs(34))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight());
-    let scene = WASHES.iter().fold(emptied(taken(bench(scene), stage.poses), ways), washed);
+    let scene = WASHES.iter().fold(emptied(taken(bench(scene), poses), ways), washed);
     stored(scene).build()
 }

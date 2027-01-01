@@ -8,7 +8,7 @@ use svgoat::{
     liquid::{Deposit, Sediment},
 };
 
-use super::{Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_grind};
+use super::{Lab, Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_grind};
 
 /// The names of the balls in a scene, in the order the poses give them.
 pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
@@ -142,19 +142,16 @@ impl Poses {
             mixed: Mixed { balls: [[0.0; 3]; 3], taken_up: 0.0 },
             packed: Packed { pellet: 0.0, towards: 0.0 },
         };
-        let foot = Stage { registry, theme, cast, poses: &poses }.reach(
-            "vial-grind",
-            "vial",
-            ["origin", "foot"],
-        )?;
-        poses.dropped = Dropped::played(Stage { registry, theme, cast, poses: &poses })?;
-        let grind = vial_grind(Stage { registry, theme, cast, poses: &poses })?;
+        let stage = Stage { registry, theme, cast };
+        let foot = stage.reach("vial-grind", "vial", ["origin", "foot"])?;
+        poses.dropped = Dropped::played(stage)?;
+        let grind = vial_grind(Lab { stage, poses: &poses })?;
         poses.ground = Ground::left_by(&grind.output, foot);
-        let dose = ethanol_dose(Stage { registry, theme, cast, poses: &poses })?;
+        let dose = ethanol_dose(Lab { stage, poses: &poses })?;
         poses.dosed = Ground::left_by(&dose.output, foot);
-        let mix = wet_grind(Stage { registry, theme, cast, poses: &poses })?;
+        let mix = wet_grind(Lab { stage, poses: &poses })?;
         poses.mixed = Mixed::left_by(&mix.output, foot);
-        let spin = centrifuge_spin(Stage { registry, theme, cast, poses: &poses })?;
+        let spin = centrifuge_spin(Lab { stage, poses: &poses })?;
         poses.packed = Packed::left_by(&spin.output);
         Ok(poses)
     }

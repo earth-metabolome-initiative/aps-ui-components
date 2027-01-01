@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, SWAY, Stage,
+    ARRIVE, DRAW_BACK, GLIDE, GRAVITY, Lab, SWAY, Stage,
     balance::{self, CHECK, HOVER, LEAN, LOADED, PAN},
     filter::{self, FOLDS, PACKET, UNFOLDS, hollowed},
     fitting,
@@ -70,8 +70,8 @@ struct Taken {
 ///
 /// # Errors
 /// [`BuildError`] when the drawing of a piece lacks where tweezers hold it.
-fn fraction(stage: Stage<'_>) -> Result<Vec<Taken>, BuildError> {
-    let pieces = stage.pieces().into_iter().zip(&TAKES).zip(&stage.poses.dropped.pieces);
+fn fraction(Lab { stage, poses }: Lab<'_>) -> Result<Vec<Taken>, BuildError> {
+    let pieces = stage.pieces().into_iter().zip(&TAKES).zip(&poses.dropped.pieces);
     pieces
         .map(|((piece, take), &home)| {
             Ok(Taken { grip: piece.grip(stage, "fraction-weigh")?, piece, take, home })
@@ -446,12 +446,13 @@ fn dropped<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn fraction_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn fraction_weigh(lab: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let stage = lab.stage;
     let [across, down] = vial::mouth(stage, "fraction-weigh")?;
     let over_mouth = [across + OVER[0], down + OVER[1]];
     let hangs = vial::hangs(stage, "fraction-weigh")?;
     let scanner = vial::scanner(stage, "fraction-weigh", hangs)?;
-    let pieces = fraction(stage)?;
+    let pieces = fraction(lab)?;
     let scene = stage
         .scene("fraction-weigh", Duration::from_millis(11_820))
         .seam(Duration::ZERO, Duration::from_millis(200));

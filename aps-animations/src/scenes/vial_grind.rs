@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    SWAY, Stage, fitting,
+    Lab, SWAY, fitting,
     ground::{self, ball},
     poses::BALLS,
     sample::POWDER,
@@ -50,7 +50,11 @@ pub(super) const fn stands(hangs: f64, place: [f64; 2]) -> [f64; 2] {
 /// the powder as a mass of no grain, and the balls and the pieces as bodies
 /// where they rest. A blow breaks a piece into chips, and a chip too small to
 /// break turns into grains of the powder.
-fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>, hangs: f64) -> SceneBuilder<'a> {
+fn loaded<'a>(
+    scene: SceneBuilder<'a>,
+    Lab { stage, poses }: Lab<'_>,
+    hangs: f64,
+) -> SceneBuilder<'a> {
     let walls = Mechanics::default().restitution(BOUNCE);
     let thrown = |density: f64| Mechanics::default().density(density).restitution(BOUNCE);
     let mut scene = scene
@@ -64,7 +68,7 @@ fn loaded<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>, hangs: f64) -> SceneBui
                 .role(POWDER)
                 .mechanics(Mechanics::default()),
         );
-    let (pieces, balls) = stage.poses.dropped.settled();
+    let (pieces, balls) = poses.dropped.settled();
     for (id, &[across, down, turn]) in BALLS.into_iter().zip(balls) {
         scene = scene
             .instance_spec(ball(id, stands(hangs, [across, down]), turn, thrown(STEEL)))
@@ -132,7 +136,8 @@ pub(super) fn shaken<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn vial_grind(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn vial_grind(lab: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let stage = lab.stage;
     let hangs = vial::hangs(stage, "vial-grind")?;
     let scene = stage
         .scene("vial-grind", Duration::from_millis(3820))
@@ -143,7 +148,7 @@ pub fn vial_grind(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> 
         .instance_spec(fitting("hood", Placeholder::new("mill").part("hood"), [PLATE[0], BASE[1]]))
         .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
         .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE));
-    let scene = loaded(scene, stage, hangs)
+    let scene = loaded(scene, lab, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",

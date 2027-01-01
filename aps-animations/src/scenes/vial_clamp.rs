@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, GLIDE, GRAVITY, SWAY, Stage,
+    ARRIVE, GLIDE, GRAVITY, Lab, SWAY,
     balance::{self, BESIDE, LOADED, PAN},
     balls_drop,
     cold::jolted,
@@ -74,13 +74,13 @@ pub(super) fn raised(id: &str, place: [f64; 2], raised: f64) -> InstanceSpec {
 /// Adds the balance, the open mill with its hood outside the frame, the rack
 /// on the pan with the shut vial and what it holds, the bar outside the frame
 /// and the scanner. The strap and the cap ride the vial.
-fn staged<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+fn staged<'a>(scene: SceneBuilder<'a>, lab: Lab<'_>) -> SceneBuilder<'a> {
     let scene = balance::level(scene, LOADED)
         .instance_spec(raised("hood", [PLATE[0], BASE[1]], LIFTED.0))
         .instance_spec(fitting("mill", Placeholder::new("mill").part("body"), BASE))
         .instance_spec(fitting("plate", Placeholder::new("mill").part("plate"), PLATE))
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE));
-    let scene = balls_drop::settled(vial::bare(scene), stage)
+    let scene = balls_drop::settled(vial::bare(scene), lab)
         .instance_spec(riding("strap-shut", "strap", ("vial", "foot")))
         .instance_spec(riding("cap", "cap", ("vial", "hinge")))
         .instance_spec(raised("bar", [PLATE[0], PLATE[1] - CLAMPS], RAISED));
@@ -201,13 +201,14 @@ pub(super) fn shut<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn vial_clamp(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
-    let scene = stage
+pub fn vial_clamp(lab: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let scene = lab
+        .stage
         .scene("vial-clamp", Duration::from_millis(8300))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .light(super::daylight())
         .camera("vial", 1.0 / SHARE);
-    clamped(SCANNER.reads(carried(staged(scene, stage)), READING.0, READING.1))
+    clamped(SCANNER.reads(carried(staged(scene, lab)), READING.0, READING.1))
         .step(
             "camera",
             &["vial"],

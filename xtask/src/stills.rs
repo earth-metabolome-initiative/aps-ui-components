@@ -20,7 +20,7 @@ use std::{collections::BTreeMap, fs, io::ErrorKind};
 
 use aps_animations::{
     displays::Displays,
-    scenes::{self, Poses, Stage},
+    scenes::{self, Lab, Poses, Stage},
 };
 use cargo_metadata::camino::{Utf8Path, Utf8PathBuf};
 use svgoat::{
@@ -31,39 +31,39 @@ use svgoat::{
 use crate::TaskError;
 
 /// A function that composes a scene.
-type Compose = fn(Stage<'_>) -> Result<Built<StandardScene>, BuildError>;
+type Compose = fn(Lab<'_>) -> Result<Built<StandardScene>, BuildError>;
 
 /// The scenes the task draws, by their names.
 const SCENES: [(&str, Compose); 32] = [
     ("balls-drop", scenes::balls_drop),
-    ("blade-clean", scenes::blade_clean),
-    ("box-freeze", |stage| scenes::box_freeze(stage, Displays::default())),
-    ("box-preserve", scenes::box_preserve),
-    ("box-retrieve", |stage| scenes::box_retrieve(stage, Displays::default())),
+    ("blade-clean", |lab| scenes::blade_clean(lab.stage)),
+    ("box-freeze", |lab| scenes::box_freeze(lab.stage, Displays::default())),
+    ("box-preserve", |lab| scenes::box_preserve(lab.stage)),
+    ("box-retrieve", |lab| scenes::box_retrieve(lab.stage, Displays::default())),
     ("centrifuge-spin", scenes::centrifuge_spin),
-    ("detail-photo-flower", scenes::detail_photo_flower),
-    ("detail-photo-herbivory", scenes::detail_photo_herbivory),
-    ("detail-photo-leaf", scenes::detail_photo_leaf),
-    ("detail-photo-refuge", scenes::detail_photo_refuge),
-    ("ecosystem-photo", scenes::ecosystem_photo),
+    ("detail-photo-flower", |lab| scenes::detail_photo_flower(lab.stage)),
+    ("detail-photo-herbivory", |lab| scenes::detail_photo_herbivory(lab.stage)),
+    ("detail-photo-leaf", |lab| scenes::detail_photo_leaf(lab.stage)),
+    ("detail-photo-refuge", |lab| scenes::detail_photo_refuge(lab.stage)),
+    ("ecosystem-photo", |lab| scenes::ecosystem_photo(lab.stage)),
     ("ethanol-dose", scenes::ethanol_dose),
     ("extract-take", scenes::extract_take),
     ("extract-weigh", scenes::extract_weigh),
     ("fraction-weigh", scenes::fraction_weigh),
-    ("insect-catch", scenes::insect_catch),
+    ("insect-catch", |lab| scenes::insect_catch(lab.stage)),
     ("insect-place", scenes::insect_place),
-    ("label-photo", scenes::label_photo),
-    ("labelled-sample-photo", scenes::labelled_sample_photo),
-    ("leaf-wrap", scenes::leaf_wrap),
-    ("packet-weigh", scenes::packet_weigh),
-    ("sample-photo", scenes::sample_photo),
-    ("sample-video", scenes::sample_video),
-    ("site-video", scenes::site_video),
-    ("splat-recording", scenes::splat_recording),
-    ("tube-dried", |stage| scenes::tube_dried(stage, Displays::default())),
-    ("tube-dry", |stage| scenes::tube_dry(stage, Displays::default())),
-    ("tube-retrieve", scenes::tube_retrieve),
-    ("tube-scan", scenes::tube_scan),
+    ("label-photo", |lab| scenes::label_photo(lab.stage)),
+    ("labelled-sample-photo", |lab| scenes::labelled_sample_photo(lab.stage)),
+    ("leaf-wrap", |lab| scenes::leaf_wrap(lab.stage)),
+    ("packet-weigh", |lab| scenes::packet_weigh(lab.stage)),
+    ("sample-photo", |lab| scenes::sample_photo(lab.stage)),
+    ("sample-video", |lab| scenes::sample_video(lab.stage)),
+    ("site-video", |lab| scenes::site_video(lab.stage)),
+    ("splat-recording", |lab| scenes::splat_recording(lab.stage)),
+    ("tube-dried", |lab| scenes::tube_dried(lab.stage, Displays::default())),
+    ("tube-dry", |lab| scenes::tube_dry(lab.stage, Displays::default())),
+    ("tube-retrieve", |lab| scenes::tube_retrieve(lab.stage)),
+    ("tube-scan", |lab| scenes::tube_scan(lab.stage)),
     ("vial-clamp", scenes::vial_clamp),
     ("vial-grind", scenes::vial_grind),
     ("wet-grind", scenes::wet_grind),
@@ -216,8 +216,8 @@ pub(crate) fn write(
     let poses = fs::read_to_string(&path)
         .map_err(|source| TaskError::Read { path: path.clone(), source })?;
     let poses = toml::from_str(&poses).map_err(|source| TaskError::PosesFile { path, source })?;
-    let stage = Stage { registry: &registry, theme: &theme, cast: &cast, poses: &poses };
-    let composed = compose(stage)
+    let stage = Stage { registry: &registry, theme: &theme, cast: &cast };
+    let composed = compose(Lab { stage, poses: &poses })
         .map_err(|source| TaskError::Scene { scene: scene.to_owned(), source: Box::new(source) })?
         .output;
     let length = composed.duration().as_secs_f64();

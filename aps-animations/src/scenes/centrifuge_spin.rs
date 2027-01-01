@@ -9,7 +9,7 @@ use svgoat::{
 };
 
 use super::{
-    ARRIVE, GLIDE, Stage,
+    ARRIVE, GLIDE, Lab, Stage,
     ethanol_dose::{LIFT, LIFTING, opened},
     fitting,
     poses::{BALLS, Mixed},
@@ -404,7 +404,7 @@ fn framed<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn centrifuge_spin(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn centrifuge_spin(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let foot = vial::reach(stage, "centrifuge-spin", "foot")?;
     let hangs =
         clamped(reach(stage, "centrifuge-spin", "right")?, vial::hangs(stage, "centrifuge-spin")?);
@@ -415,7 +415,7 @@ pub fn centrifuge_spin(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildEr
         .light(super::daylight())
         .camera("vial", 1.0 / SHARE);
     let scene = scanner
-        .placed(overhead(section(scene, &stage.poses.mixed, hangs)))
+        .placed(overhead(section(scene, &poses.mixed, hangs)))
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
     let way = [OVER[0] - hangs[0], OVER[1] - hangs[1] + LIFT];
     let scene = carried(opened(scene), "vial", way, 0.0, CARRYING).step(

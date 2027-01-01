@@ -12,11 +12,11 @@ use svgoat::{
 use crate::{
     curves::{GLIDE, SWAY},
     displays::Displays,
-    scenes::{self, Stage},
+    scenes::{self, Lab},
 };
 
 /// What composes a scene.
-type Compose<'a> = &'a dyn Fn(Stage<'_>) -> Result<Built<StandardScene>, BuildError>;
+type Compose<'a> = &'a dyn Fn(Lab<'_>) -> Result<Built<StandardScene>, BuildError>;
 
 /// Time the things a scene leaves behind take to fade before the next scene
 /// is entered.
@@ -163,11 +163,8 @@ fn from_tube() -> Reframe {
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, what
 /// fills a key lacks what a scene uses of it, or a join names what the scene
 /// before it does not end with.
-pub fn freezer_to_balance(
-    stage: Stage<'_>,
-    displays: Displays,
-) -> Result<Built<Sequence>, BuildError> {
-    procedure("freezer-to-balance", stage, displays, fraction, from_tube())
+pub fn freezer_to_balance(lab: Lab<'_>, displays: Displays) -> Result<Built<Sequence>, BuildError> {
+    procedure("freezer-to-balance", lab, displays, fraction, from_tube())
 }
 
 /// Composes the playlist of the lab procedure that puts the dried sample into
@@ -179,11 +176,11 @@ pub fn freezer_to_balance(
 /// fills a key lacks what a scene uses of it, or a join names what the scene
 /// before it does not end with.
 pub fn whole_freezer_to_balance(
-    stage: Stage<'_>,
+    lab: Lab<'_>,
     displays: Displays,
 ) -> Result<Built<Sequence>, BuildError> {
     let joins = entered_on(framing(120.0, 120.0, 1.0));
-    procedure("whole-freezer-to-balance", stage, displays, whole, joins)
+    procedure("whole-freezer-to-balance", lab, displays, whole, joins)
 }
 
 /// Composes the playlist `name` of the lab procedure whose steps between the
@@ -191,22 +188,22 @@ pub fn whole_freezer_to_balance(
 /// entered by `joins`.
 fn procedure(
     name: &str,
-    stage: Stage<'_>,
+    lab: Lab<'_>,
     displays: Displays,
     portion: Portion,
     joins: Reframe,
 ) -> Result<Built<Sequence>, BuildError> {
     let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let mut composed = |compose: Compose<'_>| -> Result<Arc<dyn Scene>, BuildError> {
-        let built = compose(stage)?;
+        let built = compose(lab)?;
         diagnostics.extend(built.diagnostics);
         Ok(Arc::new(built.output))
     };
     let builder = SequenceBuilder::new(name)
         .tolerance(STATE_TOLERANCE)
-        .scene(composed(&|stage| scenes::box_retrieve(stage, displays))?)
+        .scene(composed(&|lab| scenes::box_retrieve(lab.stage, displays))?)
         .reframe(
-            composed(&scenes::tube_retrieve)?,
+            composed(&|lab| scenes::tube_retrieve(lab.stage))?,
             Reframe {
                 to: Some(framing(203.376, 59.332, 2.399_808)),
                 from: None,
@@ -216,7 +213,7 @@ fn procedure(
             },
         )
         .reframe(
-            composed(&|stage| scenes::tube_dry(stage, displays))?,
+            composed(&|lab| scenes::tube_dry(lab.stage, displays))?,
             Reframe {
                 to: Some(framing(32.0, 95.28, 1.0)),
                 from: None,
@@ -226,13 +223,16 @@ fn procedure(
             },
         )
         .reframe(
-            composed(&|stage| scenes::tube_dried(stage, displays))?,
+            composed(&|lab| scenes::tube_dried(lab.stage, displays))?,
             entered_on(framing(120.0, 120.0, 1.0)),
         )
-        .reframe(composed(&scenes::packet_weigh)?, entered_on(framing(320.0, 120.0, 1.0)));
+        .reframe(
+            composed(&|lab| scenes::packet_weigh(lab.stage))?,
+            entered_on(framing(320.0, 120.0, 1.0)),
+        );
     let mut leaves = composed(&scenes::balls_drop)?;
     let mut builder = portion(builder, &mut composed)?.reframe(Arc::clone(&leaves), joins);
-    let frozen = |stage: Stage<'_>| scenes::vial_box_freeze(stage, displays);
+    let frozen = |lab: Lab<'_>| scenes::vial_box_freeze(lab.stage, displays);
     let later: [Compose<'_>; 10] = [
         &scenes::vial_clamp,
         &scenes::vial_grind,
