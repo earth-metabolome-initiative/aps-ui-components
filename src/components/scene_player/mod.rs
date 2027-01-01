@@ -1,29 +1,25 @@
 //! An animated scene of a procedure.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicUsize, Ordering},
-};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use leptos::{html, logging, prelude::*, wasm_bindgen::JsCast, web_sys::SvgsvgElement};
-use svgoat::{RenderCtx, Scene, StandardScene};
 
-use crate::drawings::SceneError;
+use crate::scenes::Shown;
 
 /// The players made, which numbers the names each puts in the page.
 static PLAYERS: AtomicUsize = AtomicUsize::new(0);
 
 /// A scene playing in a loop, filling the width of the element around it. A
 /// tap pauses it and another resumes it. The icon of the step shows in place of
-/// a scene that cannot be shown, and the log says why. It also shows while
-/// what the scene opens on is being computed.
+/// a scene that cannot be shown, and the log says why. It also shows while the
+/// scene is being made, with words that say so.
 ///
 /// The scene stands still where the system asks for reduced motion.
 #[component]
 pub fn ScenePlayer(
-    /// The scene, as [`compose`](crate::drawings::compose) returns it.
+    /// The scene, as [`Scenes`](crate::scenes::Scenes) returns it.
     #[prop(into)]
-    scene: Signal<Result<Arc<StandardScene>, Arc<SceneError>>>,
+    scene: Signal<Shown>,
     /// What the scene shows, for a screen reader.
     #[prop(into)]
     name: Signal<String>,
@@ -39,7 +35,7 @@ pub fn ScenePlayer(
 
     Effect::new(move || {
         if let Err(error) = scene.get()
-            && !matches!(*error, SceneError::Computing)
+            && !error.is_pending()
         {
             logging::error!("{} shows its icon, {error}", name.get_untracked());
         }
@@ -61,16 +57,21 @@ pub fn ScenePlayer(
     });
 
     move || {
-        let Ok(scene) = scene.get() else {
-            return view! {
-                <div role="img" aria-label=name class="flex aspect-square w-full items-center justify-center">
-                    {icon.run()}
-                </div>
+        let svg = match scene.get() {
+            Ok(scene) => scene.with_prefix(&prefix),
+            Err(error) => {
+                let words = error.is_pending().then(|| {
+                    view! { <p class="text-sm text-muted">"Preparing the animation"</p> }
+                });
+                return view! {
+                    <div class="flex aspect-square w-full flex-col items-center justify-center gap-2">
+                        <div role="img" aria-label=name class="flex">{icon.run()}</div>
+                        {words}
+                    </div>
+                }
+                .into_any();
             }
-            .into_any();
         };
-        let options = RenderCtx { captions: false, prefix: prefix.clone(), ..RenderCtx::default() };
-        let svg = scene.render(&options).into_string();
         view! {
             <button
                 type="button"

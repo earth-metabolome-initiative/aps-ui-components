@@ -1,18 +1,20 @@
 //! How a device finds, requests and computes where the balls and the powder lie
 //! in the scenes of the lab.
 
-use std::{cell::Cell, collections::BTreeMap, fs, path::Path};
+use std::{cell::Cell, collections::BTreeMap, fs, path::Path, sync::Arc};
 
 use aps::{DrawingPoseRequest, drawing_pose_requests, drawing_poses};
-use aps_animations::scenes::Poses;
+use aps_animations::scenes::{LabScene, Poses};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::{
     drawings::{Rows, SceneError},
     keys::{DrawingPoseRequestKey, OrganizationKey},
     lab::{
-        Desk, Device, Digest, LabDrawings, LabModels, PoseRequest, Resting, aps_lab_poses_answer,
-        compute,
+        Computed, Desk, Device, Digest, LabDrawings, LabModels, PoseRequest, Resting,
+        aps_lab_poses_answer, compute,
     },
+    scenes::{Job, SceneDigest, SceneText, StoreError},
+    worker::JobError,
 };
 use diesel::{
     ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SelectableHelper, SqliteConnection,
@@ -44,9 +46,9 @@ impl Device for Bench {
         self.kept.get(name).cloned()
     }
 
-    fn keep(&mut self, name: &str, text: &str) -> Result<(), String> {
+    fn keep(&mut self, name: &str, text: &str) -> Result<(), StoreError> {
         if self.full.get() {
-            return Err("full".to_owned());
+            return Err(StoreError::Absent);
         }
         self.kept.insert(name.to_owned(), text.to_owned());
         Ok(())
@@ -56,9 +58,9 @@ impl Device for Bench {
         self.kept.retain(|name, _| !name.starts_with(start));
     }
 
-    fn start(&mut self, digest: Digest, _: &Rows) -> Result<(), String> {
+    fn start(&mut self, digest: Digest, _: &Rows) -> Result<(), JobError> {
         if self.refuses.get() {
-            return Err("no worker".to_owned());
+            return Err(refusal("no worker"));
         }
         self.started.push(digest);
         Ok(())
@@ -91,6 +93,18 @@ fn record() -> String {
     serde_json::to_string(&plant()).expect("The record.")
 }
 
+/// The refusal of a job for the reason `why`.
+fn refusal(why: &str) -> JobError {
+    JobError::Refused(why.to_owned())
+}
+
+/// What a worker computes that finds the plant, with one scene.
+fn computed() -> Computed {
+    let digest: SceneDigest = serde_json::from_value(vec![7; 32].into()).expect("A digest.");
+    let scene: SceneText = serde_json::from_value("grind".into()).expect("A text.");
+    Computed { record: record(), scenes: vec![(digest, scene)] }
+}
+
 /// A desk with an open step for each of `digests`, none of them stored.
 fn desk(device: Bench, digests: &[Digest]) -> Desk<Bench> {
     let mut desk = Desk::new(device);
@@ -116,14 +130,14 @@ fn poses_are_computed_one_digest_after_the_other() {
     assert_eq!(desk.resting(one), Resting::Computing);
     assert_eq!(desk.resting(two), Resting::Computing);
 
-    desk.answered(two, Ok(record()));
-    assert!(!knows(&desk, two), "an answer nobody waits for is taken");
+    let dropped = desk.answered(two, Ok(computed()));
+    assert!(dropped.is_empty() && !knows(&desk, two), "an answer nobody waits for is taken");
 
-    desk.answered(one, Ok(record()));
+    assert_eq!(desk.answered(one, Ok(computed())), computed().scenes);
     assert_eq!(desk.device().started, [one, two]);
     assert!(matches!(desk.resting(one), Resting::Known(poses) if *poses == plant()));
     assert_eq!(desk.resting(one), desk.resting(one));
-    desk.answered(two, Ok(record()));
+    desk.answered(two, Ok(computed()));
     assert!(knows(&desk, two));
 }
 
@@ -132,7 +146,7 @@ fn poses_are_computed_one_digest_after_the_other() {
 fn computed_poses_survive_a_reload() {
     let one = digest(1);
     let mut first = desk(Bench::default(), &[one]);
-    first.answered(one, Ok(record()));
+    first.answered(one, Ok(computed()));
     let kept = first.device().kept.clone();
 
     let second = desk(Bench { kept, ..Bench::default() }, &[one]);
@@ -145,7 +159,7 @@ fn computed_poses_survive_a_reload() {
 fn a_full_storage_keeps_no_poses_from_being_shown() {
     let one = digest(1);
     let mut desk = desk(Bench { full: true.into(), ..Bench::default() }, &[one]);
-    desk.answered(one, Ok(record()));
+    desk.answered(one, Ok(computed()));
     assert!(knows(&desk, one));
     assert!(desk.device().kept.is_empty());
 }
@@ -164,7 +178,7 @@ fn the_record_of_the_organization_goes_first() {
     assert_eq!(desk.device().stopped, 1);
     assert_eq!(desk.device().started, [one, two]);
 
-    desk.answered(two, Ok(record()));
+    desk.answered(two, Ok(computed()));
     assert_eq!(desk.device().started, [one, two], "a stored record is computed");
     let shown = desk.resting(two);
     assert_eq!(desk.device().kept.len(), 1);
@@ -183,7 +197,7 @@ fn a_record_that_cannot_be_read_is_computed() {
     desk.read(one, &no_rows(), Some("{}"));
     assert_eq!(desk.device().started, [one]);
     assert_eq!(desk.device().stopped, 0);
-    desk.answered(one, Ok(record()));
+    desk.answered(one, Ok(computed()));
     desk.read(one, &no_rows(), Some("{}"));
     assert!(knows(&desk, one));
     assert_eq!(desk.device().kept.len(), 1);
@@ -195,14 +209,14 @@ fn a_record_that_cannot_be_read_is_computed() {
 fn a_failed_computation_is_not_repeated() {
     let (one, two) = (digest(1), digest(2));
     let mut desk = desk(Bench::default(), &[one, two]);
-    desk.answered(one, Err("broken".to_owned()));
-    assert_eq!(desk.resting(one), Resting::Failed("broken".to_owned()));
+    desk.answered(one, Err(refusal("broken")));
+    assert_eq!(desk.resting(one), Resting::Failed(refusal("broken")));
     assert_ne!(desk.resting(one), desk.resting(two));
     assert_eq!(desk.device().started, [one, two]);
     desk.closed(one);
     desk.opened(one);
     desk.read(one, &no_rows(), None);
-    desk.answered(two, Ok("{}".to_owned()));
+    desk.answered(two, Ok(Computed { record: "{}".to_owned(), ..computed() }));
     assert!(matches!(desk.resting(two), Resting::Failed(_)));
     assert_eq!(desk.device().started, [one, two]);
 
@@ -216,7 +230,7 @@ fn a_worker_that_cannot_start_fails() {
     let (one, two) = (digest(1), digest(2));
     let desk = desk(Bench { refuses: true.into(), ..Bench::default() }, &[one, two]);
     for digest in [one, two] {
-        assert_eq!(desk.resting(digest), Resting::Failed("no worker".to_owned()));
+        assert_eq!(desk.resting(digest), Resting::Failed(refusal("no worker")));
     }
 }
 
@@ -230,7 +244,7 @@ fn a_closed_step_drops_what_waits() {
     desk.closed(two);
     desk.closed(three);
     assert_eq!(desk.device().stopped, 0);
-    desk.answered(one, Ok(record()));
+    desk.answered(one, Ok(computed()));
     assert!(knows(&desk, one));
     assert_eq!(desk.device().started, [one, three]);
 }
@@ -275,17 +289,16 @@ fn a_logout_leaves_nothing_on_the_device() {
     let mut device = Bench::default();
     device.kept.insert("another".to_owned(), String::new());
     let mut desk = desk(device, &[one, two, three]);
-    desk.answered(one, Ok(record()));
+    desk.answered(one, Ok(computed()));
     desk.forget();
     assert_eq!(desk.resting(one), Resting::Computing);
     assert_eq!(desk.device().kept.keys().collect::<Vec<_>>(), ["another"]);
-    // One stop ends the worker that answered, the other the one that ran.
-    assert_eq!(desk.device().stopped, 2);
-    desk.answered(two, Ok(record()));
+    assert_eq!(desk.device().stopped, 1);
+    desk.answered(two, Ok(computed()));
     assert!(!knows(&desk, two));
     assert_eq!(desk.device().started, [one, two]);
     desk.forget();
-    assert_eq!(desk.device().stopped, 2, "a second logout stops what does not run");
+    assert_eq!(desk.device().stopped, 1, "a second logout stops what does not run");
 }
 
 /// A digest reads as its bytes in hexadecimal, also in the report of a failure.
@@ -383,32 +396,47 @@ fn a_lab_without_a_drawing_is_refused() {
     assert!(matches!(refused, Some(SceneError::Build(_))), "{refused:?}");
 }
 
-/// The rows a worker gets as text give the very poses of the collection. Rows
-/// that are none, or that lack what the scenes need, give a reason.
+/// The rows give the very poses of the collection. The scenes that come along
+/// are those composed on these poses by their own, and a step finds them that
+/// reads one more model. Rows that lack what the scenes need give a reason.
 #[test]
 fn a_worker_computes_the_poses_of_the_rows_it_gets() {
     let (mut replica, tenant) = lab();
     let [plant_models, _] =
         replica.write(|connection| models(connection, &tenant)).expect("The models.");
-    let mut text = |models: LabModels| {
-        let rows = Rows::read(replica.connection(), &models.keyed()).expect("The rows.");
-        serde_json::to_string(&rows).expect("The text of the rows.")
+    let mut rows = |models: LabModels, others: &[_]| {
+        let filled: Vec<_> = models.keyed().into_iter().chain(others.iter().copied()).collect();
+        Rows::read(replica.connection(), &filled).expect("The rows.")
     };
-    assert!(compute("").is_err());
     let flat = LabModels { vial: plant_models.balls, ..plant_models };
-    assert!(compute(&text(flat)).is_err(), "a ball stands in for the vial");
+    assert!(compute(&rows(flat, &[]), "here").is_err(), "a ball stands in for the vial");
 
-    let found = compute(&text(plant_models)).expect("The poses.");
-    let found: Poses = serde_json::from_str(&found).expect("The record.");
-    assert!(found == plant(), "the poses are not those of the collection");
+    let more = Arc::new(rows(plant_models, &[("balance", plant_models.mill)]));
+    let found = compute(&rows(plant_models, &[]), "here").expect("The poses.");
+    let poses: Arc<Poses> = serde_json::from_str(&found.record).expect("The record.");
+    assert!(*poses == plant(), "the poses are not those of the collection");
+    let job = |scene| Job::Lab { scene, rows: Arc::clone(&more), poses: Arc::clone(&poses) };
+    assert_eq!(found.scenes.len(), LabScene::PLAYED.len());
+    for (scene, (digest, text)) in LabScene::PLAYED.into_iter().zip(&found.scenes) {
+        assert_eq!(job(scene).digest("here"), *digest, "{scene:?} is not found");
+        assert!(job(scene).compose().as_ref() == Ok(text), "{scene:?} is another scene");
+    }
+    let drop = Job::Lab {
+        scene: LabScene::BallsDrop,
+        rows: Arc::new(rows(plant_models, &[])),
+        poses: Arc::clone(&poses),
+    };
+    assert_ne!(job(LabScene::BallsDrop).digest("here"), drop.digest("here"));
 }
 
 /// The worker answers with the digest of its job, and refuses what is no job.
 #[test]
 fn an_answer_repeats_the_digest_of_its_job() {
     let one = serde_json::to_string(&digest(1)).expect("The text of a digest.");
-    let answer = aps_lab_poses_answer(&format!(r#"{{"digest": {one}, "rows": ""}}"#));
+    let answer = aps_lab_poses_answer(&format!(
+        r#"{{"digest": {one}, "module": "", "rows": {{"filled": [], "texts": [], "materials": []}}}}"#
+    ));
     let answer = answer.expect("An answer.");
-    assert!(answer.contains(&one) && answer.contains("Err"), "{answer}");
+    assert!(answer.contains(&one) && answer.contains("Refused"), "{answer}");
     assert!(aps_lab_poses_answer("").is_err());
 }

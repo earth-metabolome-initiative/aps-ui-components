@@ -78,7 +78,7 @@ const CHECK: ([f64; 2], f64) = ([214.0, 28.0], 0.75);
 const CONFIRMING: (f64, f64) = (7.2, 7.52);
 
 /// The polarity of the method of an injection sequence.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Polarity {
     /// Positive ions.
     Positive,

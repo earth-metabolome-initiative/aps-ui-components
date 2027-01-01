@@ -12,7 +12,12 @@ use leptos::logging;
 use serde::{Deserialize, Serialize};
 use svgoat::{BuildError, Cast, Registry};
 
-use crate::{drawings::Rows, keys::OrganizationKey};
+use crate::{
+    drawings::Rows,
+    keys::OrganizationKey,
+    scenes::{SceneDigest, SceneText, StoreError},
+    worker::JobError,
+};
 
 /// What the name of everything kept on the device begins with.
 const KEPT: &str = "aps-lab-poses/";
@@ -29,6 +34,11 @@ impl Digest {
     /// As [`Poses::inputs`] says.
     pub fn of(registry: &Registry, cast: &Cast) -> Result<Self, BuildError> {
         Poses::inputs(registry, cast).map(Self)
+    }
+
+    /// Returns the digest of the bytes `bytes`.
+    pub(crate) const fn from_bytes(bytes: [u8; 32]) -> Self {
+        Self(bytes)
     }
 
     /// Returns its bytes, as `drawing_poses` holds them.
@@ -64,7 +74,7 @@ pub trait Device {
     ///
     /// # Errors
     /// Why it cannot be kept.
-    fn keep(&mut self, name: &str, text: &str) -> Result<(), String>;
+    fn keep(&mut self, name: &str, text: &str) -> Result<(), StoreError>;
 
     /// Deletes what is kept under every name that begins with `start`.
     fn delete(&mut self, start: &str);
@@ -75,7 +85,7 @@ pub trait Device {
     ///
     /// # Errors
     /// Why it cannot start.
-    fn start(&mut self, digest: Digest, rows: &Rows) -> Result<(), String>;
+    fn start(&mut self, digest: Digest, rows: &Rows) -> Result<(), JobError>;
 
     /// Stops what is being computed, which then gives no answer.
     fn stop(&mut self);
@@ -89,7 +99,16 @@ pub enum Resting {
     /// They are being computed, or wait for their turn.
     Computing,
     /// They cannot be computed, for the reason given.
-    Failed(String),
+    Failed(JobError),
+}
+
+/// What the computation of poses gives.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Computed {
+    /// The record, as `drawing_poses` holds it.
+    pub record: String,
+    /// The scenes composed on the way, by what each is found by.
+    pub scenes: Vec<(SceneDigest, SceneText)>,
 }
 
 impl PartialEq for Resting {
@@ -113,7 +132,7 @@ pub struct Desk<D> {
     /// The poses found.
     known: BTreeMap<Digest, Arc<Poses>>,
     /// Why others were not, which holds until the application is opened again.
-    failed: BTreeMap<Digest, String>,
+    failed: BTreeMap<Digest, JobError>,
     /// The digests whose stored record this version cannot read.
     unreadable: BTreeSet<Digest>,
     /// What is being computed.
@@ -254,29 +273,37 @@ impl<D: Device> Desk<D> {
         }
     }
 
-    /// Takes in the record computed for `digest`, or the reason there is none.
-    /// An answer nobody waits for is dropped.
-    pub fn answered(&mut self, digest: Digest, answer: Result<String, String>) {
+    /// Takes in what was computed for `digest`, or the reason there is nothing,
+    /// and returns the scenes composed on the way. An answer nobody waits for
+    /// is dropped.
+    pub fn answered(
+        &mut self,
+        digest: Digest,
+        answer: Result<Computed, JobError>,
+    ) -> Vec<(SceneDigest, SceneText)> {
         if self.running != Some(digest) {
-            return;
+            return Vec::new();
         }
-        self.stop();
-        let poses = answer.and_then(|record| {
-            let poses = serde_json::from_str(&record).map_err(|error| error.to_string())?;
-            Ok((record, poses))
+        self.running = None;
+        let read = answer.and_then(|Computed { record, scenes }| {
+            let poses = serde_json::from_str(&record).map_err(JobError::refused)?;
+            Ok((record, poses, scenes))
         });
-        match poses {
-            Ok((record, poses)) => {
+        let scenes = match read {
+            Ok((record, poses, scenes)) => {
                 if let Err(error) = self.device.keep(&digest.record(), &record) {
                     logging::error!("the poses of {digest} are not kept, {error}");
                 }
                 self.known.insert(digest, Arc::new(poses));
+                scenes
             }
             Err(why) => {
                 self.failed.insert(digest, why);
+                Vec::new()
             }
-        }
+        };
         self.advance();
+        scenes
     }
 
     /// Deletes all that is kept and known, and stops what is being computed.
@@ -311,14 +338,22 @@ impl<D: Device> Desk<D> {
     }
 }
 
-/// Computes the poses of the JSON of [`Rows`] and returns their JSON, as
-/// `drawing_poses` holds it. This takes the better part of a minute.
+/// Computes the poses of `rows` for the application of the module `module`.
+/// This takes the better part of a minute.
 ///
 /// # Errors
-/// Why there are none.
-pub fn compute(rows: &str) -> Result<String, String> {
-    let rows: Rows = serde_json::from_str(rows).map_err(|error| error.to_string())?;
-    let (registry, cast) = rows.cast().map_err(|error| error.to_string())?;
-    let poses = Poses::played(&registry, theme(), &cast).map_err(|error| error.to_string())?;
-    serde_json::to_string(&poses).map_err(|error| error.to_string())
+/// [`JobError::Refused`] when the rows lack a drawing or do not make the scenes
+/// of the lab.
+pub fn compute(rows: &Rows, module: &str) -> Result<Computed, JobError> {
+    let (registry, cast) = rows.cast().map_err(JobError::refused)?;
+    let mut shown = Vec::new();
+    let poses = Poses::played(&registry, theme(), &cast, |scene, composed| {
+        shown.push((scene, SceneText::of(composed)));
+    })
+    .map_err(JobError::refused)?;
+    let scenes = shown
+        .into_iter()
+        .map(|(scene, text)| (SceneDigest::of_lab(module, scene, rows, &poses), text))
+        .collect();
+    Ok(Computed { record: serde_json::to_string(&poses).map_err(JobError::refused)?, scenes })
 }

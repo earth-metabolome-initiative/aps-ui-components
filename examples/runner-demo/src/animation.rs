@@ -2,17 +2,17 @@
 
 use std::sync::Arc;
 
-use aps_animations::scenes;
+use aps_animations::scenes::StageScene;
 use aps_ui_components::{
     components::ScenePlayer,
-    drawings::{SceneError, compose},
+    drawings::{DrawingsError, Rows, SceneError},
     keys::AssetModelKey,
+    worker::JobError,
 };
 use diesel::{Connection, SqliteConnection};
 use leptos::prelude::*;
-use svgoat::StandardScene;
 
-use crate::Catalogue;
+use crate::{Catalogue, Shared};
 
 /// The plants a leaf can be cut from, the last one without a drawing.
 const PLANTS: [&str; 2] = ["Oxeye daisy", "Plant without a drawing"];
@@ -25,7 +25,8 @@ const HARVESTING: &str = include_str!("../../../icons/kinds/harvesting_procedure
 
 /// The scene of a leaf cut off a plant, which a button picks.
 #[component]
-pub(crate) fn Animation(catalogue: Arc<Catalogue>) -> impl IntoView {
+#[expect(clippy::needless_pass_by_value, reason = "a component owns what it is given")]
+pub(crate) fn Animation(catalogue: Arc<Catalogue>, scenes: Shared) -> impl IntoView {
     let plant = RwSignal::new(PLANTS[0]);
     let buttons = PLANTS.map(|name| {
         let pressed = move || plant.get() == name;
@@ -41,66 +42,45 @@ pub(crate) fn Animation(catalogue: Arc<Catalogue>) -> impl IntoView {
             </button>
         }
     });
-    let scene = Memo::new_with_compare(
-        move |_| composed(&catalogue, plant.get()).map(Arc::new),
+    let rows = Memo::new_with_compare(
+        move |_| read(&catalogue, plant.get()).map(Arc::new).map_err(Arc::new),
         |_, _| true,
     );
-    let shown = move || {
-        match scene.get() {
-            Err(error) => {
-                view! { <p role="alert" class="text-sm text-situation-aborted">{error.to_string()}</p> }
-                    .into_any()
-            }
-            Ok(composed) => {
-                let milliseconds = format!("{:.0} ms", composed.milliseconds);
-                let scene = composed.scene.clone();
-                view! {
-                    <div class="w-full max-w-md">
-                        <ScenePlayer
-                            scene=Signal::stored(scene)
-                            name="a leaf is cut off the plant"
-                            icon=|| view! { <span class="icon size-24 [&_svg]:size-full" inner_html=HARVESTING></span> }
-                        />
-                    </div>
-                    <p class="text-sm text-muted">"Read and composed in " {milliseconds}</p>
-                }
-                .into_any()
-            }
-        }
+    let scene = scenes.stage(rows.into(), Signal::stored(StageScene::LeafCutScissors));
+    let failure = move || {
+        scene.get().err().filter(|error| !error.is_pending()).map(|error| {
+            view! { <p role="status" class="text-sm text-muted">{error.to_string()}</p> }
+        })
     };
     view! {
         <h1 class="text-lg font-semibold">"Cut a leaf"</h1>
         <p class="text-sm text-muted">"Tap the animation to pause it, and again to go on."</p>
         <nav aria-label="Plants" class="flex flex-wrap gap-2">{buttons}</nav>
-        {shown}
+        <div class="w-full max-w-md">
+            <ScenePlayer
+                scene
+                name="a leaf is cut off the plant"
+                icon=|| view! { <span class="icon size-24 [&_svg]:size-full" inner_html=HARVESTING></span> }
+            />
+        </div>
+        {failure}
     }
 }
 
-/// A scene and the time it took.
-struct Composed {
-    /// The scene.
-    scene: Result<Arc<StandardScene>, Arc<SceneError>>,
-    /// The milliseconds to read its drawings and compose it.
-    milliseconds: f64,
-}
-
-/// Composes the cut of a leaf off the model named `plant`.
+/// Reads what the cut of a leaf off the model named `plant` shows.
 ///
 /// # Errors
 /// When the snapshot cannot be opened or lacks a model.
-fn composed(catalogue: &Catalogue, plant: &str) -> Result<Composed, Arc<str>> {
-    let mut connection = open(catalogue)?;
+fn read(catalogue: &Catalogue, plant: &str) -> Result<Rows, SceneError> {
+    let missing = |why| SceneError::Scene(JobError::Refused(why));
+    let mut connection = open(catalogue).map_err(missing)?;
     let models = TOOLS
         .into_iter()
         .chain([("source", plant)])
         .map(|(key, name)| Ok((key, model(catalogue, name)?)))
-        .collect::<Result<Vec<_>, String>>()?;
-    let started = js_sys::Date::now();
-    let scene = compose(&mut connection, &models, scenes::leaf_cut_scissors);
-    Ok(Composed {
-        scene: scene.map(Arc::new).map_err(Arc::new),
-        milliseconds: js_sys::Date::now() - started,
-    })
+        .collect::<Result<Vec<_>, String>>()
+        .map_err(missing)?;
+    Ok(Rows::read(&mut connection, &models).map_err(DrawingsError::from)?)
 }
 
 /// Opens the snapshot.

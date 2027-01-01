@@ -32,6 +32,7 @@ mod insect_place;
 mod label_photo;
 mod lcms;
 mod leaf_wrap;
+mod list;
 mod packet_return;
 mod packet_weigh;
 mod photograph;
@@ -87,6 +88,7 @@ pub use self::{
     insect_place::insect_place,
     label_photo::label_photo,
     leaf_wrap::leaf_wrap,
+    list::{LabScene, StageScene},
     packet_return::packet_return,
     packet_weigh::packet_weigh,
     poses::{Dropped, Grain, Ground, Lies, Mixed, Packed, Poses},

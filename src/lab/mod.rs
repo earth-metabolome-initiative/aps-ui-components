@@ -3,8 +3,8 @@
 //!
 //! Finding that takes the better part of a minute, so the organization stores
 //! it in `drawing_poses` by a digest of the drawings. A device that lacks the
-//! record requests it and computes it itself in a worker, one digest at a time,
-//! and [`LabPoses`] shows the scene as soon as either is done.
+//! record requests it and computes it itself in a worker, one digest at a time.
+//! [`Scenes::lab`](crate::scenes::Scenes::lab) shows the scene.
 
 use std::sync::Arc;
 
@@ -19,27 +19,24 @@ use aps::{
     },
     drawing_pose_requests, drawing_poses,
 };
-use aps_animations::{
-    scenes::{Lab, Poses, Stage},
-    theme,
-};
+use aps_animations::scenes::Poses;
 use diesel::{
     BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, QueryResult,
     RunQueryDsl, SelectableHelper, SqliteConnection,
 };
 use diesel_builders::{BuildableTable, Insert};
 use leptos::prelude::*;
-use svgoat::{BuildError, Built, Cast, Registry, StandardScene};
 
 use crate::{
     drawings::{DrawingsError, Rows, SceneError},
     keys::{AssetModelKey, DrawingPoseRequestKey, OrganizationKey},
+    scenes::{SceneEvent, SceneEvents},
 };
 
 mod desk;
 mod web;
 
-pub use desk::{Desk, Device, Digest, Resting, compute};
+pub use desk::{Computed, Desk, Device, Digest, Resting, compute};
 pub use web::{Answers, Browser, aps_lab_poses_answer};
 
 /// The models that every scene of the lab is played with.
@@ -150,11 +147,7 @@ pub struct LabDrawings {
     /// The request that gets the poses when they are absent.
     request: PoseRequest,
     /// The rows of every model of the scene.
-    rows: Rows,
-    /// The drawings the rows make.
-    registry: Registry,
-    /// The model that fills each key.
-    cast: Cast,
+    rows: Arc<Rows>,
     /// What the poses are found by.
     digest: Digest,
     /// The record of the organization.
@@ -194,7 +187,7 @@ impl LabDrawings {
             .optional()
             .map_err(DrawingsError::from)?;
         let requested = request.is_open(connection).map_err(DrawingsError::from)?;
-        Ok(Self { request, rows, registry, cast, digest, stored, requested })
+        Ok(Self { request, rows: Arc::new(rows), digest, stored, requested })
     }
 
     /// Returns what the poses are found by.
@@ -219,10 +212,12 @@ impl LabDrawings {
 /// What a scene of the lab is read from.
 type Read = Result<Arc<LabDrawings>, Arc<SceneError>>;
 
-/// The poses the page knows or computes, shared by all its steps. The
-/// application makes one at its root.
+/// The rows of the lab and the poses its scenes open on.
+type Opened = Result<(Arc<Rows>, Arc<Poses>), Arc<SceneError>>;
+
+/// The poses the page knows or computes, shared by all its steps.
 #[derive(Debug)]
-pub struct LabPoses<D: 'static> {
+pub(crate) struct LabPoses<D: 'static> {
     /// What decides on them.
     desk: StoredValue<Desk<D>, LocalStorage>,
     /// Tells the steps that the desk knows more.
@@ -237,37 +232,36 @@ impl<D: 'static> Clone for LabPoses<D> {
 
 impl<D: Device + 'static> LabPoses<D> {
     /// Returns poses computed by `device`, which sets `answers` to what it
-    /// finds for a digest.
-    pub fn with_device(
-        device: D,
-        answers: RwSignal<Option<(Digest, Result<String, String>)>>,
-    ) -> Self {
+    /// finds for a digest. The scenes composed on the way go to `scenes`.
+    pub(crate) fn with_device(device: D, answers: Answers, scenes: SceneEvents) -> Self {
         let poses =
             Self { desk: StoredValue::new_local(Desk::new(device)), changed: ArcTrigger::new() };
         let answered = poses.clone();
         Effect::new(move || {
             if let Some((digest, answer)) = answers.get() {
-                answered.desk.update_value(|desk| desk.answered(digest, answer));
+                let composed = answered.desk.try_update_value(|desk| desk.answered(digest, answer));
                 answered.changed.notify();
+                let along = composed.into_iter().flatten();
+                scenes.update(|events| {
+                    events.extend(along.map(|(digest, text)| SceneEvent::CameAlong(digest, text)));
+                });
             }
         });
         poses
     }
 
-    /// Returns the scene that `scene` composes from `lab`, for
-    /// [`ScenePlayer`](crate::components::ScenePlayer). It is
+    /// Returns the rows of `lab` and the poses its scenes open on. It is
     /// [`SceneError::Computing`] until the poses are there.
     ///
     /// `request` is called at most once for a digest, when the organization
     /// lacks its poses and `writes` says that the user writes in one of its
     /// projects.
-    pub fn scene(
+    pub(crate) fn resting(
         &self,
-        lab: Signal<Result<Arc<LabDrawings>, Arc<SceneError>>>,
+        lab: Signal<Read>,
         writes: Signal<bool>,
         request: Callback<PoseRequest>,
-        scene: impl Fn(Lab<'_>) -> Result<Built<StandardScene>, BuildError> + Send + Sync + 'static,
-    ) -> Signal<Result<Arc<StandardScene>, Arc<SceneError>>> {
+    ) -> Signal<Opened> {
         let poses = self.clone();
         let shown = StoredValue::new(None::<Digest>);
         Effect::new(move || {
@@ -307,55 +301,21 @@ impl<D: Device + 'static> LabPoses<D> {
             }
         });
 
-        // A scene that plays is composed again only when its drawings change.
-        // The arrival of the record of the organization changes none.
-        let drawn = Memo::new_with_compare(
-            move |_| lab.get(),
-            |before, after| before.map(rows) != after.map(rows),
-        );
         let changed = self.changed.clone();
-        let resting = Memo::new(move |_| {
+        Signal::derive(move || {
             changed.track();
-            drawn.get().map(|lab| desk.with_value(|desk| desk.resting(lab.digest))).ok()
-        });
-        Memo::new_with_compare(
-            move |_| {
-                let lab = drawn.get()?;
-                match resting.get() {
-                    Some(Resting::Known(poses)) => composed(&lab, &poses, &scene),
-                    Some(Resting::Failed(why)) => Err(Arc::new(SceneError::Poses(why))),
-                    Some(Resting::Computing) | None => Err(Arc::new(SceneError::Computing)),
-                }
-            },
-            |_, _| true,
-        )
-        .into()
+            let lab = lab.get()?;
+            match desk.with_value(|desk| desk.resting(lab.digest)) {
+                Resting::Known(poses) => Ok((Arc::clone(&lab.rows), poses)),
+                Resting::Failed(why) => Err(Arc::new(SceneError::Poses(why))),
+                Resting::Computing => Err(Arc::new(SceneError::Computing)),
+            }
+        })
     }
 
-    /// Deletes all that the device keeps and stops what it computes, for when
-    /// the user logs out.
-    pub fn forget(&self) {
+    /// Deletes all that the device keeps and stops what it computes.
+    pub(crate) fn forget(&self) {
         self.desk.update_value(Desk::forget);
         self.changed.notify();
     }
-}
-
-/// Returns the rows of `read`, none when it failed.
-fn rows(read: &Read) -> Option<&Rows> {
-    read.as_ref().ok().map(|lab| &lab.rows)
-}
-
-/// Returns the scene that `scene` composes from `lab`, opened on `poses`.
-///
-/// # Errors
-/// [`SceneError::Build`] when the drawings do not make the scene.
-fn composed(
-    lab: &LabDrawings,
-    poses: &Poses,
-    scene: impl Fn(Lab<'_>) -> Result<Built<StandardScene>, BuildError>,
-) -> Result<Arc<StandardScene>, Arc<SceneError>> {
-    let stage = Stage { registry: &lab.registry, theme: theme(), cast: &lab.cast };
-    scene(Lab { stage, poses })
-        .map(|built| Arc::new(built.output))
-        .map_err(|error| Arc::new(SceneError::Build(error)))
 }

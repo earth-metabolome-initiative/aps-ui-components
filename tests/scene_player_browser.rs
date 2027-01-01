@@ -5,16 +5,16 @@
 use std::sync::Arc;
 
 use aps::asset_models;
-use aps_animations::scenes;
+use aps_animations::scenes::StageScene;
 use aps_ui_components::{
     components::ScenePlayer,
-    drawings::{SceneError, compose},
+    drawings::{Rows, SceneError},
     keys::AssetModelKey,
+    scenes::{Job, Shown},
 };
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use leptos::{mount::mount_to, prelude::*, task::tick, web_sys::HtmlElement};
 use rosetta_uuid::Uuid;
-use svgoat::StandardScene;
 use wasm_bindgen::{JsCast, prelude::wasm_bindgen};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -43,7 +43,7 @@ extern "C" {
 }
 
 /// The cut of a leaf off the model `plant` of the snapshot.
-fn cut(plant: &str) -> Result<Arc<StandardScene>, Arc<SceneError>> {
+fn cut(plant: &str) -> Shown {
     let mut connection = SqliteConnection::establish(":memory:").unwrap();
     connection.deserialize_readonly_database_from_buffer(SNAPSHOT).unwrap();
     let models = [("source", plant), ("wrap", "Coffee filter"), ("scissors", "Scissors")];
@@ -55,7 +55,9 @@ fn cut(plant: &str) -> Result<Arc<StandardScene>, Arc<SceneError>> {
             .unwrap();
         (key, AssetModelKey { namespace_id, id })
     });
-    compose(&mut connection, &models, scenes::leaf_cut_scissors).map(Arc::new).map_err(Arc::new)
+    let rows = Arc::new(Rows::read(&mut connection, &models).unwrap());
+    let job = Job::Stage { scene: StageScene::LeafCutScissors, rows };
+    job.compose().map_err(|why| Arc::new(SceneError::Scene(why)))
 }
 
 #[wasm_bindgen_test]

@@ -17,7 +17,9 @@ use aps::{asset_models, procedure_templates};
 use aps_ui_components::{
     components::TemplateGraph,
     keys::{AssetModelKey, ProcedureTemplateKey},
-    lab::{Browser, LabPoses},
+    lab::Browser,
+    scenes::{Scenes, Studio},
+    worker::is_worker,
 };
 use diesel::{Connection, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection};
 use diesel_builders::LoadFirst;
@@ -35,7 +37,7 @@ const FETCH_WITHIN_MILLISECONDS: u32 = 10_000;
 
 fn main() {
     console_error_panic_hook::set_once();
-    if Browser::is_worker() {
+    if is_worker() {
         return;
     }
     leptos::mount::mount_to_body(Demo);
@@ -60,6 +62,9 @@ struct Catalogue {
     /// The snapshot itself.
     snapshot: Arc<[u8]>,
 }
+
+/// The scenes the screens share.
+type Shared = Scenes<Browser, Studio>;
 
 /// A screen of the demo.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -99,7 +104,7 @@ fn Demo() -> impl IntoView {
         }
     });
     let screen = RwSignal::new(Screen::Templates);
-    let poses = LabPoses::new(laboratory::module());
+    let scenes = Scenes::new(&laboratory::module());
     let stored = move || {
         match catalogue.get() {
             None => {
@@ -111,10 +116,10 @@ fn Demo() -> impl IntoView {
                     .into_any()
             }
             Some(Ok(catalogue)) if screen.get() == Screen::Animation => {
-                view! { <animation::Animation catalogue /> }.into_any()
+                view! { <animation::Animation catalogue scenes=scenes.clone() /> }.into_any()
             }
             Some(Ok(catalogue)) if screen.get() == Screen::Laboratory => {
-                view! { <laboratory::Laboratory catalogue poses=poses.clone() /> }.into_any()
+                view! { <laboratory::Laboratory catalogue scenes=scenes.clone() /> }.into_any()
             }
             Some(Ok(catalogue)) => view! { <Explorer catalogue /> }.into_any(),
         }

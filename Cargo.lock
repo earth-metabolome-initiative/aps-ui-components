@@ -1906,6 +1906,7 @@ dependencies = [
  "rosetta-uuid",
  "serde",
  "serde_json",
+ "sha2",
  "sqlite-wasm-rs",
  "svgoat",
  "thiserror 2.0.27",
