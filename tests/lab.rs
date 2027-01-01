@@ -197,6 +197,7 @@ fn a_failed_computation_is_not_repeated() {
     let mut desk = desk(Bench::default(), &[one, two]);
     desk.answered(one, Err("broken".to_owned()));
     assert_eq!(desk.resting(one), Resting::Failed("broken".to_owned()));
+    assert_ne!(desk.resting(one), desk.resting(two));
     assert_eq!(desk.device().started, [one, two]);
     desk.closed(one);
     desk.opened(one);
@@ -283,6 +284,15 @@ fn a_logout_leaves_nothing_on_the_device() {
     desk.answered(two, Ok(record()));
     assert!(!knows(&desk, two));
     assert_eq!(desk.device().started, [one, two]);
+    desk.forget();
+    assert_eq!(desk.device().stopped, 2, "a second logout stops what does not run");
+}
+
+/// A digest reads as its bytes in hexadecimal, also in the report of a failure.
+#[test]
+fn a_digest_reads_as_hexadecimal() {
+    let text = "0a".repeat(32);
+    assert_eq!([digest(10).to_string(), format!("{:?}", digest(10))], [text.clone(), text]);
 }
 
 /// A replica holding the drawings of the lab, and its tenant.

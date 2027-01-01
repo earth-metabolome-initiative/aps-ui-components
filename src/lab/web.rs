@@ -133,9 +133,8 @@ impl Browser {
         let options = BlobPropertyBag::new();
         options.set_type("text/javascript");
         let parts = js_sys::Array::of1(&source.into());
-        let script = Url::create_object_url_with_blob(&Blob::new_with_str_sequence_and_options(
-            &parts, &options,
-        )?)?;
+        let blob = Blob::new_with_str_sequence_and_options(&parts, &options)?;
+        let script = Url::create_object_url_with_blob(&blob)?;
         let options = WorkerOptions::new();
         options.set_type(WorkerType::Module);
         options.set_name(WORKER);
@@ -204,12 +203,10 @@ impl Device for Browser {
         let expired = Closure::new(move || {
             answers.set(Some((digest, Err("the time limit passed".to_owned()))));
         });
-        let timer = window()
-            .set_timeout_with_callback_and_timeout_and_arguments_0(
-                expired.as_ref().unchecked_ref(),
-                i32::try_from(self.within.as_millis()).unwrap_or(i32::MAX),
-            )
-            .map_err(|error| format!("{error:?}"))?;
+        let limit = i32::try_from(self.within.as_millis()).unwrap_or(i32::MAX);
+        let call = expired.as_ref().unchecked_ref();
+        let timer = window().set_timeout_with_callback_and_timeout_and_arguments_0(call, limit);
+        let timer = timer.map_err(|error| format!("{error:?}"))?;
         self.running =
             Some(Running { worker, timer, _message: message, _error: error, _expired: expired });
         Ok(())
