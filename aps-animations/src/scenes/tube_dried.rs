@@ -40,13 +40,8 @@ pub fn tube_dried(
     let [draws, carried, beside, level] = CARRYING;
     let [across, down] = seat(stage, "tube-dried")?;
     let close = Framing::on([across + AWAY[0], down + AWAY[1]], TUBE_SHARE);
-    let scene = racked(
-        "tube-dried",
-        Duration::from_millis(5220),
-        [0.0, 0.0],
-        [stage.held(stage.dried())],
-        stage,
-    )?;
+    let scene =
+        racked("tube-dried", Duration::from_millis(5220), [0.0, 0.0], [stage.held_dried()], stage)?;
     let scene = timed(housed(scene, displays, stage), "time", displays.drying, stage);
     let scene = lifted(close.placed(scene), LIFTS)
         .step(

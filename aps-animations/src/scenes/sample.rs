@@ -16,6 +16,9 @@ pub(super) const WRAP: &str = "paint:wrap/face";
 /// Size in the vial, against its [`room`](super::stage), of a sample that goes
 /// in whole.
 const SMALL: f64 = 0.62;
+/// The state of the drawing of a sample that shows it once it is dried, where
+/// it no longer looks as it was collected.
+const DRIED: &str = "dried";
 /// The names of the pieces of a sample that goes into the vial broken, which
 /// are the views its fill has for them.
 const PIECES: [&str; 3] = ["piece-0", "piece-1", "piece-2"];
@@ -28,6 +31,8 @@ pub(super) struct Piece {
     pub(super) id: &'static str,
     /// What draws it.
     pub(super) drawn: Placeholder,
+    /// The state its drawing is shown in, where it has several.
+    state: Option<&'static str>,
     /// Size of it in the vial against its drawing.
     pub(super) size: f64,
 }
@@ -41,7 +46,9 @@ impl Piece {
     /// Returns the piece free in the frame at `place`, at `size` of what it
     /// has in the vial.
     pub(super) fn free(&self, place: [f64; 2], size: f64) -> InstanceSpec {
+        let state = self.state.map(str::to_owned);
         let piece = fitting(self.id, self.drawn.clone(), place).scale(size * self.size);
+        let piece = InstanceSpec { state, ..piece };
         if self.id == WHOLE { piece.strokes_follow_size() } else { piece.role(POWDER) }
     }
 
@@ -86,7 +93,13 @@ impl Stage<'_> {
 
     /// Whether what the tube holds looks otherwise once it is dried.
     pub(super) fn shrinks(self) -> bool {
-        !self.wrapped() && self.views("dried")
+        !self.wrapped() && self.dries()
+    }
+
+    /// Whether the drawing of the sample has a state for it dried.
+    fn dries(self) -> bool {
+        let drawing = self.cast.get("sample").and_then(|fill| self.registry.asset(&fill.drawing));
+        drawing.is_some_and(|drawing| drawing.info().has_state(DRIED))
     }
 
     /// Returns the name in a scene of what the tube holds.
@@ -94,8 +107,8 @@ impl Stage<'_> {
         if self.wrapped() { "packet" } else { WHOLE }
     }
 
-    /// Returns what the tube holds, as it was collected.
-    pub(super) fn collected(self) -> Placeholder {
+    /// Returns what the tube holds.
+    pub(super) fn content(self) -> Placeholder {
         if self.wrapped() {
             Placeholder::new("wrap").view("shut")
         } else {
@@ -103,22 +116,29 @@ impl Stage<'_> {
         }
     }
 
-    /// Returns what the tube holds, dried.
-    pub(super) fn dried(self) -> Placeholder {
-        if self.shrinks() { bare() } else { self.collected() }
+    /// Returns `thing`, what the tube holds, in the state that shows it dried,
+    /// where it looks otherwise then.
+    fn dried(self, thing: InstanceSpec) -> InstanceSpec {
+        if self.shrinks() { thing.state(DRIED) } else { thing }
     }
 
-    /// Returns `shown`, what the tube holds as it was collected or dried, at
-    /// rest in the tube `tube` and as wide in its lines as the tube shows it.
-    pub(super) fn held(self, shown: Placeholder) -> InstanceSpec {
-        let thing = fitting(self.thing(), shown, [0.0, 0.0]).inside("tube").strokes_follow_size();
+    /// Returns what the tube holds as it was collected, at rest in the tube
+    /// `tube` and as wide in its lines as the tube shows it.
+    pub(super) fn held(self) -> InstanceSpec {
+        let thing = fitting(self.thing(), self.content(), [0.0, 0.0]);
+        let thing = thing.inside("tube").strokes_follow_size();
         if self.wrapped() { thing.role(WRAP) } else { thing }
+    }
+
+    /// Returns what the tube holds as [`held`](Self::held) does, dried.
+    pub(super) fn held_dried(self) -> InstanceSpec {
+        self.dried(self.held())
     }
 
     /// Returns what the tube held, dried, at `at` from where it rests in what
     /// holds it.
     pub(super) fn placed(self, at: [f64; 2]) -> InstanceSpec {
-        let thing = fitting(self.thing(), self.dried(), at);
+        let thing = self.dried(fitting(self.thing(), self.content(), at));
         if self.wrapped() { thing.role(WRAP) } else { thing.strokes_follow_size() }
     }
 
@@ -139,17 +159,20 @@ impl Stage<'_> {
         let pieces: Vec<Piece> = PIECES
             .into_iter()
             .filter(|view| self.views(view))
-            .map(|view| Piece { id: view, drawn: Placeholder::new("sample").view(view), size: 1.0 })
+            .map(|view| {
+                let drawn = Placeholder::new("sample").view(view);
+                Piece { id: view, drawn, state: None, size: 1.0 }
+            })
             .collect();
         if pieces.is_empty() {
-            let drawn = if self.views("dried") { bare() } else { Placeholder::new("sample") };
-            return vec![Piece { id: WHOLE, drawn, size: SMALL }];
+            let state = self.dries().then_some(DRIED);
+            return vec![Piece {
+                id: WHOLE,
+                drawn: Placeholder::new("sample"),
+                state,
+                size: SMALL,
+            }];
         }
         pieces
     }
-}
-
-/// Returns the sample itself, dried.
-fn bare() -> Placeholder {
-    Placeholder::new("sample").view("dried")
 }

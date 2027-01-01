@@ -131,7 +131,7 @@ impl Freezer {
                 let whole = stage::fitted(
                     &["vial-box"],
                     drawing,
-                    &["vial-box-empty"],
+                    &["vial-box-front"],
                     "The box is drawn small and whole on the shelf.",
                 );
                 let drawn = InstanceSpec::redraw("box", whole, stands);
@@ -185,7 +185,7 @@ fn packed<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
                 .scale(LAID.1)
                 .pose(PartState { rotate: 90.0, ..PartState::default() }),
         )
-        .instance_spec(stage.held(stage.collected()))
+        .instance_spec(stage.held())
         .instance_spec(
             stage::box_plate([0.0, 0.0]).attach("box", "code-start").strokes_follow_size(),
         )

@@ -34,7 +34,7 @@ spectrometer = { drawing = "mass-spectrometer" }
 transport-box = { drawing = "box" }
 tweezers = { drawing = "tweezers" }
 vial = { drawing = "grinding-vial", views = { above = "grinding-vial-top" } }
-vial-box = { drawing = "vial-box-empty", views = { front = "vial-box-front" } }
+vial-box = { drawing = "vial-box-front", views = { above = "vial-box-empty" } }
 vial-holder = { drawing = "vial-holder" }
 wash-beaker = { drawing = "wash-beaker" }
 wash-bottle = { drawing = "wash-bottle" }

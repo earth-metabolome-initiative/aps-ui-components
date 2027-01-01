@@ -183,7 +183,7 @@ pub fn insect_place(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
     let [across_vial, down_vial, turn] =
         stage.poses.dropped.pieces.first().copied().unwrap_or_default();
     let [across, down] = stage.rests("insect-place", TUBE_MOUTH)?;
-    let grip = stage.reach("insect-place", stage.dried(), ["origin", "grip"])?;
+    let grip = stage.reach("insect-place", stage.content(), ["origin", "grip"])?;
     let stands = [across, down - landed(stage, "insect-place")? + LOADED];
     let mouth = vial::mouth(stage, "insect-place")?;
     let hangs = vial::hangs(stage, "insect-place")?;
