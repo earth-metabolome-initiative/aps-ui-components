@@ -5380,7 +5380,7 @@ dependencies = [
 [[package]]
 name = "svgoat"
 version = "0.1.0"
-source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#02e359cc19c7c1b704245dce20f541813ecb831b"
+source = "git+https://github.com/LucaCappelletti94/svgoat?branch=main#714307825f9d321f30d2b20ee047a069eba513fa"
 dependencies = [
  "base64 0.23.1",
  "libm",
