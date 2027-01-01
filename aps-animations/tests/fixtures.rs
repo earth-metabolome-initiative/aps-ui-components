@@ -4068,14 +4068,12 @@ fn redrawn(others: &[&str], by: [f64; 2]) -> Collection {
     let drawings =
         fills.flat_map(|(_, fill)| core::iter::once(fill.drawing).chain(fill.views.into_values()));
     for drawing in drawings.chain(others.iter().map(|&other| other.to_owned())) {
-        // The leaf is a part of the plant and has no file of its own.
-        if drawing == "plant/leaf" {
-            continue;
-        }
-        let text = std::fs::read_to_string(folder().join(format!("assets/{drawing}.svg")))
+        // A part has no file of its own.
+        let whole = drawing.split_once('/').map_or(drawing.as_str(), |(whole, _)| whole);
+        let text = std::fs::read_to_string(folder().join(format!("assets/{whole}.svg")))
             .expect("A drawing is read.");
         let other = SvgAsset::parse(&stretched(&text, by)).expect("A drawing parses.");
-        collection.registry.register_asset(drawing, other);
+        collection.registry.register_asset(whole, other);
     }
     collection
 }
@@ -4357,6 +4355,25 @@ fn the_crate_brings_every_drawing_that_fills_no_key() {
         for (key, fill) in fills {
             for drawing in core::iter::once(fill.drawing).chain(fill.views.into_values()) {
                 assert!(!registered.contains(&drawing), "`{drawing}` of {file} fills `{key}`");
+            }
+        }
+    }
+}
+
+/// Every view of an asset shows the part its main drawing does, as an asset
+/// model of the database names one part for all its views, and each drawing
+/// holds that part.
+#[test]
+fn every_view_of_an_asset_shows_the_same_part() {
+    let collection = Collection::read();
+    for file in ["cast.toml", "samples/insect.toml", "samples/soil.toml"] {
+        let fills: BTreeMap<String, Fill> = toml::from_str(&text(file)).expect("The fills parse.");
+        for (key, fill) in fills {
+            let part = |drawing: &str| drawing.split_once('/').map(|(_, part)| part.to_owned());
+            let shown = part(&fill.drawing);
+            for drawing in core::iter::once(&fill.drawing).chain(fill.views.values()) {
+                assert_eq!(part(drawing), shown, "`{drawing}` of {file} fills `{key}`");
+                assert!(collection.registry.asset(drawing).is_some(), "{file} names `{drawing}`");
             }
         }
     }

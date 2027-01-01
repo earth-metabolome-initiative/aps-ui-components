@@ -24,7 +24,7 @@ pair-rack = { drawing = "pair-rack" }
 pipette = { drawing = "pipette" }
 rack = { drawing = "pan-rack" }
 reagent = { drawing = "reagent-bottle" }
-sample = { drawing = "plant/leaf", views = { piece-0 = "sample-piece-0", piece-1 = "sample-piece-1", piece-2 = "sample-piece-2" } }
+sample = { drawing = "plant/leaf", views = { piece-0 = "sample-piece-0/leaf", piece-1 = "sample-piece-1/leaf", piece-2 = "sample-piece-2/leaf" } }
 scalpel = { drawing = "scalpel" }
 scissors = { drawing = "scissors" }
 solvent = { drawing = "ethanol-bottle" }
