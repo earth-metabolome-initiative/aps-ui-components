@@ -203,7 +203,7 @@ pub(super) fn staged<'a>(
         }
     };
     scene
-        .instance_spec(stage.held(stage.collected()))
+        .instance_spec(stage.held())
         .instance_spec(stage::box_plate(AnchorPoint::new("box", "code-start")).scale(BOX.1))
         .instance_spec(
             fitting("lid", Placeholder::new("transport-box").part("lid"), BOX.0)

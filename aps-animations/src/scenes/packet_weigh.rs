@@ -24,7 +24,7 @@ const PAN_UNDER: f64 = 65.0;
 /// # Errors
 /// [`BuildError`] when the drawing of the dried sample lacks its foot.
 pub(super) fn landed(stage: Stage<'_>, scene: &str) -> Result<f64, BuildError> {
-    let [_, foot] = stage.reach(scene, stage.dried(), ["origin", "foot"])?;
+    let [_, foot] = stage.reach(scene, stage.content(), ["origin", "foot"])?;
     Ok(PAN_UNDER - foot)
 }
 

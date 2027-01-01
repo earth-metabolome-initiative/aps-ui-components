@@ -74,10 +74,10 @@ fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
 /// rack, the drops at the vent, the chamber, the base and the readings of the
 /// time, in the order they are drawn.
 fn staged(stage: Stage<'_>, displays: Displays) -> Result<SceneBuilder<'_>, BuildError> {
-    let mut held = vec![stage.held(stage.collected())];
+    let mut held = vec![stage.held()];
     if stage.shrinks() {
         let unseen = PartState { opacity: 0.0, ..PartState::default() };
-        held.push(InstanceSpec { id: DRIED.to_owned(), ..stage.held(stage.dried()) }.pose(unseen));
+        held.push(InstanceSpec { id: DRIED.to_owned(), ..stage.held_dried() }.pose(unseen));
     }
     let mut scene = racked("tube-dry", Duration::from_millis(6820), AWAY, held, stage)?;
     let [across, down] = seat(stage, "tube-dry")?;

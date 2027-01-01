@@ -19,7 +19,7 @@ const STEPS: u32 = 40;
 const NEAR: f64 = 1e-6;
 /// Drawings of what lives, of the land and the sky, of what broke, of what
 /// flows and of what shines, which keep their corners.
-const FREE: [&str; 44] = [
+const FREE: [&str; 43] = [
     "bee",
     "broad-tree",
     "conifer",
@@ -28,7 +28,6 @@ const FREE: [&str; 44] = [
     "detail-herbivory",
     "detail-leaf",
     "detail-refuge",
-    "dried-insect",
     "drop",
     "fern",
     "fruiting-plant",

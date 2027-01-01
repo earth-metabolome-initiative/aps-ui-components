@@ -40,7 +40,7 @@ attach = { to = "reading", anchor = "origin" }
 
 [[instances]]
 id = "box"
-redraw = { of = ["vial-box"], drawing = "shut-vial-box", fits = ["vial-box-empty"], reason = "The box is drawn small and whole on the shelf." }
+redraw = { of = ["vial-box"], drawing = "shut-vial-box", fits = ["vial-box-front"], reason = "The box is drawn small and whole on the shelf." }
 at = [88.0, 102.08]
 pose = { translate_x = 0.0, translate_y = 0.0, rotate = 0.0, scale_x = 1.0, scale_y = 1.0 }
 

@@ -374,14 +374,10 @@ def soil():
 
 
 def insect():
-    """Returns the insect about the middle of its body, each leg a part that turns about its hip."""
+    """Returns the insect about the middle of its body, as it is collected, each leg a part that turns about its hip, and as it is once `dried`. Tweezers hold it dried at the point `grip`, and it stands dried on the point `foot`."""
     hips = {f"pivot-leg-{index}": hip for index, (hip, _) in enumerate(style.insect_legs())}
-    return asset(style.insect(part), {"origin": (0, 0), "pivot": (0, 0)} | hips, paints={"powder": "bark", "extract": "bark"}, material="insect")
-
-
-def dried_insect():
-    """Returns the dried insect about the point the insect is about. Tweezers hold it at the point `grip`, and it stands on the point `foot`."""
-    return asset(style.dried_insect(), {"origin": (0, 0), "pivot": (0, 0), "grip": (7.8, -5), "foot": (0, 26.6)})
+    states = f'<g id="state-collected">{style.insect(part)}</g><g id="state-dried">{style.dried_insect()}</g>'
+    return asset(states, {"origin": (0, 0), "pivot": (0, 0), "grip": (7.8, -5), "foot": (0, 26.6)} | hips, paints={"powder": "bark", "extract": "bark"}, material="insect")
 
 
 def perch():
@@ -1012,7 +1008,6 @@ ASSETS = {
     "bag-packet": packet(BAG_PAINTS, bag_packet),
     "soil": soil,
     "insect": insect,
-    "dried-insect": dried_insect,
     "perch": perch,
     "scan-bracket": scan_bracket,
     "scan-line": scan_line,

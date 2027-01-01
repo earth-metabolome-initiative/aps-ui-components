@@ -79,7 +79,11 @@ const CONFIRMING: (f64, f64) = (6.2, 6.52);
 /// as it shows from its side, and the box seen from its front with its lid.
 fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
     scene
-        .instance_spec(fitting("box", "vial-box", MIDDLE).aligned_x("focus").aligned_y("focus"))
+        .instance_spec(
+            fitting("box", Placeholder::new("vial-box").view("above"), MIDDLE)
+                .aligned_x("focus")
+                .aligned_y("focus"),
+        )
         .instance_spec(InstanceSpec::scene("mark", "place-mark", [0.0, 0.0]).attach("box", "first"))
         .instance_spec(
             fitting(
@@ -91,14 +95,14 @@ fn boxed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
             .scale(NEAR),
         )
         .instance_spec(
-            fitting("front", Placeholder::new("vial-box").view("front").part("body"), MIDDLE)
+            fitting("front", Placeholder::new("vial-box").part("body"), MIDDLE)
                 .scale(WIDE)
                 .strokes_follow_size(),
         )
         .instance_spec(
             fitting(
                 "lid",
-                Placeholder::new("vial-box").view("front").part("lid"),
+                Placeholder::new("vial-box").part("lid"),
                 AnchorPoint::new("front", "lid"),
             )
             .scale(WIDE)
@@ -149,12 +153,7 @@ fn placed(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 
 /// Returns the scanner on the code plate of the box seen from its front.
 fn scanner(stage: Stage<'_>) -> Result<Scanner, BuildError> {
-    let plate = stage.plate(
-        "extract-store",
-        Placeholder::new("vial-box").view("front"),
-        "origin",
-        (MIDDLE, WIDE),
-    )?;
+    let plate = stage.plate("extract-store", "vial-box", "origin", (MIDDLE, WIDE))?;
     let scanner = Scanner {
         code: [0.0; 4],
         bracket: ("fine-bracket", 1.0),

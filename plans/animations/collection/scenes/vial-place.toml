@@ -6,7 +6,7 @@ camera = { target = "box", zoom = 1.0 }
 
 [[instances]]
 id = "box"
-redraw = { of = ["vial-box", "aliquot-vial"], drawing = "open-vial-box", fits = ["aliquot-vial", "vial-box-empty"], reason = "The box and the vials in it are one drawing." }
+redraw = { of = ["vial-box", "aliquot-vial"], drawing = "open-vial-box", fits = ["aliquot-vial", "vial-box-front"], reason = "The box and the vials in it are one drawing." }
 at = [-520.0, 0.0]
 
 [[instances]]

@@ -100,7 +100,7 @@ pub fn vial_place(
         .scene("vial-place", Duration::from_millis(6250))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("box", 1.0)
-        .instance_spec(fitting("box", "vial-box", BOX));
+        .instance_spec(fitting("box", Placeholder::new("vial-box").view("above"), BOX));
     let scene = boxed.vials().fold(scene, |scene, (place, content)| {
         scene.instance_spec(
             fitting(
