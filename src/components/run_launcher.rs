@@ -1,8 +1,10 @@
 //! The published templates a run can follow, each offered to plan or start.
 
-use aps::{ProcedureTemplate, aps_procedure_templates::ProcedureTemplateKey, procedure_templates};
+use aps::{ProcedureTemplate, procedure_templates};
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
+
+use crate::keys::ProcedureTemplateKey;
 
 /// How a launched run begins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

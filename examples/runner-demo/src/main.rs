@@ -9,11 +9,11 @@ mod run;
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aps::{
-    aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey, asset_models,
-    procedure_templates,
+use aps::{asset_models, procedure_templates};
+use aps_ui_components::{
+    components::TemplateGraph,
+    keys::{AssetModelKey, ProcedureTemplateKey},
 };
-use aps_ui_components::components::TemplateGraph;
 use diesel::{Connection, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection};
 use diesel_builders::LoadFirst;
 use leptos::prelude::*;

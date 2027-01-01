@@ -3,12 +3,10 @@
 
 use std::sync::Arc;
 
-use aps::{
-    TableKind, TableNameAncestor, aps_procedure_templates::ProcedureTemplateKey,
-    procedure_template_steps, table_name_ancestors,
-};
-use aps_ui_components::dispatch::{
-    Element, KindHierarchy, Pattern, PatternError, Registry, Unit, dispatch,
+use aps::{TableKind, TableNameAncestor, procedure_template_steps, table_name_ancestors};
+use aps_ui_components::{
+    dispatch::{Element, KindHierarchy, Pattern, PatternError, Registry, Unit, dispatch},
+    keys::ProcedureTemplateKey,
 };
 use diesel::RunQueryDsl;
 use diesel_builders::prelude::*;
