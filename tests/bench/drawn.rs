@@ -21,6 +21,16 @@ use diesel::{
 use diesel_builders::{BuildableTable, GetModel, Insert};
 use rosetta_uuid::Uuid;
 
+/// The text of a drawing of the collection.
+macro_rules! asset {
+    ($name:literal) => {
+        include_str!(concat!("../../plans/animations/collection/assets/", $name, ".svg"))
+    };
+}
+
+/// The views of a model, each with the text of its drawing.
+type Views = &'static [(&'static str, &'static str)];
+
 /// The names of the models [`cutting`] inserts, by the key of the scenes of a
 /// cut each fills.
 pub(crate) const CUTTING: [(&str, &str); 3] =
@@ -42,6 +52,72 @@ pub(crate) fn cutting(tenant: &Tenant, connection: &mut SqliteConnection) -> Que
     }
     insert_model(connection, tenant, UNDRAWN, None, None, &[])?;
     Ok(())
+}
+
+/// The names of the models [`lab`] inserts for both samples, and
+/// the drawings of their views. They fill the keys `balls`, `centrifuge`,
+/// `dispenser`, `mill`, `rack`, `solvent` and `vial`.
+const LAB: [(&str, Views); 7] = [
+    ("Steel balls", &[("front", asset!("steel-ball"))]),
+    ("Centrifuge", &[("front", asset!("centrifuge")), ("above", asset!("centrifuge-top"))]),
+    ("Ethanol dispenser", &[("front", asset!("ethanol-dispenser"))]),
+    ("Ball mill", &[("front", asset!("mill"))]),
+    ("Pan rack", &[("front", asset!("pan-rack"))]),
+    ("Ethanol", &[("front", asset!("ethanol-bottle"))]),
+    (
+        "Grinding vial",
+        &[("front", asset!("grinding-vial")), ("above", asset!("grinding-vial-top"))],
+    ),
+];
+
+/// The names and the views of the samples [`lab`] inserts, and the part of
+/// their drawings that shows them.
+const SAMPLES: [(&str, Option<&str>, Views); 2] = [
+    (
+        "Leaf",
+        Some("leaf"),
+        &[
+            ("front", asset!("plant")),
+            ("piece-0", asset!("sample-piece-0")),
+            ("piece-1", asset!("sample-piece-1")),
+            ("piece-2", asset!("sample-piece-2")),
+        ],
+    ),
+    ("Insect", None, &[("front", asset!("insect"))]),
+];
+
+/// The name and the drawing of the balance, which weighs the vial in some
+/// scenes of the lab.
+const BALANCE: (&str, &str) = ("Balance", asset!("balance"));
+
+/// Inserts what the scenes of the lab show and returns the models in the order
+/// of [`LAB`], and then the leaf and the insect.
+pub(crate) fn lab(
+    tenant: &Tenant,
+    connection: &mut SqliteConnection,
+) -> QueryResult<([AssetModelKey; 7], [AssetModelKey; 2])> {
+    let mut insert = |name: &str, part, views: Views| {
+        let numbers: Vec<_> = views
+            .iter()
+            .map(|(view, svg)| {
+                (*view, insert_drawing(connection, tenant, &format!("{name}, {view}"), svg))
+            })
+            .collect();
+        insert_model(connection, tenant, name, None, part, &numbers)
+    };
+    let mut tools = Vec::with_capacity(LAB.len());
+    for (name, views) in LAB {
+        tools.push(insert(name, None, views)?);
+    }
+    let mut samples = Vec::with_capacity(SAMPLES.len());
+    for (name, part, views) in SAMPLES {
+        samples.push(insert(name, part, views)?);
+    }
+    insert(BALANCE.0, None, &[("front", BALANCE.1)])?;
+    Ok((
+        tools.try_into().expect("A model for each tool."),
+        samples.try_into().expect("A model for each sample."),
+    ))
 }
 
 /// Inserts a drawing named `name` and returns its number.

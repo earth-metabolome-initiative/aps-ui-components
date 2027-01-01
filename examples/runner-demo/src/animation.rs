@@ -89,11 +89,7 @@ struct Composed {
 /// # Errors
 /// When the snapshot cannot be opened or lacks a model.
 fn composed(catalogue: &Catalogue, plant: &str) -> Result<Composed, Arc<str>> {
-    let mut connection =
-        SqliteConnection::establish(":memory:").map_err(|error| error.to_string())?;
-    connection
-        .deserialize_readonly_database_from_buffer(&catalogue.snapshot)
-        .map_err(|error| error.to_string())?;
+    let mut connection = open(catalogue)?;
     let models = TOOLS
         .into_iter()
         .chain([("source", plant)])
@@ -107,11 +103,24 @@ fn composed(catalogue: &Catalogue, plant: &str) -> Result<Composed, Arc<str>> {
     })
 }
 
+/// Opens the snapshot.
+///
+/// # Errors
+/// When it is no database.
+pub(crate) fn open(catalogue: &Catalogue) -> Result<SqliteConnection, String> {
+    let mut connection =
+        SqliteConnection::establish(":memory:").map_err(|error| error.to_string())?;
+    connection
+        .deserialize_readonly_database_from_buffer(&catalogue.snapshot)
+        .map_err(|error| error.to_string())?;
+    Ok(connection)
+}
+
 /// The key of the asset model `name`.
 ///
 /// # Errors
 /// When the snapshot lacks it.
-fn model(catalogue: &Catalogue, name: &str) -> Result<AssetModelKey, String> {
+pub(crate) fn model(catalogue: &Catalogue, name: &str) -> Result<AssetModelKey, String> {
     catalogue
         .model_names
         .iter()

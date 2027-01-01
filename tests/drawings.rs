@@ -4,13 +4,16 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
 use aps::drawings;
-use aps_animations::scenes::{Poses, blade_clean};
+use aps_animations::{
+    models::ModelError,
+    scenes::{Poses, blade_clean},
+};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::{
     drawings::{DrawingsError, SceneError, compose, load},
     keys::AssetModelKey,
 };
-use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, delete};
+use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection, delete};
 use rosetta_uuid::Uuid;
 use svgoat::Fill;
 
@@ -151,6 +154,24 @@ fn a_drawing_the_device_lacks_is_refused() {
         matches!(&refused, Some(DrawingsError::Absent { key, view }) if key == "vial" && view == "above"),
         "{refused:?}"
     );
+}
+
+/// A model without a view from the front is refused by its key, and a database
+/// without the tables by its own error.
+#[test]
+fn what_cannot_be_shown_gives_its_reason() {
+    let mut store = Store::new();
+    let top = store.drawing("vial-top");
+    let models = [("vial", store.model("vial", None, None, &[("above", top)]))];
+    let refused = load(store.replica.connection(), &models).err();
+    assert!(
+        matches!(&refused, Some(DrawingsError::Model(ModelError::NoFront(key))) if key == "vial"),
+        "{refused:?}"
+    );
+
+    let mut empty = SqliteConnection::establish(":memory:").expect("An empty database.");
+    let refused = load(&mut empty, &models).err();
+    assert!(matches!(refused, Some(DrawingsError::Query(_))), "{refused:?}");
 }
 
 /// A scene is composed from the drawings of its models. One with a model that
