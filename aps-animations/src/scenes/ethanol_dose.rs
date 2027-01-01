@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Stage,
+    GLIDE, Lab, SWAY, Stage,
     balls_drop::SWUNG,
     fitting, ground,
     poses::{BALLS, Ground},
@@ -284,7 +284,7 @@ pub(super) fn swung<'a>(
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn ethanol_dose(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn ethanol_dose(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let hangs = vial::hangs(stage, "ethanol-dose")?;
     let scanner = scanner(stage)?;
     let scene = stage
@@ -293,7 +293,7 @@ pub fn ethanol_dose(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = loaded(staged(scene), &stage.poses.ground, hangs)
+    let scene = loaded(staged(scene), &poses.ground, hangs)
         .instance_spec(fitting("mill-rack", Placeholder::new("mill").part("rack"), PLATE))
         .instance_spec(fitting(
             "bar",

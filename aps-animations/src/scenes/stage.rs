@@ -22,8 +22,16 @@ pub struct Stage<'a> {
     /// The drawings of the assets of the procedure, by the keys the scenes
     /// name them by.
     pub cast: &'a Cast,
-    /// Where the scenes of the lab leave the sample of the cast, which the
-    /// scenes after them open on.
+}
+
+/// What the scenes of the lab are composed from that show where the balls or
+/// the powder lie.
+#[derive(Clone, Copy)]
+pub struct Lab<'a> {
+    /// What every scene is composed from.
+    pub stage: Stage<'a>,
+    /// Where those scenes leave the sample of the cast, which the scenes after
+    /// them open on.
     pub poses: &'a Poses,
 }
 

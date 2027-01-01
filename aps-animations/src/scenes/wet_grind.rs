@@ -9,7 +9,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Stage,
+    GLIDE, Lab, SWAY,
     balls_drop::SWUNG,
     ethanol_dose::{self, ASIDE, DRAWN, LIFT, SEAT, slack, slid, swung},
     fitting, ground,
@@ -186,7 +186,7 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn wet_grind(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn wet_grind(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let hangs = vial::hangs(stage, "wet-grind")?;
     let scene = stage
         .scene("wet-grind", Duration::from_millis(11_020))
@@ -194,19 +194,15 @@ pub fn wet_grind(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
         .light(super::daylight())
         .element_limit(ELEMENTS)
         .camera("vial", 1.0 / SHARE);
-    let scene = vial_clamp::shut(
-        carried(staged(scene, &stage.poses.dosed, hangs)),
-        &VIAL,
-        BARRING,
-        SHUTTING,
-    )
-    .step(
-        "camera",
-        &["vial"],
-        CLOSING.0,
-        CLOSING.1,
-        Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
-    );
+    let scene =
+        vial_clamp::shut(carried(staged(scene, &poses.dosed, hangs)), &VIAL, BARRING, SHUTTING)
+            .step(
+                "camera",
+                &["vial"],
+                CLOSING.0,
+                CLOSING.1,
+                Params::new().with("zoom", 1.0 / SHARE).with("easing", GLIDE),
+            );
     vial_grind::shaken(scene, &["plate", "mill-rack", "bar", "vial", "cap"], SHAKES)
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()

@@ -10,15 +10,16 @@ use std::{
 
 use aps_animations::{
     displays::{Celsius, Displays, Hours},
+    models::{self, DrawingId, ModelError, ModelView},
     playlists,
     scenes::{
-        self, Carried, Cell, Content, Holder, Polarity, Poses, Seat, Solvents, Stage, VialBox,
+        self, Carried, Cell, Content, Holder, Lab, Polarity, Poses, Seat, Solvents, Stage, VialBox,
     },
 };
 use svgoat::{
-    BuildError, Built, CameraMove, Cast, DiagnosticCode, Dissolve, Drawn, Easing, Fade, FadeOut,
-    Fill, InstanceSpec, Join, Material, MoveFade, MoveFadeOut, Position, Rect, Reframe, Registry,
-    Scene, SceneBuilder, SceneSpec, SceneState, Severity, StandardScene, SvgAsset, Theme,
+    Asset as _, BuildError, Built, CameraMove, Cast, DiagnosticCode, Dissolve, Drawn, Easing, Fade,
+    FadeOut, Fill, InstanceSpec, Join, Material, MoveFade, MoveFadeOut, Position, Rect, Reframe,
+    Registry, Scene, SceneBuilder, SceneSpec, SceneState, Severity, StandardScene, SvgAsset, Theme,
     ThemeSpec,
     animation::parse_easing,
     state::{CameraState, DifferenceKind},
@@ -134,8 +135,16 @@ impl Collection {
 
     /// Returns what the scenes of `sample` are composed from.
     fn stage(&self, sample: Sample) -> Stage<'_> {
-        let (cast, poses) = (&self.casts[sample as usize], &self.poses[sample as usize]);
-        Stage { registry: &self.registry, theme: &self.theme, cast, poses }
+        // The discriminant is the place of the sample in `Sample::ALL`.
+        let cast = &self.casts[sample as usize];
+        Stage { registry: &self.registry, theme: &self.theme, cast }
+    }
+
+    /// Returns what the scenes of the lab that need poses are composed from,
+    /// for `sample`.
+    fn lab(&self, sample: Sample) -> Lab<'_> {
+        // The discriminant is the place of the sample in `Sample::ALL`.
+        Lab { stage: self.stage(sample), poses: &self.poses[sample as usize] }
     }
 }
 
@@ -895,14 +904,15 @@ fn caps_turn_slowly_enough_to_follow_their_ribs() {
 
 #[test]
 fn balls_drop_plays_as_its_fixture() {
-    plays_as_its_fixture("balls-drop", wrapped(scenes::balls_drop), &[], &[]);
+    let composed = |collection: &Collection| scenes::balls_drop(collection.lab(Sample::Filter));
+    plays_as_its_fixture("balls-drop", composed, &[], &[]);
 }
 
 #[test]
 fn fraction_weigh_plays_as_its_fixture() {
     plays_as_its_fixture(
         "fraction-weigh",
-        |collection| scenes::fraction_weigh(collection.stage(Sample::Filter)),
+        |collection| scenes::fraction_weigh(collection.lab(Sample::Filter)),
         &[],
         &[],
     );
@@ -928,9 +938,8 @@ fn shown(state: &SceneState, view: Rect) -> Rect {
 #[test]
 fn fraction_weigh_takes_the_pieces_out_of_the_filter_into_the_vial() {
     let collection = Collection::read();
-    let before =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
-    let after = scenes::balls_drop(collection.stage(Sample::Filter)).expect("The scene builds.");
+    let before = scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
+    let after = scenes::balls_drop(collection.lab(Sample::Filter)).expect("The scene builds.");
     let ends = before.output.exit_state();
     let next = after.output.entry_state();
     for piece in ["piece-0", "piece-1", "piece-2"] {
@@ -971,7 +980,7 @@ fn fraction_weigh_unfolds_the_filter_left_of_the_open_tube() {
     const OPEN: f64 = 3.75;
     let collection = Collection::read();
     let composed =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
     let before = scenes::packet_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
     let (ends, left) = (composed.output.exit_state(), before.output.exit_state());
     let (tube, stood) = (&ends.instances["tube"], &left.instances["tube"]);
@@ -1013,7 +1022,7 @@ fn fraction_weigh_brings_the_tweezers_down_left_of_the_tube() {
     const REACHED: f64 = 3.8;
     let collection = Collection::read();
     let composed =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
     let opens = composed.output.entry_state();
     let (waits, tube) = (opens.instances["tweezers"].bounds, opens.instances["tube"].bounds);
     let tweezers = &composed.output.timeline().tracks["tweezers"];
@@ -1039,9 +1048,8 @@ fn packet_return_opens_as_fraction_weigh_ends() {
     const GONE: [&str; 6] =
         ["tweezers", "beam", "bracket-0", "bracket-1", "bracket-2", "bracket-3"];
     let collection = Collection::read();
-    let before =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
-    let after = scenes::packet_return(collection.stage(Sample::Filter)).expect("The scene builds.");
+    let before = scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
+    let after = scenes::packet_return(collection.lab(Sample::Filter)).expect("The scene builds.");
     let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
     let camera = &after.output.timeline().tracks["camera--frame"];
     let frame = filmed(after.output.spec().view_box, &camera.pose_at(0.0));
@@ -1078,10 +1086,9 @@ fn packet_return_folds_the_filter_in_the_frame_it_unfolds_in() {
     /// Seconds between which `packet-return` folds the filter.
     const FOLDING: (f64, f64) = (1.5, 3.35);
     let collection = Collection::read();
-    let before =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
+    let before = scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
     let composed =
-        scenes::packet_return(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::packet_return(collection.lab(Sample::Filter)).expect("The scene builds.");
     let frame = |built: &Built<StandardScene>, instant: f64| {
         let camera = &built.output.timeline().tracks["camera--frame"];
         filmed(built.output.spec().view_box, &camera.pose_at(instant))
@@ -1111,7 +1118,7 @@ fn packet_return_lifts_the_packet_clear_of_the_tube() {
     const TAKEN: f64 = 4.5;
     let collection = Collection::read();
     let composed =
-        scenes::packet_return(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::packet_return(collection.lab(Sample::Filter)).expect("The scene builds.");
     let opens = composed.output.entry_state();
     let (drawn, tube) = (opens.instances["filter"].bounds, opens.instances["tube"].bounds);
     let filter = &composed.output.timeline().tracks["filter"];
@@ -1138,10 +1145,10 @@ fn packet_return_lifts_the_packet_clear_of_the_tube() {
 fn packet_return_ends_with_the_rest_in_the_capped_tube() {
     let collection = Collection::read();
     let composed =
-        scenes::packet_return(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::packet_return(collection.lab(Sample::Filter)).expect("The scene builds.");
     let later = scenes::packet_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
     let unfolding =
-        scenes::fraction_weigh(collection.stage(Sample::Filter)).expect("The scene builds.");
+        scenes::fraction_weigh(collection.lab(Sample::Filter)).expect("The scene builds.");
     let (ends, opens) = (composed.output.exit_state(), later.output.entry_state());
     assert_eq!(ends.instances["filter"].inside.as_deref(), Some("tube"), "The filter ends out");
     for rest in ["rest-0", "rest-1", "rest-2"] {
@@ -1190,7 +1197,7 @@ fn balls_drop_ends_with_the_balls_apart() {
     const APART: f64 = 13.5;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::balls_drop(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::balls_drop(collection.lab(sample)).expect("The scene builds.");
         let ends = composed.output.exit_state();
         let size = ends.instances["vial"].scale_x;
         for (first, second) in [("ball-0", "ball-1"), ("ball-0", "ball-2"), ("ball-1", "ball-2")] {
@@ -1208,8 +1215,8 @@ fn balls_drop_ends_with_the_balls_apart() {
 fn vial_clamp_opens_as_balls_drop_ends() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::balls_drop(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::vial_clamp(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::balls_drop(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::vial_clamp(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let frame = shown(opens, after.output.spec().view_box);
         for difference in ends.diff(opens, TOLERANCE) {
@@ -1239,7 +1246,7 @@ fn vial_clamp_opens_as_balls_drop_ends() {
 fn vial_clamp_hangs_the_vial_in_the_mill_with_what_it_holds() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::vial_clamp(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::vial_clamp(collection.lab(sample)).expect("The scene builds.");
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let holder = ends.instances["vial"].inside.as_deref();
         assert_eq!(holder, Some("mill-rack"), "The vial ends inside the rack of the mill");
@@ -1287,7 +1294,7 @@ fn vial_clamp_shuts_the_mill_over_the_vial() {
     const SUNK: f64 = 4.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::vial_clamp(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::vial_clamp(collection.lab(sample)).expect("The scene builds.");
         let ends = composed.output.exit_state();
         let [bar, cap, hood, base, rack] =
             ["bar", "cap", "hood", "mill", "mill-rack"].map(|thing| &ends.instances[thing]);
@@ -1321,8 +1328,8 @@ fn vial_clamp_shuts_the_mill_over_the_vial() {
 fn vial_grind_opens_as_vial_clamp_ends() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::vial_clamp(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::vial_grind(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::vial_clamp(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::vial_grind(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let (was, camera) = (
             ends.camera.expect("The scene ends close on the vial."),
@@ -1375,7 +1382,7 @@ fn vial_grind_ends_with_the_powder_in_the_foot_of_the_vial() {
     const CODE: f64 = 74.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::vial_grind(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::vial_grind(collection.lab(sample)).expect("The scene builds.");
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let left: Vec<&String> = ends
             .instances
@@ -1431,8 +1438,8 @@ fn ethanol_dose_opens_as_vial_grind_ends() {
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::vial_grind(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::vial_grind(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let (was, camera) = (
             ends.camera.expect("The scene ends close on the vial."),
@@ -1517,7 +1524,7 @@ fn ethanol_dose_ends_with_the_ethanol_over_the_powder() {
     const OPEN: f64 = 90.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
         assert!(!warnings(&composed).contains_key("Spilled"), "Ethanol falls out of view");
         assert!(
             composed.output.timeline().tracks.contains_key("dispenser--stream-liquid"),
@@ -1596,7 +1603,7 @@ fn ethanol_dose_keeps_the_dose_in_the_cylinder_until_it_is_poured() {
     const NEAR: f64 = 0.5;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
         let dose = &composed.output.timeline().tracks["dispenser--surface-liquid"];
         let top = |instant: f64| {
             let outline = dose.outline_at(instant).expect("The dose has an outline.");
@@ -1622,7 +1629,7 @@ fn ethanol_dose_keeps_the_dose_in_the_cylinder_until_it_is_poured() {
 fn ethanol_dose_pours_from_under_the_spout() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
         let mut painted = Vec::new();
         composed.output.timeline().root.walk(&mut |element| {
             painted.extend(element.id().map(str::to_owned));
@@ -1644,8 +1651,7 @@ fn ethanol_dose_pours_from_under_the_spout() {
 #[test]
 fn the_ethanol_shows_in_its_bottle() {
     let collection = Collection::read();
-    let stage = collection.stage(Sample::Filter);
-    let dose = scenes::ethanol_dose(stage).expect("The scene builds.");
+    let dose = scenes::ethanol_dose(collection.lab(Sample::Filter)).expect("The scene builds.");
     let hidden: Vec<_> =
         dose.diagnostics.iter().filter(|told| told.code == DiagnosticCode::HiddenSurface).collect();
     assert!(hidden.is_empty(), "A liquid is hidden, {hidden:?}");
@@ -1663,7 +1669,7 @@ fn ethanol_dose_opens_the_cap_before_the_ethanol_is_poured() {
     const SWING: f64 = 0.5;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
         let tracks = &composed.output.timeline().tracks;
         let (swings, open) = changing(&composed, "cap", |pose| pose.rotate);
         let turned = tracks["cap"].pose_at(open).rotate - tracks["cap"].pose_at(0.0).rotate;
@@ -1701,8 +1707,8 @@ fn wet_grind_opens_as_ethanol_dose_ends() {
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::ethanol_dose(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::ethanol_dose(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let (was, camera) = (
             ends.camera.expect("The scene ends close on the vial."),
@@ -1798,7 +1804,7 @@ fn wet_grind_ends_with_the_powder_in_the_ethanol() {
     const STILL: f64 = 5.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
         assert!(!warnings(&composed).contains_key("Spilled"), "Ethanol falls out of view");
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let left = ends.instances["powder"].heap.as_ref().map_or(0, |heap| heap.grains.len());
@@ -1859,7 +1865,7 @@ fn wet_grind_takes_the_powder_up_in_the_shake() {
     const SHAKES: f64 = 7.6;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
         let timeline = composed.output.timeline();
         let veil = &timeline.tracks["vial--turbid-0-liquid"];
         let instants = instants(&composed);
@@ -1882,7 +1888,7 @@ fn wet_grind_shuts_the_cap_clear_of_the_spout() {
     const SWING: f64 = 0.5;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
         let (_, aside) = changing(&composed, "bench-rack", |pose| pose.translate_x);
         let (swings, shut) = changing(&composed, "cap", |pose| pose.rotate);
         let (rises, _) = changing(&composed, "vial", |pose| pose.translate_y);
@@ -1915,7 +1921,7 @@ fn wet_grind_keeps_the_ethanol_in_the_foot_of_the_vial() {
     const RISE: f64 = 15.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
         let top = |instant: f64| surface(&composed, "surface", instant);
         let instants = instants(&composed);
         let rests = top(*instants.last().expect("The scene lasts."));
@@ -1950,8 +1956,7 @@ fn centrifuge_spin_keeps_the_ethanol_in_the_foot_of_the_vial_on_its_way() {
     const WAY: (f64, f64) = (1.8, 4.0);
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let liquid = &composed.output.timeline().tracks["vial--surface-liquid"];
         let rests = surface(&composed, "surface", 0.0);
         for instant in
@@ -1984,8 +1989,8 @@ fn centrifuge_spin_opens_on_the_frame_wet_grind_ends_on() {
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let stays = [
             "hood",
@@ -2039,8 +2044,7 @@ fn drawn_back(composed: &Built<StandardScene>) -> f64 {
 fn centrifuge_spin_draws_back_on_the_vial_over_its_bore() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let opens = composed.output.entry_state();
         let tracks = &composed.output.timeline().tracks;
         let drawn = drawn_back(&composed);
@@ -2092,8 +2096,7 @@ fn centrifuge_spin_draws_back_on_the_vial_over_its_bore() {
 fn centrifuge_spin_turns_the_rotor_under_the_view_from_above() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let tracks = &composed.output.timeline().tracks;
         let (section, above, rotor) =
             (&tracks["centrifuge"], &tracks["above"], &tracks["turntable--part-rotor"]);
@@ -2150,8 +2153,7 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
     const SPUN: f64 = 8.2;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let opens = composed.output.entry_state();
         let tracks = &composed.output.timeline().tracks;
         let instants = instants(&composed);
@@ -2208,8 +2210,7 @@ fn centrifuge_spin_slides_the_vials_along_their_bores() {
 fn centrifuge_spin_draws_back_while_the_vial_comes_out() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let tracks = &composed.output.timeline().tracks;
         let (camera, vial) = (&tracks["camera--frame"], &tracks["vial"]);
         let instants = instants(&composed);
@@ -2254,8 +2255,7 @@ fn centrifuge_spin_keeps_the_vial_in_view() {
     const CLEAR: f64 = 14.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let view = composed.output.spec().view_box;
         let opens = composed.output.entry_state();
         let tracks = &composed.output.timeline().tracks;
@@ -2311,8 +2311,7 @@ fn centrifuge_spin_keeps_the_lid_above_the_vials() {
     const CLEAR: f64 = 14.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let opens = composed.output.entry_state();
         let tracks = &composed.output.timeline().tracks;
         let (lid, hangs) = (&tracks["lid"], opens.instances["lid"].bounds.bottom());
@@ -2339,8 +2338,7 @@ fn centrifuge_spin_keeps_the_lid_above_the_vials() {
 fn centrifuge_spin_takes_the_vial_out_while_the_lid_rises() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let tracks = &composed.output.timeline().tracks;
         let instants = instants(&composed);
         let moves = |thing: &str| {
@@ -2384,8 +2382,8 @@ fn centrifuge_spin_opens_holding_what_wet_grind_leaves() {
     const LEVEL: f64 = 0.05;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::wet_grind(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::wet_grind(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let held = |state: &SceneState| {
             let vial = &state.instances["vial"];
             let solid = vial.carries.first().expect("The ethanol carries the powder.");
@@ -2450,8 +2448,7 @@ fn centrifuge_spin_ends_with_a_pellet_in_the_vial_taken_out() {
     const HALF: f64 = 67.0 * 0.62;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let raised = warnings(&composed);
         assert!(!raised.contains_key("Spilled"), "The ethanol raises {raised:?}");
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
@@ -2534,8 +2531,8 @@ fn extract_take_opens_holding_what_centrifuge_spin_leaves() {
     const SWUNG: f64 = 90.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let held = |state: &SceneState| {
             let vial = &state.instances["vial"];
             let solid = vial.carries.first().expect("The ethanol carried the powder.");
@@ -2613,8 +2610,8 @@ fn extract_take_opens_on_the_frame_centrifuge_spin_ends_on() {
     const READ: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let stays = [
             "centrifuge",
@@ -2652,7 +2649,7 @@ fn extract_take_opens_on_the_frame_centrifuge_spin_ends_on() {
 fn extract_take_carries_the_vial_to_the_rack_with_the_camera() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let tracks = &composed.output.timeline().tracks;
         let (camera, vial) = (&tracks["camera--frame"], &tracks["vial"]);
@@ -2710,7 +2707,7 @@ fn extract_take_carries_the_vial_to_the_rack_with_the_camera() {
 fn extract_take_reads_the_code_before_the_pipette_comes() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let tracks = &composed.output.timeline().tracks;
         let instants = instants(&composed);
@@ -2806,7 +2803,7 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
     const BALLS: f64 = 0.34;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let raised = warnings(&composed);
         assert!(
             !raised.contains_key("Spilled") && !raised.contains_key("ShortTransfer"),
@@ -2871,7 +2868,7 @@ fn extract_take_carries_the_extract_over_in_one_stroke() {
 fn extract_take_holds_the_pipette_in_the_frame_while_it_draws_and_gives() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let pipette = &composed.output.timeline().tracks["pipette"];
         let (waits, rest) = (opens.instances["pipette"].bounds, pipette.pose_at(0.0));
@@ -2905,7 +2902,7 @@ fn extract_take_holds_the_pipette_in_the_frame_while_it_draws_and_gives() {
 fn extract_take_ends_with_the_extract_shut_and_the_grinding_vial_gone() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let view = composed.output.spec().view_box;
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let tracks = &composed.output.timeline().tracks;
@@ -2967,7 +2964,7 @@ fn extract_take_ends_with_the_extract_shut_and_the_grinding_vial_gone() {
 fn extract_take_draws_the_pipette_under_the_vials_and_their_codes() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
         let drawn = |thing: &str| {
             let instances = &composed.output.spec().instances;
             let place = instances.iter().position(|instance| instance.id == thing);
@@ -2993,8 +2990,8 @@ fn beads_wash_opens_holding_what_extract_take_leaves() {
     const LAIN: f64 = 0.01;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::beads_wash(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::beads_wash(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let held = |state: &SceneState| {
             let vial = &state.instances["vial"];
@@ -3047,7 +3044,7 @@ fn beads_wash_opens_holding_what_extract_take_leaves() {
 fn beads_wash_ends_with_the_beads_in_the_jar() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::beads_wash(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::beads_wash(collection.lab(sample)).expect("The scene builds.");
         let raised = warnings(&composed);
         assert!(!raised.contains_key("Spilled"), "The washes raise {raised:?}");
         let (view, ends) = (composed.output.spec().view_box, composed.output.exit_state());
@@ -3217,8 +3214,8 @@ fn extract_weigh_opens_as_extract_take_ends() {
     const READ: f64 = 0.001;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::extract_take(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::extract_take(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let (hung, hangs) =
             (offset(ends, "extract-vial", "rack"), offset(opens, "extract-vial", "bench-rack"));
@@ -3276,7 +3273,7 @@ fn extract_weigh_opens_as_extract_take_ends() {
 fn extract_weigh_reads_the_code_of_the_balance_while_the_vial_waits() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let tracks = &composed.output.timeline().tracks;
         let [beam, vial, camera] =
@@ -3345,7 +3342,7 @@ fn extract_weigh_reads_the_code_of_the_balance_while_the_vial_waits() {
 fn extract_weigh_gives_the_pan_once_the_vial_hangs_in_the_rack() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
         let tracks = &composed.output.timeline().tracks;
         let [pan, vial, rack, wave] =
             ["pan", "extract-vial", "rack", "wave"].map(|thing| &tracks[thing]);
@@ -3386,7 +3383,7 @@ fn extract_weigh_gives_the_pan_once_the_vial_hangs_in_the_rack() {
 fn extract_weigh_ends_with_the_vial_hung_on_the_balance() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
         let view = composed.output.spec().view_box;
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let (hung, hangs) =
@@ -3442,7 +3439,7 @@ fn extract_weigh_keeps_the_extract_in_the_foot_of_the_vial() {
     const BARE: f64 = 1.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
         let liquid = &composed.output.timeline().tracks["extract-vial--surface-liquid"];
         let spans = |instant: f64| {
             let outline = liquid.outline_at(instant).expect("The liquid has an outline.");
@@ -3528,8 +3525,8 @@ fn extract_store_opens_as_extract_weigh_ends() {
     const READ: f64 = 0.001;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::extract_weigh(collection.stage(sample)).expect("The scene builds.");
-        let after = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::extract_weigh(collection.lab(sample)).expect("The scene builds.");
+        let after = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         for (thing, other) in [("extract-vial", "rack"), ("rack", "pan"), ("pan", "balance")] {
             let (stood, stands) = (offset(ends, thing, other), offset(opens, thing, other));
@@ -3590,7 +3587,7 @@ fn extract_store_opens_as_extract_weigh_ends() {
 fn extract_store_turns_the_vial_over_where_it_waits() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let tracks = &composed.output.timeline().tracks;
         let [vial, top, camera] =
@@ -3633,7 +3630,7 @@ fn extract_store_turns_the_vial_over_where_it_waits() {
 fn extract_store_sets_the_vial_in_the_place_its_mark_shows() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let (view, opens) = (composed.output.spec().view_box, composed.output.entry_state());
         let tracks = &composed.output.timeline().tracks;
         let [top, mark, camera] = ["top", "mark", "camera--frame"].map(|thing| &tracks[thing]);
@@ -3673,7 +3670,7 @@ fn extract_store_sets_the_vial_in_the_place_its_mark_shows() {
 fn extract_store_shuts_the_box_before_its_code_is_read() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let ends = composed.output.exit_state();
         let tracks = &composed.output.timeline().tracks;
         let [beam, lid, front, camera] =
@@ -3743,7 +3740,7 @@ const LID_PAPER: f64 = 2.5;
 fn extract_store_keeps_the_width_of_the_box_as_it_turns() {
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let (opens, ends) = (composed.output.entry_state(), composed.output.exit_state());
         let (above, cover) = (opens.instances["box"].bounds, &ends.instances["lid"]);
         let wide = cover.bounds.width - 2.0 * LID_PAPER * cover.scale_x;
@@ -3779,7 +3776,7 @@ fn vial_box_freeze_opens_as_extract_store_ends() {
     const BOX_PAPER: f64 = 3.0;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let before = scenes::extract_store(collection.stage(sample)).expect("The scene builds.");
+        let before = scenes::extract_store(collection.lab(sample)).expect("The scene builds.");
         let after = approved(scenes::vial_box_freeze)(&collection).expect("The scene builds.");
         let (ends, opens) = (before.output.exit_state(), after.output.entry_state());
         let (left, shows) = (
@@ -3924,24 +3921,24 @@ const SCENES: [(&str, Compose); 62] = [
         scenes::tube_dried(collection.stage(Sample::Filter), Displays::default())
     }),
     ("packet-weigh", |collection| scenes::packet_weigh(collection.stage(Sample::Filter))),
-    ("fraction-weigh", |collection| scenes::fraction_weigh(collection.stage(Sample::Filter))),
-    ("packet-return", |collection| scenes::packet_return(collection.stage(Sample::Filter))),
-    ("balls-drop", |collection| scenes::balls_drop(collection.stage(Sample::Filter))),
-    ("vial-clamp", |collection| scenes::vial_clamp(collection.stage(Sample::Filter))),
-    ("vial-grind", |collection| scenes::vial_grind(collection.stage(Sample::Filter))),
-    ("ethanol-dose", |collection| scenes::ethanol_dose(collection.stage(Sample::Filter))),
-    ("wet-grind", |collection| scenes::wet_grind(collection.stage(Sample::Filter))),
-    ("centrifuge-spin", |collection| scenes::centrifuge_spin(collection.stage(Sample::Filter))),
-    ("extract-take", |collection| scenes::extract_take(collection.stage(Sample::Filter))),
-    ("extract-weigh", |collection| scenes::extract_weigh(collection.stage(Sample::Filter))),
-    ("extract-store", |collection| scenes::extract_store(collection.stage(Sample::Filter))),
+    ("fraction-weigh", |collection| scenes::fraction_weigh(collection.lab(Sample::Filter))),
+    ("packet-return", |collection| scenes::packet_return(collection.lab(Sample::Filter))),
+    ("balls-drop", |collection| scenes::balls_drop(collection.lab(Sample::Filter))),
+    ("vial-clamp", |collection| scenes::vial_clamp(collection.lab(Sample::Filter))),
+    ("vial-grind", |collection| scenes::vial_grind(collection.lab(Sample::Filter))),
+    ("ethanol-dose", |collection| scenes::ethanol_dose(collection.lab(Sample::Filter))),
+    ("wet-grind", |collection| scenes::wet_grind(collection.lab(Sample::Filter))),
+    ("centrifuge-spin", |collection| scenes::centrifuge_spin(collection.lab(Sample::Filter))),
+    ("extract-take", |collection| scenes::extract_take(collection.lab(Sample::Filter))),
+    ("extract-weigh", |collection| scenes::extract_weigh(collection.lab(Sample::Filter))),
+    ("extract-store", |collection| scenes::extract_store(collection.lab(Sample::Filter))),
     ("vial-box-freeze", |collection| {
         scenes::vial_box_freeze(collection.stage(Sample::Filter), Displays::default())
     }),
-    ("beads-wash", |collection| scenes::beads_wash(collection.stage(Sample::Filter))),
+    ("beads-wash", |collection| scenes::beads_wash(collection.lab(Sample::Filter))),
     ("beads-sonicate", |collection| scenes::beads_sonicate(collection.stage(Sample::Filter))),
     ("insect-catch", |collection| scenes::insect_catch(collection.stage(Sample::Insect))),
-    ("insect-place", |collection| scenes::insect_place(collection.stage(Sample::Insect))),
+    ("insect-place", |collection| scenes::insect_place(collection.lab(Sample::Insect))),
     ("box-preserve-insect", |collection| scenes::box_preserve(collection.stage(Sample::Insect))),
     ("box-freeze-insect", |collection| {
         scenes::box_freeze(collection.stage(Sample::Insect), Displays::default())
@@ -3957,18 +3954,18 @@ const SCENES: [(&str, Compose); 62] = [
         scenes::tube_dried(collection.stage(Sample::Insect), Displays::default())
     }),
     ("packet-weigh-insect", |collection| scenes::packet_weigh(collection.stage(Sample::Insect))),
-    ("balls-drop-insect", |collection| scenes::balls_drop(collection.stage(Sample::Insect))),
-    ("vial-clamp-insect", |collection| scenes::vial_clamp(collection.stage(Sample::Insect))),
-    ("vial-grind-insect", |collection| scenes::vial_grind(collection.stage(Sample::Insect))),
-    ("ethanol-dose-insect", |collection| scenes::ethanol_dose(collection.stage(Sample::Insect))),
-    ("wet-grind-insect", |collection| scenes::wet_grind(collection.stage(Sample::Insect))),
+    ("balls-drop-insect", |collection| scenes::balls_drop(collection.lab(Sample::Insect))),
+    ("vial-clamp-insect", |collection| scenes::vial_clamp(collection.lab(Sample::Insect))),
+    ("vial-grind-insect", |collection| scenes::vial_grind(collection.lab(Sample::Insect))),
+    ("ethanol-dose-insect", |collection| scenes::ethanol_dose(collection.lab(Sample::Insect))),
+    ("wet-grind-insect", |collection| scenes::wet_grind(collection.lab(Sample::Insect))),
     ("centrifuge-spin-insect", |collection| {
-        scenes::centrifuge_spin(collection.stage(Sample::Insect))
+        scenes::centrifuge_spin(collection.lab(Sample::Insect))
     }),
-    ("extract-take-insect", |collection| scenes::extract_take(collection.stage(Sample::Insect))),
-    ("extract-weigh-insect", |collection| scenes::extract_weigh(collection.stage(Sample::Insect))),
-    ("extract-store-insect", |collection| scenes::extract_store(collection.stage(Sample::Insect))),
-    ("beads-wash-insect", |collection| scenes::beads_wash(collection.stage(Sample::Insect))),
+    ("extract-take-insect", |collection| scenes::extract_take(collection.lab(Sample::Insect))),
+    ("extract-weigh-insect", |collection| scenes::extract_weigh(collection.lab(Sample::Insect))),
+    ("extract-store-insect", |collection| scenes::extract_store(collection.lab(Sample::Insect))),
+    ("beads-wash-insect", |collection| scenes::beads_wash(collection.lab(Sample::Insect))),
 ];
 
 /// The scenes of what is measured, each under its name, with a vial of the
@@ -4292,8 +4289,7 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
     const GRACE: f64 = 0.5;
     let collection = Collection::read();
     for sample in Sample::ALL {
-        let composed =
-            scenes::centrifuge_spin(collection.stage(sample)).expect("The scene builds.");
+        let composed = scenes::centrifuge_spin(collection.lab(sample)).expect("The scene builds.");
         let opens = composed.output.entry_state();
         let tracks = &composed.output.timeline().tracks;
         let instants = instants(&composed);
@@ -4386,12 +4382,13 @@ fn every_view_of_an_asset_shows_the_same_part() {
 fn the_digest_of_the_poses_covers_every_drawing_of_the_lab() {
     let mut collection = Collection::read();
     for sample in Sample::ALL {
-        let stage = collection.stage(sample);
+        let lab = collection.lab(sample);
+        let stage = lab.stage;
         let specs = [
-            scenes::vial_grind(stage),
-            scenes::ethanol_dose(stage),
-            scenes::wet_grind(stage),
-            scenes::centrifuge_spin(stage),
+            scenes::vial_grind(lab),
+            scenes::ethanol_dose(lab),
+            scenes::wet_grind(lab),
+            scenes::centrifuge_spin(lab),
         ]
         .map(|built| built.expect("The scene builds.").output.spec().clone());
         let cast = stage.cast.clone();
@@ -4474,20 +4471,156 @@ fn the_stored_poses_belong_to_the_drawings() {
     }
 }
 
+/// The views of an asset model, as the database would state them.
+struct Rows(Vec<(String, DrawingId, String, Option<String>)>);
+
+impl Rows {
+    /// Returns the views of the model that `fill` draws. `numbers` holds the
+    /// number each drawing has in the database.
+    fn of(fill: &Fill, numbers: &mut BTreeMap<String, u128>) -> Self {
+        let front = core::iter::once(("front", &fill.drawing));
+        let others = fill.views.iter().map(|(view, drawing)| (view.as_str(), drawing));
+        let rows = front.chain(others).map(|(view, drawing)| {
+            let (whole, part) = drawing
+                .split_once('/')
+                .map_or((drawing.as_str(), None), |(whole, part)| (whole, Some(part.to_owned())));
+            let next = numbers.values().max().map_or(1, |last| last + 1);
+            let id = *numbers.entry(whole.to_owned()).or_insert(next);
+            let svg = text(&format!("assets/{whole}.svg"));
+            (view.to_owned(), DrawingId { namespace: 7, id }, svg, part)
+        });
+        Self(rows.collect())
+    }
+
+    /// Returns the rows as [`models::cast`] takes them.
+    fn views(&self) -> Vec<ModelView<'_>> {
+        let views = self.0.iter().map(|(view, drawing, svg, part)| {
+            ModelView { view, drawing: *drawing, svg, part: part.as_deref() }
+        });
+        views.collect()
+    }
+}
+
+/// Returns a registry with the animations, the materials of the project and
+/// the drawings of the crate alone.
+fn without_models() -> Registry {
+    let mut registry = Registry::standard();
+    aps_animations::register(&mut registry);
+    let materials: BTreeMap<String, Material> =
+        toml::from_str(&text("materials.toml")).expect("The materials parse.");
+    for (name, material) in materials {
+        registry.register_material(name, material);
+    }
+    registry
+}
+
+/// The rows of the database that state the drawings of the project give the
+/// digest and the scenes that its files give.
+#[test]
+fn rows_of_the_database_play_as_the_files_of_the_project() {
+    let collection = Collection::read();
+    for sample in Sample::ALL {
+        let mut fills: BTreeMap<String, Fill> =
+            toml::from_str(&text("cast.toml")).expect("The fills parse.");
+        if sample != Sample::Filter {
+            fills.retain(|key, _| key != "sample" && key != "wrap");
+            let own = text(&format!("samples/{}.toml", sample.name()));
+            fills.extend(toml::from_str::<BTreeMap<_, _>>(&own).expect("The fills parse."));
+        }
+        let mut numbers = BTreeMap::new();
+        let rows: Vec<(String, Rows)> =
+            fills.iter().map(|(key, fill)| (key.clone(), Rows::of(fill, &mut numbers))).collect();
+        let views: Vec<(&str, Vec<ModelView<'_>>)> =
+            rows.iter().map(|(key, rows)| (key.as_str(), rows.views())).collect();
+        let mut registry = without_models();
+        let cast =
+            models::cast(&mut registry, views.iter().map(|(key, views)| (*key, views.as_slice())))
+                .expect("The rows draw every model.");
+        let filed = collection.lab(sample);
+        assert_eq!(
+            Poses::inputs(&registry, &cast).expect("The rows fill the lab."),
+            Poses::inputs(filed.stage.registry, filed.stage.cast).expect("The cast fills the lab."),
+            "{} has another digest",
+            sample.name()
+        );
+        let stage = Stage { registry: &registry, theme: &collection.theme, cast: &cast };
+        let stored = Lab { stage, ..filed };
+        for (ours, theirs) in [
+            (scenes::balls_drop(filed), scenes::balls_drop(stored)),
+            (scenes::packet_weigh(filed.stage), scenes::packet_weigh(stage)),
+        ] {
+            let ours = ours.expect("The scene builds.");
+            let theirs = theirs.expect("The scene builds from rows.");
+            let how = departure(&ours, &theirs);
+            assert!(how.is_none(), "`{}` of {} {how:?}", ours.output.spec().id, sample.name());
+        }
+    }
+}
+
+/// A model of several keys is drawn in each, a model without views leaves its
+/// key open, and a drawing in the place of an older one is the one shown.
+#[test]
+fn a_model_fills_the_keys_it_stands_beside() {
+    let (insect, soil) = (text("assets/insect.svg"), text("assets/soil.svg"));
+    let drawing = DrawingId { namespace: 1, id: 2 };
+    let shown = |svg| [ModelView { view: "front", drawing, svg, part: None }];
+    let mut registry = without_models();
+    let (old, new) = (shown(&insect), shown(&soil));
+    let cast = models::cast(&mut registry, [("sample", &old[..]), ("wrap", &old), ("vial", &[])])
+        .expect("The rows draw every model.");
+    let fill = cast.get("sample").expect("The sample is filled.");
+    assert_eq!(cast.get("wrap"), Some(fill));
+    assert_eq!(cast.get("vial"), None);
+    models::cast(&mut registry, [("sample", &new[..])]).expect("The rows draw every model.");
+    let wanted = SvgAsset::parse(&soil).expect("The drawing parses.").info().view_box;
+    let held = registry.asset(&fill.drawing).expect("The drawing is registered.");
+    assert_eq!(held.info().view_box, wanted);
+}
+
+/// A model whose views cannot be shown is refused by the key it fills, the
+/// view and what is wrong with it.
+#[test]
+fn a_model_that_cannot_be_drawn_is_refused() {
+    let plant = text("assets/plant.svg");
+    let view = ModelView {
+        view: "front",
+        drawing: DrawingId { namespace: 1, id: 1 },
+        svg: &plant,
+        part: None,
+    };
+    let refused = |view: ModelView<'_>| {
+        models::cast(&mut without_models(), [("sample", &[view][..])])
+            .expect_err("The model cannot be drawn.")
+    };
+    assert_eq!(
+        refused(ModelView { part: Some("wing"), ..view }),
+        ModelError::NoPart { key: "sample".into(), view: "front".into(), part: "wing".into() }
+    );
+    assert_eq!(
+        refused(ModelView { view: "above", ..view }),
+        ModelError::NoFront("sample".to_owned())
+    );
+    let broken = refused(ModelView { svg: "<svg", ..view });
+    assert!(
+        matches!(&broken, ModelError::Drawing { key, view, .. } if key == "sample" && view == "front"),
+        "{broken}"
+    );
+}
+
 /// Returns the scenes that show the steel balls, each with its name.
 fn ball_scenes(
     collection: &Collection,
     sample: Sample,
 ) -> [(&'static str, Result<Built<StandardScene>, BuildError>); 9] {
     [
-        ("balls-drop", scenes::balls_drop(collection.stage(sample))),
-        ("vial-clamp", scenes::vial_clamp(collection.stage(sample))),
-        ("vial-grind", scenes::vial_grind(collection.stage(sample))),
-        ("ethanol-dose", scenes::ethanol_dose(collection.stage(sample))),
-        ("wet-grind", scenes::wet_grind(collection.stage(sample))),
-        ("centrifuge-spin", scenes::centrifuge_spin(collection.stage(sample))),
-        ("extract-take", scenes::extract_take(collection.stage(sample))),
-        ("beads-wash", scenes::beads_wash(collection.stage(sample))),
+        ("balls-drop", scenes::balls_drop(collection.lab(sample))),
+        ("vial-clamp", scenes::vial_clamp(collection.lab(sample))),
+        ("vial-grind", scenes::vial_grind(collection.lab(sample))),
+        ("ethanol-dose", scenes::ethanol_dose(collection.lab(sample))),
+        ("wet-grind", scenes::wet_grind(collection.lab(sample))),
+        ("centrifuge-spin", scenes::centrifuge_spin(collection.lab(sample))),
+        ("extract-take", scenes::extract_take(collection.lab(sample))),
+        ("beads-wash", scenes::beads_wash(collection.lab(sample))),
         ("beads-sonicate", scenes::beads_sonicate(collection.stage(Sample::Filter))),
     ]
 }
@@ -5088,9 +5221,8 @@ fn stated_join(entry: &toml::Table) -> Join {
 #[test]
 fn lab_playlist_enters_its_first_scenes_as_the_playlist_file_states() {
     let collection = Collection::read();
-    let played =
-        playlists::freezer_to_balance(collection.stage(Sample::Filter), Displays::default())
-            .expect("The playlist builds.");
+    let played = playlists::freezer_to_balance(collection.lab(Sample::Filter), Displays::default())
+        .expect("The playlist builds.");
     let file =
         std::fs::read_to_string(folder().join("playlists.toml")).expect("The playlists are read.");
     let file: toml::Table = toml::from_str(&file).expect("The playlists parse.");
@@ -5126,7 +5258,7 @@ fn lab_playlist_states_every_join_and_fades_every_check() {
             Sample::Insect => playlists::whole_freezer_to_balance,
         };
         let played =
-            compose(collection.stage(sample), Displays::default()).expect("The playlist builds.");
+            compose(collection.lab(sample), Displays::default()).expect("The playlist builds.");
         let unjoined = played
             .diagnostics
             .iter()
@@ -5313,8 +5445,8 @@ fn insect_place_joins_the_scenes_around_it() {
     const OFF: f64 = 0.05;
     let collection = Collection::read();
     let weighed = scenes::packet_weigh(collection.stage(Sample::Insect)).expect("It builds.");
-    let placed = scenes::insect_place(collection.stage(Sample::Insect)).expect("The scene builds.");
-    let dropped = scenes::balls_drop(collection.stage(Sample::Insect)).expect("It builds.");
+    let placed = scenes::insect_place(collection.lab(Sample::Insect)).expect("The scene builds.");
+    let dropped = scenes::balls_drop(collection.lab(Sample::Insect)).expect("It builds.");
     for (before, after, things) in [
         (&weighed, &placed, &["balance", "pan", "sample"][..]),
         (&placed, &dropped, &["balance", "pan", "rack", "sample"][..]),

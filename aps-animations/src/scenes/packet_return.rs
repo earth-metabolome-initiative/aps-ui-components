@@ -8,7 +8,7 @@ use svgoat::{
 };
 
 use super::{
-    CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, SWAY, Stage,
+    CAP_AWAY, CAP_TWIST, DRAW_BACK, GLIDE, Lab, SWAY,
     balance::{self, BESIDE, CHECK, LEAN, LOADED, TUBE},
     filter::{self, FOLDS, PACKET, UNFOLDS},
     fitting,
@@ -47,7 +47,7 @@ const CONFIRMING: (f64, f64) = (5.7, 6.02);
 /// the rest of the dried sample, the vial in its rack with the pieces of the
 /// fraction, the cap outside the frame where `packet-weigh` sends it and the
 /// check, in the order `fraction-weigh` ends with them.
-fn staged<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
+fn staged<'a>(scene: SceneBuilder<'a>, Lab { stage, poses }: Lab<'_>) -> SceneBuilder<'a> {
     let (away, turned) = CAP_AWAY;
     let scene = balance::level(scene, LOADED).instance_spec(balance::tube()).instance_spec(
         fitting("filter", Placeholder::new("wrap").view("folding"), UNFOLDS)
@@ -55,7 +55,7 @@ fn staged<'a>(scene: SceneBuilder<'a>, stage: Stage<'_>) -> SceneBuilder<'a> {
             .role(WRAP),
     );
     let mut scene = vial::open(filter::rested(scene, stage));
-    for (piece, &lies) in stage.pieces().iter().zip(&stage.poses.dropped.pieces) {
+    for (piece, &lies) in stage.pieces().iter().zip(&poses.dropped.pieces) {
         scene = scene.instance_spec(piece.lying(lies));
     }
     scene
@@ -173,12 +173,13 @@ fn capped(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn packet_return(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
-    let scene = stage
+pub fn packet_return(lab: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
+    let scene = lab
+        .stage
         .scene("packet-return", Duration::from_millis(6520))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("balance", 1.0);
-    capped(returned(folded(staged(scene, stage))))
+    capped(returned(folded(staged(scene, lab))))
         .step("pop", &["check"], CONFIRMING.0, CONFIRMING.1, Params::new())
         .build()
 }

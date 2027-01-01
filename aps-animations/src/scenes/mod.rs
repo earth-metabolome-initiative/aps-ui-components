@@ -94,7 +94,7 @@ pub use self::{
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},
     splat::splat_recording,
-    stage::Stage,
+    stage::{Lab, Stage},
     system_scan::system_scan,
     tube_dried::tube_dried,
     tube_dry::tube_dry,

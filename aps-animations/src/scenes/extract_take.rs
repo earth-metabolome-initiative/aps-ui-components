@@ -9,7 +9,7 @@ use svgoat::{
 };
 
 use super::{
-    GLIDE, SWAY, Stage,
+    GLIDE, Lab, SWAY, Stage,
     balls_drop::SWUNG,
     centrifuge_spin::{self, STANDS, WIDE},
     ethanol_dose::{bent, slack, swung},
@@ -287,13 +287,12 @@ fn stroke(scene: SceneBuilder<'_>, draws: [f64; 2]) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn extract_take(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn extract_take(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let [across, down] = centrifuge_spin::waits(stage, "extract-take")?;
     let foot = [CENTRIFUGE[0] + across, CENTRIFUGE[1] + down];
     let hangs = vial::hangs(stage, "extract-take")?;
     let [across, down] = NOTCH;
     let notch = [across, down * vial::depth(stage, "extract-take")?];
-    let left = stage.poses;
     let (seat, draws) = (stands(hangs, [0.0; 2]), stands(hangs, notch));
     let scene = stage
         .scene("extract-take", Duration::from_millis(11_520))
@@ -305,13 +304,10 @@ pub fn extract_take(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError
             .scale(TOOL)
             .slot("liquid", ETHANOL)
             .part("liquid", PartState { scale_y: 0.0, ..PartState::default() })
-            .liquid(tinted(stage.poses)),
+            .liquid(tinted(poses)),
     );
-    let scene = spun(capped(scene, left, EXTRACT, 0.0, false), left, foot).instance_spec(fitting(
-        "rack",
-        "pair-rack",
-        RACK,
-    ));
+    let scene = spun(capped(scene, poses, EXTRACT, 0.0, false), poses, foot)
+        .instance_spec(fitting("rack", "pair-rack", RACK));
     let scanner = scanner(stage)?;
     let scene = scanner
         .placed(scene)

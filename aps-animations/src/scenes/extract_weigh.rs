@@ -5,7 +5,7 @@ use core::time::Duration;
 use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
 
 use super::{
-    GLIDE, SWAY, Stage,
+    GLIDE, Lab, SWAY,
     balance::{self, CHECK, LOADED, PAN},
     extract_take::{self, EXTRACT, RACK},
     fitting,
@@ -104,16 +104,15 @@ fn carried(scene: SceneBuilder<'_>) -> SceneBuilder<'_> {
 /// # Errors
 /// [`BuildError`] when the stage lacks a drawing, an animation or a role, or
 /// what fills a key lacks what the scene uses of it.
-pub fn extract_weigh(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
+pub fn extract_weigh(Lab { stage, poses }: Lab<'_>) -> Result<Built<StandardScene>, BuildError> {
     let scanner = balance::scanner(stage, "extract-weigh")?;
     let scene = stage
         .scene("extract-weigh", Duration::from_millis(5620))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .camera("bench-rack", 1.0);
-    let scene =
-        extract_take::capped(balance::weighing(scene, LOADED), stage.poses, SEATED, GIVEN, true)
-            .instance_spec(fitting("bench-rack", "pair-rack", BENCH))
-            .instance_spec(fitting("rack", "rack", PANNED));
+    let scene = extract_take::capped(balance::weighing(scene, LOADED), poses, SEATED, GIVEN, true)
+        .instance_spec(fitting("bench-rack", "pair-rack", BENCH))
+        .instance_spec(fitting("rack", "rack", PANNED));
     let scene = scanner
         .placed(scene)
         .instance_spec(InstanceSpec::scene("check", "check", CHECK.0).scale(CHECK.1));
