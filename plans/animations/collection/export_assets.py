@@ -794,11 +794,17 @@ def powder_grain():
     return asset(style.powder_grain(), {"origin": (0, 0)})
 
 
-def sample_piece(outline, grip):
-    """Returns what draws one piece of a dried sample, placed and flattened by the corner its outline starts from. Tweezers hold it at the point `grip`."""
+def sample_piece(outline, grip, named=None):
+    """Returns what draws one piece of a dried sample, placed and flattened by the corner its outline starts from. Tweezers hold it at the point `grip`. A sample that is a part of its drawing is the part `named` of its pieces too, since an asset model names one part for all its views. A scene fits a part by what it reaches, so a frame that is not painted gives the part the box of the whole piece."""
+    shape = f'<path class="mass" d="{outline}"/>'
+    corner = {"origin": (0, 0), "pivot": (0, 0)}
 
     def drawn():
-        return asset(f'<path class="mass" d="{outline}"/>', {"origin": (0, 0), "pivot": (0, 0), "grip": grip})
+        if named is None:
+            return asset(shape, corner | {"grip": grip})
+        left, top, right, bottom = reached_box(plain(shape))
+        frame = f'<rect x="{left}" y="{top}" width="{right - left}" height="{bottom - top}" fill="none"/>'
+        return asset(part(named, frame + shape + mark("grip", grip)), corner | {f"pivot-{named}": (0, 0)})
 
     return drawn
 
@@ -1075,7 +1081,7 @@ ASSETS = {
     "shimmer-falling": ripples(False),
     "droplet": droplet,
     "rising-bubble": surface_mark(style.rising_bubble),
-} | {f"sample-piece-{index}": sample_piece(piece[0], grip) for index, (piece, grip) in enumerate(zip(style.FRACTION_PIECES, PIECE_GRIPS))} | {f"soil-piece-{index}": sample_piece(*lump) for index, lump in enumerate(SOIL_LUMPS)} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
+} | {f"sample-piece-{index}": sample_piece(piece[0], grip, "leaf") for index, (piece, grip) in enumerate(zip(style.FRACTION_PIECES, PIECE_GRIPS))} | {f"soil-piece-{index}": sample_piece(*lump) for index, lump in enumerate(SOIL_LUMPS)} | {f"detail-{name}": detail_picture(name) for name in style.DETAILS} | {f"sign-{name}": sign(character) for character, name in style.SIGN_NAMES.items()}
 
 
 def theme():
