@@ -62,13 +62,18 @@ fn cut(plant: &str) -> Result<Arc<StandardScene>, Arc<SceneError>> {
 async fn a_tap_pauses_a_scene_and_another_resumes_it() {
     let container: HtmlElement = document().create_element("div").unwrap().unchecked_into();
     document().body().unwrap().append_child(&container).unwrap();
-    let scene = RwSignal::new(cut("Oxeye daisy"));
+    let scene = RwSignal::new(cut("Plant without a drawing"));
     let mounted = mount_to(container.clone(), move || {
         view! {
             <div inner_html=STYLE></div>
             <ScenePlayer scene name="a cut" icon=|| view! { <i>"icon"</i> } />
         }
     });
+    tick().await;
+    assert!(container.query_selector("button").unwrap().is_none());
+
+    // The player follows its scene, here to a plant that has a drawing.
+    scene.set(cut("Oxeye daisy"));
     tick().await;
     let button: HtmlElement = container.query_selector("button").unwrap().unwrap().unchecked_into();
     assert_eq!(button.get_attribute("aria-label").as_deref(), Some("Pause the animation, a cut"));
@@ -86,7 +91,7 @@ async fn a_tap_pauses_a_scene_and_another_resumes_it() {
     assert!(running(&container) > 0);
     assert!(!lines_paused(&container));
 
-    // The player follows its scene, here to a plant that lacks a drawing.
+    // And back to the one that lacks it.
     scene.set(cut("Plant without a drawing"));
     tick().await;
     assert!(container.query_selector("button").unwrap().is_none());
