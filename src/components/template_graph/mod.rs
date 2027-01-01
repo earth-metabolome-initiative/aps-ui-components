@@ -18,9 +18,8 @@ use std::{
 };
 
 use aps::{
-    TableKind, aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey,
-    procedure_template_parameters, procedure_template_slots, procedure_template_step_parameters,
-    procedure_template_steps, procedure_templates,
+    TableKind, procedure_template_parameters, procedure_template_slots,
+    procedure_template_step_parameters, procedure_template_steps, procedure_templates,
 };
 use aps_traits::table_kind_label;
 use diesel_builders::GetColumnExt;
@@ -35,7 +34,10 @@ use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, Te
 pub use unfolding::{Tap, Unfolding};
 
 use super::slot_list::count_label;
-use crate::keys;
+use crate::{
+    keys,
+    keys::{AssetModelKey, ProcedureTemplateKey},
+};
 
 /// `elk.bundled.js` of `elkjs` 0.12.2, under the Eclipse Public License 2.0
 /// of `vendor/elkjs/LICENSE.md`. A host writes it beside its wasm and loads

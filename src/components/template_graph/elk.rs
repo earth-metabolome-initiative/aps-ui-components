@@ -11,16 +11,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use aps::{
-    aps_procedure_templates::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
-    procedure_template_slots,
-};
+use aps::procedure_template_slots;
 use diesel_builders::GetColumnExt;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 use serde_json::{Value, json};
 
 use super::path::StepPath;
-use crate::keys;
+use crate::{
+    keys,
+    keys::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
+};
 
 /// The width of a step card.
 pub const CARD_WIDTH: f64 = 288.0;

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use aps::{
-    ProcedureTemplateSlot, aps_value_declarations::ProcedureTemplateStepKey, asset_models,
+    ProcedureTemplateSlot, aps_procedure_template_steps::ProcedureTemplateStepKey, asset_models,
     procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::{Replica, Tenant};

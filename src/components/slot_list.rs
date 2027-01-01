@@ -2,15 +2,15 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aps::{
-    aps_procedure_templates::ProcedureTemplateKey, aps_resources::AssetModelKey,
-    procedure_template_slots,
-};
+use aps::procedure_template_slots;
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
 
-use crate::keys;
+use crate::{
+    keys,
+    keys::{AssetModelKey, ProcedureTemplateKey},
+};
 
 /// Slot roles in the order the list shows them, each with its heading and
 /// the class colouring that heading.

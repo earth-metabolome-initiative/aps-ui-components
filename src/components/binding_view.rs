@@ -2,16 +2,15 @@
 
 use std::sync::Arc;
 
-use aps::{
-    aps_procedure_templates::{ProcedureTemplateKey, ProcedureTemplateSlotKey},
-    aps_value_declarations::ProcedureTemplateStepKey,
-    procedure_template_slots,
-};
+use aps::procedure_template_slots;
 use diesel_builders::GetColumnExt;
 use leptos::prelude::*;
 use procedure_template_visitor::ProcedureTemplateGraph;
 
-use crate::keys;
+use crate::{
+    keys,
+    keys::{ProcedureTemplateKey, ProcedureTemplateSlotKey, ProcedureTemplateStepKey},
+};
 
 /// The bindings of the step `step` of the template `template` of `graph`,
 /// each naming the slot of the template the step runs and the parent slot

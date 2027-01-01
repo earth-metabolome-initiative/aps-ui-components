@@ -6,8 +6,11 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use aps::{aps_procedure_templates::ProcedureTemplateKey, procedure_templates};
-use aps_ui_components::components::{ELK_SCRIPT, TemplateGraph};
+use aps::procedure_templates;
+use aps_ui_components::{
+    components::{ELK_SCRIPT, TemplateGraph},
+    keys::ProcedureTemplateKey,
+};
 use diesel::{Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection};
 use diesel_builders::LoadFirst;
 use leptos::{mount::mount_to, prelude::*};

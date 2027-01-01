@@ -10,9 +10,7 @@ use std::{
 };
 
 use aps::{
-    ProcedureTemplateStep, aps_procedure_templates::ProcedureTemplateKey,
-    aps_value_declarations::ProcedureTemplateStepKey, procedure_template_slots,
-    procedure_template_steps, procedure_templates,
+    ProcedureTemplateStep, procedure_template_slots, procedure_template_steps, procedure_templates,
 };
 use aps_test_utils::Tenant;
 use aps_traits::{ProcedureTemplateNode, ProcedureTemplateStepNode, SlotRole};
@@ -23,6 +21,7 @@ use aps_ui_components::{
         layers,
     },
     keys,
+    keys::{ProcedureTemplateKey, ProcedureTemplateStepKey},
 };
 use diesel::{
     ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,

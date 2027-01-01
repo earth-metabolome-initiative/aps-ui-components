@@ -19,13 +19,16 @@ members = ["aps-animations", "examples/runner-demo", "xtask"]
 
 [dependencies]
 aps = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
+aps-animations = { path = "aps-animations" }
 aps-traits = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
+diesel = { version = "2.4.0", features = ["64-column-tables", "sqlite"] }
 diesel-builders = { version = "0.4.0", features = ["sqlite", "size-128"] }
 geometric-traits = { version = "0.2.5", default-features = false, features = ["alloc"] }
 leptos = "0.8.23"
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
 serde_json = "1.0.154"
+svgoat = { git = "https://github.com/LucaCappelletti94/svgoat", branch = "main", default-features = false }
 thiserror = "2.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -39,7 +42,7 @@ aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-p
 leptos = { version = "0.8.23", features = ["ssr"] }
 
 [dev-dependencies]
-diesel = { version = "2.4.0", features = ["64-column-tables"] }
+toml = "1"
 
 # `tests/template_graph_browser.rs`, which runs in a browser.
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

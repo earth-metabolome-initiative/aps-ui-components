@@ -3,10 +3,10 @@
 
 use std::collections::BTreeSet;
 
-use aps::aps_procedure_templates::ProcedureTemplateKey;
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TemplateNode};
 
 use super::{Direction, GraphRequest, StepPath};
+use crate::keys::ProcedureTemplateKey;
 
 /// What a tap on a [`super::TemplateGraphView`] asks for, naming its step by
 /// the path from the template the view was given.

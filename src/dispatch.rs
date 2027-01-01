@@ -8,10 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use aps::{
-    TableKind, TableNameAncestor, aps_procedure_templates::ProcedureTemplateKey,
-    procedure_templates, table_name_ancestors,
-};
+use aps::{TableKind, TableNameAncestor, procedure_templates, table_name_ancestors};
 use diesel_builders::GetColumnExt;
 use geometric_traits::{
     impls::{CSR2D, SortedVec, SquareCSR2D},
@@ -19,6 +16,8 @@ use geometric_traits::{
     traits::{EdgesBuilder, VocabularyBuilder},
 };
 use procedure_template_visitor::{ProcedureTemplateGraph, StepNode, TaskGraph, TemplateNode};
+
+use crate::keys::ProcedureTemplateKey;
 
 /// One element of a [`Pattern`]. It matches a step whose template is of its
 /// kind, the typed table the template extends, or of a kind extending that

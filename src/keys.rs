@@ -1,11 +1,17 @@
 //! The keys a template's rows reference, each read as the columns that name a
 //! row in its template or namespace.
+//!
+//! The crate of a key changes as tables are added to APS, so the other modules
+//! take the keys from here.
 
 use aps::{
     ProcedureTemplateSlot, ProcedureTemplateSlotBinding, ProcedureTemplateStepParameter,
-    aps_procedure_templates::ProcedureTemplateSlotKey, aps_resources::AssetModelKey,
-    aps_value_declarations::ProcedureTemplateParameterKey, procedure_template_slot_bindings,
-    procedure_template_slots, procedure_template_step_parameters,
+    procedure_template_slot_bindings, procedure_template_slots, procedure_template_step_parameters,
+};
+pub use aps::{
+    aps_asset_models::AssetModelKey, aps_procedure_template_steps::ProcedureTemplateStepKey,
+    aps_procedure_templates::ProcedureTemplateKey,
+    aps_quantity_kinds::ProcedureTemplateParameterKey, aps_slot_roles::ProcedureTemplateSlotKey,
 };
 use diesel_builders::GetColumnExt;
 use procedure_template_visitor::StepNode;
