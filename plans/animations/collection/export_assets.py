@@ -1,12 +1,15 @@
 """Writes the drawings of the style sheet as svgoat assets, with the theme of the project."""
 
 import math
+import os
 import re
 import sys
+import tomllib
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parent
+CRATE = PROJECT.parents[2] / "aps-animations" / "assets"
 sys.path[:0] = [str(PROJECT.parent / "style"), str(PROJECT.parent)]
 
 import lcms_forms as forms
@@ -1081,10 +1084,30 @@ def theme():
     return f"min_delta_e = {MIN_DELTA_E}\n" + "".join(f'\n[roles.{role}]\ncolor = "{palette[role]}"\n' for role in THEME_ROLES)
 
 
+def cast_drawings():
+    """Returns the names of the drawings that the cast and the samples of the project fill a key with, a part by the drawing it belongs to."""
+    files = [PROJECT / "cast.toml", *(PROJECT / "samples").glob("*.toml")]
+    fills = [fill for file in files for fill in tomllib.loads(file.read_text()).values()]
+    return {name.split("/")[0] for fill in fills for name in (fill["drawing"], *fill.get("views", {}).values())}
+
+
+def export(name, markup, cast):
+    """Writes the drawing `name`. One of `cast` goes into the project. Any other belongs to the crate `aps-animations`, and the project links to it, since `svgoat` reads the drawings of a project from one folder."""
+    path = PROJECT / "assets" / f"{name}.svg"
+    path.unlink(missing_ok=True)
+    if name not in cast:
+        own = CRATE / path.name
+        path.symlink_to(os.path.relpath(own, path.parent))
+        path = own
+    path.write_text(markup)
+    print(path)
+
+
 if __name__ == "__main__":
     (PROJECT / "assets").mkdir(exist_ok=True)
+    CRATE.mkdir(exist_ok=True)
+    cast = cast_drawings()
     for name, drawn in ASSETS.items():
-        (PROJECT / "assets" / f"{name}.svg").write_text(drawn())
-        print(PROJECT / "assets" / f"{name}.svg")
+        export(name, drawn(), cast)
     (PROJECT / "theme.toml").write_text(theme())
     print(PROJECT / "theme.toml")

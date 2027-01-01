@@ -90,11 +90,15 @@ struct Collection {
 }
 
 impl Collection {
-    /// Reads the project.
+    /// Reads the project. The links among its drawings are left out, since they
+    /// lead to those the crate registers itself.
     fn read() -> Self {
         let mut registry = Registry::standard();
         for entry in std::fs::read_dir(folder().join("assets")).expect("The drawings are listed.") {
             let path = entry.expect("A drawing is listed.").path();
+            if path.is_symlink() {
+                continue;
+            }
             let name = path
                 .file_stem()
                 .and_then(|stem| stem.to_str())
@@ -4327,6 +4331,34 @@ fn centrifuge_spin_holds_the_facing_vials_for_half_a_second() {
                 shows < 0.0,
                 "The lid shows {shows} units into the frame at {instant:.3} s, the blank sits at {sits:.3} s"
             );
+        }
+    }
+}
+
+/// The crate registers every drawing of its folder `assets`, and no drawing
+/// that fills a key of the cast of the project.
+#[test]
+fn the_crate_brings_every_drawing_that_fills_no_key() {
+    let mut registry = Registry::empty();
+    aps_animations::register(&mut registry);
+    let registered: BTreeSet<String> = registry.assets().map(|(name, _)| name.to_owned()).collect();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    let kept: BTreeSet<String> = std::fs::read_dir(folder)
+        .expect("The drawings are listed.")
+        .map(|entry| {
+            let path = entry.expect("A drawing is listed.").path();
+            let name = path.file_stem().and_then(|stem| stem.to_str());
+            name.expect("A drawing has a name.").to_owned()
+        })
+        .collect();
+    assert_eq!(registered, kept);
+    for file in ["cast.toml", "samples/insect.toml", "samples/soil.toml"] {
+        let fills: BTreeMap<String, Fill> =
+            toml::from_str(&text(file)).expect("The fills parse.");
+        for (key, fill) in fills {
+            for drawing in core::iter::once(fill.drawing).chain(fill.views.into_values()) {
+                assert!(!registered.contains(&drawing), "`{drawing}` of {file} fills `{key}`");
+            }
         }
     }
 }
