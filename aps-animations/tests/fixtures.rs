@@ -4353,8 +4353,7 @@ fn the_crate_brings_every_drawing_that_fills_no_key() {
         .collect();
     assert_eq!(registered, kept);
     for file in ["cast.toml", "samples/insect.toml", "samples/soil.toml"] {
-        let fills: BTreeMap<String, Fill> =
-            toml::from_str(&text(file)).expect("The fills parse.");
+        let fills: BTreeMap<String, Fill> = toml::from_str(&text(file)).expect("The fills parse.");
         for (key, fill) in fills {
             for drawing in core::iter::once(fill.drawing).chain(fill.views.into_values()) {
                 assert!(!registered.contains(&drawing), "`{drawing}` of {file} fills `{key}`");
