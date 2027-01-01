@@ -2,11 +2,13 @@
 //! screen lists the templates of a read-only SQLite snapshot, which
 //! `cargo xtask demo-snapshot` writes, and shows the picked one in
 //! `TemplateGraph` (D18 of `plans/template-graph.md`). Its second screen is
-//! the example run of [`run`] and its third the scene of [`animation`]. `trunk
+//! the example run of [`run`], its third the scene of [`animation`] and its
+//! fourth that of [`laboratory`]. `trunk
 //! serve` in this directory builds it and serves it on every address of the
 //! machine.
 
 mod animation;
+mod laboratory;
 mod run;
 
 use std::{collections::BTreeMap, sync::Arc};
@@ -15,6 +17,7 @@ use aps::{asset_models, procedure_templates};
 use aps_ui_components::{
     components::TemplateGraph,
     keys::{AssetModelKey, ProcedureTemplateKey},
+    lab::{Browser, LabPoses},
 };
 use diesel::{Connection, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection};
 use diesel_builders::LoadFirst;
@@ -32,6 +35,9 @@ const FETCH_WITHIN_MILLISECONDS: u32 = 10_000;
 
 fn main() {
     console_error_panic_hook::set_once();
+    if Browser::is_worker() {
+        return;
+    }
     leptos::mount::mount_to_body(Demo);
 }
 
@@ -64,11 +70,13 @@ enum Screen {
     Run,
     /// The animation.
     Animation,
+    /// The animation that needs a computation first.
+    Laboratory,
 }
 
 impl Screen {
     /// Every screen, in the order of their buttons.
-    const ALL: [Self; 3] = [Self::Templates, Self::Run, Self::Animation];
+    const ALL: [Self; 4] = [Self::Templates, Self::Run, Self::Animation, Self::Laboratory];
 
     /// What its button says.
     const fn name(self) -> &'static str {
@@ -76,6 +84,7 @@ impl Screen {
             Self::Templates => "Procedure templates",
             Self::Run => "Example run",
             Self::Animation => "Animation",
+            Self::Laboratory => "Lab animation",
         }
     }
 }
@@ -90,6 +99,7 @@ fn Demo() -> impl IntoView {
         }
     });
     let screen = RwSignal::new(Screen::Templates);
+    let poses = LabPoses::new(laboratory::module());
     let stored = move || {
         match catalogue.get() {
             None => {
@@ -102,6 +112,9 @@ fn Demo() -> impl IntoView {
             }
             Some(Ok(catalogue)) if screen.get() == Screen::Animation => {
                 view! { <animation::Animation catalogue /> }.into_any()
+            }
+            Some(Ok(catalogue)) if screen.get() == Screen::Laboratory => {
+                view! { <laboratory::Laboratory catalogue poses=poses.clone() /> }.into_any()
             }
             Some(Ok(catalogue)) => view! { <Explorer catalogue /> }.into_any(),
         }

@@ -4,6 +4,7 @@ pub mod components;
 pub mod dispatch;
 pub mod drawings;
 pub mod keys;
+pub mod lab;
 pub mod lanes;
 pub mod overview;
 pub mod swipe;

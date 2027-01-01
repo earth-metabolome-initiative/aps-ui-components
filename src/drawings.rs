@@ -12,6 +12,7 @@ use diesel::{
     BoolExpressionMethods, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
 };
 use rosetta_uuid::Uuid;
+use serde::{Deserialize, Serialize};
 use svgoat::{BuildError, Built, Cast, Material, Registry, StandardScene};
 
 use crate::keys::AssetModelKey;
@@ -65,9 +66,16 @@ pub enum SceneError {
     /// The drawings do not make the scene.
     #[error("the scene cannot be composed, {0}")]
     Build(#[from] BuildError),
+    /// Where the balls and the powder lie when it opens is being computed.
+    #[error("where the balls and the powder lie is still being computed")]
+    Computing,
+    /// Where the balls and the powder lie when it opens cannot be computed.
+    #[error("where the balls and the powder lie cannot be computed, {0}")]
+    Poses(String),
 }
 
 /// A view of an asset model, without the text of its drawing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct ViewRow {
     /// The name of the view.
     view: String,
@@ -98,78 +106,131 @@ fn views(connection: &mut SqliteConnection, model: AssetModelKey) -> QueryResult
     Ok(rows.into_iter().map(|(view, drawing, part)| ViewRow { view, drawing, part }).collect())
 }
 
+/// A material a drawing can name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct MaterialRow {
+    /// Its name.
+    name: String,
+    /// The share of a grain that stays after a blow.
+    toughness: f64,
+    /// The smallest a grain gets.
+    smallest: f64,
+    /// The seconds a liquid takes to take it up.
+    uptake_s: f64,
+}
+
+/// All that the replica tells about the models of a scene, which can be sent
+/// to where the replica is out of reach.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Rows {
+    /// The views of the model that fills each key.
+    filled: Vec<(String, Vec<ViewRow>)>,
+    /// The text of each drawing the views name, by the namespace and the
+    /// number of the drawing.
+    texts: Vec<((Uuid, Uuid), String)>,
+    /// Every material.
+    materials: Vec<MaterialRow>,
+}
+
+impl Rows {
+    /// Reads the rows of a scene in which each model of `models` fills the key
+    /// it stands beside.
+    ///
+    /// # Errors
+    /// What a query fails with.
+    pub fn read(
+        connection: &mut SqliteConnection,
+        models: &[(&str, AssetModelKey)],
+    ) -> QueryResult<Self> {
+        let filled = models
+            .iter()
+            .map(|(key, model)| Ok(((*key).to_owned(), views(connection, *model)?)))
+            .collect::<QueryResult<Vec<_>>>()?;
+        let named: BTreeSet<Uuid> =
+            filled.iter().flat_map(|(_, views)| views).map(|row| row.drawing.1).collect();
+        let texts = drawings::table
+            .filter(drawings::id.eq_any(named))
+            .order((drawings::namespace_id, drawings::id))
+            .select(((drawings::namespace_id, drawings::id), drawings::svg))
+            .load(connection)?;
+        let materials = drawing_materials::table
+            .order(drawing_materials::id)
+            .select((
+                drawing_materials::id,
+                drawing_materials::toughness,
+                drawing_materials::smallest,
+                drawing_materials::uptake_s,
+            ))
+            .load::<(String, f64, f64, f64)>(connection)?
+            .into_iter()
+            .map(|(name, toughness, smallest, uptake_s)| {
+                MaterialRow { name, toughness, smallest, uptake_s }
+            })
+            .collect();
+        Ok(Self { filled, texts, materials })
+    }
+
+    /// Returns the registry and the cast these rows make.
+    ///
+    /// The registry holds the animations of `aps-animations`, the materials of
+    /// the replica and the drawings of the models. A model without drawings is
+    /// shown by those of its nearest ancestor that has any, and leaves its key
+    /// open when none has.
+    ///
+    /// # Errors
+    /// [`DrawingsError`] when a drawing that a view names is missing or cannot
+    /// show its model.
+    pub fn cast(&self) -> Result<(Registry, Cast), DrawingsError> {
+        let mut registry = Registry::standard();
+        aps_animations::register(&mut registry);
+        for row in &self.materials {
+            let material = Material {
+                density: None,
+                toughness: Some(row.toughness),
+                smallest: Some(row.smallest),
+                seconds: Some(row.uptake_s),
+            };
+            registry.register_material(row.name.clone(), material);
+        }
+        let texts: BTreeMap<(Uuid, Uuid), &str> =
+            self.texts.iter().map(|(drawing, svg)| (*drawing, svg.as_str())).collect();
+        let mut filled = Vec::with_capacity(self.filled.len());
+        for (key, rows) in &self.filled {
+            let views = rows.iter().map(|row| {
+                let svg = texts.get(&row.drawing).ok_or_else(|| {
+                    DrawingsError::Absent { key: key.clone(), view: row.view.clone() }
+                })?;
+                Ok(ModelView {
+                    view: &row.view,
+                    drawing: DrawingId {
+                        namespace: row.drawing.0.as_u128(),
+                        id: row.drawing.1.as_u128(),
+                    },
+                    svg,
+                    part: row.part.as_deref(),
+                })
+            });
+            filled.push((key.as_str(), views.collect::<Result<Vec<_>, DrawingsError>>()?));
+        }
+        let cast = models::cast(
+            &mut registry,
+            filled.iter().map(|(key, views)| (*key, views.as_slice())),
+        )?;
+        Ok((registry, cast))
+    }
+}
+
 /// Returns the registry and the cast of a scene in which each model of `models`
-/// fills the key it stands beside.
-///
-/// The registry holds the animations of `aps-animations`, the materials of the
-/// replica and the drawings of the models. A model without drawings is shown by
-/// those of its nearest ancestor that has any, and leaves its key open when
-/// none has.
+/// fills the key it stands beside, as [`Rows::cast`] makes them.
 ///
 /// # Errors
-/// [`DrawingsError`] when the replica refuses a query or lacks a drawing that a
-/// view names, or a drawing cannot show its model.
+/// [`DrawingsError`] when the replica refuses a query, or as [`Rows::cast`]
+/// says.
 pub fn load(
     connection: &mut SqliteConnection,
     models: &[(&str, AssetModelKey)],
 ) -> Result<(Registry, Cast), DrawingsError> {
-    let mut shown: BTreeMap<AssetModelKey, Vec<ViewRow>> = BTreeMap::new();
-    for (_, model) in models {
-        if !shown.contains_key(model) {
-            shown.insert(*model, views(connection, *model)?);
-        }
-    }
-
-    let named: BTreeSet<Uuid> = shown.values().flatten().map(|row| row.drawing.1).collect();
-    let texts: BTreeMap<(Uuid, Uuid), String> = drawings::table
-        .filter(drawings::id.eq_any(named))
-        .select(((drawings::namespace_id, drawings::id), drawings::svg))
-        .load::<((Uuid, Uuid), String)>(connection)?
-        .into_iter()
-        .collect();
-
-    let mut registry = Registry::standard();
-    aps_animations::register(&mut registry);
-    let materials = drawing_materials::table
-        .select((
-            drawing_materials::id,
-            drawing_materials::toughness,
-            drawing_materials::smallest,
-            drawing_materials::uptake_s,
-        ))
-        .load::<(String, f64, f64, f64)>(connection)?;
-    for (name, toughness, smallest, seconds) in materials {
-        let material = Material {
-            density: None,
-            toughness: Some(toughness),
-            smallest: Some(smallest),
-            seconds: Some(seconds),
-        };
-        registry.register_material(name, material);
-    }
-
-    let mut filled = Vec::with_capacity(models.len());
-    for (key, model) in models {
-        let rows = shown.get(model).into_iter().flatten();
-        let views = rows.map(|row| {
-            let svg = texts.get(&row.drawing).ok_or_else(|| {
-                DrawingsError::Absent { key: (*key).to_owned(), view: row.view.clone() }
-            })?;
-            Ok(ModelView {
-                view: &row.view,
-                drawing: DrawingId {
-                    namespace: row.drawing.0.as_u128(),
-                    id: row.drawing.1.as_u128(),
-                },
-                svg,
-                part: row.part.as_deref(),
-            })
-        });
-        filled.push((*key, views.collect::<Result<Vec<_>, DrawingsError>>()?));
-    }
-    let cast =
-        models::cast(&mut registry, filled.iter().map(|(key, views)| (*key, views.as_slice())))?;
-    Ok((registry, cast))
+    Rows::read(connection, models)?.cast()
 }
 
 /// Returns the scene that `scene` composes, one of [`aps_animations::scenes`],

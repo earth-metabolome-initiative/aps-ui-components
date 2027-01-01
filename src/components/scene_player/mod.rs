@@ -15,7 +15,8 @@ static PLAYERS: AtomicUsize = AtomicUsize::new(0);
 
 /// A scene playing in a loop, filling the width of the element around it. A
 /// tap pauses it and another resumes it. The icon of the step shows in place of
-/// a scene that cannot be shown, and the log says why.
+/// a scene that cannot be shown, and the log says why. It also shows while
+/// what the scene opens on is being computed.
 ///
 /// The scene stands still where the system asks for reduced motion.
 #[component]
@@ -37,7 +38,9 @@ pub fn ScenePlayer(
     let drawing = NodeRef::<html::Span>::new();
 
     Effect::new(move || {
-        if let Err(error) = scene.get() {
+        if let Err(error) = scene.get()
+            && !matches!(*error, SceneError::Computing)
+        {
             logging::error!("{} shows its icon, {error}", name.get_untracked());
         }
     });
