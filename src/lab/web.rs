@@ -118,8 +118,7 @@ impl Device for Browser {
 /// When `job` is none.
 #[wasm_bindgen]
 pub fn aps_lab_poses_answer(job: &str) -> Result<String, String> {
-    let Job { digest, module, rows } =
-        serde_json::from_str(job).map_err(|error| error.to_string())?;
-    let answer = Answer { digest, computed: compute(&rows, &module) };
+    let job: Job = serde_json::from_str(job).map_err(|error| error.to_string())?;
+    let answer = Answer { digest: job.digest, computed: compute(&job.rows, &job.module) };
     serde_json::to_string(&answer).map_err(|error| error.to_string())
 }

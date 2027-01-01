@@ -208,11 +208,8 @@ impl Scenes<Browser, Studio> {
     #[must_use]
     pub fn new(module: &str) -> Self {
         let (answers, events) = (RwSignal::new(None), RwSignal::new(Vec::new()));
-        Self::with_devices(
-            module,
-            (Browser::new(module.to_owned(), answers), answers),
-            (Studio::new(module, events), events),
-        )
+        let (lab, studio) = (Browser::new(module.to_owned(), answers), Studio::new(module, events));
+        Self::with_devices(module, (lab, answers), (studio, events))
     }
 }
 

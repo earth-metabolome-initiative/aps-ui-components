@@ -230,6 +230,9 @@ async fn a_scene_waits_for_the_first_of_the_device_and_the_organization() {
     easel.events.update(|heard| heard.push(SceneEvent::Composed(composing, Ok(scene("drop")))));
     settle().await;
     assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
+    easel.events.update(|heard| heard.push(SceneEvent::Stored(composing, Ok(()))));
+    settle().await;
+    assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
     // The record of the organization arrives while the scene plays.
     lab.set(read("Leaf", "Grinding vial", Some(&record(PLANT))));
     settle().await;
@@ -326,12 +329,17 @@ async fn done(shown: Signal<Shown>) -> Shown {
         if !waits(shown) {
             return shown.get_untracked();
         }
-        let pause = js_sys::Promise::new(&mut |resolve, _| {
-            set_timeout(move || drop(resolve.call0(&resolve)), Duration::from_millis(100));
-        });
-        JsFuture::from(pause).await.unwrap();
+        pause().await;
     }
     panic!("the worker gives no answer");
+}
+
+/// Lets a tenth of a second pass.
+async fn pause() {
+    let passed = js_sys::Promise::new(&mut |resolve, _| {
+        set_timeout(move || drop(resolve.call0(&resolve)), Duration::from_millis(100));
+    });
+    JsFuture::from(passed).await.unwrap();
 }
 
 /// The worker gets the rows and says what the vial lacks, which is a ball here.
@@ -382,4 +390,36 @@ fn the_page_keeps_what_was_computed() {
     assert!(matches!(again.resting(digest), Resting::Known(_)));
     again.forget();
     assert_eq!(storage().length().unwrap(), 0);
+}
+
+/// A logout ends the computation that runs, and the next one starts afresh. An
+/// answer to another job is refused.
+#[wasm_bindgen_test]
+async fn an_answer_to_another_job_is_refused() {
+    let _owner = page();
+    let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
+    let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
+    let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
+    let zeros = serde_json::to_string(&[0; 32]).unwrap();
+    let other = format!(r#"{{"digest":{zeros},"computed":{{"Err":"Expired"}}}}"#);
+    let module = format!(
+        "data:text/javascript,export default async () => {{}};
+         export const aps_lab_poses_answer = () => '{other}';"
+    );
+    let answers = RwSignal::new(None);
+    let mut desk = Desk::new(Browser::new(module, answers));
+    for _ in 0..2 {
+        desk.forget();
+        desk.opened(digest);
+        desk.read(digest, &rows, None);
+    }
+    for _ in 0..TENTHS {
+        if answers.get_untracked().is_some() {
+            break;
+        }
+        pause().await;
+    }
+    let (answered, computed) = answers.get_untracked().unwrap();
+    assert_eq!(answered, digest);
+    assert_eq!(computed.unwrap_err().to_string(), "the worker answers another job");
 }

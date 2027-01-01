@@ -157,12 +157,11 @@ async fn opened(name: &str) -> Result<IdbDatabase, JsValue> {
     let request = factory.open_with_u32(name, 1)?;
     let opening = request.clone();
     let fill = Closure::<dyn FnMut()>::new(move || {
-        if let Ok(database) = opening.result() {
-            let database: IdbDatabase = database.unchecked_into();
-            for store in [TEXTS, NOTES] {
-                // A store that is missing shows at the first transaction.
-                let _ = database.create_object_store(store);
-            }
+        let Ok(database) = opening.result() else { return };
+        let database: IdbDatabase = database.unchecked_into();
+        for store in [TEXTS, NOTES] {
+            // A store that is missing shows at the first transaction.
+            let _ = database.create_object_store(store);
         }
     });
     request.set_onupgradeneeded(Some(fill.as_ref().unchecked_ref()));

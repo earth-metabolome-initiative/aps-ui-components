@@ -248,11 +248,74 @@ async fn a_worker_that_gives_nothing_fails_its_scene() {
         }
         match desk.making(digest) {
             Making::Failed(JobError::Expired) => assert_eq!(index, 1),
-            Making::Failed(JobError::Start(_) | JobError::Broke(_)) => assert_ne!(index, 1),
+            Making::Failed(JobError::Broke(_)) => assert_eq!(index, 0),
+            Making::Failed(JobError::Start(_)) => assert_eq!(index, 2),
             other => panic!("{index} gives {other:?}"),
         }
         assert!(!desk.device().is_loaded());
     }
+}
+
+/// An answer to another order is refused, and a logout ends the worker that
+/// composes.
+#[wasm_bindgen_test]
+async fn an_answer_to_another_order_is_refused() {
+    let _owner = page();
+    let zeros = serde_json::to_string(&[0; 32]).unwrap();
+    let other = format!(r#"{{"digest":{zeros},"scene":{{"Ok":"other"}}}}"#);
+    let module = format!(
+        "data:text/javascript,export default async () => {{}};
+         export const aps_scene_answer = () => '{other}';"
+    );
+    let events = RwSignal::new(Vec::new());
+    let mut desk = SceneDesk::new(Studio::with_store(&module, events, "another", ROOM));
+    let (job, digest) = (cut("Oxeye daisy"), digest(1));
+    for _ in 0..2 {
+        desk.forget();
+        assert!(!desk.device().is_loaded());
+        desk.opened(digest, &job);
+        desk.heard(SceneEvent::Looked(digest, None));
+        assert!(desk.device().is_loaded());
+    }
+    let refused = heard(events, |event| {
+        match event {
+            SceneEvent::Composed(_, scene) => Some(scene.unwrap_err()),
+            _ => None,
+        }
+    })
+    .await;
+    assert_eq!(refused.to_string(), "the worker answers another order");
+}
+
+/// A database that a later release wrote gives nothing and keeps nothing, and
+/// one that does not answer gives nothing in time.
+#[wasm_bindgen_test]
+async fn a_database_that_cannot_be_used_finds_nothing() {
+    let _owner = page();
+    let later = js_sys::eval(
+        "new Promise((resolve, reject) => {
+            const request = indexedDB.open('later', 2);
+            request.onerror = reject;
+            request.onsuccess = () => { request.result.close(); resolve(); };
+        })",
+    );
+    JsFuture::from(js_sys::Promise::from(later.unwrap())).await.unwrap();
+    let mut shelf = Shelf::new("first", "later", 100);
+    let refused = shelf.keep(digest(1), 40).await.unwrap_err();
+    assert!(refused.contains("VersionError"), "{refused}");
+    shelf.studio.clear();
+    assert_eq!(shelf.holds([digest(1)]).await, [false]);
+
+    js_sys::eval(
+        "IDBFactory.prototype.real = IDBFactory.prototype.open;
+         IDBFactory.prototype.open = () => new EventTarget();",
+    )
+    .unwrap();
+    let mut silent = Shelf::new("first", "silent", 100);
+    // It opens once the page has nothing else to do.
+    pause(Duration::from_millis(50)).await;
+    js_sys::eval("IDBFactory.prototype.open = IDBFactory.prototype.real;").unwrap();
+    assert_eq!(silent.holds([digest(1)]).await, [false]);
 }
 
 /// The scenes shown longest ago make room for a new one. Another release finds

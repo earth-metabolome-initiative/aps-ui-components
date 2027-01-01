@@ -2,6 +2,7 @@
 
 use std::{cell::RefCell, fmt, rc::Rc, time::Duration};
 
+use js_sys::Array;
 use leptos::{
     leptos_dom::helpers::{TimeoutHandle, set_timeout_with_handle},
     logging,
@@ -237,15 +238,10 @@ impl<K: 'static> Hand<K> {
         worker.set_onmessage(Some(message.as_ref().unchecked_ref()));
         let (slot, hear) = (Rc::clone(&self.slot), Rc::clone(&self.hear));
         let error = Closure::new(move |event: ErrorEvent| {
-            // A module that cannot be loaded gives an event without a message.
-            let why = js_sys::Reflect::get(&event, &"message".into())
-                .ok()
-                .and_then(|message| message.as_string())
-                .map_or_else(
-                    || JobError::Start("its module is missing".to_owned()),
-                    JobError::Broke,
-                );
-            fail(&slot, &hear, why);
+            // A browser may give an event without a message.
+            let message = js_sys::Reflect::get(&event, &"message".into()).ok();
+            let why = message.and_then(|message| message.as_string()).unwrap_or_default();
+            fail(&slot, &hear, JobError::Broke(why));
         });
         worker.set_onerror(Some(error.as_ref().unchecked_ref()));
         Ok(Loaded {
@@ -269,19 +265,16 @@ impl<K: 'static> Hand<K> {
         let path = path.strip_suffix(".js").unwrap_or(&path);
         url.set_pathname(&format!("{path}_bg.wasm"));
         let quoted = |text: &str| js_sys::JSON::stringify(&text.into()).map(String::from);
+        let (module, wasm, entry) = (quoted(&self.module)?, quoted(&url.href())?, self.entry);
+        let import = format!("const module = await import({module});");
+        let load = format!("await module.default({{ module_or_path: {wasm} }});");
+        let answer =
+            format!("self.onmessage = ({{ data }}) => self.postMessage(module.{entry}(data));");
         // The worker says that it listens before a job can be sent.
-        let source = format!(
-            "const module = await import({});
-             await module.default({{ module_or_path: {} }});
-             self.onmessage = event => self.postMessage(module.{}(event.data));
-             self.postMessage(null);",
-            quoted(&self.module)?,
-            quoted(&url.href())?,
-            self.entry,
-        );
+        let listens = "self.postMessage(null);";
+        let parts = Array::of4(&import.into(), &load.into(), &answer.into(), &listens.into());
         let options = BlobPropertyBag::new();
         options.set_type("text/javascript");
-        let parts = js_sys::Array::of1(&source.into());
         let blob = Blob::new_with_str_sequence_and_options(&parts, &options)?;
         Url::create_object_url_with_blob(&blob)
     }

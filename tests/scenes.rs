@@ -263,6 +263,8 @@ fn a_logout_forgets_the_scenes() {
         assert_eq!(desk.making(digest), Making::Pending);
     }
     assert_eq!(desk.device().started, [one, three]);
+    desk.forget();
+    assert_eq!(desk.device().stopped, 1, "a second logout stops what does not run");
 }
 
 /// The worker answers with the digest of its order, and refuses what is none.
