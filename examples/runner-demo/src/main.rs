@@ -2,9 +2,11 @@
 //! screen lists the templates of a read-only SQLite snapshot, which
 //! `cargo xtask demo-snapshot` writes, and shows the picked one in
 //! `TemplateGraph` (D18 of `plans/template-graph.md`). Its second screen is
-//! the example run of [`run`]. `trunk serve` in this directory builds it and
-//! serves it on every address of the machine.
+//! the example run of [`run`] and its third the scene of [`animation`]. `trunk
+//! serve` in this directory builds it and serves it on every address of the
+//! machine.
 
+mod animation;
 mod run;
 
 use std::{collections::BTreeMap, sync::Arc};
@@ -49,6 +51,33 @@ struct Catalogue {
     templates: Vec<Template>,
     /// The name of every asset model.
     model_names: Arc<BTreeMap<AssetModelKey, String>>,
+    /// The snapshot itself.
+    snapshot: Arc<[u8]>,
+}
+
+/// A screen of the demo.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Screen {
+    /// The templates.
+    Templates,
+    /// The example run.
+    Run,
+    /// The animation.
+    Animation,
+}
+
+impl Screen {
+    /// Every screen, in the order of their buttons.
+    const ALL: [Self; 3] = [Self::Templates, Self::Run, Self::Animation];
+
+    /// What its button says.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Templates => "Procedure templates",
+            Self::Run => "Example run",
+            Self::Animation => "Animation",
+        }
+    }
 }
 
 /// The demo's page, listing the templates once the snapshot is loaded.
@@ -60,31 +89,43 @@ fn Demo() -> impl IntoView {
             load(&bytes).map(Arc::new).map_err(|error| format!("reading {SNAPSHOT}: {error}"))
         }
     });
-    let running = RwSignal::new(false);
-    let templates = move || {
+    let screen = RwSignal::new(Screen::Templates);
+    let stored = move || {
         match catalogue.get() {
             None => {
-                view! { <p role="status" class="text-sm text-muted">"Loading the templates"</p> }
+                view! { <p role="status" class="text-sm text-muted">"Loading the database"</p> }
                     .into_any()
             }
             Some(Err(error)) => {
                 view! { <p role="alert" class="text-sm text-situation-aborted">{error}</p> }
                     .into_any()
             }
+            Some(Ok(catalogue)) if screen.get() == Screen::Animation => {
+                view! { <animation::Animation catalogue /> }.into_any()
+            }
             Some(Ok(catalogue)) => view! { <Explorer catalogue /> }.into_any(),
         }
     };
     view! {
         <main class="flex min-h-screen flex-col gap-4 bg-surface p-4 text-text">
-            <header class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="text-lg font-semibold">
-                    {move || if running.get() { "Example run" } else { "Procedure templates" }}
-                </h1>
-                <button type="button" class="button" on:click=move |_| running.update(|running| *running = !*running)>
-                    {move || if running.get() { "Show the templates" } else { "Show an example run" }}
-                </button>
-            </header>
-            {move || if running.get() { view! { <run::Run /> }.into_any() } else { templates().into_any() }}
+            <nav aria-label="Screens" class="flex flex-wrap gap-2">
+                {Screen::ALL
+                    .map(|shown| {
+                        view! {
+                            <button
+                                type="button"
+                                class="button"
+                                class:border-accent=move || screen.get() == shown
+                                aria-pressed=move || (screen.get() == shown).to_string()
+                                on:click=move |_| screen.set(shown)
+                            >
+                                {shown.name()}
+                            </button>
+                        }
+                    })
+                    .collect_view()}
+            </nav>
+            {move || if screen.get() == Screen::Run { view! { <run::Run /> }.into_any() } else { stored().into_any() }}
         </main>
     }
 }
@@ -214,5 +255,5 @@ fn read(bytes: &[u8], conn: &mut SqliteConnection) -> QueryResult<Catalogue> {
         .into_iter()
         .map(|(namespace_id, id, name)| (AssetModelKey { namespace_id, id }, name))
         .collect();
-    Ok(Catalogue { templates, model_names: Arc::new(model_names) })
+    Ok(Catalogue { templates, model_names: Arc::new(model_names), snapshot: bytes.into() })
 }

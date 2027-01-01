@@ -9,8 +9,10 @@ pub mod motions;
 mod orbit;
 pub mod playlists;
 pub mod scenes;
+mod theme;
 
 use svgoat::Registry;
+pub use theme::theme;
 
 /// Registers the animations of the crate, the life of [`habitat`], the
 /// [`motions`] the scenes share and the camera that goes round a plant, and

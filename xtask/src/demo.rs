@@ -17,8 +17,9 @@ use crate::{
 };
 
 /// The relations the demo reads, everything `ProcedureTemplateGraph::new`
-/// loads for a template and the asset models its slots name.
-const RELATIONS: [&str; 9] = [
+/// loads for a template, the asset models its slots name and what
+/// `aps_ui_components::drawings::load` reads.
+const RELATIONS: [&str; 12] = [
     "procedure_templates",
     "procedure_template_slots",
     "procedure_template_steps",
@@ -28,16 +29,21 @@ const RELATIONS: [&str; 9] = [
     "procedure_template_parameters",
     "procedure_template_step_parameters",
     "asset_models",
+    "asset_model_views",
+    "drawings",
+    "drawing_materials",
 ];
 
 /// Writes to `output` a SQLite database holding [`RELATIONS`] of a replica
 /// holding "Pizza night" with the "Make a pizza" its steps run, and "Label
-/// tubes", each relation as a plain table of the rows the bench's user reads.
+/// tubes" and the models of a leaf cut, each relation as a plain table of the
+/// rows the bench's user reads.
 pub(crate) fn snapshot(output: &Utf8Path) -> Result<(), TaskError> {
     let mut bench = Bench::with(|tenant, conn| {
         let tube = tenant.asset_model("Tube", None, conn);
         let tubes = bench::label_tubes(tenant, &tube, |_, _| Ok(()), conn)?;
         tubes.template.publish(conn)?;
+        bench::drawn::cutting(tenant, conn)?;
         bench::pizza_night(tenant, conn)
     });
     match fs::remove_file(output) {
