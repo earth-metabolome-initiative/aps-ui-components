@@ -2,8 +2,10 @@
 
 use core::fmt;
 
+use serde::{Deserialize, Serialize};
+
 /// A temperature in whole degrees Celsius, as a display reads it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Celsius(i8);
 
 impl Celsius {
@@ -22,7 +24,7 @@ impl fmt::Display for Celsius {
 }
 
 /// A duration in whole hours, as a display reads it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hours(u16);
 
 impl Hours {
@@ -47,7 +49,7 @@ impl fmt::Display for Hours {
 }
 
 /// What the displays of the instruments read.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Displays {
     /// The temperature the freezer of the samples keeps.
     pub freezer: Celsius,

@@ -8,7 +8,7 @@ use svgoat::{
     liquid::{Deposit, Sediment},
 };
 
-use super::{Lab, Stage, centrifuge_spin, ethanol_dose, vial::SHARE, vial_grind, wet_grind};
+use super::{Lab, LabScene, Stage, vial::SHARE};
 
 /// The names of the balls in a scene, in the order the poses give them.
 pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
@@ -19,9 +19,6 @@ pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
 const REVISION: u32 = 1;
 /// What an error calls the scenes of the lab together.
 const LAB: &str = "lab";
-/// The keys of the assets those scenes show.
-const KEYS: [&str; 8] =
-    ["balls", "centrifuge", "dispenser", "mill", "rack", "sample", "solvent", "vial"];
 /// The drawing of a grain of the powder, which fills no key.
 pub(super) const GRAIN: &str = "powder-grain";
 
@@ -96,6 +93,10 @@ pub struct Packed {
 }
 
 impl Poses {
+    /// The keys of the assets that the scenes of [`LabScene::PLAYED`] show.
+    pub const KEYS: [&str; 8] =
+        ["balls", "centrifuge", "dispenser", "mill", "rack", "sample", "solvent", "vial"];
+
     /// Returns the SHA-256 digest of all that [`played`](Self::played) computes
     /// the poses of `cast` from. Those are the drawings that fill the keys of
     /// the scenes of the lab, the materials they name and the way the scenes
@@ -109,7 +110,7 @@ impl Poses {
         let mut digest = Sha256::new();
         digest.update(REVISION.to_le_bytes());
         drawing(&mut digest, registry, GRAIN)?;
-        for key in KEYS {
+        for key in Self::KEYS {
             let fill = cast.get(key).ok_or_else(|| {
                 BuildError::Unfilled {
                     scene: LAB.to_owned(),
@@ -130,11 +131,18 @@ impl Poses {
 
     /// Plays the scenes of the lab one after the other, each opened on the end
     /// of the one before, and returns where they leave the sample of `cast`.
-    /// This takes a minute or more.
+    /// This takes the better part of a minute. Each scene of
+    /// [`LabScene::PLAYED`] is handed to `shown`, as it is composed from the
+    /// poses returned.
     ///
     /// # Errors
     /// [`BuildError`] when a scene fails, as each of them says.
-    pub fn played(registry: &Registry, theme: &Theme, cast: &Cast) -> Result<Self, BuildError> {
+    pub fn played(
+        registry: &Registry,
+        theme: &Theme,
+        cast: &Cast,
+        mut shown: impl FnMut(LabScene, &StandardScene),
+    ) -> Result<Self, BuildError> {
         let mut poses = Self {
             dropped: Dropped { pieces: Vec::new(), balls: [const { Vec::new() }; 3] },
             ground: Ground { balls: [[0.0; 3]; 3], heap: Vec::new() },
@@ -145,14 +153,16 @@ impl Poses {
         let stage = Stage { registry, theme, cast };
         let foot = stage.reach("vial-grind", "vial", ["origin", "foot"])?;
         poses.dropped = Dropped::played(stage)?;
-        let grind = vial_grind(Lab { stage, poses: &poses })?;
-        poses.ground = Ground::left_by(&grind.output, foot);
-        let dose = ethanol_dose(Lab { stage, poses: &poses })?;
-        poses.dosed = Ground::left_by(&dose.output, foot);
-        let mix = wet_grind(Lab { stage, poses: &poses })?;
-        poses.mixed = Mixed::left_by(&mix.output, foot);
-        let spin = centrifuge_spin(Lab { stage, poses: &poses })?;
-        poses.packed = Packed::left_by(&spin.output);
+        for scene in LabScene::PLAYED {
+            let left = scene.compose(Lab { stage, poses: &poses })?.output;
+            match scene {
+                LabScene::VialGrind => poses.ground = Ground::left_by(&left, foot),
+                LabScene::EthanolDose => poses.dosed = Ground::left_by(&left, foot),
+                LabScene::WetGrind => poses.mixed = Mixed::left_by(&left, foot),
+                _ => poses.packed = Packed::left_by(&left),
+            }
+            shown(scene, &left);
+        }
         Ok(poses)
     }
 }

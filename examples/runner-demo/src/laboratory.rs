@@ -1,15 +1,16 @@
-//! The balls dropped into a vial with a sample, whose resting places the page
-//! computes in a worker.
+//! The lab with a sample, whose resting places and scenes the page makes in
+//! workers.
 
 use std::{sync::Arc, time::Duration};
 
 use aps::drawings;
-use aps_animations::scenes;
+use aps_animations::scenes::LabScene;
 use aps_ui_components::{
     components::ScenePlayer,
     drawings::SceneError,
     keys::{AssetModelKey, OrganizationKey},
-    lab::{Browser, LabDrawings, LabModels, LabPoses},
+    lab::{LabDrawings, LabModels},
+    worker::JobError,
 };
 use diesel::{QueryDsl, RunQueryDsl};
 use leptos::prelude::*;
@@ -17,12 +18,22 @@ use rosetta_uuid::Uuid;
 use wasm_bindgen::JsCast;
 
 use crate::{
-    Catalogue,
+    Catalogue, Shared,
     animation::{model, open},
 };
 
 /// The samples a vial can hold.
 const SAMPLES: [&str; 2] = ["Leaf", "Insect"];
+
+/// The scenes to pick from, with what a button calls each.
+const STEPS: [(&str, LabScene); 6] = [
+    ("Drop the balls", LabScene::BallsDrop),
+    ("Clamp", LabScene::VialClamp),
+    ("Grind", LabScene::VialGrind),
+    ("Pour the ethanol", LabScene::EthanolDose),
+    ("Grind wet", LabScene::WetGrind),
+    ("Centrifuge", LabScene::CentrifugeSpin),
+];
 
 /// The icon of the kind of the step.
 const MILLING: &str = include_str!("../../../icons/kinds/ball_mill_procedure_templates.svg");
@@ -38,10 +49,10 @@ pub(crate) fn module() -> String {
         .map_or_else(String::new, |link| link.href())
 }
 
-/// The scene of the balls that drop onto a sample, which a button picks, and
-/// how long it took to show.
+/// A scene of the lab with a sample, each picked by a button, and how long it
+/// took to show.
 #[component]
-pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, poses: LabPoses<Browser>) -> impl IntoView {
+pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, scenes: Shared) -> impl IntoView {
     let sample = RwSignal::new(SAMPLES[0]);
     let buttons = SAMPLES.map(|name| {
         let pressed = move || sample.get() == name;
@@ -57,21 +68,40 @@ pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, poses: LabPoses<Browser>) ->
             </button>
         }
     });
+    let step = RwSignal::new(0);
+    let steps = (0..STEPS.len())
+        .map(|index| {
+            view! {
+                <button
+                    type="button"
+                    class="button"
+                    class:border-accent=move || step.get() == index
+                    aria-pressed=move || (step.get() == index).to_string()
+                    on:click=move |_| step.set(index)
+                >
+                    {STEPS[index].0}
+                </button>
+            }
+        })
+        .collect_view();
     let lab = Memo::new_with_compare(
         move |_| read(&catalogue, sample.get()).map(Arc::new).map_err(Arc::new),
         |_, _| true,
     );
     // Nobody answers a request here, since the page has no server.
-    let scene =
-        poses.scene(lab.into(), Signal::stored(false), Callback::new(|_| ()), scenes::balls_drop);
-
-    let waits = Memo::new(
-        move |_| matches!(scene.get(), Err(error) if matches!(*error, SceneError::Computing)),
+    let scene = scenes.lab(
+        lab.into(),
+        Signal::stored(false),
+        Callback::new(|_| ()),
+        Signal::derive(move || STEPS[step.get()].1),
     );
+
+    let waits = Memo::new(move |_| matches!(scene.get(), Err(error) if error.is_pending()));
     let started = RwSignal::new(js_sys::Date::now());
     let now = RwSignal::new(js_sys::Date::now());
     Effect::new(move || {
         sample.track();
+        step.track();
         started.set(js_sys::Date::now());
         now.set(js_sys::Date::now());
     });
@@ -92,27 +122,26 @@ pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, poses: LabPoses<Browser>) ->
     let state = move || {
         match scene.get() {
             Ok(_) => format!("Shown after {}", seconds()),
-            Err(error) if matches!(*error, SceneError::Computing) => {
-                format!("Computing where the balls come to rest, {}", seconds())
-            }
+            Err(error) if error.is_pending() => format!("{error}, {}", seconds()),
             Err(error) => error.to_string(),
         }
     };
     let forget = move |_| {
-        poses.forget();
-        // The page that opens again computes anew.
-        let _ = window().location().reload();
+        scenes.forget();
+        // The database empties before the page that computes anew opens.
+        set_timeout(|| drop(window().location().reload()), Duration::from_secs(1));
     };
     view! {
-        <h1 class="text-lg font-semibold">"Drop the balls into the vial"</h1>
+        <h1 class="text-lg font-semibold">"The lab"</h1>
         <p class="text-sm text-muted">
-            "The first time, the page computes where the balls come to rest, which takes about a minute. It keeps the result, also after a reload."
+            "The first time, the page computes where the balls come to rest, which takes about a minute. Then it makes the animation of the step. It keeps both, also after a reload."
         </p>
         <nav aria-label="Samples" class="flex flex-wrap gap-2">{buttons}</nav>
+        <nav aria-label="Steps" class="flex flex-wrap gap-2">{steps}</nav>
         <div class="w-full max-w-md">
             <ScenePlayer
                 scene
-                name="balls drop into a vial"
+                name=Signal::derive(move || STEPS[step.get()].0.to_owned())
                 icon=|| view! { <span class="icon size-24 [&_svg]:size-full" inner_html=MILLING></span> }
             />
         </div>
@@ -126,7 +155,7 @@ pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, poses: LabPoses<Browser>) ->
 /// # Errors
 /// As [`LabDrawings::read`] says, or when the snapshot lacks a model.
 fn read(catalogue: &Catalogue, sample: &str) -> Result<LabDrawings, SceneError> {
-    let missing = SceneError::Poses;
+    let missing = |why| SceneError::Poses(JobError::Refused(why));
     let mut connection = open(catalogue).map_err(missing)?;
     let (namespace_id, id): (Uuid, Uuid) = drawings::table
         .select((drawings::organization_namespace_id, drawings::organization_id))

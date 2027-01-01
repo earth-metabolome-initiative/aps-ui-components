@@ -2,6 +2,7 @@
 
 use core::time::Duration;
 
+use serde::{Deserialize, Serialize};
 use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
 use super::{
@@ -40,7 +41,7 @@ const CHECK: ([f64; 2], f64) = ([214.0, 24.0], 0.75);
 
 /// A vial on its way from its cell of the vial box to its place of the
 /// holder.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Carried {
     /// The cell the vial leaves.
     pub from: Cell,

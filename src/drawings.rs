@@ -3,19 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aps::{drawing_materials, drawings};
-use aps_animations::{
-    models::{self, DrawingId, ModelError, ModelView},
-    scenes::Stage,
-    theme,
-};
+use aps_animations::models::{self, DrawingId, ModelError, ModelView};
 use diesel::{
     BoolExpressionMethods, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
 };
 use rosetta_uuid::Uuid;
 use serde::{Deserialize, Serialize};
-use svgoat::{BuildError, Built, Cast, Material, Registry, StandardScene};
+use svgoat::{BuildError, Cast, Material, Registry};
 
-use crate::keys::AssetModelKey;
+use crate::{keys::AssetModelKey, worker::JobError};
 
 diesel::table! {
     /// The drawing that shows each asset model in each of its views, those of
@@ -63,15 +59,29 @@ pub enum SceneError {
     /// The replica gives no drawings for it.
     #[error(transparent)]
     Drawings(#[from] DrawingsError),
-    /// The drawings do not make the scene.
-    #[error("the scene cannot be composed, {0}")]
+    /// The drawings do not fill the lab.
+    #[error("the drawings do not fill the lab, {0}")]
     Build(#[from] BuildError),
     /// Where the balls and the powder lie when it opens is being computed.
     #[error("where the balls and the powder lie is still being computed")]
     Computing,
     /// Where the balls and the powder lie when it opens cannot be computed.
     #[error("where the balls and the powder lie cannot be computed, {0}")]
-    Poses(String),
+    Poses(JobError),
+    /// The scene is being composed.
+    #[error("the scene is still being composed")]
+    Composing,
+    /// The scene cannot be composed.
+    #[error("the scene cannot be composed, {0}")]
+    Scene(JobError),
+}
+
+impl SceneError {
+    /// Returns whether the scene is on its way.
+    #[must_use]
+    pub const fn is_pending(&self) -> bool {
+        matches!(self, Self::Computing | Self::Composing)
+    }
 }
 
 /// A view of an asset model, without the text of its drawing.
@@ -170,6 +180,17 @@ impl Rows {
         Ok(Self { filled, texts, materials })
     }
 
+    /// Returns what these rows tell about the models that fill `keys`.
+    pub(crate) fn only(&self, keys: &[&str]) -> impl Serialize + '_ {
+        let filled: Vec<_> =
+            self.filled.iter().filter(|(key, _)| keys.contains(&key.as_str())).collect();
+        let named: BTreeSet<_> =
+            filled.iter().flat_map(|(_, views)| views).map(|row| row.drawing).collect();
+        let texts: Vec<_> =
+            self.texts.iter().filter(|(drawing, _)| named.contains(drawing)).collect();
+        (filled, texts, &self.materials)
+    }
+
     /// Returns the registry and the cast these rows make.
     ///
     /// The registry holds the animations of `aps-animations`, the materials of
@@ -231,19 +252,4 @@ pub fn load(
     models: &[(&str, AssetModelKey)],
 ) -> Result<(Registry, Cast), DrawingsError> {
     Rows::read(connection, models)?.cast()
-}
-
-/// Returns the scene that `scene` composes, one of [`aps_animations::scenes`],
-/// with each model of `models` in the place of the key it stands beside.
-///
-/// # Errors
-/// [`SceneError`] when [`load`] fails, or the drawings do not make the scene.
-pub fn compose(
-    connection: &mut SqliteConnection,
-    models: &[(&str, AssetModelKey)],
-    scene: impl FnOnce(Stage<'_>) -> Result<Built<StandardScene>, BuildError>,
-) -> Result<StandardScene, SceneError> {
-    let (registry, cast) = load(connection, models)?;
-    let built = scene(Stage { registry: &registry, theme: theme(), cast: &cast })?;
-    Ok(built.output)
 }

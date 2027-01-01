@@ -28,16 +28,15 @@ js-sys = "0.3.107"
 leptos = "0.8.23"
 procedure-template-visitor = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }
 rosetta-uuid = { version = "0.2.0", features = ["diesel", "sqlite"] }
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.229", features = ["derive", "rc"] }
 # A number reads back as the very one written, which the poses depend on.
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = "0.10.9"
 svgoat = { git = "https://github.com/LucaCappelletti94/svgoat", branch = "main", default-features = false }
 thiserror = "2.0"
 wasm-bindgen = "0.2.130"
-web-sys = { version = "0.3.107", features = ["Blob", "BlobPropertyBag", "DedicatedWorkerGlobalScope", "ErrorEvent", "MessageEvent", "Storage", "SvgsvgElement", "Url", "Window", "Worker", "WorkerOptions", "WorkerType"] }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen-futures = "0.4.80"
+web-sys = { version = "0.3.107", features = ["Blob", "BlobPropertyBag", "DedicatedWorkerGlobalScope", "DomException", "ErrorEvent", "Event", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode", "MessageEvent", "Storage", "SvgsvgElement", "Url", "Window", "Worker", "WorkerOptions", "WorkerType"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 aps-test-utils = { git = "https://github.com/earth-metabolome-initiative/asset-procedure-schema", branch = "main" }

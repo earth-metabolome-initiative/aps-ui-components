@@ -7,4 +7,6 @@ pub mod keys;
 pub mod lab;
 pub mod lanes;
 pub mod overview;
+pub mod scenes;
 pub mod swipe;
+pub mod worker;

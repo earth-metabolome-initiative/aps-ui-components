@@ -6,11 +6,16 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use aps::{asset_models, drawings};
-use aps_animations::scenes;
+use aps_animations::scenes::{LabScene, Poses};
 use aps_ui_components::{
     drawings::{Rows, SceneError},
     keys::{AssetModelKey, OrganizationKey},
-    lab::{Browser, Desk, Device, Digest, LabDrawings, LabModels, LabPoses, PoseRequest},
+    lab::{
+        Answers, Browser, Computed, Desk, Device, Digest, LabDrawings, LabModels, PoseRequest,
+        Resting,
+    },
+    scenes::{Job, SceneDevice, SceneDigest, SceneEvent, SceneText, Scenes, Shown, StoreError},
+    worker::JobError,
 };
 use diesel::{
     Connection, ExpressionMethods, QueryDsl, RunQueryDsl, SqliteConnection,
@@ -18,7 +23,6 @@ use diesel::{
 };
 use leptos::{mount::mount_to_body, prelude::*, task::tick, web_sys::Storage};
 use rosetta_uuid::Uuid;
-use svgoat::StandardScene;
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -35,7 +39,7 @@ const TENTHS: usize = 600;
 
 /// The record of the organization for the poses `text` of the collection.
 fn record(text: &str) -> String {
-    serde_json::to_string(&toml::from_str::<scenes::Poses>(text).unwrap()).unwrap()
+    serde_json::to_string(&toml::from_str::<Poses>(text).unwrap()).unwrap()
 }
 
 /// Returns the snapshot, the organization of its drawings and the models of the
@@ -117,13 +121,13 @@ impl Device for Still {
         None
     }
 
-    fn keep(&mut self, _: &str, _: &str) -> Result<(), String> {
+    fn keep(&mut self, _: &str, _: &str) -> Result<(), StoreError> {
         Ok(())
     }
 
     fn delete(&mut self, _: &str) {}
 
-    fn start(&mut self, digest: Digest, _: &Rows) -> Result<(), String> {
+    fn start(&mut self, digest: Digest, _: &Rows) -> Result<(), JobError> {
         self.0.borrow_mut().started.push(digest);
         Ok(())
     }
@@ -131,6 +135,46 @@ impl Device for Still {
     fn stop(&mut self) {
         self.0.borrow_mut().stopped += 1;
     }
+}
+
+/// A device that keeps nothing and notes what it is to compose.
+#[derive(Clone)]
+struct Easel {
+    /// Where what it finds goes.
+    events: RwSignal<Vec<SceneEvent>>,
+    /// The scenes it is to compose.
+    started: Rc<RefCell<Vec<SceneDigest>>>,
+}
+
+impl SceneDevice for Easel {
+    fn look(&mut self, digest: SceneDigest) {
+        let events = self.events;
+        queue_microtask(move || {
+            events.update(|heard| heard.push(SceneEvent::Looked(digest, None)));
+        });
+    }
+
+    fn keep(&mut self, _: SceneDigest, _: &SceneText) {}
+
+    fn clear(&mut self) {}
+
+    fn start(&mut self, digest: SceneDigest, _: &Job) -> Result<(), JobError> {
+        self.started.borrow_mut().push(digest);
+        Ok(())
+    }
+
+    fn stop(&mut self) {}
+}
+
+/// Scenes on poses that `lab` computes, and what composes them.
+fn scenes<P: Device + 'static>(lab: P, answers: Answers) -> (Scenes<P, Easel>, Easel) {
+    let easel = Easel { events: RwSignal::new(Vec::new()), started: Rc::default() };
+    (Scenes::with_devices("here", (lab, answers), (easel.clone(), easel.events)), easel)
+}
+
+/// A scene whose text is `text`.
+fn scene(text: &str) -> SceneText {
+    serde_json::from_value(text.into()).unwrap()
 }
 
 /// Returns the owner of what a page shows, once effects can run.
@@ -149,9 +193,9 @@ async fn settle() {
     }
 }
 
-/// Whether `scene` waits for its poses.
-fn waits(scene: Signal<Result<Arc<StandardScene>, Arc<SceneError>>>) -> bool {
-    matches!(scene.get_untracked(), Err(error) if matches!(*error, SceneError::Computing))
+/// Whether `shown` waits for its poses.
+fn waits(shown: Signal<Shown>) -> bool {
+    matches!(shown.get_untracked(), Err(error) if matches!(*error, SceneError::Computing))
 }
 
 #[wasm_bindgen_test]
@@ -159,46 +203,67 @@ async fn a_scene_waits_for_the_first_of_the_device_and_the_organization() {
     let owner = page();
     let device = Still::default();
     let answers = RwSignal::new(None);
-    let poses = LabPoses::with_device(device.clone(), answers);
+    let (scenes, easel) = scenes(device.clone(), answers);
     let requests = RwSignal::new(Vec::<PoseRequest>::new());
     let request = Callback::new(move |request| requests.update(|made| made.push(request)));
     let writes = RwSignal::new(false);
     let leaf = read("Leaf", "Grinding vial", None);
     let digest = leaf.as_ref().unwrap().digest();
     let lab = RwSignal::new(leaf);
-    let scene = poses.scene(lab.into(), writes.into(), request, scenes::balls_drop);
+    let played = RwSignal::new(LabScene::BallsDrop);
+    let shown = scenes.lab(lab.into(), writes.into(), request, played.into());
     settle().await;
-    assert!(waits(scene));
+    assert!(waits(shown));
     assert_eq!(device.0.borrow().started, [digest]);
     assert!(requests.get_untracked().is_empty(), "a reader requests poses");
     writes.set(true);
     settle().await;
     assert_eq!(requests.get_untracked().len(), 1);
 
-    answers.set(Some((digest, Ok(record(PLANT)))));
+    let along: SceneDigest = serde_json::from_value(vec![7; 32].into()).unwrap();
+    let computed = Computed { record: record(PLANT), scenes: vec![(along, scene("grind"))] };
+    answers.set(Some((digest, Ok(computed))));
     settle().await;
-    let shown = scene.get_untracked().unwrap();
+    let pending = shown.get_untracked().unwrap_err();
+    assert!(matches!(*pending, SceneError::Composing), "{pending}");
+    let composing = easel.started.borrow()[0];
+    easel.events.update(|heard| heard.push(SceneEvent::Composed(composing, Ok(scene("drop")))));
+    settle().await;
+    assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
+    easel.events.update(|heard| heard.push(SceneEvent::Stored(composing, Ok(()))));
+    settle().await;
+    assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
     // The record of the organization arrives while the scene plays.
     lab.set(read("Leaf", "Grinding vial", Some(&record(PLANT))));
     settle().await;
-    assert!(Arc::ptr_eq(&shown, &scene.get_untracked().unwrap()), "the scene starts anew");
+    assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
+    assert_eq!(easel.started.borrow().len(), 1, "the scene is composed anew");
+
+    // The step shows another scene, which cannot be composed.
+    played.set(LabScene::VialClamp);
+    settle().await;
+    let other = easel.started.borrow()[1];
+    let why = JobError::Refused("torn".to_owned());
+    easel.events.update(|heard| heard.push(SceneEvent::Composed(other, Err(why))));
+    settle().await;
+    let failed = shown.get_untracked().unwrap_err().to_string();
+    assert_eq!(failed, "the scene cannot be composed, torn");
 
     // Another sample is drawn, for which the device finds nothing.
     let insect = read("Insect", "Grinding vial", None);
     let other = insect.as_ref().unwrap().digest();
     lab.set(insect);
     settle().await;
-    assert!(waits(scene));
+    assert!(waits(shown));
     assert_eq!(device.0.borrow().started, [digest, other]);
-    answers.set(Some((other, Err("broken".to_owned()))));
+    answers.set(Some((other, Err(JobError::Refused("broken".to_owned())))));
     settle().await;
-    let failed = scene.get_untracked().err().unwrap();
-    assert!(matches!(&*failed, SceneError::Poses(why) if why == "broken"), "{failed}");
+    assert_eq!(shown.get_untracked().unwrap_err().to_string(), failed_by("broken"));
 
     // A drawing is missing.
-    lab.set(Err(Arc::new(SceneError::Poses("no drawing".to_owned()))));
+    lab.set(Err(Arc::new(SceneError::Poses(JobError::Refused("no drawing".to_owned())))));
     settle().await;
-    assert_eq!(scene.get_untracked().err().unwrap().to_string(), failed_by("no drawing"));
+    assert_eq!(shown.get_untracked().unwrap_err().to_string(), failed_by("no drawing"));
     // The step closes, and with it the last one that needs anything.
     owner.cleanup();
 }
@@ -208,22 +273,38 @@ fn failed_by(why: &str) -> String {
     format!("where the balls and the powder lie cannot be computed, {why}")
 }
 
+/// A scene that came along with the poses is shown without being composed, and
+/// a logout makes it wait.
 #[wasm_bindgen_test]
-async fn a_logout_makes_a_scene_wait() {
-    let _owner = page();
-    let poses = LabPoses::with_device(Still::default(), RwSignal::new(None));
-    let leaf = read("Leaf", "Grinding vial", Some(&record(PLANT)));
-    let scene = poses.scene(
+async fn a_scene_that_came_along_shows_until_the_logout() {
+    let owner = page();
+    let answers = RwSignal::new(None);
+    let (scenes, easel) = scenes(Still::default(), answers);
+    let leaf = read("Leaf", "Grinding vial", None);
+    let digest = leaf.as_ref().unwrap().digest();
+    let (mut connection, _, models, balance) = lab("Leaf", "Grinding vial");
+    let filled: Vec<_> = models.keyed().into_iter().chain([balance]).collect();
+    let job = Job::Lab {
+        scene: LabScene::VialGrind,
+        rows: Arc::new(Rows::read(&mut connection, &filled).unwrap()),
+        poses: Arc::new(toml::from_str(PLANT).unwrap()),
+    };
+    let shown = scenes.lab(
         Signal::stored(leaf),
-        Signal::stored(true),
-        Callback::new(|_: PoseRequest| panic!("stored poses are requested")),
-        scenes::balls_drop,
+        Signal::stored(false),
+        Callback::new(|_| ()),
+        Signal::stored(LabScene::VialGrind),
     );
     settle().await;
-    assert!(scene.get_untracked().is_ok());
-    poses.forget();
+    let along = vec![(job.digest("here"), scene("grind"))];
+    answers.set(Some((digest, Ok(Computed { record: record(PLANT), scenes: along }))));
     settle().await;
-    assert!(waits(scene));
+    assert_eq!(shown.get_untracked().unwrap(), scene("grind"));
+    assert!(easel.started.borrow().is_empty());
+    scenes.clone().forget();
+    settle().await;
+    assert!(waits(shown));
+    owner.cleanup();
 }
 
 /// Returns the storage of the page.
@@ -242,20 +323,23 @@ fn module() -> String {
     .replace("_bg.wasm", ".js")
 }
 
-/// Waits until `scene` is done waiting and returns it.
-async fn done(
-    scene: Signal<Result<Arc<StandardScene>, Arc<SceneError>>>,
-) -> Result<Arc<StandardScene>, Arc<SceneError>> {
+/// Waits until `shown` is done waiting and returns it.
+async fn done(shown: Signal<Shown>) -> Shown {
     for _ in 0..TENTHS {
-        if !waits(scene) {
-            return scene.get_untracked();
+        if !waits(shown) {
+            return shown.get_untracked();
         }
-        let pause = js_sys::Promise::new(&mut |resolve, _| {
-            set_timeout(move || drop(resolve.call0(&resolve)), Duration::from_millis(100));
-        });
-        JsFuture::from(pause).await.unwrap();
+        pause().await;
     }
     panic!("the worker gives no answer");
+}
+
+/// Lets a tenth of a second pass.
+async fn pause() {
+    let passed = js_sys::Promise::new(&mut |resolve, _| {
+        set_timeout(move || drop(resolve.call0(&resolve)), Duration::from_millis(100));
+    });
+    JsFuture::from(passed).await.unwrap();
 }
 
 /// The worker gets the rows and says what the vial lacks, which is a ball here.
@@ -272,24 +356,23 @@ async fn the_worker_answers_for_the_rows_it_gets() {
     for (module, vial, within, why) in cases {
         let owner = page();
         let answers = RwSignal::new(None);
-        let poses = LabPoses::with_device(Browser::new(module, answers).within(within), answers);
+        let (scenes, _) = scenes(Browser::new(module, answers).within(within), answers);
         let requests = RwSignal::new(0);
-        let scene = poses.scene(
+        let shown = scenes.lab(
             Signal::stored(read("Leaf", vial, None)),
             Signal::stored(true),
             Callback::new(move |_| requests.update(|made| *made += 1)),
-            scenes::balls_drop,
+            Signal::stored(LabScene::BallsDrop),
         );
         settle().await;
-        let failed = done(scene).await.err().unwrap().to_string();
+        let failed = done(shown).await.unwrap_err().to_string();
         assert!(failed.starts_with(&failed_by("")) && failed.contains(why), "{failed}");
         assert_eq!(requests.get_untracked(), 1);
         assert_eq!(storage().length().unwrap(), 1, "the request is not noted");
-        poses.forget();
+        scenes.forget();
         assert_eq!(storage().length().unwrap(), 0);
         owner.cleanup();
     }
-    assert!(!Browser::is_worker());
 }
 
 #[wasm_bindgen_test]
@@ -298,15 +381,45 @@ fn the_page_keeps_what_was_computed() {
     let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
     let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
     let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
-    // The poses an application shares between its steps are those of a browser.
-    LabPoses::new(module()).forget();
     let mut desk = Desk::new(Browser::new(module(), RwSignal::new(None)));
     desk.opened(digest);
     desk.read(digest, &rows, None);
-    desk.answered(digest, Ok(record(PLANT)));
+    desk.answered(digest, Ok(Computed { record: record(PLANT), scenes: Vec::new() }));
     let mut again = Desk::new(Browser::new(module(), RwSignal::new(None)));
     again.read(digest, &rows, None);
-    assert!(matches!(again.resting(digest), aps_ui_components::lab::Resting::Known(_)));
+    assert!(matches!(again.resting(digest), Resting::Known(_)));
     again.forget();
     assert_eq!(storage().length().unwrap(), 0);
+}
+
+/// A logout ends the computation that runs, and the next one starts afresh. An
+/// answer to another job is refused.
+#[wasm_bindgen_test]
+async fn an_answer_to_another_job_is_refused() {
+    let _owner = page();
+    let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
+    let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
+    let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
+    let zeros = serde_json::to_string(&[0; 32]).unwrap();
+    let other = format!(r#"{{"digest":{zeros},"computed":{{"Err":"Expired"}}}}"#);
+    let module = format!(
+        "data:text/javascript,export default async () => {{}};
+         export const aps_lab_poses_answer = () => '{other}';"
+    );
+    let answers = RwSignal::new(None);
+    let mut desk = Desk::new(Browser::new(module, answers));
+    for _ in 0..2 {
+        desk.forget();
+        desk.opened(digest);
+        desk.read(digest, &rows, None);
+    }
+    for _ in 0..TENTHS {
+        if answers.get_untracked().is_some() {
+            break;
+        }
+        pause().await;
+    }
+    let (answered, computed) = answers.get_untracked().unwrap();
+    assert_eq!(answered, digest);
+    assert_eq!(computed.unwrap_err().to_string(), "the worker answers another job");
 }
