@@ -4,10 +4,10 @@
 use std::{collections::BTreeMap, fs, path::Path};
 
 use aps::drawings;
-use aps_animations::scenes::Poses;
+use aps_animations::scenes::{Poses, blade_clean};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::{
-    drawings::{DrawingsError, load},
+    drawings::{DrawingsError, SceneError, compose, load},
     keys::AssetModelKey,
 };
 use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, delete};
@@ -149,6 +149,39 @@ fn a_drawing_the_device_lacks_is_refused() {
     let refused = load(store.replica.connection(), &[("vial", model)]).err();
     assert!(
         matches!(&refused, Some(DrawingsError::Absent { key, view }) if key == "vial" && view == "above"),
+        "{refused:?}"
+    );
+}
+
+/// A scene is composed from the drawings of its models. One with a model that
+/// has none is refused, and so is one whose drawing the device lacks.
+#[test]
+fn a_scene_needs_a_drawing_of_each_model() {
+    let mut store = Store::new();
+    let keys = ["scalpel", "wipe", "wash-bottle"];
+    let numbers = keys.map(|key| store.drawing(key));
+    let mut models = Vec::new();
+    for (key, number) in keys.into_iter().zip(numbers) {
+        models.push((key, store.model(key, None, None, &[("front", number)])));
+    }
+    let bare = store.model("bare", None, None, &[]);
+
+    let scene = compose(store.replica.connection(), &models, blade_clean);
+    assert!(scene.is_ok(), "{:?}", scene.err());
+
+    let undrawn = [models[0], ("wipe", bare), models[2]];
+    let refused = compose(store.replica.connection(), &undrawn, blade_clean).err();
+    assert!(matches!(refused, Some(SceneError::Build(_))), "{refused:?}");
+
+    store
+        .replica
+        .deliver(|connection| {
+            delete(drawings::table.filter(drawings::id.eq(numbers[1]))).execute(connection)
+        })
+        .expect("The drawing is taken away.");
+    let refused = compose(store.replica.connection(), &models, blade_clean).err();
+    assert!(
+        matches!(&refused, Some(SceneError::Drawings(DrawingsError::Absent { key, .. })) if key == "wipe"),
         "{refused:?}"
     );
 }
