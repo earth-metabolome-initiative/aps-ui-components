@@ -20,9 +20,14 @@
   --color-role-intermediate: oklch(60.6% 0.25 292.717);
   --color-role-instrument: oklch(44.6% 0.043 257.281);
 
-  /* The flowers and berries the procedure animations collect. */
+  /* The flowers, berries and bark the procedure animations collect. */
   --color-bloom: oklch(80% 0.17 88);
   --color-berry: oklch(45% 0.21 2);
+  --color-bark: oklch(58% 0.11 62);
+
+  /* Made things that meet an accented one in an animation. */
+  --color-second: oklch(50% 0.22 293);
+  --color-third: oklch(48% 0.09 215);
 
   /* The red mark of a recording that runs. */
   --color-record: oklch(67% 0.21 18);
@@ -67,6 +72,9 @@
 
       --color-bloom: oklch(87% 0.17 95);
       --color-berry: oklch(74% 0.17 358);
+      --color-bark: oklch(72% 0.11 68);
+      --color-second: oklch(60% 0.22 293);
+      --color-third: oklch(58% 0.09 215);
       --color-record: oklch(60% 0.2 18);
 
       --color-editor-1: oklch(70.4% 0.191 22.216);
@@ -141,5 +149,24 @@
   .icon .cut {
     stroke: var(--color-surface);
     stroke-width: 0.75;
+  }
+}
+
+/* The procedure animations. Each role a scene paints takes a token. */
+@layer components {
+  .scene {
+    --svgoat-ink: var(--color-text);
+    --svgoat-paper: var(--color-surface);
+    --svgoat-sample: var(--color-role-produced);
+    --svgoat-accent: var(--color-accent);
+    --svgoat-second: var(--color-second);
+    --svgoat-third: var(--color-third);
+    --svgoat-bloom: var(--color-bloom);
+    --svgoat-berry: var(--color-berry);
+    --svgoat-bark: var(--color-bark);
+    --svgoat-record: var(--color-record);
+  }
+  .scene-paused * {
+    animation-play-state: paused !important;
   }
 }

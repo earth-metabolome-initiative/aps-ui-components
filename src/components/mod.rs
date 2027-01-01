@@ -11,6 +11,7 @@ mod run_launcher;
 mod run_overview;
 mod sample_timer;
 mod samples_sheet;
+mod scene_player;
 mod slot_list;
 mod template_graph;
 
@@ -27,6 +28,7 @@ pub use run_launcher::{Launch, RunLauncher};
 pub use run_overview::RunOverview;
 pub use sample_timer::{SampleTime, SampleTimeKind, SampleTimer};
 pub use samples_sheet::{ContainerModel, SampleCard, SampleState, SamplesSheet};
+pub use scene_player::ScenePlayer;
 pub use slot_list::{SlotList, count_label};
 pub use template_graph::{
     CARD_ROW, CARD_WIDTH, Direction, ELK_SCRIPT, GraphLayout, GraphRequest, LayoutError, Point,

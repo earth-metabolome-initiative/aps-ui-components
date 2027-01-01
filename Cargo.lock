@@ -4836,6 +4836,7 @@ name = "runner-demo"
 version = "0.1.0"
 dependencies = [
  "aps",
+ "aps-animations",
  "aps-ui-components",
  "console_error_panic_hook",
  "diesel",
@@ -4845,6 +4846,7 @@ dependencies = [
  "procedure-template-visitor",
  "rosetta-uuid",
  "sqlite-wasm-rs",
+ "svgoat",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

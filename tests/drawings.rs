@@ -3,20 +3,20 @@
 
 use std::{collections::BTreeMap, fs, path::Path};
 
-use aps::{TableKind, aps_drawing_views::*, aps_resources::*, asset_models};
-use aps_animations::scenes::Poses;
+use aps::drawings;
+use aps_animations::scenes::{Poses, blade_clean};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::{
-    drawings::{DrawingsError, load},
+    drawings::{DrawingsError, SceneError, compose, load},
     keys::AssetModelKey,
 };
-use diesel::{
-    ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection, delete, insert_into,
-    update,
-};
-use diesel_builders::{BuildableTable, GetModel, Insert};
+use diesel::{ExpressionMethods, QueryDsl, RunQueryDsl, delete};
 use rosetta_uuid::Uuid;
 use svgoat::Fill;
+
+#[expect(dead_code, reason = "other test targets use the rest of the bench")]
+mod bench;
+use bench::drawn::{insert_drawing, insert_model};
 
 /// Returns the text of `file` in the collection project.
 fn text(file: &str) -> String {
@@ -60,77 +60,9 @@ impl Store {
     ) -> AssetModelKey {
         let tenant = self.tenant;
         self.replica
-            .write(|connection| {
-                let model = tenant.asset_model(name, parent, connection);
-                let key = GetModel::<asset_models::table>::get_model_ref(&model).key();
-                update(asset_models::table.filter(asset_models::id.eq(key.id)))
-                    .set(asset_models::drawing_part.eq(part))
-                    .execute(connection)?;
-                for (view, drawing) in views {
-                    show(connection, &tenant, key, view, *drawing)?;
-                }
-                Ok(key)
-            })
+            .write(|connection| insert_model(connection, &tenant, name, parent, part, views))
             .expect("The model is stored.")
     }
-}
-
-/// Inserts a drawing named `name` and returns its number.
-fn insert_drawing(
-    connection: &mut SqliteConnection,
-    tenant: &Tenant,
-    name: &str,
-    svg: &str,
-) -> Uuid {
-    let key = DrawingKey { namespace_id: tenant.namespace(), id: Uuid::new_v4() };
-    let organization = tenant.organization();
-    let project = tenant.project();
-    let builder = drawings::table::try_builder().expect("The defaults of a drawing.");
-    let builder = SetDrawingKey::key(builder, key);
-    let builder = SetResourceOrganizationKey::organization_key(builder, organization);
-    let builder = SetResourceParentNamespaceId::parent_namespace_id(builder, project.namespace_id);
-    let builder = SetResourceParentId::parent_id(builder, project.id);
-    SetDrawingOrganizationId::organization_id(
-        SetDrawingOrganizationNamespaceId::organization_namespace_id(
-            builder,
-            organization.namespace_id,
-        ),
-        organization.id,
-    )
-    .project_namespace_id(project.namespace_id)
-    .project_id(project.id)
-    .created_by_id(tenant.user())
-    .try_table_name_id(TableKind::Drawings)
-    .expect("The table of the drawing.")
-    .try_name(name)
-    .expect("The name of the drawing.")
-    .try_svg(svg)
-    .expect("The text of the drawing.")
-    .insert(connection)
-    .expect("The drawing is stored.");
-    key.id
-}
-
-/// Shows `model` by `drawing` in `view`.
-fn show(
-    connection: &mut SqliteConnection,
-    tenant: &Tenant,
-    model: AssetModelKey,
-    view: &str,
-    drawing: Uuid,
-) -> QueryResult<usize> {
-    let organization = tenant.organization();
-    insert_into(asset_model_drawings::table)
-        .values((
-            asset_model_drawings::asset_model_namespace_id.eq(model.namespace_id),
-            asset_model_drawings::asset_model_id.eq(model.id),
-            asset_model_drawings::view_id.eq(view),
-            asset_model_drawings::organization_namespace_id.eq(organization.namespace_id),
-            asset_model_drawings::organization_id.eq(organization.id),
-            asset_model_drawings::drawing_namespace_id.eq(tenant.namespace()),
-            asset_model_drawings::drawing_id.eq(drawing),
-        ))
-        .execute(connection)
 }
 
 /// The collection stored as rows gives each of its three samples the digest
@@ -217,6 +149,39 @@ fn a_drawing_the_device_lacks_is_refused() {
     let refused = load(store.replica.connection(), &[("vial", model)]).err();
     assert!(
         matches!(&refused, Some(DrawingsError::Absent { key, view }) if key == "vial" && view == "above"),
+        "{refused:?}"
+    );
+}
+
+/// A scene is composed from the drawings of its models. One with a model that
+/// has none is refused, and so is one whose drawing the device lacks.
+#[test]
+fn a_scene_needs_a_drawing_of_each_model() {
+    let mut store = Store::new();
+    let keys = ["scalpel", "wipe", "wash-bottle"];
+    let numbers = keys.map(|key| store.drawing(key));
+    let mut models = Vec::new();
+    for (key, number) in keys.into_iter().zip(numbers) {
+        models.push((key, store.model(key, None, None, &[("front", number)])));
+    }
+    let bare = store.model("bare", None, None, &[]);
+
+    let scene = compose(store.replica.connection(), &models, blade_clean);
+    assert!(scene.is_ok(), "{:?}", scene.err());
+
+    let undrawn = [models[0], ("wipe", bare), models[2]];
+    let refused = compose(store.replica.connection(), &undrawn, blade_clean).err();
+    assert!(matches!(refused, Some(SceneError::Build(_))), "{refused:?}");
+
+    store
+        .replica
+        .deliver(|connection| {
+            delete(drawings::table.filter(drawings::id.eq(numbers[1]))).execute(connection)
+        })
+        .expect("The drawing is taken away.");
+    let refused = compose(store.replica.connection(), &models, blade_clean).err();
+    assert!(
+        matches!(&refused, Some(SceneError::Drawings(DrawingsError::Absent { key, .. })) if key == "wipe"),
         "{refused:?}"
     );
 }

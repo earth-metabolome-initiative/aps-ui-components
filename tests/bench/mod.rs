@@ -1,5 +1,7 @@
 //! The templates the tests and the demo snapshot read, in an APS replica.
 
+pub(crate) mod drawn;
+
 use std::sync::Arc;
 
 use aps::{

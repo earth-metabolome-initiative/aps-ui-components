@@ -3,12 +3,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use aps::{drawing_materials, drawings};
-use aps_animations::models::{self, DrawingId, ModelError, ModelView};
+use aps_animations::{
+    models::{self, DrawingId, ModelError, ModelView},
+    scenes::Stage,
+    theme,
+};
 use diesel::{
     BoolExpressionMethods, ExpressionMethods, QueryDsl, QueryResult, RunQueryDsl, SqliteConnection,
 };
 use rosetta_uuid::Uuid;
-use svgoat::{Cast, Material, Registry};
+use svgoat::{BuildError, Built, Cast, Material, Registry, StandardScene};
 
 use crate::keys::AssetModelKey;
 
@@ -50,6 +54,17 @@ pub enum DrawingsError {
     /// The views of a model show nothing.
     #[error(transparent)]
     Model(#[from] ModelError),
+}
+
+/// Why a scene cannot be shown.
+#[derive(Debug, thiserror::Error)]
+pub enum SceneError {
+    /// The replica gives no drawings for it.
+    #[error(transparent)]
+    Drawings(#[from] DrawingsError),
+    /// The drawings do not make the scene.
+    #[error("the scene cannot be composed, {0}")]
+    Build(#[from] BuildError),
 }
 
 /// A view of an asset model, without the text of its drawing.
@@ -155,4 +170,19 @@ pub fn load(
     let cast =
         models::cast(&mut registry, filled.iter().map(|(key, views)| (*key, views.as_slice())))?;
     Ok((registry, cast))
+}
+
+/// Returns the scene that `scene` composes, one of [`aps_animations::scenes`],
+/// with each model of `models` in the place of the key it stands beside.
+///
+/// # Errors
+/// [`SceneError`] when [`load`] fails, or the drawings do not make the scene.
+pub fn compose(
+    connection: &mut SqliteConnection,
+    models: &[(&str, AssetModelKey)],
+    scene: impl FnOnce(Stage<'_>) -> Result<Built<StandardScene>, BuildError>,
+) -> Result<StandardScene, SceneError> {
+    let (registry, cast) = load(connection, models)?;
+    let built = scene(Stage { registry: &registry, theme: theme(), cast: &cast })?;
+    Ok(built.output)
 }

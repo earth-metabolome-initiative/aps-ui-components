@@ -4471,6 +4471,12 @@ fn the_stored_poses_belong_to_the_drawings() {
     }
 }
 
+/// The theme of the crate is the one of the project.
+#[test]
+fn the_crate_has_the_theme_of_the_project() {
+    assert_eq!(aps_animations::theme(), &Collection::read().theme);
+}
+
 /// The views of an asset model, as the database would state them.
 struct Rows(Vec<(String, DrawingId, String, Option<String>)>);
 

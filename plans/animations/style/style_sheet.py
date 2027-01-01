@@ -26,13 +26,6 @@ TOKENS = {
     "ink": "text", "paper": "surface", "sample": "role-produced", "accent": "accent", "second": "second", "third": "third",
     "bloom": "bloom", "berry": "berry", "bark": "bark", "record": "record", "note": "muted", "rule": "border",
 }
-PENDING_TOKENS = {
-    "bloom": ((0.80, 0.17, 88), (0.87, 0.17, 95)),
-    "berry": ((0.45, 0.21, 2), (0.74, 0.17, 358)),
-    "bark": ((0.58, 0.11, 62), (0.72, 0.11, 68)),
-    "second": ((0.50, 0.22, 293), (0.60, 0.22, 293)),
-    "third": ((0.48, 0.09, 215), (0.58, 0.09, 215)),
-}
 ACCENTS = ("sample", "accent", "second", "third", "bloom", "berry", "bark", "record")
 GRINDING_VIAL_TONE = "second"
 EXTRACT_VIAL_TONE = "third"
@@ -56,12 +49,10 @@ def srgb(lightness, chroma, hue):
 
 
 def palettes():
-    """Returns the light and the dark palette, read from the colour tokens of the app theme, a pending token standing in where the theme has none."""
+    """Returns the light and the dark palette, read from the colour tokens of the app theme."""
     found = {}
     for name, lightness, chroma, hue in re.findall(r"--color-([a-z0-9-]+):\s*oklch\(([\d.]+)%\s+([\d.]+)\s+([\d.]+)\)", THEME.read_text()):
         found.setdefault(name, []).append(srgb(float(lightness) / 100, float(chroma), float(hue)))
-    for name, schemes in PENDING_TOKENS.items():
-        found.setdefault(name, [srgb(*scheme) for scheme in schemes])
     return {
         scheme: {role: found[token][index] for role, token in TOKENS.items()} | {"caption": caption}
         for index, (scheme, caption) in enumerate(CAPTIONS.items())
