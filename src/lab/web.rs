@@ -3,9 +3,10 @@
 
 use std::time::Duration;
 
+use js_sys::Function;
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
-use wasm_bindgen::prelude::wasm_bindgen;
+use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::Storage;
 
 use super::{Computed, Device, Digest, compute};
@@ -27,7 +28,7 @@ struct Job {
     rows: Rows,
 }
 
-/// What the worker answers.
+/// One answer of the worker.
 #[derive(Serialize, Deserialize)]
 struct Answer {
     /// The digest of the job.
@@ -36,8 +37,9 @@ struct Answer {
     computed: Result<Computed, JobError>,
 }
 
-/// Where the answers go, each beside its digest.
-pub type Answers = RwSignal<Option<(Digest, Result<Computed, JobError>)>>;
+/// What a device computed, in order and each beside its digest, until the desk
+/// takes it in.
+pub type Answers = RwSignal<Vec<(Digest, Result<Computed, JobError>)>>;
 
 /// The browser, which computes poses in a worker of their own and keeps them in
 /// the local storage of the page.
@@ -49,7 +51,7 @@ pub struct Browser {
 
 impl Browser {
     /// Returns the browser for an application whose module is at the absolute
-    /// URL `module`. It sets `answers` to what its worker finds.
+    /// URL `module`. It adds what its worker finds to `answers`.
     #[must_use]
     pub fn new(module: String, answers: Answers) -> Self {
         let hand = Hand::new(module, "aps_lab_poses_answer", move |digest, text| {
@@ -61,7 +63,7 @@ impl Browser {
                     Err(JobError::refused("the worker answers another job"))
                 }
             });
-            answers.set(Some((digest, computed)));
+            answers.update(|answers| answers.push((digest, computed)));
         });
         Self { hand }
     }
@@ -111,14 +113,22 @@ impl Device for Browser {
 }
 
 /// Computes the poses of `job` in the worker, which is the JSON of a digest,
-/// its rows and the module, and returns the JSON of the digest with what it
-/// computed or the reason there is nothing.
+/// its rows and the module. It gives `before` the JSON of the digest with each
+/// part it finds, and returns that with the last one or with the reason there
+/// is none.
 ///
 /// # Errors
 /// When `job` is none.
 #[wasm_bindgen]
-pub fn aps_lab_poses_answer(job: &str) -> Result<String, String> {
-    let job: Job = serde_json::from_str(job).map_err(|error| error.to_string())?;
-    let answer = Answer { digest: job.digest, computed: compute(&job.rows, &job.module) };
-    serde_json::to_string(&answer).map_err(|error| error.to_string())
+pub fn aps_lab_poses_answer(job: &str, before: &Function) -> Result<String, String> {
+    let Job { digest, module, rows } =
+        serde_json::from_str(job).map_err(|error| error.to_string())?;
+    let told = |computed| serde_json::to_string(&Answer { digest, computed });
+    let last = compute(&rows, &module, |part| {
+        if let Ok(answer) = told(Ok(part)) {
+            // The worker can always send a text.
+            let _ = before.call1(&JsValue::NULL, &answer.into());
+        }
+    });
+    told(last).map_err(|error| error.to_string())
 }

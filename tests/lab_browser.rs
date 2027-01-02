@@ -6,13 +6,13 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use aps::{asset_models, drawings};
-use aps_animations::scenes::{LabScene, Poses};
+use aps_animations::scenes::{LabScene, Part, Poses};
 use aps_ui_components::{
     drawings::{Rows, SceneError},
     keys::{AssetModelKey, OrganizationKey},
     lab::{
         Answers, Browser, Computed, Desk, Device, Digest, LabDrawings, LabModels, PoseRequest,
-        Resting,
+        Resting, aps_lab_poses_answer,
     },
     scenes::{Job, SceneDevice, SceneDigest, SceneEvent, SceneText, Scenes, Shown, StoreError},
     worker::JobError,
@@ -23,6 +23,7 @@ use diesel::{
 };
 use leptos::{mount::mount_to_body, prelude::*, task::tick, web_sys::Storage};
 use rosetta_uuid::Uuid;
+use wasm_bindgen::{JsCast, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
 
@@ -202,7 +203,7 @@ fn waits(shown: Signal<Shown>) -> bool {
 async fn a_scene_waits_for_the_first_of_the_device_and_the_organization() {
     let owner = page();
     let device = Still::default();
-    let answers = RwSignal::new(None);
+    let answers: Answers = RwSignal::new(Vec::new());
     let (scenes, easel) = scenes(device.clone(), answers);
     let requests = RwSignal::new(Vec::<PoseRequest>::new());
     let request = Callback::new(move |request| requests.update(|made| made.push(request)));
@@ -221,13 +222,24 @@ async fn a_scene_waits_for_the_first_of_the_device_and_the_organization() {
     assert_eq!(requests.get_untracked().len(), 1);
 
     let along: SceneDigest = serde_json::from_value(vec![7; 32].into()).unwrap();
-    let computed = Computed { record: record(PLANT), scenes: vec![(along, scene("grind"))] };
-    answers.set(Some((digest, Ok(computed))));
+    let mut early: Poses = toml::from_str(PLANT).unwrap();
+    early.ground.heap.clear();
+    let early = serde_json::to_string(&early).unwrap();
+    let computed = Computed { part: Part::Dropped, record: early, scene: None };
+    answers.update(|heard| heard.push((digest, Ok(computed))));
     settle().await;
     let pending = shown.get_untracked().unwrap_err();
     assert!(matches!(*pending, SceneError::Composing), "{pending}");
     let composing = easel.started.borrow()[0];
     easel.events.update(|heard| heard.push(SceneEvent::Composed(composing, Ok(scene("drop")))));
+    settle().await;
+    assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
+    // The rest is found while the scene plays, two parts at once.
+    let rest = |part, scene| Ok(Computed { part, record: record(PLANT), scene });
+    answers.update(|heard| {
+        heard.push((digest, rest(Part::Ground, Some((along, scene("grind"))))));
+        heard.push((digest, rest(Part::Packed, None)));
+    });
     settle().await;
     assert_eq!(shown.get_untracked().unwrap(), scene("drop"));
     easel.events.update(|heard| heard.push(SceneEvent::Stored(composing, Ok(()))));
@@ -256,7 +268,7 @@ async fn a_scene_waits_for_the_first_of_the_device_and_the_organization() {
     settle().await;
     assert!(waits(shown));
     assert_eq!(device.0.borrow().started, [digest, other]);
-    answers.set(Some((other, Err(JobError::Refused("broken".to_owned())))));
+    answers.update(|heard| heard.push((other, Err(JobError::Refused("broken".to_owned())))));
     settle().await;
     assert_eq!(shown.get_untracked().unwrap_err().to_string(), failed_by("broken"));
 
@@ -278,7 +290,7 @@ fn failed_by(why: &str) -> String {
 #[wasm_bindgen_test]
 async fn a_scene_that_came_along_shows_until_the_logout() {
     let owner = page();
-    let answers = RwSignal::new(None);
+    let answers: Answers = RwSignal::new(Vec::new());
     let (scenes, easel) = scenes(Still::default(), answers);
     let leaf = read("Leaf", "Grinding vial", None);
     let digest = leaf.as_ref().unwrap().digest();
@@ -296,8 +308,9 @@ async fn a_scene_that_came_along_shows_until_the_logout() {
         Signal::stored(LabScene::VialGrind),
     );
     settle().await;
-    let along = vec![(job.digest("here"), scene("grind"))];
-    answers.set(Some((digest, Ok(Computed { record: record(PLANT), scenes: along }))));
+    let along = Some((job.digest("here"), scene("grind")));
+    let computed = Computed { part: Part::Ground, record: record(PLANT), scene: along };
+    answers.update(|heard| heard.push((digest, Ok(computed))));
     settle().await;
     assert_eq!(shown.get_untracked().unwrap(), scene("grind"));
     assert!(easel.started.borrow().is_empty());
@@ -355,7 +368,7 @@ async fn the_worker_answers_for_the_rows_it_gets() {
     ];
     for (module, vial, within, why) in cases {
         let owner = page();
-        let answers = RwSignal::new(None);
+        let answers: Answers = RwSignal::new(Vec::new());
         let (scenes, _) = scenes(Browser::new(module, answers).within(within), answers);
         let requests = RwSignal::new(0);
         let shown = scenes.lab(
@@ -381,13 +394,14 @@ fn the_page_keeps_what_was_computed() {
     let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
     let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
     let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
-    let mut desk = Desk::new(Browser::new(module(), RwSignal::new(None)));
+    let mut desk = Desk::new(Browser::new(module(), RwSignal::new(Vec::new())));
     desk.opened(digest);
     desk.read(digest, &rows, None);
-    desk.answered(digest, Ok(Computed { record: record(PLANT), scenes: Vec::new() }));
-    let mut again = Desk::new(Browser::new(module(), RwSignal::new(None)));
+    let computed = Computed { part: Part::Packed, record: record(PLANT), scene: None };
+    desk.answered(digest, Ok(computed));
+    let mut again = Desk::new(Browser::new(module(), RwSignal::new(Vec::new())));
     again.read(digest, &rows, None);
-    assert!(matches!(again.resting(digest), Resting::Known(_)));
+    assert!(matches!(again.resting(digest, Part::Packed), Resting::Known(_)));
     again.forget();
     assert_eq!(storage().length().unwrap(), 0);
 }
@@ -406,20 +420,68 @@ async fn an_answer_to_another_job_is_refused() {
         "data:text/javascript,export default async () => {{}};
          export const aps_lab_poses_answer = () => '{other}';"
     );
-    let answers = RwSignal::new(None);
+    let answers: Answers = RwSignal::new(Vec::new());
     let mut desk = Desk::new(Browser::new(module, answers));
     for _ in 0..2 {
         desk.forget();
         desk.opened(digest);
         desk.read(digest, &rows, None);
     }
+    let (answered, computed) = heard(answers, 1).await.remove(0);
+    assert_eq!(answered, digest);
+    assert_eq!(computed.unwrap_err().to_string(), "the worker answers another job");
+}
+
+/// Waits until `answers` holds `count` and returns them.
+async fn heard(answers: Answers, count: usize) -> Vec<(Digest, Result<Computed, JobError>)> {
     for _ in 0..TENTHS {
-        if answers.get_untracked().is_some() {
-            break;
+        if answers.with_untracked(Vec::len) >= count {
+            return answers.get_untracked();
         }
         pause().await;
     }
-    let (answered, computed) = answers.get_untracked().unwrap();
-    assert_eq!(answered, digest);
-    assert_eq!(computed.unwrap_err().to_string(), "the worker answers another job");
+    panic!("the worker gives no answer");
+}
+
+/// The page hears each answer of the worker, those before the last included.
+#[wasm_bindgen_test]
+async fn a_worker_answers_part_by_part() {
+    let _owner = page();
+    let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
+    let text = serde_json::to_string(&digest).unwrap();
+    let module = format!(
+        "data:text/javascript,export default async () => {{}};
+         const answer = computed => JSON.stringify({{digest: {text}, computed}});
+         export const aps_lab_poses_answer = (job, before) => {{
+             before(answer({{Ok: {{part: 'Dropped', record: '', scene: null}}}}));
+             return answer({{Err: 'Expired'}});
+         }};"
+    );
+    let answers: Answers = RwSignal::new(Vec::new());
+    let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
+    let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
+    let mut browser = Browser::new(module, answers);
+    browser.start(digest, &rows).unwrap();
+    let first = Computed { part: Part::Dropped, record: String::new(), scene: None };
+    assert_eq!(heard(answers, 2).await, [(digest, Ok(first)), (digest, Err(JobError::Expired))]);
+}
+
+/// The computation tells the parts it finds before it fails, here for a ball
+/// in the place of the mill.
+#[wasm_bindgen_test]
+fn a_computation_tells_the_parts_it_finds() {
+    let _owner = page();
+    let (mut connection, _, models, _) = lab("Leaf", "Grinding vial");
+    let models = LabModels { mill: models.balls, ..models };
+    let rows = Rows::read(&mut connection, &models.keyed()).unwrap();
+    let digest = read("Leaf", "Grinding vial", None).unwrap().digest();
+    let job = serde_json::json!({ "digest": digest, "module": "here", "rows": rows });
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let heard = Rc::clone(&told);
+    let before = Closure::<dyn FnMut(String)>::new(move |answer| heard.borrow_mut().push(answer));
+    let last = aps_lab_poses_answer(&job.to_string(), before.as_ref().unchecked_ref()).unwrap();
+    assert!(last.contains("Refused"), "{last}");
+    let told = told.borrow();
+    let [first] = told.as_slice() else { panic!("{} parts are told", told.len()) };
+    assert!(first.contains(r#""part":"Dropped""#), "{first}");
 }

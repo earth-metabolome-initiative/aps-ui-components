@@ -7,7 +7,10 @@ use std::{
     sync::Arc,
 };
 
-use aps_animations::{scenes::Poses, theme};
+use aps_animations::{
+    scenes::{Part, Poses},
+    theme,
+};
 use leptos::logging;
 use serde::{Deserialize, Serialize};
 use svgoat::{BuildError, Cast, Registry};
@@ -79,9 +82,9 @@ pub trait Device {
     /// Deletes what is kept under every name that begins with `start`.
     fn delete(&mut self, start: &str);
 
-    /// Starts to compute the poses of `rows`, whose digest is `digest`. The
-    /// answer, or the reason there is none, reaches [`Desk::answered`] within a
-    /// time limit. Nothing else is being computed.
+    /// Starts to compute the poses of `rows`, whose digest is `digest`. An
+    /// answer for each part, or the reason there is none, reaches
+    /// [`Desk::answered`] within a time limit. Nothing else is being computed.
     ///
     /// # Errors
     /// Why it cannot start.
@@ -102,13 +105,17 @@ pub enum Resting {
     Failed(JobError),
 }
 
-/// What the computation of poses gives.
+/// What the computation of poses gives for one part. The one for the last part
+/// ends it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Computed {
-    /// The record, as `drawing_poses` holds it.
+    /// The part.
+    pub part: Part,
+    /// The record, as `drawing_poses` holds it. The parts after `part` are
+    /// empty.
     pub record: String,
-    /// The scenes composed on the way, by what each is found by.
-    pub scenes: Vec<(SceneDigest, SceneText)>,
+    /// The scene composed on the way, by what it is found by.
+    pub scene: Option<(SceneDigest, SceneText)>,
 }
 
 impl PartialEq for Resting {
@@ -129,9 +136,9 @@ pub struct Desk<D> {
     device: D,
     /// How many open steps need each digest.
     steps: BTreeMap<Digest, usize>,
-    /// The poses found.
-    known: BTreeMap<Digest, Arc<Poses>>,
-    /// Why others were not, which holds until the application is opened again.
+    /// The poses found, up to the part beside them.
+    known: BTreeMap<Digest, (Part, Arc<Poses>)>,
+    /// Why the rest was not, which holds until the application is opened again.
     failed: BTreeMap<Digest, JobError>,
     /// The digests whose stored record this version cannot read.
     unreadable: BTreeSet<Digest>,
@@ -160,10 +167,12 @@ impl<D: Device> Desk<D> {
         &self.device
     }
 
-    /// Returns what is known of the poses of `digest`.
+    /// Returns what is known of the poses of `digest` up to `part`.
     #[must_use]
-    pub fn resting(&self, digest: Digest) -> Resting {
-        if let Some(poses) = self.known.get(&digest) {
+    pub fn resting(&self, digest: Digest, part: Part) -> Resting {
+        if let Some((found, poses)) = self.known.get(&digest)
+            && *found >= part
+        {
             Resting::Known(Arc::clone(poses))
         } else if let Some(why) = self.failed.get(&digest) {
             Resting::Failed(why.clone())
@@ -222,7 +231,7 @@ impl<D: Device> Desk<D> {
                 }
             }
         }
-        if self.known.contains_key(&digest)
+        if self.is_complete(digest)
             || self.failed.contains_key(&digest)
             || self.running == Some(digest)
             || self.waiting.iter().any(|(waiting, _)| *waiting == digest)
@@ -231,18 +240,25 @@ impl<D: Device> Desk<D> {
         }
         let kept = self.device.kept(&digest.record());
         if let Some(poses) = kept.and_then(|record| serde_json::from_str(&record).ok()) {
-            self.known.insert(digest, Arc::new(poses));
+            self.known.insert(digest, (Part::Packed, Arc::new(poses)));
             return;
         }
         self.waiting.push_back((digest, rows.clone()));
         self.advance();
     }
 
+    /// Returns whether all poses of `digest` are known.
+    fn is_complete(&self, digest: Digest) -> bool {
+        matches!(self.known.get(&digest), Some((Part::Packed, _)))
+    }
+
     /// Takes in the record of the organization. It takes the place of the one
     /// kept on the device, and of its computation.
     fn found(&mut self, digest: Digest, poses: Poses) {
         // Poses of one digest are equal, so a scene that plays keeps its own.
-        self.known.entry(digest).or_insert_with(|| Arc::new(poses));
+        if !self.is_complete(digest) {
+            self.known.insert(digest, (Part::Packed, Arc::new(poses)));
+        }
         self.failed.remove(&digest);
         self.device.delete(&digest.record());
         self.waiting.retain(|(waiting, _)| *waiting != digest);
@@ -273,37 +289,43 @@ impl<D: Device> Desk<D> {
         }
     }
 
-    /// Takes in what was computed for `digest`, or the reason there is nothing,
-    /// and returns the scenes composed on the way. An answer nobody waits for
-    /// is dropped.
+    /// Takes in a part computed for `digest`, or the reason there are no more,
+    /// and returns the scene composed on the way. An answer nobody waits for is
+    /// dropped.
     pub fn answered(
         &mut self,
         digest: Digest,
         answer: Result<Computed, JobError>,
-    ) -> Vec<(SceneDigest, SceneText)> {
+    ) -> Option<(SceneDigest, SceneText)> {
         if self.running != Some(digest) {
-            return Vec::new();
+            return None;
         }
-        self.running = None;
-        let read = answer.and_then(|Computed { record, scenes }| {
+        let read = answer.and_then(|Computed { part, record, scene }| {
             let poses = serde_json::from_str(&record).map_err(JobError::refused)?;
-            Ok((record, poses, scenes))
+            Ok((part, record, Arc::new(poses), scene))
         });
-        let scenes = match read {
-            Ok((record, poses, scenes)) => {
-                if let Err(error) = self.device.keep(&digest.record(), &record) {
-                    logging::error!("the poses of {digest} are not kept, {error}");
-                }
-                self.known.insert(digest, Arc::new(poses));
-                scenes
-            }
+        let (part, record, poses, scene) = match read {
+            Ok(read) => read,
             Err(why) => {
                 self.failed.insert(digest, why);
-                Vec::new()
+                // The worker may still be computing later parts.
+                self.stop();
+                self.advance();
+                return None;
             }
         };
-        self.advance();
-        scenes
+        // A computation that starts again finds fewer parts than are known.
+        if self.known.get(&digest).is_none_or(|(known, _)| *known < part) {
+            self.known.insert(digest, (part, poses));
+        }
+        if part == Part::Packed {
+            if let Err(error) = self.device.keep(&digest.record(), &record) {
+                logging::error!("the poses of {digest} are not kept, {error}");
+            }
+            self.running = None;
+            self.advance();
+        }
+        scene
     }
 
     /// Deletes all that is kept and known, and stops what is being computed.
@@ -338,22 +360,32 @@ impl<D: Device> Desk<D> {
     }
 }
 
-/// Computes the poses of `rows` for the application of the module `module`.
-/// This takes the better part of a minute.
+/// Computes the poses of `rows` for the application of the module `module`,
+/// gives `before` each part but the last as it is found, and returns the last.
+/// This takes about ten seconds on a recent phone.
 ///
 /// # Errors
 /// [`JobError::Refused`] when the rows lack a drawing or do not make the scenes
 /// of the lab.
-pub fn compute(rows: &Rows, module: &str) -> Result<Computed, JobError> {
+pub fn compute(
+    rows: &Rows,
+    module: &str,
+    mut before: impl FnMut(Computed),
+) -> Result<Computed, JobError> {
     let (registry, cast) = rows.cast().map_err(JobError::refused)?;
-    let mut shown = Vec::new();
-    let poses = Poses::played(&registry, theme(), &cast, |scene, composed| {
-        shown.push((scene, SceneText::of(composed)));
+    let mut last = Err(JobError::refused("the last part is not reached"));
+    Poses::played(&registry, theme(), &cast, |part, poses, composed| {
+        let scene = composed.map(|(scene, composed)| {
+            (SceneDigest::of_lab(module, scene, rows, poses), SceneText::of(composed))
+        });
+        let record = serde_json::to_string(poses).map_err(JobError::refused);
+        let computed = record.map(|record| Computed { part, record, scene });
+        if part == Part::Packed {
+            last = computed;
+        } else {
+            computed.into_iter().for_each(&mut before);
+        }
     })
     .map_err(JobError::refused)?;
-    let scenes = shown
-        .into_iter()
-        .map(|(scene, text)| (SceneDigest::of_lab(module, scene, rows, &poses), text))
-        .collect();
-    Ok(Computed { record: serde_json::to_string(&poses).map_err(JobError::refused)?, scenes })
+    last
 }

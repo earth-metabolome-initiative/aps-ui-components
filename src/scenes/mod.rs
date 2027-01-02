@@ -83,7 +83,7 @@ impl SceneDigest {
         module: &str,
         scene: &impl Serialize,
         rows: &impl Serialize,
-        poses: Option<&Poses>,
+        poses: Option<impl Serialize>,
     ) -> Self {
         let mut sha = <Sha256 as sha2::Digest>::new();
         // A digest refuses no bytes, and every key of these is a text.
@@ -92,15 +92,18 @@ impl SceneDigest {
         Self(Digest::from_bytes(sha2::Digest::finalize(sha).into()))
     }
 
-    /// Returns the digest of `scene` of the lab with `rows` and `poses`.
+    /// Returns the digest of `scene` of the lab with `rows` and `poses`, of
+    /// which the parts after the one it opens on take no part. They may not be
+    /// there yet.
     ///
     /// The scenes of [`LabScene::PLAYED`] show the assets of [`Poses::KEYS`]
-    /// alone, so the other models a step reads take no part.
+    /// alone, so the other models a step reads take no part either.
     pub(crate) fn of_lab(module: &str, scene: LabScene, rows: &Rows, poses: &Poses) -> Self {
+        let poses = Some(poses.up_to(scene.opens_on()));
         if LabScene::PLAYED.contains(&scene) {
-            Self::of(module, &scene, &rows.only(&Poses::KEYS), Some(poses))
+            Self::of(module, &scene, &rows.only(&Poses::KEYS), poses)
         } else {
-            Self::of(module, &scene, rows, Some(poses))
+            Self::of(module, &scene, rows, poses)
         }
     }
 }
@@ -133,7 +136,8 @@ pub enum Job {
         scene: LabScene,
         /// The rows of its models.
         rows: Arc<Rows>,
-        /// Where the lab leaves the sample.
+        /// Where the lab leaves the sample, up to the part the scene opens on
+        /// or further.
         poses: Arc<Poses>,
     },
 }
@@ -144,7 +148,7 @@ impl Job {
     #[must_use]
     pub fn digest(&self, module: &str) -> SceneDigest {
         match self {
-            Self::Stage { scene, rows } => SceneDigest::of(module, scene, rows, None),
+            Self::Stage { scene, rows } => SceneDigest::of(module, scene, rows, None::<()>),
             Self::Lab { scene, rows, poses } => SceneDigest::of_lab(module, *scene, rows, poses),
         }
     }
@@ -207,7 +211,7 @@ impl Scenes<Browser, Studio> {
     /// [`is_worker`](crate::worker::is_worker).
     #[must_use]
     pub fn new(module: &str) -> Self {
-        let (answers, events) = (RwSignal::new(None), RwSignal::new(Vec::new()));
+        let (answers, events) = (RwSignal::new(Vec::new()), RwSignal::new(Vec::new()));
         let (lab, studio) = (Browser::new(module.to_owned(), answers), Studio::new(module, events));
         Self::with_devices(module, (lab, answers), (studio, events))
     }
@@ -251,8 +255,8 @@ impl<P: Device + 'static, S: SceneDevice + 'static> Scenes<P, S> {
     }
 
     /// Returns `scene` of the lab with the drawings of `lab`. It is
-    /// [`SceneError::Computing`] until the poses are there, and then
-    /// [`SceneError::Composing`] until the scene is.
+    /// [`SceneError::Computing`] until the poses it opens on are there, and
+    /// then [`SceneError::Composing`] until the scene is.
     ///
     /// `request` is called at most once for a digest, when the organization
     /// lacks its poses and `writes` says that the user writes in one of its
@@ -265,7 +269,7 @@ impl<P: Device + 'static, S: SceneDevice + 'static> Scenes<P, S> {
         request: Callback<PoseRequest>,
         scene: Signal<LabScene>,
     ) -> Signal<Shown> {
-        let resting = self.poses.resting(lab, writes, request);
+        let resting = self.poses.resting(lab, writes, request, scene);
         self.shown(move || {
             let (rows, poses) = resting.get()?;
             Ok(Job::Lab { rows, poses, scene: scene.get() })

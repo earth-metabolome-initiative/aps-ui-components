@@ -177,7 +177,7 @@ pub(crate) fn record(collection: &Utf8Path) -> Result<(), TaskError> {
         let path = kept(collection, &sample);
         let failed = |source| TaskError::Scene { scene: sample.clone(), source: Box::new(source) };
         let inputs = Poses::inputs(&registry, &cast).map_err(failed)?;
-        let poses = Poses::played(&registry, &theme, &cast, |_, _| ()).map_err(failed)?;
+        let poses = Poses::played(&registry, &theme, &cast, |_, _, _| ()).map_err(failed)?;
         let text = toml::to_string(&poses)
             .map_err(|source| TaskError::Poses { path: path.clone(), source })?;
         if before.get(&sample) == Some(&inputs) && found(&path)?.is_some_and(|kept| kept != text) {

@@ -114,7 +114,7 @@ impl<K> Drop for Loaded<K> {
 /// The worker of a [`Hand`], while it is loaded.
 type Slot<K> = Rc<RefCell<Option<Loaded<K>>>>;
 
-/// Hears the answer to the job known by the first.
+/// Hears the answers to the job known by the first.
 type Hear<K> = Rc<dyn Fn(K, Result<String, JobError>)>;
 
 /// Does one job at a time in a worker, which stays loaded for a while between
@@ -124,7 +124,8 @@ pub(crate) struct Hand<K> {
     /// application.
     module: String,
     /// The function of the module that takes the text of a job and returns that
-    /// of its answer.
+    /// of its last answer. It may give answers before that to the function it
+    /// takes as its second argument.
     entry: &'static str,
     /// How long a job may take.
     pub(crate) within: Duration,
@@ -151,7 +152,7 @@ fn fail<K>(slot: &Slot<K>, hear: &Hear<K>, why: JobError) {
     }
 }
 
-impl<K: 'static> Hand<K> {
+impl<K: Copy + 'static> Hand<K> {
     /// Returns a hand that does its jobs with the function `entry` of the
     /// module at the absolute URL `module`, and tells `hear` the answers.
     pub(crate) fn new(
@@ -172,8 +173,8 @@ impl<K: 'static> Hand<K> {
         self.slot.borrow().is_some()
     }
 
-    /// Starts `job`, known by `key`. Its answer, or the reason there is none,
-    /// is heard within the time limit. No other job is being done.
+    /// Starts `job`, known by `key`. Its last answer, or the reason there is
+    /// none, is heard within the time limit. No other job is being done.
     ///
     /// # Errors
     /// [`JobError::Start`] when the browser refuses the worker.
@@ -215,7 +216,11 @@ impl<K: 'static> Hand<K> {
         let worker = worker?;
         let (slot, hear, idle) = (Rc::clone(&self.slot), Rc::clone(&self.hear), self.idle);
         let message = Closure::new(move |event: MessageEvent| {
-            let text = event.data().as_string();
+            let data = event.data();
+            // An answer before the last one comes in an array.
+            let before = data.dyn_ref::<Array>().and_then(|answer| answer.get(0).as_string());
+            let goes_on = before.is_some();
+            let text = before.or_else(|| data.as_string());
             let doing = {
                 let mut slot_now = slot.borrow_mut();
                 let Some(loaded) = &mut *slot_now else { return };
@@ -227,9 +232,13 @@ impl<K: 'static> Hand<K> {
                     }
                     return;
                 }
-                let unused = Rc::clone(&slot);
-                loaded.timer = Timer::start(idle, move || drop(unused.borrow_mut().take()));
-                loaded.doing.take()
+                if goes_on {
+                    loaded.doing
+                } else {
+                    let unused = Rc::clone(&slot);
+                    loaded.timer = Timer::start(idle, move || drop(unused.borrow_mut().take()));
+                    loaded.doing.take()
+                }
             };
             if let (Some(doing), Some(text)) = (doing, text) {
                 hear(doing, Ok(text));
@@ -268,11 +277,13 @@ impl<K: 'static> Hand<K> {
         let (module, wasm, entry) = (quoted(&self.module)?, quoted(&url.href())?, self.entry);
         let import = format!("const module = await import({module});");
         let load = format!("await module.default({{ module_or_path: {wasm} }});");
-        let answer =
-            format!("self.onmessage = ({{ data }}) => self.postMessage(module.{entry}(data));");
+        let before = "const before = answer => self.postMessage([answer]);";
+        let call = format!("module.{entry}(data, before)");
+        let answer = format!("self.onmessage = ({{ data }}) => self.postMessage({call});");
         // The worker says that it listens before a job can be sent.
         let listens = "self.postMessage(null);";
-        let parts = Array::of4(&import.into(), &load.into(), &answer.into(), &listens.into());
+        let parts = [&import, &load, before, &answer, listens];
+        let parts: Array = parts.into_iter().map(JsValue::from_str).collect();
         let options = BlobPropertyBag::new();
         options.set_type("text/javascript");
         let blob = Blob::new_with_str_sequence_and_options(&parts, &options)?;
