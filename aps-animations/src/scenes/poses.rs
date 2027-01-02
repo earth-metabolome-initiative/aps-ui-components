@@ -16,7 +16,7 @@ pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
 /// Counts the ways the crate and `svgoat` have played the scenes of the lab.
 /// It goes up by one with every change after which [`Poses::played`] returns
 /// other poses for the same drawings and materials.
-const REVISION: u32 = 4;
+const REVISION: u32 = 5;
 /// What an error calls the scenes of the lab together.
 const LAB: &str = "lab";
 /// The drawing of a grain of the powder, which fills no key.

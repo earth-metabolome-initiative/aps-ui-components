@@ -21,7 +21,7 @@ const FOOT: [f64; 2] = [120.0, 200.0];
 const PIECE_FALLS: Lies = [-2.0, -125.0, 0.0];
 /// How a ball starts to fall, which is far enough to the left that the balls
 /// come to rest beside each other under the code of the vial.
-const BALL_FALLS: Lies = [-9.0, -125.0, 0.0];
+const BALL_FALLS: Lies = [-5.375, -125.0, 0.0];
 /// Time in which a thing falls and all in the vial comes to rest.
 const SETTLES: Duration = Duration::from_millis(1500);
 

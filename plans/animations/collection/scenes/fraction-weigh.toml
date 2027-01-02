@@ -690,21 +690,21 @@ animation = "tween"
 targets = ["piece-0"]
 start = 7.18
 end = 7.46
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 3.86, translate = [4.927, 130.431] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 3.26, translate = [4.807, 130.335] }
 
 [[steps]]
 animation = "tween"
 targets = ["piece-1"]
 start = 8.63
 end = 8.91
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -42.04, translate = [10.25, 119.774] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -33.78, translate = [8.458, 118.553] }
 
 [[steps]]
 animation = "tween"
 targets = ["piece-2"]
 start = 10.08
 end = 10.36
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -114.18, translate = [-3.819, 117.883] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 22.77, translate = [15.725, 91.283] }
 
 [[steps]]
 animation = "tween"
