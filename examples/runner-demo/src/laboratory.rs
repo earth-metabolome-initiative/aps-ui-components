@@ -134,7 +134,7 @@ pub(crate) fn Laboratory(catalogue: Arc<Catalogue>, scenes: Shared) -> impl Into
     view! {
         <h1 class="text-lg font-semibold">"The lab"</h1>
         <p class="text-sm text-muted">
-            "The first time, the page computes where the balls come to rest, which takes about a minute. Then it makes the animation of the step. It keeps both, also after a reload."
+            "The first time, the page computes where the balls come to rest, one step after the other. The animation of a step shows as soon as the steps before it are computed. The page keeps both, also after a reload."
         </p>
         <nav aria-label="Samples" class="flex flex-wrap gap-2">{buttons}</nav>
         <nav aria-label="Steps" class="flex flex-wrap gap-2">{steps}</nav>

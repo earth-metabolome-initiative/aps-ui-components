@@ -4,9 +4,9 @@ use serde::{Deserialize, Serialize};
 use svgoat::{BuildError, Built, StandardScene};
 
 use super::{
-    Carried, Holder, Lab, Polarity, Seat, Solvents, Stage, VialBox, balls_drop, bark_cut_gouge,
-    beads_sonicate, beads_wash, blade_clean, box_freeze, box_preserve, box_retrieve,
-    centrifuge_spin, detail_photo_flower, detail_photo_herbivory, detail_photo_leaf,
+    Carried, Holder, Lab, Part, Polarity, Seat, Solvents, Stage, VialBox, balls_drop,
+    bark_cut_gouge, beads_sonicate, beads_wash, blade_clean, box_freeze, box_preserve,
+    box_retrieve, centrifuge_spin, detail_photo_flower, detail_photo_herbivory, detail_photo_leaf,
     detail_photo_refuge, ecosystem_photo, ethanol_dose, extract_store, extract_take, extract_weigh,
     flower_cut_scalpel, fraction_weigh, fruit_cut_scalpel, fruit_cut_scissors, holder_dock,
     insect_catch, insect_place, label_photo, labelled_sample_photo, leaf_cut_scalpel,
@@ -136,6 +136,25 @@ impl LabScene {
     /// [`Poses::KEYS`](super::Poses::KEYS) alone.
     pub const PLAYED: [Self; 4] =
         [Self::VialGrind, Self::EthanolDose, Self::WetGrind, Self::CentrifugeSpin];
+
+    /// Returns the last part of the poses that the scene is composed from.
+    #[must_use]
+    pub const fn opens_on(self) -> Part {
+        match self {
+            Self::BallsDrop
+            | Self::FractionWeigh
+            | Self::InsectPlace
+            | Self::PacketReturn
+            | Self::VialClamp
+            | Self::VialGrind => Part::Dropped,
+            Self::EthanolDose => Part::Ground,
+            Self::WetGrind => Part::Dosed,
+            Self::CentrifugeSpin => Part::Mixed,
+            Self::BeadsWash | Self::ExtractStore | Self::ExtractTake | Self::ExtractWeigh => {
+                Part::Packed
+            }
+        }
+    }
 
     /// Composes the scene from `lab`.
     ///

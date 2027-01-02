@@ -1,10 +1,11 @@
 //! The scenes of the lab, which open on where the balls, the powder and the
 //! pellet came to rest in the scene before.
 //!
-//! Finding that takes the better part of a minute, so the organization stores
-//! it in `drawing_poses` by a digest of the drawings. A device that lacks the
-//! record requests it and computes it itself in a worker, one digest at a time.
-//! [`Scenes::lab`](crate::scenes::Scenes::lab) shows the scene.
+//! Finding that takes about ten seconds on a recent phone, so the organization
+//! stores it in `drawing_poses` by a digest of the drawings. A device that
+//! lacks the record requests it and computes it itself in a worker, one digest
+//! at a time. [`Scenes::lab`](crate::scenes::Scenes::lab) shows a scene as soon
+//! as the part it opens on is there.
 
 use std::sync::Arc;
 
@@ -19,7 +20,7 @@ use aps::{
     },
     drawing_pose_requests, drawing_poses,
 };
-use aps_animations::scenes::Poses;
+use aps_animations::scenes::{LabScene, Poses};
 use diesel::{
     BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, QueryResult,
     RunQueryDsl, SelectableHelper, SqliteConnection,
@@ -231,27 +232,36 @@ impl<D: 'static> Clone for LabPoses<D> {
 }
 
 impl<D: Device + 'static> LabPoses<D> {
-    /// Returns poses computed by `device`, which sets `answers` to what it
-    /// finds for a digest. The scenes composed on the way go to `scenes`.
+    /// Returns poses computed by `device`, which adds what it finds to
+    /// `answers`. The scenes composed on the way go to `scenes`.
     pub(crate) fn with_device(device: D, answers: Answers, scenes: SceneEvents) -> Self {
         let poses =
             Self { desk: StoredValue::new_local(Desk::new(device)), changed: ArcTrigger::new() };
         let answered = poses.clone();
         Effect::new(move || {
-            if let Some((digest, answer)) = answers.get() {
-                let composed = answered.desk.try_update_value(|desk| desk.answered(digest, answer));
-                answered.changed.notify();
-                let along = composed.into_iter().flatten();
-                scenes.update(|events| {
-                    events.extend(along.map(|(digest, text)| SceneEvent::CameAlong(digest, text)));
-                });
+            answers.track();
+            let heard = answers.try_update_untracked(std::mem::take).unwrap_or_default();
+            if heard.is_empty() {
+                return;
             }
+            let composed: Vec<_> = heard
+                .into_iter()
+                .filter_map(|(digest, answer)| {
+                    answered.desk.try_update_value(|desk| desk.answered(digest, answer)).flatten()
+                })
+                .collect();
+            answered.changed.notify();
+            scenes.update(|events| {
+                events.extend(
+                    composed.into_iter().map(|(digest, text)| SceneEvent::CameAlong(digest, text)),
+                );
+            });
         });
         poses
     }
 
-    /// Returns the rows of `lab` and the poses its scenes open on. It is
-    /// [`SceneError::Computing`] until the poses are there.
+    /// Returns the rows of `lab` and the poses `scene` opens on. It is
+    /// [`SceneError::Computing`] until these are there.
     ///
     /// `request` is called at most once for a digest, when the organization
     /// lacks its poses and `writes` says that the user writes in one of its
@@ -261,6 +271,7 @@ impl<D: Device + 'static> LabPoses<D> {
         lab: Signal<Read>,
         writes: Signal<bool>,
         request: Callback<PoseRequest>,
+        scene: Signal<LabScene>,
     ) -> Signal<Opened> {
         let poses = self.clone();
         let shown = StoredValue::new(None::<Digest>);
@@ -305,7 +316,8 @@ impl<D: Device + 'static> LabPoses<D> {
         Signal::derive(move || {
             changed.track();
             let lab = lab.get()?;
-            match desk.with_value(|desk| desk.resting(lab.digest)) {
+            let part = scene.get().opens_on();
+            match desk.with_value(|desk| desk.resting(lab.digest, part)) {
                 Resting::Known(poses) => Ok((Arc::clone(&lab.rows), poses)),
                 Resting::Failed(why) => Err(Arc::new(SceneError::Poses(why))),
                 Resting::Computing => Err(Arc::new(SceneError::Computing)),

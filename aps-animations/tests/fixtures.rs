@@ -13,7 +13,8 @@ use aps_animations::{
     models::{self, DrawingId, ModelError, ModelView},
     playlists,
     scenes::{
-        self, Carried, Cell, Content, Holder, Lab, Polarity, Poses, Seat, Solvents, Stage, VialBox,
+        self, Carried, Cell, Content, Holder, Lab, LabScene, Part, Polarity, Poses, Seat, Solvents,
+        Stage, VialBox,
     },
 };
 use svgoat::{
@@ -4470,6 +4471,58 @@ fn the_stored_poses_belong_to_the_drawings() {
         );
     }
 }
+
+/// A scene of the lab shows nothing of the parts of the poses after the one it
+/// opens on.
+#[test]
+fn a_scene_shows_the_poses_up_to_the_part_it_opens_on() {
+    let collection = Collection::read();
+    let drawn = |scene: LabScene, stage, poses: &Poses| {
+        let built = scene.compose(Lab { stage, poses }).expect("The scene builds.");
+        built.output.render(&svgoat::RenderCtx::default()).into_string()
+    };
+    for scene in [
+        LabScene::BallsDrop,
+        LabScene::BeadsWash,
+        LabScene::CentrifugeSpin,
+        LabScene::EthanolDose,
+        LabScene::ExtractStore,
+        LabScene::ExtractTake,
+        LabScene::ExtractWeigh,
+        LabScene::FractionWeigh,
+        LabScene::InsectPlace,
+        LabScene::PacketReturn,
+        LabScene::VialClamp,
+        LabScene::VialGrind,
+        LabScene::WetGrind,
+    ] {
+        // The insect comes in no filter.
+        let filtered = matches!(scene, LabScene::FractionWeigh | LabScene::PacketReturn);
+        let [shown, other] = if filtered {
+            [Sample::Filter, Sample::Insect]
+        } else {
+            [Sample::Insect, Sample::Filter]
+        };
+        let lab = collection.lab(shown);
+        let other = collection.lab(other).poses;
+        let mut later = lab.poses.clone();
+        for (part, replace) in [
+            (Part::Ground, (|poses, other| poses.ground = other.ground.clone()) as Replace),
+            (Part::Dosed, |poses, other| poses.dosed = other.dosed.clone()),
+            (Part::Mixed, |poses, other| poses.mixed = other.mixed.clone()),
+            (Part::Packed, |poses, other| poses.packed = other.packed.clone()),
+        ] {
+            if part > scene.opens_on() {
+                replace(&mut later, other);
+            }
+        }
+        let [all, some] = [lab.poses, &later].map(|poses| drawn(scene, lab.stage, poses));
+        assert!(all == some, "{scene:?} shows a later part");
+    }
+}
+
+/// Puts a part of the second poses in the place of that of the first.
+type Replace = fn(&mut Poses, &Poses);
 
 /// The theme of the crate is the one of the project.
 #[test]

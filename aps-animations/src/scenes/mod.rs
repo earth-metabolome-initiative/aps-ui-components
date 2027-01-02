@@ -91,7 +91,7 @@ pub use self::{
     list::{LabScene, StageScene},
     packet_return::packet_return,
     packet_weigh::packet_weigh,
-    poses::{Dropped, Grain, Ground, Lies, Mixed, Packed, Poses},
+    poses::{Dropped, Grain, Ground, Lies, Mixed, Packed, Part, Poses},
     record::{Cell, Content, Holder, Place, Places, Seat, Solvents, VialBox},
     sample_photo::{labelled_sample_photo, sample_photo},
     sequence_start::{Polarity, sequence_start},

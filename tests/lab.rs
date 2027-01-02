@@ -4,7 +4,7 @@
 use std::{cell::Cell, collections::BTreeMap, fs, path::Path, sync::Arc};
 
 use aps::{DrawingPoseRequest, drawing_pose_requests, drawing_poses};
-use aps_animations::scenes::{LabScene, Poses};
+use aps_animations::scenes::{LabScene, Part, Poses};
 use aps_test_utils::{Replica, Tenant};
 use aps_ui_components::{
     drawings::{Rows, SceneError},
@@ -21,6 +21,7 @@ use diesel::{
     insert_into,
 };
 use rosetta_uuid::Uuid;
+use wasm_bindgen::{JsCast, JsValue};
 
 #[expect(dead_code, reason = "other test targets use the rest of the bench")]
 mod bench;
@@ -98,11 +99,16 @@ fn refusal(why: &str) -> JobError {
     JobError::Refused(why.to_owned())
 }
 
-/// What a worker computes that finds the plant, with one scene.
+/// What a worker computes last that finds the plant, with one scene.
 fn computed() -> Computed {
     let digest: SceneDigest = serde_json::from_value(vec![7; 32].into()).expect("A digest.");
     let scene: SceneText = serde_json::from_value("grind".into()).expect("A text.");
-    Computed { record: record(), scenes: vec![(digest, scene)] }
+    Computed { part: Part::Packed, record: record(), scene: Some((digest, scene)) }
+}
+
+/// What a worker computes that has found the plant up to `part`.
+fn found(part: Part) -> Computed {
+    Computed { part, ..computed() }
 }
 
 /// A desk with an open step for each of `digests`, none of them stored.
@@ -115,9 +121,9 @@ fn desk(device: Bench, digests: &[Digest]) -> Desk<Bench> {
     desk
 }
 
-/// Whether `desk` knows the poses of `digest`.
+/// Whether `desk` knows all poses of `digest`.
 fn knows(desk: &Desk<Bench>, digest: Digest) -> bool {
-    matches!(desk.resting(digest), Resting::Known(_))
+    matches!(desk.resting(digest, Part::Packed), Resting::Known(_))
 }
 
 /// Digests are computed one at a time and in order, and one that two steps need
@@ -127,18 +133,72 @@ fn poses_are_computed_one_digest_after_the_other() {
     let (one, two) = (digest(1), digest(2));
     let mut desk = desk(Bench::default(), &[one, two, one, two]);
     assert_eq!(desk.device().started, [one]);
-    assert_eq!(desk.resting(one), Resting::Computing);
-    assert_eq!(desk.resting(two), Resting::Computing);
+    assert_eq!(desk.resting(one, Part::Packed), Resting::Computing);
+    assert_eq!(desk.resting(two, Part::Packed), Resting::Computing);
 
     let dropped = desk.answered(two, Ok(computed()));
-    assert!(dropped.is_empty() && !knows(&desk, two), "an answer nobody waits for is taken");
+    assert!(dropped.is_none() && !knows(&desk, two), "an answer nobody waits for is taken");
 
-    assert_eq!(desk.answered(one, Ok(computed())), computed().scenes);
+    assert_eq!(desk.answered(one, Ok(computed())), computed().scene);
     assert_eq!(desk.device().started, [one, two]);
-    assert!(matches!(desk.resting(one), Resting::Known(poses) if *poses == plant()));
-    assert_eq!(desk.resting(one), desk.resting(one));
+    assert!(matches!(desk.resting(one, Part::Packed), Resting::Known(poses) if *poses == plant()));
+    assert_eq!(desk.resting(one, Part::Packed), desk.resting(one, Part::Packed));
     desk.answered(two, Ok(computed()));
     assert!(knows(&desk, two));
+}
+
+/// The scenes that open on a part found are served while the rest is computed.
+/// Only the last part ends the computation and is kept. The rest that fails
+/// takes nothing away.
+#[test]
+fn a_part_is_known_before_the_rest() {
+    let (one, two) = (digest(1), digest(2));
+    let mut desk = desk(Bench::default(), &[one, two]);
+    assert_eq!(desk.answered(one, Ok(found(Part::Dropped))), computed().scene);
+    desk.answered(one, Ok(found(Part::Ground)));
+    assert!(matches!(desk.resting(one, Part::Dropped), Resting::Known(_)));
+    assert!(matches!(desk.resting(one, Part::Ground), Resting::Known(_)));
+    assert_eq!(desk.resting(one, Part::Dosed), Resting::Computing);
+    desk.closed(one);
+    desk.opened(one);
+    desk.read(one, &no_rows(), None);
+    assert_eq!(desk.device().started, [one]);
+    assert!(desk.device().kept.is_empty());
+
+    desk.answered(one, Err(refusal("broken")));
+    assert!(matches!(desk.resting(one, Part::Ground), Resting::Known(_)));
+    assert_eq!(desk.resting(one, Part::Dosed), Resting::Failed(refusal("broken")));
+    assert_eq!(desk.device().started, [one, two]);
+    assert!(desk.answered(one, Ok(found(Part::Dosed))).is_none(), "a late answer is taken");
+
+    desk.answered(two, Ok(Computed { record: "{}".to_owned(), ..found(Part::Dropped) }));
+    assert!(matches!(desk.resting(two, Part::Dropped), Resting::Failed(_)));
+    assert_eq!(desk.device().stopped, 2, "a worker that cannot be read goes on");
+    desk.read(one, &no_rows(), Some(&record()));
+    assert!(knows(&desk, one));
+}
+
+/// The parts found before a computation was stopped stay known, also while it
+/// runs again, and the record of the organization completes them.
+#[test]
+fn a_stopped_computation_leaves_its_parts() {
+    let one = digest(1);
+    let mut desk = desk(Bench::default(), &[one]);
+    desk.answered(one, Ok(found(Part::Ground)));
+    desk.replaced(one);
+    assert_eq!(desk.device().stopped, 1);
+    let ground = desk.resting(one, Part::Ground);
+    assert!(matches!(ground, Resting::Known(_)));
+    assert_eq!(desk.resting(one, Part::Packed), Resting::Computing);
+
+    desk.opened(one);
+    desk.read(one, &no_rows(), None);
+    assert_eq!(desk.device().started, [one, one]);
+    desk.answered(one, Ok(found(Part::Dropped)));
+    assert_eq!(desk.resting(one, Part::Ground), ground);
+    desk.read(one, &no_rows(), Some(&record()));
+    assert!(knows(&desk, one));
+    assert_eq!(desk.device().stopped, 2);
 }
 
 /// What was computed is there when the application opens again.
@@ -180,11 +240,11 @@ fn the_record_of_the_organization_goes_first() {
 
     desk.answered(two, Ok(computed()));
     assert_eq!(desk.device().started, [one, two], "a stored record is computed");
-    let shown = desk.resting(two);
+    let shown = desk.resting(two, Part::Packed);
     assert_eq!(desk.device().kept.len(), 1);
     desk.read(two, &no_rows(), Some(&record()));
     assert!(desk.device().kept.is_empty());
-    assert_eq!(desk.resting(two), shown);
+    assert_eq!(desk.resting(two, Part::Packed), shown);
 }
 
 /// A stored record of another version counts as absent.
@@ -210,14 +270,14 @@ fn a_failed_computation_is_not_repeated() {
     let (one, two) = (digest(1), digest(2));
     let mut desk = desk(Bench::default(), &[one, two]);
     desk.answered(one, Err(refusal("broken")));
-    assert_eq!(desk.resting(one), Resting::Failed(refusal("broken")));
-    assert_ne!(desk.resting(one), desk.resting(two));
+    assert_eq!(desk.resting(one, Part::Packed), Resting::Failed(refusal("broken")));
+    assert_ne!(desk.resting(one, Part::Packed), desk.resting(two, Part::Packed));
     assert_eq!(desk.device().started, [one, two]);
     desk.closed(one);
     desk.opened(one);
     desk.read(one, &no_rows(), None);
     desk.answered(two, Ok(Computed { record: "{}".to_owned(), ..computed() }));
-    assert!(matches!(desk.resting(two), Resting::Failed(_)));
+    assert!(matches!(desk.resting(two, Part::Packed), Resting::Failed(_)));
     assert_eq!(desk.device().started, [one, two]);
 
     desk.read(one, &no_rows(), Some(&record()));
@@ -230,7 +290,7 @@ fn a_worker_that_cannot_start_fails() {
     let (one, two) = (digest(1), digest(2));
     let desk = desk(Bench { refuses: true.into(), ..Bench::default() }, &[one, two]);
     for digest in [one, two] {
-        assert_eq!(desk.resting(digest), Resting::Failed(refusal("no worker")));
+        assert_eq!(desk.resting(digest, Part::Packed), Resting::Failed(refusal("no worker")));
     }
 }
 
@@ -291,7 +351,7 @@ fn a_logout_leaves_nothing_on_the_device() {
     let mut desk = desk(device, &[one, two, three]);
     desk.answered(one, Ok(computed()));
     desk.forget();
-    assert_eq!(desk.resting(one), Resting::Computing);
+    assert_eq!(desk.resting(one, Part::Packed), Resting::Computing);
     assert_eq!(desk.device().kept.keys().collect::<Vec<_>>(), ["another"]);
     assert_eq!(desk.device().stopped, 1);
     desk.answered(two, Ok(computed()));
@@ -409,18 +469,29 @@ fn a_worker_computes_the_poses_of_the_rows_it_gets() {
         Rows::read(replica.connection(), &filled).expect("The rows.")
     };
     let flat = LabModels { vial: plant_models.balls, ..plant_models };
-    assert!(compute(&rows(flat, &[]), "here").is_err(), "a ball stands in for the vial");
+    assert!(compute(&rows(flat, &[]), "here", |_| ()).is_err(), "a ball stands in for the vial");
 
     let more = Arc::new(rows(plant_models, &[("balance", plant_models.mill)]));
-    let found = compute(&rows(plant_models, &[]), "here").expect("The poses.");
-    let poses: Arc<Poses> = serde_json::from_str(&found.record).expect("The record.");
+    let mut found = Vec::new();
+    let last = compute(&rows(plant_models, &[]), "here", |part| found.push(part));
+    found.push(last.expect("The poses."));
+    let parts = [Part::Dropped, Part::Ground, Part::Dosed, Part::Mixed, Part::Packed];
+    assert_eq!(found.iter().map(|computed| computed.part).collect::<Vec<_>>(), parts);
+    let poses: Arc<Poses> = serde_json::from_str(&found[4].record).expect("The record.");
     assert!(*poses == plant(), "the poses are not those of the collection");
     let job = |scene| Job::Lab { scene, rows: Arc::clone(&more), poses: Arc::clone(&poses) };
-    assert_eq!(found.scenes.len(), LabScene::PLAYED.len());
-    for (scene, (digest, text)) in LabScene::PLAYED.into_iter().zip(&found.scenes) {
+    let along: Vec<_> = found.iter().filter_map(|computed| computed.scene.as_ref()).collect();
+    assert_eq!(along.len(), LabScene::PLAYED.len());
+    for (scene, (digest, text)) in LabScene::PLAYED.into_iter().zip(along) {
         assert_eq!(job(scene).digest("here"), *digest, "{scene:?} is not found");
         assert!(job(scene).compose().as_ref() == Ok(text), "{scene:?} is another scene");
     }
+    let early = Job::Lab {
+        scene: LabScene::BallsDrop,
+        rows: Arc::clone(&more),
+        poses: serde_json::from_str(&found[0].record).expect("The record."),
+    };
+    assert_eq!(job(LabScene::BallsDrop).digest("here"), early.digest("here"), "composed twice");
     let drop = Job::Lab {
         scene: LabScene::BallsDrop,
         rows: Arc::new(rows(plant_models, &[])),
@@ -433,10 +504,13 @@ fn a_worker_computes_the_poses_of_the_rows_it_gets() {
 #[test]
 fn an_answer_repeats_the_digest_of_its_job() {
     let one = serde_json::to_string(&digest(1)).expect("The text of a digest.");
-    let answer = aps_lab_poses_answer(&format!(
+    // Neither job gets to a part, for which the function would be called.
+    let before = JsValue::NULL.unchecked_into();
+    let job = format!(
         r#"{{"digest": {one}, "module": "", "rows": {{"filled": [], "texts": [], "materials": []}}}}"#
-    ));
+    );
+    let answer = aps_lab_poses_answer(&job, &before);
     let answer = answer.expect("An answer.");
     assert!(answer.contains(&one) && answer.contains("Refused"), "{answer}");
-    assert!(aps_lab_poses_answer("").is_err());
+    assert!(aps_lab_poses_answer("", &before).is_err());
 }

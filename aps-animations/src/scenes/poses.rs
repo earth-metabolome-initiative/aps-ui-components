@@ -22,6 +22,22 @@ const LAB: &str = "lab";
 /// The drawing of a grain of the powder, which fills no key.
 pub(super) const GRAIN: &str = "powder-grain";
 
+/// A part of the [`Poses`], in the order in which
+/// [`played`](Poses::played) finds them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Part {
+    /// [`Poses::dropped`].
+    Dropped,
+    /// [`Poses::ground`].
+    Ground,
+    /// [`Poses::dosed`].
+    Dosed,
+    /// [`Poses::mixed`].
+    Mixed,
+    /// [`Poses::packed`].
+    Packed,
+}
+
 /// Where each scene of the lab that the balls or the powder move in leaves
 /// them, for one sample. Playing those scenes takes far longer than showing
 /// one, so their ends are computed once and kept.
@@ -129,11 +145,26 @@ impl Poses {
         Ok(digest.finalize().into())
     }
 
+    /// Returns the parts up to `part`.
+    #[must_use]
+    pub fn up_to(&self, part: Part) -> impl Serialize {
+        let from = |first: Part| part >= first;
+        (
+            &self.dropped,
+            from(Part::Ground).then_some(&self.ground),
+            from(Part::Dosed).then_some(&self.dosed),
+            from(Part::Mixed).then_some(&self.mixed),
+            from(Part::Packed).then_some(&self.packed),
+        )
+    }
+
     /// Plays the scenes of the lab one after the other, each opened on the end
     /// of the one before, and returns where they leave the sample of `cast`.
-    /// This takes the better part of a minute. Each scene of
-    /// [`LabScene::PLAYED`] is handed to `shown`, as it is composed from the
-    /// poses returned.
+    /// This takes about ten seconds on a recent phone.
+    ///
+    /// `reached` is told of each part as it is found, with the poses, whose
+    /// later parts are still empty, and the scene of [`LabScene::PLAYED`] that
+    /// ends on it. No scene ends on [`Part::Dropped`].
     ///
     /// # Errors
     /// [`BuildError`] when a scene fails, as each of them says.
@@ -141,7 +172,7 @@ impl Poses {
         registry: &Registry,
         theme: &Theme,
         cast: &Cast,
-        mut shown: impl FnMut(LabScene, &StandardScene),
+        mut reached: impl FnMut(Part, &Self, Option<(LabScene, &StandardScene)>),
     ) -> Result<Self, BuildError> {
         let mut poses = Self {
             dropped: Dropped { pieces: Vec::new(), balls: [const { Vec::new() }; 3] },
@@ -153,15 +184,28 @@ impl Poses {
         let stage = Stage { registry, theme, cast };
         let foot = stage.reach("vial-grind", "vial", ["origin", "foot"])?;
         poses.dropped = Dropped::played(stage)?;
+        reached(Part::Dropped, &poses, None);
         for scene in LabScene::PLAYED {
             let left = scene.compose(Lab { stage, poses: &poses })?.output;
-            match scene {
-                LabScene::VialGrind => poses.ground = Ground::left_by(&left, foot),
-                LabScene::EthanolDose => poses.dosed = Ground::left_by(&left, foot),
-                LabScene::WetGrind => poses.mixed = Mixed::left_by(&left, foot),
-                _ => poses.packed = Packed::left_by(&left),
-            }
-            shown(scene, &left);
+            let part = match scene {
+                LabScene::VialGrind => {
+                    poses.ground = Ground::left_by(&left, foot);
+                    Part::Ground
+                }
+                LabScene::EthanolDose => {
+                    poses.dosed = Ground::left_by(&left, foot);
+                    Part::Dosed
+                }
+                LabScene::WetGrind => {
+                    poses.mixed = Mixed::left_by(&left, foot);
+                    Part::Mixed
+                }
+                _ => {
+                    poses.packed = Packed::left_by(&left);
+                    Part::Packed
+                }
+            };
+            reached(part, &poses, Some((scene, &left)));
         }
         Ok(poses)
     }
