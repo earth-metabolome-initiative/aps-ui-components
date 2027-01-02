@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use aps::{
     DrawingPoseRequest,
-    aps_drawing_pose_requests::{
+    aps_asset_models::{
         SetDrawingPoseRequestBallModelKey, SetDrawingPoseRequestCentrifugeModelKey,
         SetDrawingPoseRequestDispenserModelKey, SetDrawingPoseRequestKey,
         SetDrawingPoseRequestMillModelKey, SetDrawingPoseRequestOrganizationKey,

@@ -1,11 +1,11 @@
 //! The scenes of the detail photos, each of a detail of the plant seen close.
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, Redraw, SceneBuilder, StandardScene};
+use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
 use super::{
-    Stage,
+    Stage, fitting,
     photograph::{self, Shot},
-    plant, stage,
+    plant,
 };
 
 /// A detail of the plant, by what the photo of it shows.
@@ -14,7 +14,7 @@ struct Detail {
     scene: &'static str,
     /// The shot of the detail.
     shot: Shot,
-    /// The drawing of the picture inside the card.
+    /// The view of the plant that is the picture inside the card.
     picture: &'static str,
     /// What the plant bears as the detail, when the drawing of the plant does
     /// not show it.
@@ -23,7 +23,8 @@ struct Detail {
 
 /// A thing the plant bears.
 struct Feature {
-    /// Its drawing, which stands on the foot of the plant.
+    /// Its drawing, which stands on the foot of the plant, or the view of the
+    /// plant that shows it where it is `grown`.
     drawing: &'static str,
     /// Whether it is a part of the plant.
     grown: bool,
@@ -86,14 +87,10 @@ const DIP: f64 = -34.0;
 /// last.
 const HEAD: [&str; 2] = ["head-under", "head-over"];
 
-/// Returns `drawing`, which shows a detail of the plant from close by.
-fn closer(drawing: &str) -> Redraw {
-    stage::fitted(
-        &["source"],
-        drawing,
-        &["plant"],
-        "The detail is drawn finer than the plant shows it.",
-    )
+/// Returns the instance `id` at the origin, drawn by the view `view` of the
+/// plant, which shows a detail of it.
+fn closer(id: &str, view: &str) -> InstanceSpec {
+    fitting(id, Placeholder::new("source").view(view), [0.0, 0.0])
 }
 
 impl Detail {
@@ -105,7 +102,7 @@ impl Detail {
         scene = scene.instance_spec(plant);
         if let Some(feature) = &self.feature {
             let thing = if feature.grown {
-                InstanceSpec::redraw(FEATURE, closer(feature.drawing), [0.0, 0.0])
+                closer(FEATURE, feature.drawing)
             } else {
                 InstanceSpec::scene(FEATURE, feature.drawing, [0.0, 0.0])
             };
@@ -113,10 +110,8 @@ impl Detail {
             scene = scene.instance_spec(thing.strokes_follow_size());
         }
         scene = photograph::filmed(scene, &self.shot, true);
-        scene = photograph::marked(scene).instance_spec(
-            InstanceSpec::redraw("picture", closer(self.picture), [0.0, 0.0])
-                .inside(photograph::CARD),
-        );
+        scene = photograph::marked(scene)
+            .instance_spec(closer("picture", self.picture).inside(photograph::CARD));
         plant::swayed(scene)
     }
 }

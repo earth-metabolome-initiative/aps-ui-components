@@ -212,9 +212,9 @@ const LAB_SCENES: [LabScene; 9] = [
 ];
 
 /// Checks that `job`, sent as text, gives the scene composed in place, under
-/// the prefix of its player. The scene bears the name of its entry in the list,
-/// which is returned when both refuse it.
-fn refused(job: &Job) -> Option<String> {
+/// the prefix of its player, and that the scene bears the name of its entry in
+/// the list.
+fn survives(job: &Job) {
     let sent = serde_json::to_string(job).expect("The job is written.");
     let sent: Job = serde_json::from_str(&sent).expect("The job is read.");
     assert_eq!(sent.digest("here"), job.digest("here"));
@@ -227,15 +227,8 @@ fn refused(job: &Job) -> Option<String> {
             (format!("{scene:?}"), scene.compose(Lab { stage, poses }))
         }
     };
-    let there = sent.compose();
     let entry: String = entry.chars().take_while(|letter| letter.is_alphanumeric()).collect();
-    let here = match built {
-        Ok(built) => built.output,
-        Err(error) => {
-            assert_eq!(there.err(), Some(JobError::Refused(error.to_string())));
-            return Some(entry);
-        }
-    };
+    let here = built.unwrap_or_else(|error| panic!("{entry} is refused, {error}")).output;
     let name = here.id().split('-').flat_map(|word| {
         let mut letters = word.chars();
         letters.next().map(|first| first.to_ascii_uppercase()).into_iter().chain(letters)
@@ -244,17 +237,14 @@ fn refused(job: &Job) -> Option<String> {
     assert!(name.starts_with(&entry), "{entry} composes {name}");
     let options =
         RenderCtx { captions: false, prefix: "player-".to_owned(), ..RenderCtx::default() };
-    let there = there.expect("The worker composes the scene.");
+    let there = sent.compose().expect("The worker composes the scene.");
     assert!(
         there.with_prefix("player-") == here.render(&options).as_str(),
         "{entry} changes on its way"
     );
-    None
 }
 
-/// Every scene of the collection is the same when a worker composes it. Those
-/// that draw a part of an asset anew name the drawing they are true of, which
-/// no drawing of the database is, so both refuse them.
+/// Every scene of the collection is the same when a worker composes it.
 #[test]
 fn every_scene_survives_the_way_through_a_worker() {
     let mut store = Store::new();
@@ -294,29 +284,15 @@ fn every_scene_survives_the_way_through_a_worker() {
     let jobs: Vec<Job> = staged.chain(played).collect();
     let next = AtomicUsize::new(0);
     let worker = || {
-        core::iter::from_fn(|| jobs.get(next.fetch_add(1, Ordering::Relaxed)))
-            .filter_map(refused)
-            .collect::<Vec<_>>()
+        while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            survives(job);
+        }
     };
-    let mut none: Vec<String> = thread::scope(|scope| {
-        let workers: Vec<_> = (0..8).map(|_| scope.spawn(worker)).collect();
-        workers.into_iter().flat_map(|worker| worker.join().expect("A worker ends.")).collect()
+    thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(worker);
+        }
     });
-    none.sort_unstable();
-    assert_eq!(
-        none,
-        [
-            "DetailPhotoFlower",
-            "DetailPhotoHerbivory",
-            "DetailPhotoLeaf",
-            "DetailPhotoRefuge",
-            "SampleVideo",
-            "SiteVideo",
-            "SplatRecording",
-            "VialBoxFreeze",
-            "VialBoxRetrieve",
-        ]
-    );
 }
 
 /// A place or a share that no record can state is refused on its way.

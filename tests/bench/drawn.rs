@@ -39,16 +39,16 @@ pub(crate) const CUTTING: [(&str, &str); 3] =
 /// The name of the plant [`cutting`] inserts without a drawing.
 pub(crate) const UNDRAWN: &str = "Plant without a drawing";
 
-/// Inserts what a leaf is cut with and from, and a plant without a drawing.
+/// Inserts what a leaf is photographed on, cut with and cut from, and a plant
+/// without a drawing.
 pub(crate) fn cutting(tenant: &Tenant, connection: &mut SqliteConnection) -> QueryResult<()> {
-    let drawings = [
-        include_str!("../../plans/animations/collection/assets/plant.svg"),
-        include_str!("../../plans/animations/collection/assets/filter.svg"),
-        include_str!("../../plans/animations/collection/assets/scissors.svg"),
+    let views: [Views; 3] = [
+        &[("front", asset!("plant")), ("detail-leaf", asset!("detail-leaf"))],
+        &[("front", asset!("filter"))],
+        &[("front", asset!("scissors"))],
     ];
-    for ((_, name), svg) in CUTTING.into_iter().zip(drawings) {
-        let drawing = insert_drawing(connection, tenant, name, svg);
-        insert_model(connection, tenant, name, None, None, &[("front", drawing)])?;
+    for ((_, name), views) in CUTTING.into_iter().zip(views) {
+        insert_drawn(connection, tenant, name, None, views)?;
     }
     insert_model(connection, tenant, UNDRAWN, None, None, &[])?;
     Ok(())
@@ -96,15 +96,7 @@ pub(crate) fn lab(
     tenant: &Tenant,
     connection: &mut SqliteConnection,
 ) -> QueryResult<([AssetModelKey; 7], [AssetModelKey; 2])> {
-    let mut insert = |name: &str, part, views: Views| {
-        let numbers: Vec<_> = views
-            .iter()
-            .map(|(view, svg)| {
-                (*view, insert_drawing(connection, tenant, &format!("{name}, {view}"), svg))
-            })
-            .collect();
-        insert_model(connection, tenant, name, None, part, &numbers)
-    };
+    let mut insert = |name: &str, part, views| insert_drawn(connection, tenant, name, part, views);
     let mut tools = Vec::with_capacity(LAB.len());
     for (name, views) in LAB {
         tools.push(insert(name, None, views)?);
@@ -118,6 +110,23 @@ pub(crate) fn lab(
         tools.try_into().expect("A model for each tool."),
         samples.try_into().expect("A model for each sample."),
     ))
+}
+
+/// Inserts a model and the drawings of `views`, whose part `part` shows it.
+fn insert_drawn(
+    connection: &mut SqliteConnection,
+    tenant: &Tenant,
+    name: &str,
+    part: Option<&str>,
+    views: Views,
+) -> QueryResult<AssetModelKey> {
+    let numbers: Vec<_> = views
+        .iter()
+        .map(|(view, svg)| {
+            (*view, insert_drawing(connection, tenant, &format!("{name}, {view}"), svg))
+        })
+        .collect();
+    insert_model(connection, tenant, name, None, part, &numbers)
 }
 
 /// Inserts a drawing named `name` and returns its number.

@@ -3,7 +3,7 @@
 
 use core::time::Duration;
 
-use svgoat::{AnchorPoint, BuildError, InstanceSpec, Placeholder, SceneBuilder, state::PartState};
+use svgoat::{AnchorPoint, BuildError, Placeholder, SceneBuilder, state::PartState};
 
 use super::{
     Stage, capped_tube, cold::jolted, fitting, reading::read_out, scanner::Scanner, stage,
@@ -14,11 +14,11 @@ use crate::displays::{Celsius, Displays};
 enum Kept {
     /// The box of tubes, shut over the tube of a sample.
     Tubes,
-    /// The box of vials, small and whole in the drawing `drawing`, its lines
+    /// The box of vials, small and whole in its view `view`, its lines
     /// following the size it is shown at where `sized`.
     Vials {
-        /// The drawing.
-        drawing: &'static str,
+        /// The view.
+        view: &'static str,
         /// Whether the lines follow the size.
         sized: bool,
     },
@@ -49,7 +49,7 @@ pub(super) const SAMPLES: Freezer = Freezer {
 /// The deep freezer that keeps the box of vials.
 pub(super) const EXTRACTS: Freezer = Freezer {
     key: "deep-freezer",
-    keeps: Kept::Vials { drawing: "shut-vial-box", sized: false },
+    keeps: Kept::Vials { view: "shelved-shut", sized: false },
     rise: 7.92,
     share: 1.0,
     temperature: |displays| displays.deep_freezer,
@@ -59,7 +59,7 @@ pub(super) const EXTRACTS: Freezer = Freezer {
 /// small, which a camera closes in on.
 pub(super) const STOWED: Freezer = Freezer {
     key: "deep-freezer",
-    keeps: Kept::Vials { drawing: "packed-vial-box", sized: true },
+    keeps: Kept::Vials { view: "shelved-packed", sized: true },
     rise: 7.92,
     share: 0.18,
     temperature: |displays| displays.deep_freezer,
@@ -127,14 +127,8 @@ impl Freezer {
                     .part_role("wall", "accent")
                     .part_role("lid", "accent")
             }
-            Kept::Vials { drawing, sized } => {
-                let whole = stage::fitted(
-                    &["vial-box"],
-                    drawing,
-                    &["vial-box-front"],
-                    "The box is drawn small and whole on the shelf.",
-                );
-                let drawn = InstanceSpec::redraw("box", whole, stands);
+            Kept::Vials { view, sized } => {
+                let drawn = fitting("box", Placeholder::new("vial-box").view(view), stands);
                 if sized { drawn.strokes_follow_size() } else { drawn }
             }
         }

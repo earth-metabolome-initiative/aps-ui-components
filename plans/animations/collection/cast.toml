@@ -29,12 +29,12 @@ scalpel = { drawing = "scalpel" }
 scissors = { drawing = "scissors" }
 solvent = { drawing = "ethanol-bottle" }
 sonicator = { drawing = "sonicator" }
-source = { drawing = "plant", views = { fruiting = "fruiting-plant", habitat = "habitat-plant", lifted = "lifted-plant" } }
+source = { drawing = "plant", views = { cloud = "plant-cloud", detail-flower = "detail-flower", detail-herbivory = "detail-herbivory", detail-leaf = "detail-leaf", detail-refuge = "detail-refuge", edge = "plant-edge", flower-head = "flower-head", fruiting = "fruiting-plant", habitat = "habitat-plant", habitat-edge = "habitat-edge", lifted = "lifted-plant" } }
 spectrometer = { drawing = "mass-spectrometer" }
 transport-box = { drawing = "box" }
 tweezers = { drawing = "tweezers" }
 vial = { drawing = "grinding-vial", views = { above = "grinding-vial-top" } }
-vial-box = { drawing = "vial-box-front", views = { above = "vial-box-empty" } }
+vial-box = { drawing = "vial-box-front", views = { above = "vial-box-empty", shelved-packed = "packed-vial-box", shelved-shut = "shut-vial-box" } }
 vial-holder = { drawing = "vial-holder" }
 wash-beaker = { drawing = "wash-beaker" }
 wash-bottle = { drawing = "wash-bottle" }

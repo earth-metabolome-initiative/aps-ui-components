@@ -2,7 +2,6 @@
 //! assets of the procedure.
 
 use core::time::Duration;
-use std::collections::BTreeSet;
 
 use svgoat::{
     BuildError, Cast, Fit, Fits, InstanceSpec, Placeholder, Position, Redraw, Registry,
@@ -149,16 +148,25 @@ fn room(drawn: &Placeholder) -> Option<Fit> {
         ("solvent", None) => [86.0, 115.0],
         ("sonicator", None) => [176.0, 122.0],
         ("source", None) => [147.0, 158.0],
+        ("source", Some("cloud")) => [148.0, 161.0],
+        (
+            "source",
+            Some("detail-flower" | "detail-herbivory" | "detail-leaf" | "detail-refuge"),
+        ) => [44.0, 48.0],
+        ("source", Some("edge")) => [104.0, 159.0],
+        ("source", Some("flower-head")) => [34.0, 37.0],
         ("source", Some("fruiting")) => [141.0, 158.0],
         ("source", Some("habitat")) => [63.0, 65.0],
+        ("source", Some("habitat-edge")) => [121.0, 134.0],
         ("source", Some("lifted")) => [147.0, 197.0],
         ("spectrometer", None) => [122.0, 100.0],
         ("transport-box", None) => [154.0, 113.0],
         ("tweezers", None) => [22.0, 80.0],
         ("vial", None) => [93.0, 159.0],
         ("vial", Some("above")) => [55.0, 50.0],
-        ("vial-box", None) => [194.0, 94.0],
+        ("vial-box", None | Some("shelved-packed")) => [194.0, 94.0],
         ("vial-box", Some("above")) => [228.0, 230.0],
+        ("vial-box", Some("shelved-shut")) => [62.0, 44.0],
         ("vial-holder", None) => [228.0, 180.0],
         ("wash-beaker", None) => [67.0, 78.0],
         ("wash-bottle", None) => [72.0, 109.0],
@@ -186,22 +194,10 @@ pub(super) fn fitting(
 
 /// Returns `drawing` in place of the assets `of`, true of any drawing of them.
 pub(super) fn schematic(of: &[&str], drawing: &str, reason: &str) -> Redraw {
-    redrawn(of, drawing, Fits::Any, reason)
-}
-
-/// Returns `drawing` in place of the assets `of`, true of the drawings `fits`
-/// of them alone.
-pub(super) fn fitted(of: &[&str], drawing: &str, fits: &[&str], reason: &str) -> Redraw {
-    let fits: BTreeSet<String> = fits.iter().map(|&fit| fit.to_owned()).collect();
-    redrawn(of, drawing, Fits::Drawings(fits), reason)
-}
-
-/// Returns `drawing` in place of the assets `of`, true of what `fits` says.
-fn redrawn(of: &[&str], drawing: &str, fits: Fits, reason: &str) -> Redraw {
     Redraw {
         of: of.iter().map(|&key| key.to_owned()).collect(),
         drawing: drawing.to_owned(),
-        fits,
+        fits: Fits::Any,
         reason: reason.to_owned(),
     }
 }
