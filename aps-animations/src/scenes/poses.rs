@@ -16,7 +16,7 @@ pub(super) const BALLS: [&str; 3] = ["ball-0", "ball-1", "ball-2"];
 /// Counts the ways the crate and `svgoat` have played the scenes of the lab.
 /// It goes up by one with every change after which [`Poses::played`] returns
 /// other poses for the same drawings and materials.
-const REVISION: u32 = 1;
+const REVISION: u32 = 2;
 /// What an error calls the scenes of the lab together.
 const LAB: &str = "lab";
 /// The drawing of a grain of the powder, which fills no key.
@@ -213,14 +213,20 @@ fn lying(scene: &StandardScene, foot: [f64; 2]) -> [Lies; 3] {
     })
 }
 
+/// Returns the turn by `degrees` the short way round, from -180 to 180 degrees.
+pub(super) fn short_way(degrees: f64) -> f64 {
+    (degrees + 180.0).rem_euclid(360.0) - 180.0
+}
+
 /// Returns how `thing` lies in the vial in `left`, the end of a scene, the foot
-/// of the vial at `foot` from the origin of its drawing.
+/// of the vial at `foot` from the origin of its drawing. It is turned the short
+/// way round.
 pub(super) fn left_in(left: &SceneState, thing: &str, foot: [f64; 2]) -> Lies {
     let (vial, thing) = (&left.instances["vial"], &left.instances[thing]);
     [
         rounded((thing.x - vial.x) / SHARE - foot[0], 3),
         rounded((thing.y - vial.y) / SHARE - foot[1], 3),
-        rounded(thing.rotate, 2),
+        rounded(short_way(thing.rotate), 2),
     ]
 }
 

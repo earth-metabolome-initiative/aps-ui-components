@@ -21,7 +21,7 @@ const SHAKES: f64 = 0.4;
 /// Times the plate goes up and down, and times a second it does.
 const CYCLES: (u32, f64) = (16, 8.0);
 /// Units the plate goes up by and down by from where it stands.
-const REACH: f64 = 5.0;
+const REACH: f64 = 6.0;
 /// Share of the speed at which two of the vial, its cap, the balls and the
 /// pieces meet that they part at.
 pub(super) const BOUNCE: f64 = 0.5;

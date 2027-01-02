@@ -221,7 +221,7 @@ params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 animation = "tween"
 targets = ["box"]
 start = 2.88
-end = 3.2
+end = 3.1999999999999997
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
@@ -249,7 +249,7 @@ params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 animation = "tween"
 targets = ["plate"]
 start = 2.88
-end = 3.2
+end = 3.1999999999999997
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
@@ -319,7 +319,7 @@ params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 animation = "tween"
 targets = ["tube"]
 start = 2.88
-end = 3.2
+end = 3.1999999999999997
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]
@@ -375,7 +375,7 @@ params = { translate = [0.0, 2.0], easing = "bezier(0.22,1,0.36,1)" }
 animation = "tween"
 targets = ["lid"]
 start = 2.88
-end = 3.2
+end = 3.1999999999999997
 params = { translate = [0.0, -2.0], easing = "bezier(0.37,0,0.63,1)" }
 
 [[steps]]

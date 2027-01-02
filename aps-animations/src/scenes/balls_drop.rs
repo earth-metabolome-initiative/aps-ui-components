@@ -11,7 +11,7 @@ use super::{
     balance::{self, LOADED},
     cold::jolted,
     fitting,
-    poses::{BALLS, Lies},
+    poses::{BALLS, Lies, short_way},
     vial::{self, SHARE, beside},
 };
 
@@ -31,7 +31,8 @@ const WAITS: [[f64; 2]; 3] = [[-2.0, -156.0], [-2.0, -174.0], [-2.0, -192.0]];
 /// Units a piece is tossed by, above the higher of where it lay and where it
 /// comes to lie, as a ball lands.
 const TOSS: f64 = 3.0;
-/// Units and degrees under which a thing in the vial stays as it lies.
+/// Units and degrees under which a piece slides to where it comes to lie and
+/// does not hop.
 const STILL: f64 = 0.05;
 
 /// Returns the ball `id` as it lies in the vial `vial`.
@@ -95,7 +96,8 @@ pub(super) fn settled<'a>(
 
 /// Adds the steps by which what lies in the vial goes from how it lay in `from`
 /// to how it lies in `to` as a ball lands at the second `lands`. The pieces of
-/// `names` hop, and the balls after the first `pieces` of them roll.
+/// `names` hop, and the balls after the first `pieces` of them roll. Each turns
+/// the short way round.
 fn stirred<'a>(
     mut scene: SceneBuilder<'a>,
     (names, pieces): (&[&str], usize),
@@ -104,10 +106,12 @@ fn stirred<'a>(
 ) -> SceneBuilder<'a> {
     for (index, ((&name, from), to)) in names.iter().zip(from).zip(to).enumerate() {
         let [across, down, turn] = [0, 1, 2].map(|axis| to[axis] - from[axis]);
-        if [across, down, turn].iter().all(|change| change.abs() < STILL) {
+        let turn = short_way(turn);
+        let farthest = across.abs().max(down.abs()).max(turn.abs());
+        if farthest == 0.0 {
             continue;
         }
-        scene = if index < pieces {
+        scene = if index < pieces && farthest >= STILL {
             let hops = Params::new()
                 .with("rise", TOSS - down.min(0.0))
                 .with("to", [across, down])
