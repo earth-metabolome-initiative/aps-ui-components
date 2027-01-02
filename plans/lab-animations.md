@@ -1159,7 +1159,7 @@ What stands already, read on 2026-12-11.
 | --- | --- |
 | the two procedure kinds | `asset-procedure-schema` has `storage`, with the slots `stored_asset` and `stored_into`, and `freezing`, with the slots `frozen_container` and `frozen_with` |
 | the same two steps for the tube | `box-preserve` puts the tube into its box and `box-freeze` the box into the freezer, in the playlists of the collection |
-| a freezer of the extracts | `EXTRACTS` of `aps-animations/src/scenes/freezer.rs`, the drawing `deep-freezer` with the drawing `shut-vial-box` on its shelf. `vial-box-retrieve`, the first scene of `freezer-to-cloud`, takes that box out of it |
+| a freezer of the extracts | `EXTRACTS` of `aps-animations/src/scenes/freezer.rs`, the drawing `deep-freezer` with the view `shelved-shut` of the box of vials on its shelf. `vial-box-retrieve`, the first scene of `freezer-to-cloud`, takes that box out of it |
 | a vial box seen from above | the drawings `open-vial-box` and `vial-box-empty`, with places 22 units apart that hold the vials of the injection, `vial-top` from above and `aliquot-vial` from the side |
 | the vial of L12 and L13 | `extract-vial` with the parts `body`, `cap` and `strap`, a vial with a pointed foot, 73 units tall with its cap. No drawing shows it from above |
 
@@ -1239,7 +1239,7 @@ Four drawings are new, all exported from `plans/animations/style/lcms_forms.py` 
 | 4.65 to 6.1 | the scanner reads the code on the front of the box |
 | 6.2 to 6.52 | the check pops |
 
-`vial-box-freeze` plays the beats of `box-freeze` 0.95 s later, on the deep freezer of `EXTRACTS` with the drawing `packed-vial-box` at 0.18 of its size, which `STOWED` of `freezer.rs` states. `frozen` of `box_freeze.rs` composes both scenes.
+`vial-box-freeze` plays the beats of `box-freeze` 0.95 s later, on the deep freezer of `EXTRACTS` with the view `shelved-packed` of the box of vials at 0.18 of its size, which `STOWED` of `freezer.rs` states. `frozen` of `box_freeze.rs` composes both scenes.
 
 | Seconds | What happens in `vial-box-freeze` |
 | --- | --- |
@@ -1271,7 +1271,7 @@ Measures of the two joins, on frames of the playlist from headless Chromium at 7
 
 No drawing moves at either join. The states `extract-weigh` ends in and `extract-store` opens in print the vial, its cap and its strap alike, and the two scene files draw them with the same shapes. Chromium draws the vial softer while it carries the opacity keyframes of the `flip` that later turns it over. With those keyframes taken out of the scene file, the first frame of `extract-store` has no pixel more than 12 apart from the last of `extract-weigh`. At the second join the edges of the box are drawn with different antialiasing on the last frame of `extract-store` and on the first of `vial-box-freeze`, where the camera shows a box drawn at 0.18 of its size 6.74 times as large. The four edges of the box stand within 0.25 of a pixel of where `extract-store` leaves them.
 
-`vial-box-retrieve` of `freezer-to-cloud` opens on the drawing `shut-vial-box`, which shows the box with no code on its front. `packed-vial-box` shows the code, 4.3 units square on the shelf.
+`vial-box-retrieve` of `freezer-to-cloud` opens on the drawing `shut-vial-box`, the view `shelved-shut` of the box of vials, which shows the box with no code on its front. `packed-vial-box` shows the code, 4.3 units square on the shelf.
 
 ## The playlist of the lab scenes, what stands in its way
 

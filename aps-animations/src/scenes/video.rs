@@ -10,7 +10,6 @@ use super::{
     FRAME, GLIDE, Stage, after, fitting,
     photograph::{self, BRACKETS, CHECK, REST},
     sized,
-    stage::fitted,
 };
 use crate::habitat::FILMED;
 
@@ -205,10 +204,10 @@ fn wind(by: f64, period: f64, late: f64) -> Params {
     Params::new().with("by", by).with("period", period).with("late", late)
 }
 
-/// Returns the paper edge `drawing` that parts the subject from what lies far.
-fn edge(drawing: &str, at: [f64; 2]) -> InstanceSpec {
-    let reason = "The paper edge that parts the subject from what lies far.";
-    InstanceSpec::redraw("edge", fitted(&["source"], drawing, &["plant"], reason), at)
+/// Returns the paper edge that parts the subject from what lies far, the view
+/// `view` of the plant.
+fn edge(view: &str, at: [f64; 2]) -> InstanceSpec {
+    fitting("edge", Placeholder::new("source").view(view), at)
 }
 
 /// Returns the habitat, the leaf of its plant in the role of the sample.
@@ -236,7 +235,7 @@ fn plant() -> Vec<InstanceSpec> {
     const BEE: ([f64; 2], f64) = ([93.1, 56.2], 1.25);
     let (at, size) = PLANT;
     vec![
-        edge("plant-edge", at).scale(size),
+        edge("edge", at).scale(size),
         fitting("plant", "source", at).scale(size).part_role("leaf", "sample"),
         InstanceSpec::scene("bee", "bee", BEE.0).scale(BEE.1),
     ]

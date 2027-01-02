@@ -9,11 +9,12 @@ use aps::{
     procedure_template_slot_bindings, procedure_template_slots, procedure_template_step_parameters,
 };
 pub use aps::{
-    aps_asset_models::AssetModelKey, aps_drawing_pose_requests::DrawingPoseRequestKey,
+    aps_asset_models::{AssetModelKey, DrawingPoseRequestKey},
     aps_organizations::OrganizationKey,
     aps_procedure_template_parameters::ProcedureTemplateParameterKey,
     aps_procedure_template_steps::ProcedureTemplateStepKey,
-    aps_procedure_templates::ProcedureTemplateKey, aps_slot_roles::ProcedureTemplateSlotKey,
+    aps_procedure_templates::ProcedureTemplateKey,
+    aps_slot_roles::ProcedureTemplateSlotKey,
 };
 use diesel_builders::GetColumnExt;
 use procedure_template_visitor::StepNode;

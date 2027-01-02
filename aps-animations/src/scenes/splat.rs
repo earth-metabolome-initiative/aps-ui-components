@@ -2,9 +2,9 @@
 
 use core::time::Duration;
 
-use svgoat::{BuildError, Built, InstanceSpec, Params, SceneBuilder, StandardScene};
+use svgoat::{BuildError, Built, InstanceSpec, Params, Placeholder, SceneBuilder, StandardScene};
 
-use super::{Stage, after, fitting, sized, stage};
+use super::{Stage, after, fitting, sized};
 
 /// Seconds the scene lasts.
 const LENGTH: f64 = 8.0;
@@ -137,33 +137,18 @@ impl Ring {
 /// what fills a key lacks what the scene uses of it.
 pub fn splat_recording(stage: Stage<'_>) -> Result<Built<StandardScene>, BuildError> {
     let (foot, size) = PLANT;
-    let drawn = |id: &str, drawing: &str, reason: &str| {
-        InstanceSpec::redraw(id, stage::fitted(&["source"], drawing, &["plant"], reason), foot)
-            .scale(size)
-            .strokes_follow_size()
-    };
+    let drawn =
+        |id: &str, source: Placeholder| fitting(id, source, foot).scale(size).strokes_follow_size();
+    let source = || Placeholder::new("source");
     let mut scene = stage
         .scene("splat-recording", Duration::from_secs_f64(LENGTH))
         .seam(Duration::ZERO, Duration::from_millis(200))
         .element_limit(ELEMENTS);
     scene = NEAR
         .behind(FAR.behind(scene))
-        .instance_spec(drawn(
-            "edge",
-            "plant-edge",
-            "The paper edge that parts the plant from what passes behind it.",
-        ))
-        .instance_spec(
-            fitting("plant", "source", foot)
-                .scale(size)
-                .strokes_follow_size()
-                .part_role("leaf", "sample"),
-        )
-        .instance_spec(drawn(
-            "cloud",
-            "plant-cloud",
-            "The ellipses the plant is rendered with, which no camera sees.",
-        ));
+        .instance_spec(drawn("edge", source().view("edge")))
+        .instance_spec(drawn("plant", source()).part_role("leaf", "sample"))
+        .instance_spec(drawn("cloud", source().view("cloud")));
     scene = NEAR.before(scene);
     let far = super::FRAME.width - INSET;
     let corners = [[INSET, INSET], [far, INSET], [far, far], [INSET, far]];

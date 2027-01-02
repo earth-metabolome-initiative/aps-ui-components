@@ -126,7 +126,7 @@ dependencies = [
 [[package]]
 name = "aps"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-account_events",
  "aps-app_blocks",
@@ -140,8 +140,7 @@ dependencies = [
  "aps-centrifuge_models",
  "aps-commercial_freeze_dryer_models",
  "aps-commercial_freezer_models",
- "aps-commercial_marker_models",
- "aps-commercial_mass_spectrometer_lots",
+ "aps-commercial_mass_spectrometer_models",
  "aps-commercial_personal_protective_equipment_models",
  "aps-commercial_pipette_tip_models",
  "aps-commercial_product_lots",
@@ -170,7 +169,6 @@ dependencies = [
  "aps-digital_asset_models",
  "aps-disposal_procedure_templates",
  "aps-drawing_materials",
- "aps-drawing_pose_requests",
  "aps-drawing_views",
  "aps-freeze_dryer_models",
  "aps-freezer_models",
@@ -213,9 +211,8 @@ dependencies = [
  "aps-table_names",
  "aps-traits",
  "aps-user_blocks",
- "aps-user_grants",
  "aps-users",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "aps-volume_measuring_device_models",
  "aps-weighing_device_models",
@@ -230,7 +227,7 @@ dependencies = [
 [[package]]
 name = "aps-account_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-account_operation",
  "diesel",
@@ -257,7 +254,7 @@ dependencies = [
 [[package]]
 name = "aps-app_blocks"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -269,13 +266,13 @@ dependencies = [
 [[package]]
 name = "aps-app_installations"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-grantee_kind",
- "aps-authz-list_verb",
  "aps-authz-resource_kind",
  "aps-authz-role",
  "aps-organizations",
+ "aps-resources",
  "aps-users",
  "diesel",
  "diesel-builders",
@@ -289,9 +286,10 @@ dependencies = [
 [[package]]
 name = "aps-asset_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
+ "aps-organizations",
  "aps-public-table_kind",
  "aps-resources",
  "aps-table_names",
@@ -306,7 +304,7 @@ dependencies = [
 [[package]]
 name = "aps-assets"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -323,7 +321,7 @@ dependencies = [
 [[package]]
 name = "aps-audit_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-audit_operation",
  "aps-authz-resource_kind",
@@ -339,7 +337,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-account_operation"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -348,7 +346,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-audit_operation"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -357,7 +355,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-device_attestation"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -366,7 +364,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-grantee_kind"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -375,7 +373,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-list_verb"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -384,7 +382,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-membership_state"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -393,7 +391,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-resource_kind"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -402,7 +400,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-role"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -411,7 +409,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-submission_outcome"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -420,7 +418,7 @@ dependencies = [
 [[package]]
 name = "aps-authz-team_role"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -429,14 +427,14 @@ dependencies = [
 [[package]]
 name = "aps-ball_mill_machine_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
  "aps-container_models",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-physical_assets",
  "aps-procedure_statuses",
@@ -455,13 +453,13 @@ dependencies = [
 [[package]]
 name = "aps-camera_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
  "aps-geolocation_methods",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-resources",
  "diesel",
@@ -475,14 +473,14 @@ dependencies = [
 [[package]]
 name = "aps-centrifuge_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
  "aps-container_models",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-physical_assets",
  "aps-procedure_statuses",
@@ -501,14 +499,14 @@ dependencies = [
 [[package]]
 name = "aps-commercial_freeze_dryer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
  "aps-freeze_dryer_models",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-physical_assets",
  "aps-resources",
@@ -523,14 +521,14 @@ dependencies = [
 [[package]]
 name = "aps-commercial_freezer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
  "aps-freezer_models",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-physical_assets",
  "aps-resources",
@@ -543,34 +541,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "aps-commercial_marker_models"
+name = "aps-commercial_mass_spectrometer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
-dependencies = [
- "aps-asset_models",
- "aps-authz-resource_kind",
- "aps-commercial_product_lots",
- "aps-marker_models",
- "aps-mass_spectrometer_models",
- "aps-physical_asset_models",
- "aps-resources",
- "diesel",
- "diesel-builders",
- "procedure-like",
- "rosetta-uuid",
- "serde",
- "validation-errors",
-]
-
-[[package]]
-name = "aps-commercial_mass_spectrometer_lots"
-version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
+ "aps-marker_models",
  "aps-mass_spectrometer_models",
  "aps-physical_asset_models",
  "aps-physical_assets",
@@ -586,12 +565,12 @@ dependencies = [
 [[package]]
 name = "aps-commercial_personal_protective_equipment_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-personal_protective_equipment_models",
  "aps-physical_asset_models",
  "aps-resources",
@@ -606,12 +585,12 @@ dependencies = [
 [[package]]
 name = "aps-commercial_pipette_tip_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-pipette_tip_models",
  "aps-resources",
@@ -626,7 +605,7 @@ dependencies = [
 [[package]]
 name = "aps-commercial_product_lots"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -652,12 +631,12 @@ dependencies = [
 [[package]]
 name = "aps-commercial_volume_measuring_device_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-resources",
  "aps-volume_measuring_device_models",
@@ -672,12 +651,12 @@ dependencies = [
 [[package]]
 name = "aps-commercial_weighing_device_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
  "aps-commercial_product_lots",
- "aps-mass_spectrometer_models",
+ "aps-marker_models",
  "aps-physical_asset_models",
  "aps-resources",
  "aps-weighing_device_models",
@@ -692,7 +671,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_courier_notices"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_settle_outcome",
  "diesel",
@@ -706,7 +685,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_durable_instances"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_retirement_cause",
  "diesel",
@@ -721,7 +700,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_durable_receipts"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -733,7 +712,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_epoch"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -745,7 +724,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_file_chunks"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_chunk_state",
  "diesel",
@@ -757,7 +736,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_file_manifests"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -770,7 +749,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_file_principal_keys"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -782,7 +761,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_file_traffic_days"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -794,7 +773,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_oplog_commits"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -805,7 +784,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_oplog_entries"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_change_op",
  "diesel",
@@ -818,7 +797,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_oplog_refusals"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -829,7 +808,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_oplog_rules"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -840,7 +819,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_oplog_xids"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -851,7 +830,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_policy_changes"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -862,7 +841,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_sync_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_settle_path",
  "aps-public-connetto_sync_operation",
@@ -877,7 +856,7 @@ dependencies = [
 [[package]]
 name = "aps-connetto_writers"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-public-connetto_settle_outcome",
  "aps-public-connetto_settle_path",
@@ -893,7 +872,7 @@ dependencies = [
 [[package]]
 name = "aps-container_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -911,7 +890,7 @@ dependencies = [
 [[package]]
 name = "aps-container_sealer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -932,7 +911,7 @@ dependencies = [
 [[package]]
 name = "aps-coolant_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -950,7 +929,7 @@ dependencies = [
 [[package]]
 name = "aps-device_certificate_numbers"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -961,7 +940,7 @@ dependencies = [
 [[package]]
 name = "aps-digital_asset_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -983,7 +962,7 @@ dependencies = [
 [[package]]
 name = "aps-disposal_procedure_templates"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-physical_asset_models",
@@ -1002,7 +981,7 @@ dependencies = [
 [[package]]
 name = "aps-drawing_materials"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -1012,22 +991,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "aps-drawing_pose_requests"
-version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
-dependencies = [
- "aps-asset_models",
- "aps-organizations",
- "diesel",
- "diesel-builders",
- "rosetta-uuid",
- "serde",
-]
-
-[[package]]
 name = "aps-drawing_views"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1044,7 +1010,7 @@ dependencies = [
 [[package]]
 name = "aps-freeze_dryer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1066,7 +1032,7 @@ dependencies = [
 [[package]]
 name = "aps-freezer_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1088,7 +1054,7 @@ dependencies = [
 [[package]]
 name = "aps-geolocation_methods"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1111,7 +1077,7 @@ dependencies = [
 [[package]]
 name = "aps-geopositioning_devices"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -1128,7 +1094,7 @@ dependencies = [
 [[package]]
 name = "aps-grants"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-grantee_kind",
  "aps-authz-resource_kind",
@@ -1146,35 +1112,18 @@ dependencies = [
 [[package]]
 name = "aps-marker_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
- "aps-physical_asset_models",
- "aps-physical_assets",
- "aps-resources",
- "diesel",
- "diesel-builders",
- "procedure-like",
- "rosetta-uuid",
- "serde",
- "validation-errors",
-]
-
-[[package]]
-name = "aps-mass_spectrometer_models"
-version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
-dependencies = [
- "aps-asset_models",
- "aps-authz-resource_kind",
  "aps-freeze_dryer_models",
  "aps-freezer_models",
  "aps-geolocation_methods",
- "aps-marker_models",
+ "aps-mass_spectrometer_models",
  "aps-personal_protective_equipment_models",
  "aps-physical_asset_models",
+ "aps-physical_assets",
  "aps-pipette_tip_models",
  "aps-resources",
  "aps-table_names",
@@ -1189,17 +1138,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "aps-mass_spectrometer_models"
+version = "0.1.0"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
+dependencies = [
+ "aps-asset_models",
+ "aps-authz-resource_kind",
+ "aps-physical_asset_models",
+ "aps-resources",
+ "diesel",
+ "diesel-builders",
+ "procedure-like",
+ "rosetta-uuid",
+ "serde",
+ "validation-errors",
+]
+
+[[package]]
 name = "aps-model_property_declarations"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
  "aps-authz-resource_kind",
  "aps-procedure_statuses",
+ "aps-procedure_template_step_alternatives",
  "aps-procedure_templates",
  "aps-public-table_kind",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1212,14 +1179,13 @@ dependencies = [
 [[package]]
 name = "aps-organizations"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-grantee_kind",
- "aps-authz-membership_state",
- "aps-authz-team_role",
- "aps-users",
+ "aps-authz-list_verb",
  "diesel",
  "diesel-builders",
+ "regex",
  "rosetta-utc",
  "rosetta-uuid",
  "serde",
@@ -1230,7 +1196,7 @@ dependencies = [
 [[package]]
 name = "aps-packaging_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1251,7 +1217,7 @@ dependencies = [
 [[package]]
 name = "aps-panel_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1270,7 +1236,7 @@ dependencies = [
 [[package]]
 name = "aps-personal_protective_equipment_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1289,7 +1255,7 @@ dependencies = [
 [[package]]
 name = "aps-physical_asset_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1305,7 +1271,7 @@ dependencies = [
 [[package]]
 name = "aps-physical_assets"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-assets",
  "aps-authz-resource_kind",
@@ -1322,7 +1288,7 @@ dependencies = [
 [[package]]
 name = "aps-pipette_tip_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1341,7 +1307,7 @@ dependencies = [
 [[package]]
 name = "aps-platform_audit_events"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-audit_operation",
  "diesel",
@@ -1356,7 +1322,7 @@ dependencies = [
 [[package]]
 name = "aps-platform_user_blocks"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -1369,7 +1335,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_assets"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1393,7 +1359,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_decisions"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-app_installations",
  "aps-assets",
@@ -1401,7 +1367,7 @@ dependencies = [
  "aps-procedure_template_step_alternatives",
  "aps-procedure_template_steps",
  "aps-users",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1414,7 +1380,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_statuses"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-app_installations",
  "aps-authz-resource_kind",
@@ -1424,7 +1390,7 @@ dependencies = [
  "aps-resources",
  "aps-table_names",
  "aps-users",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1439,12 +1405,13 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_constraints"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
+ "aps-procedure_template_step_alternatives",
  "aps-procedure_templates",
  "aps-public-table_kind",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1456,15 +1423,16 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_origin_requirements"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-procedure_template_constraints",
+ "aps-procedure_template_step_alternatives",
  "aps-procedure_templates",
  "aps-public-table_kind",
  "aps-resources",
  "aps-users",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1477,13 +1445,13 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_parameters"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-procedure_statuses",
  "aps-procedure_template_step_alternatives",
  "aps-procedure_templates",
- "aps-value_declarations",
+ "aps-value_kinds",
  "diesel",
  "diesel-builders",
  "rosetta-uuid",
@@ -1495,7 +1463,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_step_alternatives"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1504,7 +1472,7 @@ dependencies = [
  "aps-procedure_templates",
  "aps-public-table_kind",
  "aps-slot_roles",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1516,13 +1484,13 @@ dependencies = [
 [[package]]
 name = "aps-procedure_template_steps"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-procedure_templates",
  "aps-public-value_storage",
  "aps-slot_roles",
- "aps-value_declarations",
+ "aps-value_kinds",
  "diesel",
  "diesel-builders",
  "rosetta-uuid",
@@ -1533,7 +1501,7 @@ dependencies = [
 [[package]]
 name = "aps-procedure_templates"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-public-table_kind",
@@ -1549,14 +1517,14 @@ dependencies = [
 [[package]]
 name = "aps-procedure_values"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-app_installations",
  "aps-procedure_statuses",
  "aps-public-table_kind",
  "aps-resources",
  "aps-users",
- "aps-value_declarations",
+ "aps-value_kinds",
  "aps-values",
  "diesel",
  "diesel-builders",
@@ -1569,7 +1537,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_change_op"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1578,7 +1546,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_chunk_state"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1587,7 +1555,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_retirement_cause"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1596,7 +1564,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_settle_outcome"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1605,7 +1573,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_settle_path"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1614,7 +1582,7 @@ dependencies = [
 [[package]]
 name = "aps-public-connetto_sync_operation"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1623,7 +1591,7 @@ dependencies = [
 [[package]]
 name = "aps-public-table_kind"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1632,7 +1600,7 @@ dependencies = [
 [[package]]
 name = "aps-public-value_storage"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "serde",
@@ -1641,7 +1609,7 @@ dependencies = [
 [[package]]
 name = "aps-resources"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-organizations",
@@ -1656,7 +1624,7 @@ dependencies = [
 [[package]]
 name = "aps-retrieval_procedure_templates"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-container_models",
@@ -1676,7 +1644,7 @@ dependencies = [
 [[package]]
 name = "aps-revisions"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-resources",
@@ -1690,7 +1658,7 @@ dependencies = [
 [[package]]
 name = "aps-revoked_device_certificates"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -1702,7 +1670,7 @@ dependencies = [
 [[package]]
 name = "aps-sample_source_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1725,7 +1693,7 @@ dependencies = [
 [[package]]
 name = "aps-savepoints"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-resources",
@@ -1739,7 +1707,7 @@ dependencies = [
 [[package]]
 name = "aps-slot_roles"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
@@ -1754,7 +1722,7 @@ dependencies = [
 [[package]]
 name = "aps-stop_kinds"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-app_installations",
  "aps-procedure_statuses",
@@ -1772,7 +1740,7 @@ dependencies = [
 [[package]]
 name = "aps-storage_procedure_templates"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-container_models",
@@ -1793,7 +1761,7 @@ dependencies = [
 [[package]]
 name = "aps-submission_decisions"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-authz-submission_outcome",
@@ -1809,7 +1777,7 @@ dependencies = [
 [[package]]
 name = "aps-table_names"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-resource_kind",
  "aps-public-table_kind",
@@ -1824,7 +1792,7 @@ dependencies = [
 [[package]]
 name = "aps-test-image"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "connetto-schema-lint",
  "pg_diesel",
@@ -1834,7 +1802,7 @@ dependencies = [
 [[package]]
 name = "aps-test-utils"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-membership_state",
@@ -1851,7 +1819,6 @@ dependencies = [
  "aps-slot_roles",
  "aps-test-image",
  "aps-traits",
- "aps-user_grants",
  "aps-users",
  "connetto-core",
  "connetto-translate",
@@ -1870,7 +1837,7 @@ dependencies = [
 [[package]]
 name = "aps-traits"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-container_models",
@@ -1920,24 +1887,8 @@ dependencies = [
 [[package]]
 name = "aps-user_blocks"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
- "diesel",
- "diesel-builders",
- "rosetta-utc",
- "rosetta-uuid",
- "serde",
-]
-
-[[package]]
-name = "aps-user_grants"
-version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
-dependencies = [
- "aps-authz-resource_kind",
- "aps-authz-role",
- "aps-resources",
- "aps-users",
  "diesel",
  "diesel-builders",
  "rosetta-utc",
@@ -1948,10 +1899,16 @@ dependencies = [
 [[package]]
 name = "aps-users"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-authz-device_attestation",
  "aps-authz-list_verb",
+ "aps-authz-membership_state",
+ "aps-authz-resource_kind",
+ "aps-authz-role",
+ "aps-authz-team_role",
+ "aps-organizations",
+ "aps-resources",
  "diesel",
  "diesel-builders",
  "regex",
@@ -1962,13 +1919,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "aps-value_declarations"
+name = "aps-value_kinds"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-authz-resource_kind",
- "aps-procedure_templates",
  "aps-public-table_kind",
  "aps-public-value_storage",
  "aps-resources",
@@ -1986,7 +1942,7 @@ dependencies = [
 [[package]]
 name = "aps-values"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -1995,7 +1951,7 @@ dependencies = [
  "aps-public-value_storage",
  "aps-resources",
  "aps-table_names",
- "aps-value_declarations",
+ "aps-value_kinds",
  "diesel",
  "diesel-builders",
  "molecular-formulas",
@@ -2011,7 +1967,7 @@ dependencies = [
 [[package]]
 name = "aps-volume_measuring_device_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -2036,7 +1992,7 @@ dependencies = [
 [[package]]
 name = "aps-weighing_device_models"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -2454,7 +2410,7 @@ dependencies = [
 [[package]]
 name = "connetto-schema-lint"
 version = "0.0.0"
-source = "git+https://github.com/connetto-rs/connetto-schema?rev=62b81108a4b9edbdedc9df7e10b2df1a00a33f46#62b81108a4b9edbdedc9df7e10b2df1a00a33f46"
+source = "git+https://github.com/connetto-rs/connetto-schema.git?rev=4b497b5f51d68e581db83fe294ce9fd53b94185e#4b497b5f51d68e581db83fe294ce9fd53b94185e"
 dependencies = [
  "connetto-schema-source",
  "pg_diesel",
@@ -2466,7 +2422,7 @@ dependencies = [
 [[package]]
 name = "connetto-schema-source"
 version = "0.0.0"
-source = "git+https://github.com/connetto-rs/connetto-schema?rev=62b81108a4b9edbdedc9df7e10b2df1a00a33f46#62b81108a4b9edbdedc9df7e10b2df1a00a33f46"
+source = "git+https://github.com/connetto-rs/connetto-schema.git?rev=4b497b5f51d68e581db83fe294ce9fd53b94185e#4b497b5f51d68e581db83fe294ce9fd53b94185e"
 
 [[package]]
 name = "connetto-translate"
@@ -4198,7 +4154,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 [[package]]
 name = "pg2sqlite"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/pg2sqlite?branch=main#d6494575ec08af53ffe8caea2c1b56c38615f477"
+source = "git+https://github.com/connetto-rs/pg2sqlite?branch=main#a73426c71e0b2d8a586f92ea029c6191bd60585f"
 dependencies = [
  "diesel",
  "libsqlite3-sys",
@@ -4219,7 +4175,7 @@ dependencies = [
 [[package]]
 name = "pg2sqlite-runtime"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/pg2sqlite?branch=main#d6494575ec08af53ffe8caea2c1b56c38615f477"
+source = "git+https://github.com/connetto-rs/pg2sqlite?branch=main#a73426c71e0b2d8a586f92ea029c6191bd60585f"
 dependencies = [
  "diesel",
  "diesel-dynamic-schema",
@@ -4402,7 +4358,7 @@ dependencies = [
 [[package]]
 name = "procedure-like"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "diesel",
  "diesel-builders",
@@ -4416,7 +4372,7 @@ dependencies = [
 [[package]]
 name = "procedure-template-visitor"
 version = "0.1.0"
-source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#ce587cbe5c634602e41147d214ec08e3d6f9076e"
+source = "git+https://github.com/earth-metabolome-initiative/asset-procedure-schema?branch=main#b2601753d28da3e9f315bf3d0557292de2c7e036"
 dependencies = [
  "aps-asset_models",
  "aps-assets",
@@ -5289,7 +5245,7 @@ dependencies = [
 [[package]]
 name = "sqlparser"
 version = "0.64.0"
-source = "git+https://github.com/apache/datafusion-sqlparser-rs?branch=main#67dd7e6916636eb5686702f83655e23bb438f671"
+source = "git+https://github.com/apache/datafusion-sqlparser-rs?branch=main#a45f95a398f4b647bf90d17ddb34b0633f65e867"
 dependencies = [
  "log",
  "recursive",
@@ -5314,7 +5270,7 @@ dependencies = [
 [[package]]
 name = "sqlparser-expr-eval"
 version = "0.1.0"
-source = "git+https://github.com/connetto-rs/sqlparser-expr-eval?branch=main#accf82d1e589f07e2a496e2fb2fab73a520d5c63"
+source = "git+https://github.com/connetto-rs/sqlparser-expr-eval?branch=main#59a1a8a1c423f4bc72084ddfa6834101afeeb285"
 dependencies = [
  "quine-mc_cluskey",
  "recursive",
@@ -5360,7 +5316,7 @@ dependencies = [
 [[package]]
 name = "sqlparser_derive"
 version = "0.7.0"
-source = "git+https://github.com/apache/datafusion-sqlparser-rs?branch=main#67dd7e6916636eb5686702f83655e23bb438f671"
+source = "git+https://github.com/apache/datafusion-sqlparser-rs?branch=main#a45f95a398f4b647bf90d17ddb34b0633f65e867"
 dependencies = [
  "proc-macro2",
  "quote",

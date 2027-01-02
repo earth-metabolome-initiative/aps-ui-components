@@ -1,4 +1,5 @@
-//! The cut of a leaf, drawn from the asset models of the snapshot.
+//! The detail photo and the cut of a leaf, drawn from the asset models of the
+//! snapshot.
 
 use std::sync::Arc;
 
@@ -20,10 +21,25 @@ const PLANTS: [&str; 2] = ["Oxeye daisy", "Plant without a drawing"];
 /// The models the leaf is cut with, by the key of the scene each fills.
 const TOOLS: [(&str, &str); 2] = [("wrap", "Coffee filter"), ("scissors", "Scissors")];
 
-/// The icon of the kind of the step.
-const HARVESTING: &str = include_str!("../../../icons/kinds/harvesting_procedure_templates.svg");
+/// The scenes, each with its title, what it shows and the icon of the kind of
+/// its step.
+const SCENES: [(StageScene, &str, &str, &str); 2] = [
+    (
+        StageScene::DetailPhotoLeaf,
+        "Photograph a leaf",
+        "a leaf of the plant is photographed from close by",
+        include_str!("../../../icons/kinds/photograph_procedure_templates.svg"),
+    ),
+    (
+        StageScene::LeafCutScissors,
+        "Cut a leaf",
+        "a leaf is cut off the plant",
+        include_str!("../../../icons/kinds/harvesting_procedure_templates.svg"),
+    ),
+];
 
-/// The scene of a leaf cut off a plant, which a button picks.
+/// The scenes of a leaf photographed on a plant and cut off it, which a button
+/// picks.
 #[component]
 #[expect(clippy::needless_pass_by_value, reason = "a component owns what it is given")]
 pub(crate) fn Animation(catalogue: Arc<Catalogue>, scenes: Shared) -> impl IntoView {
@@ -46,28 +62,34 @@ pub(crate) fn Animation(catalogue: Arc<Catalogue>, scenes: Shared) -> impl IntoV
         move |_| read(&catalogue, plant.get()).map(Arc::new).map_err(Arc::new),
         |_, _| true,
     );
-    let scene = scenes.stage(rows.into(), Signal::stored(StageScene::LeafCutScissors));
-    let failure = move || {
-        scene.get().err().filter(|error| !error.is_pending()).map(|error| {
-            view! { <p role="status" class="text-sm text-muted">{error.to_string()}</p> }
-        })
-    };
+    let players = SCENES.map(|(played, title, name, icon)| {
+        let scene = scenes.stage(rows.into(), Signal::stored(played));
+        let failure = move || {
+            scene.get().err().filter(|error| !error.is_pending()).map(|error| {
+                view! { <p role="status" class="text-sm text-muted">{error.to_string()}</p> }
+            })
+        };
+        view! {
+            <h2 class="font-semibold">{title}</h2>
+            <div class="w-full max-w-md">
+                <ScenePlayer
+                    scene
+                    name
+                    icon=move || view! { <span class="icon size-24 [&_svg]:size-full" inner_html=icon></span> }
+                />
+            </div>
+            {failure}
+        }
+    });
     view! {
-        <h1 class="text-lg font-semibold">"Cut a leaf"</h1>
-        <p class="text-sm text-muted">"Tap the animation to pause it, and again to go on."</p>
+        <h1 class="text-lg font-semibold">"Collect a leaf"</h1>
+        <p class="text-sm text-muted">"Tap an animation to pause it, and again to go on."</p>
         <nav aria-label="Plants" class="flex flex-wrap gap-2">{buttons}</nav>
-        <div class="w-full max-w-md">
-            <ScenePlayer
-                scene
-                name="a leaf is cut off the plant"
-                icon=|| view! { <span class="icon size-24 [&_svg]:size-full" inner_html=HARVESTING></span> }
-            />
-        </div>
-        {failure}
+        {players}
     }
 }
 
-/// Reads what the cut of a leaf off the model named `plant` shows.
+/// Reads what the scenes of a leaf of the model named `plant` show.
 ///
 /// # Errors
 /// When the snapshot cannot be opened or lacks a model.

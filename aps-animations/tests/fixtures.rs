@@ -5474,34 +5474,22 @@ fn insect_place_joins_the_scenes_around_it() {
     }
 }
 
-/// A scene refuses a cast that fills an asset with a drawing its redraw of
-/// that asset is not true of.
+/// A scene names the view that the asset in its cast has no drawing in.
 #[test]
-fn a_redraw_refuses_the_drawings_it_is_not_true_of() {
+fn a_scene_names_the_view_its_asset_lacks() {
     let collection = Collection::read();
     let leaf = collection.stage(Sample::Filter);
-
-    let cast = leaf.cast.clone().fill("source", "tree");
-    let refused = scenes::detail_photo_flower(Stage { cast: &cast, ..leaf });
-    assert!(
-        matches!(
-            &refused,
-            Err(BuildError::UnfitRedraw { key, drawing, .. }) if key == "source" && drawing == "tree"
-        ),
-        "{:?}",
-        refused.err()
-    );
-
-    let cast = leaf.cast.clone().fill("vial-box", "box");
-    let refused = scenes::vial_box_retrieve(Stage { cast: &cast, ..leaf }, Displays::default());
-    assert!(
-        matches!(
-            &refused,
-            Err(BuildError::UnfitRedraw { key, drawing, .. }) if key == "vial-box" && drawing == "box"
-        ),
-        "{:?}",
-        refused.err()
-    );
+    let plain = leaf.cast.clone().fill("source", "plant").fill("vial-box", "vial-box-front");
+    let stage = Stage { cast: &plain, ..leaf };
+    for (refused, view) in [
+        (scenes::detail_photo_flower(stage), "detail-flower"),
+        (scenes::splat_recording(stage), "cloud"),
+        (scenes::vial_box_retrieve(stage, Displays::default()), "shelved-shut"),
+    ] {
+        let refused = refused.expect_err("The view is missing.");
+        assert!(matches!(refused, BuildError::UnmetNeeds { .. }), "{refused:?}");
+        assert!(refused.to_string().contains(&format!("`{view}`")), "{refused}");
+    }
 }
 
 /// A scene names the asset that its cast fills with nothing.
