@@ -16,9 +16,12 @@ use super::{
 
 /// Where the foot of the vial stands in the frame.
 const FOOT: [f64; 2] = [120.0, 200.0];
-/// How a thing starts to fall, from the foot of the vial in the units of its
+/// How a piece starts to fall, from the foot of the vial in the units of its
 /// drawing.
-const FALLS: Lies = [-2.0, -125.0, 0.0];
+const PIECE_FALLS: Lies = [-2.0, -125.0, 0.0];
+/// How a ball starts to fall, which is far enough to the left that the balls
+/// come to rest beside each other under the code of the vial.
+const BALL_FALLS: Lies = [-9.0, -125.0, 0.0];
 /// Time in which a thing falls and all in the vial comes to rest.
 const SETTLES: Duration = Duration::from_millis(1500);
 
@@ -32,7 +35,8 @@ fn fallen(
 ) -> Result<Vec<Lies>, BuildError> {
     let mut scene =
         stage.scene("drop", SETTLES).instance_spec(vessel(FOOT, Mechanics::default(), 0.0));
-    let mut starts = lies.iter().copied().chain(core::iter::once(FALLS));
+    let falls = if balls.is_empty() { PIECE_FALLS } else { BALL_FALLS };
+    let mut starts = lies.iter().copied().chain(core::iter::once(falls));
     let stands = |[across, down, _]: Lies| [FOOT[0] + SHARE * across, FOOT[1] + SHARE * down];
     for (piece, lies) in pieces.iter().zip(starts.by_ref()) {
         scene = scene

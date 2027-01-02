@@ -24,7 +24,7 @@ const ASIDE: [f64; 2] = [46.0, 18.0];
 const CARRIED: [f64; 2] = [26.0, 8.0];
 /// Swings a second of the filter on the hand that holds it, and the share of
 /// the damping that would stop a swing without overshoot.
-const HELD: (f64, f64) = (5.0, 0.3);
+const HELD: (f64, f64) = (5.0, 0.35);
 /// Second at which a lifted plant leaves for the cut, and the time its way
 /// takes, which every later beat of its scene comes later by.
 const LIFTING: (f64, Duration) = (0.5, Duration::from_millis(600));

@@ -688,9 +688,23 @@ end = 7.15
 [[steps]]
 animation = "tween"
 targets = ["piece-0"]
-start = 7.180000000000001
+start = 7.18
 end = 7.46
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 1.89, translate = [4.622806, 129.883839] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 3.86, translate = [4.927, 130.431] }
+
+[[steps]]
+animation = "tween"
+targets = ["piece-1"]
+start = 8.63
+end = 8.91
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -42.04, translate = [10.25, 119.774] }
+
+[[steps]]
+animation = "tween"
+targets = ["piece-2"]
+start = 10.08
+end = 10.36
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -114.18, translate = [-3.819, 117.883] }
 
 [[steps]]
 animation = "tween"
@@ -804,13 +818,6 @@ end = 8.6
 
 [[steps]]
 animation = "tween"
-targets = ["piece-1"]
-start = 8.629999999999999
-end = 8.91
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -51.65, translate = [10.886806, 119.754839] }
-
-[[steps]]
-animation = "tween"
 targets = ["tweezers"]
 start = 8.75
 end = 9.2
@@ -918,13 +925,6 @@ animation = "contain"
 targets = ["piece-2", "vial"]
 start = 10.05
 end = 10.05
-
-[[steps]]
-animation = "tween"
-targets = ["piece-2"]
-start = 10.08
-end = 10.360000000000001
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -113.99, translate = [-4.274194, 116.466839] }
 
 [[steps]]
 animation = "tween"
