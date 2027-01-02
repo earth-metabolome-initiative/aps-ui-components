@@ -69,30 +69,30 @@ fit = { width = 14.0, height = 14.0 }
 
 [[instances]]
 id = "piece-0"
-at = [-1.279, -32.994]
+at = [-1.399, -33.09]
 inside = "vial"
 role = "paint:sample/powder"
 placeholder = { key = "sample", view = "piece-0" }
 fit = { width = 21.0, height = 23.0 }
-pose = { rotate = 3.86 }
+pose = { rotate = 3.26 }
 
 [[instances]]
 id = "piece-1"
-at = [-3.596, -38.561]
+at = [-5.388, -39.782]
 inside = "vial"
 role = "paint:sample/powder"
 placeholder = { key = "sample", view = "piece-1" }
 fit = { width = 26.0, height = 23.0 }
-pose = { rotate = -42.04 }
+pose = { rotate = -33.78 }
 
 [[instances]]
 id = "piece-2"
-at = [-13.425, -43.852]
+at = [6.119, -70.452]
 inside = "vial"
 role = "paint:sample/powder"
 placeholder = { key = "sample", view = "piece-2" }
 fit = { width = 21.0, height = 20.0 }
-pose = { rotate = -114.18 }
+pose = { rotate = 22.77 }
 
 [[instances]]
 id = "strap-open"
@@ -308,105 +308,105 @@ animation = "tween"
 targets = ["ball-0"]
 start = 1.7
 end = 2.04
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 60.89, translate = [-11.909, 87.963] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -46.54, translate = [-7.951, 108.41] }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-0"]
 start = 2.04
 end = 2.38
-params = { rise = 3.033, to = [-0.045, -0.033], turn = -0.24 }
+params = { rise = 3.085, to = [-0.075, -0.085], turn = -0.56 }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-1"]
 start = 2.04
 end = 2.38
-params = { rise = 3.161, to = [-0.296, -0.161], turn = 1.23 }
+params = { rise = 3.0, to = [1.218, 0.807], turn = -5.74 }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-2"]
 start = 2.04
 end = 2.38
-params = { rise = 3.207, to = [-0.067, -0.207], turn = 0.0 }
+params = { rise = 3.0, to = [-0.975, 4.591], turn = -27.27 }
 
 [[steps]]
 animation = "tween"
 targets = ["ball-1"]
 start = 2.6
 end = 2.94
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -114.41, translate = [15.194, 116.153] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = 6.9, translate = [-1.797, 114.484] }
 
 [[steps]]
-animation = "hop"
+animation = "tween"
 targets = ["piece-0"]
 start = 2.94
 end = 3.28
-params = { rise = 3.097, to = [-0.116, -0.097], turn = -0.68 }
+params = { easing = "bezier(0.37,0,0.63,1)", rotate = 0.03, translate = [0.004, 0.004] }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-1"]
 start = 2.94
 end = 3.28
-params = { rise = 3.757, to = [-1.117, -0.757], turn = 5.09 }
+params = { rise = 3.0, to = [0.52, 0.256], turn = -2.15 }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-2"]
 start = 2.94
 end = 3.28
-params = { rise = 3.784, to = [-0.066, -0.784], turn = -0.67 }
+params = { rise = 3.09, to = [0.045, -0.09], turn = -0.17 }
 
 [[steps]]
 animation = "tween"
 targets = ["ball-0"]
 start = 2.94
 end = 3.28
-params = { easing = "bezier(0.37,0,0.63,1)", rotate = -23.17, translate = [-2.625, -0.751] }
+params = { easing = "bezier(0.37,0,0.63,1)", rotate = 2.0, translate = [0.185, 0.586] }
 
 [[steps]]
 animation = "tween"
 targets = ["ball-2"]
 start = 3.5
 end = 3.84
-params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -154.83, translate = [3.679, 126.349] }
+params = { easing = "bezier(0.333,0,0.667,0.333)", rotate = -99.45, translate = [-13.834, 125.982] }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-0"]
 start = 3.84
 end = 4.18
-params = { rise = 3.034, to = [-0.029, -0.034], turn = -0.22 }
+params = { rise = 3.062, to = [-0.054, -0.062], turn = -0.41 }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-1"]
 start = 3.84
 end = 4.18
-params = { rise = 3.123, to = [-0.125, -0.123], turn = 0.66 }
+params = { rise = 3.0, to = [0.207, 0.043], turn = -0.76 }
 
 [[steps]]
 animation = "hop"
 targets = ["piece-2"]
 start = 3.84
 end = 4.18
-params = { rise = 3.031, to = [-0.196, -0.031], turn = 0.67 }
+params = { rise = 3.027, to = [0.052, -0.027], turn = -0.69 }
 
 [[steps]]
 animation = "tween"
 targets = ["ball-0"]
 start = 3.84
 end = 4.18
-params = { easing = "bezier(0.37,0,0.63,1)", rotate = -20.24, translate = [-0.197, -0.025] }
+params = { easing = "bezier(0.37,0,0.63,1)", rotate = -2.5, translate = [0.068, 0.179] }
 
 [[steps]]
 animation = "tween"
 targets = ["ball-1"]
 start = 3.84
 end = 4.18
-params = { easing = "bezier(0.37,0,0.63,1)", rotate = -0.13, translate = [-0.016, 0.049] }
+params = { easing = "bezier(0.37,0,0.63,1)", rotate = 10.02, translate = [0.195, 0.186] }
 
 [[steps]]
 animation = "give"
